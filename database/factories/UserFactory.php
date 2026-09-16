@@ -29,6 +29,8 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
+            'role' => User::ROLE_PELANGGAN,
+            'no_hp' => fake()->numerify('08##########'),
             'remember_token' => Str::random(10),
         ];
     }
@@ -41,5 +43,39 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
         ]);
+    }
+
+    /**
+     * Akun ber-role admin bengkel (memakai website, bukan API mobile).
+     */
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => User::ROLE_ADMIN,
+        ]);
+    }
+
+    /**
+     * Akun ber-role pemilik bengkel.
+     */
+    public function pemilik(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => User::ROLE_PEMILIK,
+        ]);
+    }
+
+    /**
+     * Akun pelanggan lengkap dengan profil tb_pelanggan-nya.
+     */
+    public function pelanggan(): static
+    {
+        return $this->afterCreating(function (User $user) {
+            $user->pelanggan()->create([
+                'nama' => $user->name,
+                'no_hp' => $user->no_hp,
+                'alamat' => fake()->address(),
+            ]);
+        });
     }
 }
