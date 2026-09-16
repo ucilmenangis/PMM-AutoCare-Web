@@ -50,6 +50,9 @@
     @include('schedule.modal-tambah-slot')
     @include('schedule.modal-edit-slot')
 
+    {{-- Popup / Alert Global (notifikasi & konfirmasi) --}}
+    @include('popup.alert')
+
     {{-- Footer --}}
     @include('dashboard.footer')
 

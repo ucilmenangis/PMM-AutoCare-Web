@@ -57,16 +57,26 @@
                             Dibuka
                         </span>
                     </td>
-                    <td class="py-4 px-6 text-right space-x-2">
+                    <td class="py-4 px-6 text-right space-x-1.5">
+                        <!-- Edit Button (Pencil Icon) -->
                         <button type="button"
-                            class="btn-edit-slot px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-[#1F3864] hover:text-white transition-all shadow-sm"
-                            data-id="1" data-tanggal="2026-09-16" data-[#1F3864] data-jam="08:00 - 10:00" data-kuota="3" data-terisi="2" data-status="dibuka">
-                            Edit Kuota
+                            class="btn-edit-slot inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-[#1F3864] hover:text-white transition-all shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1F3864]"
+                            title="Edit Kuota Slot" aria-label="Edit Kuota Slot"
+                            data-id="1" data-tanggal="2026-09-16" data-jam="08:00 - 10:00" data-kuota="3" data-terisi="2" data-status="dibuka">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                            </svg>
+                            <span>Edit</span>
                         </button>
+                        <!-- Tutup / Delete Button (Trash Icon) -->
                         <button type="button"
-                            class="btn-toggle-slot px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-all shadow-sm"
+                            class="btn-toggle-slot inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-600 hover:text-white transition-all shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-rose-500"
+                            title="Tutup Slot" aria-label="Tutup Slot"
                             data-id="1" data-status="dibuka">
-                            Tutup Slot
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            </svg>
+                            <span>Tutup</span>
                         </button>
                     </td>
                 </tr>
@@ -100,16 +110,26 @@
                             Penuh
                         </span>
                     </td>
-                    <td class="py-4 px-6 text-right space-x-2">
+                    <td class="py-4 px-6 text-right space-x-1.5">
+                        <!-- Edit Button (Pencil Icon) -->
                         <button type="button"
-                            class="btn-edit-slot px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-[#1F3864] hover:text-white transition-all shadow-sm"
+                            class="btn-edit-slot inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-[#1F3864] hover:text-white transition-all shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1F3864]"
+                            title="Edit Kuota Slot" aria-label="Edit Kuota Slot"
                             data-id="2" data-tanggal="2026-09-16" data-jam="10:00 - 12:00" data-kuota="3" data-terisi="3" data-status="penuh">
-                            Edit Kuota
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                            </svg>
+                            <span>Edit</span>
                         </button>
+                        <!-- Tutup / Delete Button (Trash Icon) -->
                         <button type="button"
-                            class="btn-toggle-slot px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-all shadow-sm"
+                            class="btn-toggle-slot inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-600 hover:text-white transition-all shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-rose-500"
+                            title="Tutup Slot" aria-label="Tutup Slot"
                             data-id="2" data-status="penuh">
-                            Tutup Slot
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            </svg>
+                            <span>Tutup</span>
                         </button>
                     </td>
                 </tr>
@@ -143,16 +163,26 @@
                             Dibuka
                         </span>
                     </td>
-                    <td class="py-4 px-6 text-right space-x-2">
+                    <td class="py-4 px-6 text-right space-x-1.5">
+                        <!-- Edit Button (Pencil Icon) -->
                         <button type="button"
-                            class="btn-edit-slot px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-[#1F3864] hover:text-white transition-all shadow-sm"
+                            class="btn-edit-slot inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-[#1F3864] hover:text-white transition-all shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1F3864]"
+                            title="Edit Kuota Slot" aria-label="Edit Kuota Slot"
                             data-id="3" data-tanggal="2026-09-16" data-jam="13:00 - 15:00" data-kuota="3" data-terisi="0" data-status="dibuka">
-                            Edit Kuota
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                            </svg>
+                            <span>Edit</span>
                         </button>
+                        <!-- Tutup / Delete Button (Trash Icon) -->
                         <button type="button"
-                            class="btn-toggle-slot px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-all shadow-sm"
+                            class="btn-toggle-slot inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-600 hover:text-white transition-all shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-rose-500"
+                            title="Tutup Slot" aria-label="Tutup Slot"
                             data-id="3" data-status="dibuka">
-                            Tutup Slot
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            </svg>
+                            <span>Tutup</span>
                         </button>
                     </td>
                 </tr>
@@ -186,16 +216,26 @@
                             Ditutup (Off)
                         </span>
                     </td>
-                    <td class="py-4 px-6 text-right space-x-2">
+                    <td class="py-4 px-6 text-right space-x-1.5">
+                        <!-- Edit Button (Pencil Icon) -->
                         <button type="button"
-                            class="btn-edit-slot px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-200 text-slate-700 hover:bg-[#1F3864] hover:text-white transition-all shadow-sm"
+                            class="btn-edit-slot inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-200 text-slate-700 hover:bg-[#1F3864] hover:text-white transition-all shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1F3864]"
+                            title="Edit Kuota Slot" aria-label="Edit Kuota Slot"
                             data-id="4" data-tanggal="2026-09-16" data-jam="15:00 - 17:00" data-kuota="3" data-terisi="0" data-status="ditutup">
-                            Edit Kuota
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                            </svg>
+                            <span>Edit</span>
                         </button>
+                        <!-- Buka Kembali Button (Checkmark Icon) -->
                         <button type="button"
-                            class="btn-toggle-slot px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition-all shadow-sm"
+                            class="btn-toggle-slot inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition-all shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                            title="Buka Kembali Slot" aria-label="Buka Kembali Slot"
                             data-id="4" data-status="ditutup">
-                            Buka Kembali
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                            <span>Buka</span>
                         </button>
                     </td>
                 </tr>

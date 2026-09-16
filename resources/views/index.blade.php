@@ -55,6 +55,9 @@
     {{-- Modal Popup Terima & Tolak Pesanan --}}
     @include('dashboard.modal-proses')
 
+    {{-- Popup / Alert Global (notifikasi & konfirmasi) --}}
+    @include('popup.alert')
+
     {{-- Footer --}}
     @include('dashboard.footer')
 

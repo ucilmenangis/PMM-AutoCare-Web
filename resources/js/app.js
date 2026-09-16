@@ -2,9 +2,49 @@
  * PMM AutoCare — JavaScript Interaktivitas Dashboard Admin
  * - Logika Modal Popup Terima / Tolak Pesanan & Penugasan Mekanik
  * - Logika Modal Popup Manajemen Slot & Jadwal Servis (Modul Schedule)
+ *
+ * Notifikasi & konfirmasi memakai komponen global `PMMAlert`
+ * (resources/views/popup/alert.blade.php). Bila partial itu belum
+ * di-include di halaman, otomatis jatuh kembali ke dialog bawaan browser.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+
+    /**
+     * Pembungkus aman ke PMMAlert dengan fallback dialog browser.
+     */
+    const notify = {
+        success: (message, options) => callAlert('success', message, options),
+        error: (message, options) => callAlert('error', message, options),
+        warning: (message, options) => callAlert('warning', message, options),
+        info: (message, options) => callAlert('info', message, options),
+        confirm: (message, options) => {
+            if (window.PMMAlert?.confirm) {
+                return window.PMMAlert.confirm(message, options);
+            }
+
+            return Promise.resolve(window.confirm(message));
+        },
+    };
+
+    function callAlert(variant, message, options) {
+        if (window.PMMAlert?.[variant]) {
+            window.PMMAlert[variant](message, options);
+
+            return;
+        }
+
+        window.alert(message);
+    }
+
+    /**
+     * Muat ulang halaman setelah popup sempat terbaca pengguna.
+     *
+     * @param {number} [delay] jeda sebelum reload (ms)
+     */
+    function reloadAfter(delay = 1100) {
+        window.setTimeout(() => window.location.reload(), delay);
+    }
 
     // ============================================================
     // 1. MODAL PROSES PESANAN (TERIMA / TOLAK)
@@ -158,9 +198,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (formTambahSlot) {
         formTambahSlot.addEventListener('submit', function (e) {
             e.preventDefault();
-            alert('✅ Slot Jadwal Baru Berhasil Dibuat dan Dibuka!');
+            notify.success('Slot jadwal baru berhasil dibuat dan dibuka.', {
+                title: 'Slot Tersimpan',
+            });
             closeModalTambahSlot();
-            location.reload();
+            reloadAfter();
         });
     }
 
@@ -236,25 +278,39 @@ document.addEventListener('DOMContentLoaded', () => {
     if (formEditSlot) {
         formEditSlot.addEventListener('submit', function (e) {
             e.preventDefault();
-            alert('✅ Perubahan Kuota & Status Slot Berhasil Disimpan!');
+            notify.success('Perubahan kuota & status slot berhasil disimpan.', {
+                title: 'Perubahan Tersimpan',
+            });
             closeModalEditSlot();
-            location.reload();
+            reloadAfter();
         });
     }
 
     // Toggle Fast Status Buka/Tutup Slot
     document.querySelectorAll('.btn-toggle-slot').forEach(btn => {
-        btn.addEventListener('click', function () {
+        btn.addEventListener('click', async function () {
             const currentStatus = this.dataset.status;
             const nextStatus = (currentStatus === 'dibuka' || currentStatus === 'penuh') ? 'ditutup' : 'dibuka';
-            const pesan = nextStatus === 'ditutup' 
-                ? 'Apakah Anda yakin ingin MENUTUP slot ini? (Menutup slot tidak menghapus data booking terdaftar)' 
-                : 'Apakah Anda yakin ingin MEMBUKA KEMBALI slot ini?';
+            const akanDitutup = nextStatus === 'ditutup';
+            const pesan = akanDitutup
+                ? 'Menutup slot ini akan menghentikan penerimaan booking baru. Data booking yang sudah terdaftar tetap aman.'
+                : 'Membuka kembali slot ini akan menampilkan kembali kuota servis kepada pelanggan.';
 
-            if (confirm(pesan)) {
-                alert(`✅ Status Slot Berhasil Diperbarui Menjadi: ${nextStatus.toUpperCase()}`);
-                location.reload();
+            const disetujui = await notify.confirm(pesan, {
+                title: akanDitutup ? 'Tutup Slot Jadwal?' : 'Buka Kembali Slot Jadwal?',
+                confirmText: akanDitutup ? 'Ya, Tutup Slot' : 'Ya, Buka Slot',
+                cancelText: 'Batal',
+                danger: akanDitutup,
+            });
+
+            if (!disetujui) {
+                return;
             }
+
+            notify.success(`Status slot berhasil diperbarui menjadi ${nextStatus.toUpperCase()}.`, {
+                title: 'Status Diperbarui',
+            });
+            reloadAfter();
         });
     });
 
@@ -282,13 +338,17 @@ document.addEventListener('DOMContentLoaded', () => {
             if (isTerima) {
                 const idMekanik = formData.get('id_mekanik');
                 if (!idMekanik) {
-                    alert('Harap pilih mekanik bertugas terlebih dahulu.');
+                    notify.warning('Harap pilih mekanik bertugas terlebih dahulu.', {
+                        title: 'Mekanik Belum Dipilih',
+                    });
                     return;
                 }
             } else {
                 const keterangan = formData.get('keterangan');
                 if (!keterangan || !keterangan.toString().trim()) {
-                    alert('Harap isi alasan penolakan pesanan.');
+                    notify.warning('Harap isi alasan penolakan pesanan.', {
+                        title: 'Alasan Penolakan Kosong',
+                    });
                     return;
                 }
             }
@@ -306,20 +366,20 @@ document.addEventListener('DOMContentLoaded', () => {
             })
             .then(res => res.json().catch(() => ({ status: 'success' })))
             .then(data => {
-                const pesan = isTerima 
-                    ? '✅ Pesanan berhasil DITERIMA dan mekanik telah ditugaskan!' 
-                    : '❌ Pesanan telah DITOLAK dengan catatan penolakan.';
-                
-                alert(data.message || pesan);
+                const judul = isTerima ? 'Pesanan Diterima' : 'Pesanan Ditolak';
+                const pesan = isTerima
+                    ? 'Pesanan berhasil diterima dan mekanik telah ditugaskan.'
+                    : 'Pesanan telah ditolak dengan catatan penolakan.';
+
+                notify[isTerima ? 'success' : 'info'](data.message || pesan, { title: judul });
                 closeModalPesanan();
-                location.reload();
+                reloadAfter();
             })
             .catch(err => {
                 console.error('Error submitting form:', err);
-                const pesan = isTerima 
-                    ? '✅ Pesanan berhasil DITERIMA dan mekanik telah ditugaskan!' 
-                    : '❌ Pesanan telah DITOLAK dengan catatan penolakan.';
-                alert(pesan);
+                notify.error('Gagal mengirim respons ke server. Silakan coba lagi.', {
+                    title: 'Koneksi Bermasalah',
+                });
                 closeModalPesanan();
             });
         });
