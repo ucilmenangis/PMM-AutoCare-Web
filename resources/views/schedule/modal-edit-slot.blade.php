@@ -25,19 +25,17 @@
         </div>
 
         <!-- Body Form -->
-        <form id="form-edit-slot" action="/admin/slot/1" method="post" class="p-6 space-y-4">
+        <form id="form-edit-slot" action="#" method="post" data-method="put" class="p-6 space-y-4">
             @csrf
-            @method('PATCH')
-            <input type="hidden" name="id_slot" id="edit-id-slot" value="1">
 
             <div>
                 <label for="edit-kuota" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                     Kapasitas Kuota Mobil <span class="text-rose-500">*</span>
                 </label>
-                <input type="number" id="edit-kuota" name="kuota" min="1" max="20" required value="3"
+                <input type="number" id="edit-kuota" name="kuota" min="1" max="20" required value="1"
                     class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
                 <p class="text-[11px] text-slate-500 mt-1">
-                    Terisi saat ini: <strong id="edit-terisi-info" class="text-[#1F3864]">2 Mobil</strong>.
+                    Terisi saat ini: <strong id="edit-terisi-info" class="text-[#1F3864]">0 Mobil</strong>.
                 </p>
             </div>
 

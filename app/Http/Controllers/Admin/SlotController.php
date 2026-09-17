@@ -34,17 +34,22 @@ class SlotController extends Controller
             ->orderBy('jam_mulai')
             ->get();
 
+        $dibuka = $slot->where('status', SlotJadwal::STATUS_DIBUKA)->count();
+
         return view('schedule.index', [
             'slot' => $slot,
             'ringkasanSlot' => [
                 'total_slot' => $slot->count(),
-                'total_kuota' => $slot->sum('kapasitas'),
-                'total_terisi' => $slot->sum('terisi'),
-                'total_sisa' => $slot->sum(fn (SlotJadwal $s) => $s->sisa_kuota),
+                'slot_dibuka' => $dibuka,
+                'slot_ditutup' => $slot->count() - $dibuka,
+                'total_kuota' => (int) $slot->sum('kapasitas'),
+                'total_terisi' => (int) $slot->sum('terisi'),
+                'total_sisa' => (int) $slot->sum(fn (SlotJadwal $s) => $s->sisa_kuota),
             ],
             'rentang' => [
                 'dari' => $dari->format('Y-m-d'),
                 'sampai' => $sampai->format('Y-m-d'),
+                'label' => $dari->translatedFormat('d M Y').' – '.$sampai->translatedFormat('d M Y'),
             ],
         ]);
     }

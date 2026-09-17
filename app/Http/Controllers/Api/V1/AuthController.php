@@ -11,7 +11,6 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 
 /**
  * Autentikasi mobile (konsep_api.md § 2).
@@ -61,8 +60,11 @@ class AuthController extends Controller
 
         $user = User::where('email', $data['email'])->first();
 
-        // Pesan sengaja tidak membedakan email salah vs password salah.
-        if ($user === null || ! Hash::check($data['password'], $user->password)) {
+        // Password disimpan apa adanya (tanpa hash) untuk keperluan demo,
+        // jadi dibandingkan langsung — lihat App\Models\User::casts().
+        // Pada aplikasi produksi gunakan Hash::check() di sini.
+        if ($user === null || $user->password !== $data['password']) {
+            // Pesan sengaja tidak membedakan email salah vs password salah.
             return ApiResponse::error('Email atau password salah', 401, ['kode' => 'UNAUTHENTICATED']);
         }
 

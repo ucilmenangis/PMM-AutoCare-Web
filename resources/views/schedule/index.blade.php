@@ -6,6 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description"
         content="Manajemen Slot & Jadwal Servis Admin PMM AutoCare - Sistem Informasi Pelayanan dan Penjadwalan Servis Mobil">
+    {{-- Token CSRF untuk permintaan fetch dari resources/js/app.js --}}
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Manajemen Slot &amp; Jadwal — PMM AutoCare</title>
 
     <!-- Google Font: Plus Jakarta Sans -->
@@ -27,8 +29,14 @@
     <!-- Kontener Utama (Sidebar + Content) -->
     <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 flex flex-col lg:flex-row gap-6">
 
-        {{-- Navigasi Samping Modul Schedule --}}
-        @include('schedule.sidebar')
+        {{-- Navigasi Samping (blueprint komponen) --}}
+        <x-sidebar :jumlah-menunggu="$jumlahMenunggu ?? 0">
+            <x-slot:info>
+                <x-sidebar-info judul="Status Slot System">
+                    Slot jadwal aktif menjadi syarat pemesanan servis dari Aplikasi Mobile Pelanggan.
+                </x-sidebar-info>
+            </x-slot:info>
+        </x-sidebar>
 
         <!-- Konten Utama Manajemen Slot -->
         <main id="main-content" class="flex-1 space-y-8 min-w-0">

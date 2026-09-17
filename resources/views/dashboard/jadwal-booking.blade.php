@@ -9,7 +9,7 @@
         <!-- prasyarat: slot dibuka admin; tutup ≠ hapus -->
         <a href="/admin/slot?dari=2026-09-16&sampai=2026-09-22"
             class="text-xs font-semibold text-[#1F3864] hover:text-[#E5A919] inline-flex items-center gap-1 transition-colors">
-            Kelola Slot
+            Kelola Jadwal
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7">
                 </path>

@@ -4,7 +4,6 @@ namespace Database\Factories;
 
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
@@ -13,9 +12,12 @@ use Illuminate\Support\Str;
 class UserFactory extends Factory
 {
     /**
-     * The current password being used by the factory.
+     * Password default akun hasil factory.
+     *
+     * Disimpan apa adanya (tanpa hashing) mengikuti konvensi proyek demo
+     * perkuliahan ini — lihat catatan pada App\Models\User::casts().
      */
-    protected static ?string $password;
+    public static string $passwordDefault = 'password';
 
     /**
      * Define the model's default state.
@@ -28,7 +30,7 @@ class UserFactory extends Factory
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
-            'password' => static::$password ??= Hash::make('password'),
+            'password' => self::$passwordDefault,
             'role' => User::ROLE_PELANGGAN,
             'no_hp' => fake()->numerify('08##########'),
             'remember_token' => Str::random(10),

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Mekanik;
 use App\Models\Pesanan;
 use App\Models\SlotJadwal;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
@@ -17,13 +18,19 @@ use Illuminate\View\View;
  */
 class DashboardController extends Controller
 {
-    public function index(): View
+    /**
+     * Jumlah antrean yang ditampilkan per halaman pada panel "Pesanan Masuk".
+     */
+    private const ANTREAN_PER_HALAMAN = 5;
+
+    public function index(Request $request): View
     {
         return view('index', [
             'ringkasan' => $this->ringkasanHariIni(),
             'slotHariIni' => $this->slotHariIni(),
-            'pesananMasuk' => $this->pesananMasuk(),
+            'pesananMasuk' => $this->pesananMasuk($request),
             'daftarMekanik' => $this->daftarMekanik(),
+            'jumlahMenunggu' => Pesanan::where('status', Pesanan::STATUS_MENUNGGU)->count(),
         ]);
     }
 
@@ -57,16 +64,25 @@ class DashboardController extends Controller
     }
 
     /**
-     * Pesanan yang menunggu tindakan admin, terlama menunggu lebih dulu.
+     * Antrean pesanan yang menunggu tindakan admin.
      *
-     * @return \Illuminate\Support\Collection<int, Pesanan>
+     * Diurutkan FIFO — yang paling lama menunggu (waktu_pesan paling awal)
+     * tampil lebih dulu — karena ini antrean servis: semakin lama pelanggan
+     * mengantre, semakin cepat ia harus dilayani.
+     *
+     * Diberi nomor antrean berurutan lintas halaman, sehingga urutan tetap
+     * terbaca "Antrean #6, #7, ..." saat admin membuka halaman berikutnya.
+     *
+     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
      */
-    private function pesananMasuk()
+    private function pesananMasuk(Request $request)
     {
         return Pesanan::with(['pelanggan', 'mobil', 'slot', 'detailLayanan.layanan'])
             ->where('status', Pesanan::STATUS_MENUNGGU)
             ->orderBy('waktu_pesan')
-            ->get();
+            ->orderBy('id_pesanan')
+            ->paginate(self::ANTREAN_PER_HALAMAN, ['*'], 'antrean')
+            ->appends($request->query());
     }
 
     /**

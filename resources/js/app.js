@@ -11,6 +11,14 @@
 document.addEventListener('DOMContentLoaded', () => {
 
     /**
+     * Token CSRF dari <meta name="csrf-token"> di layout.
+     *
+     * Dipakai bersama oleh seluruh permintaan fetch (form pesanan, modal slot,
+     * dan toggle slot). Tanpa token ini Laravel membalas 419.
+     */
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+    /**
      * Pembungkus aman ke PMMAlert dengan fallback dialog browser.
      */
     const notify = {
@@ -66,15 +74,17 @@ document.addEventListener('DOMContentLoaded', () => {
     function openModalPesanan(data) {
         if (!modalPesanan) return;
 
-        const { id, kode, pelanggan } = data;
+        const { id, kode, pelanggan, terimaUrl, tolakUrl } = data;
 
         if (pesananKodeEl) pesananKodeEl.textContent = kode || `PMM-${id}`;
         if (pesananPelangganEl) pesananPelangganEl.textContent = pelanggan || 'Pelanggan';
         if (inputTerimaId) inputTerimaId.value = id;
         if (inputTolakId) inputTolakId.value = id;
 
-        if (formTerima) formTerima.action = `/admin/pesanan/${id}/terima`;
-        if (formTolak) formTolak.action = `/admin/pesanan/${id}/tolak`;
+        // URL aksi berasal dari route() di sisi server (bukan disusun di JS),
+        // sehingga tetap benar apa pun bentuk kunci primernya.
+        if (formTerima && terimaUrl) formTerima.action = terimaUrl;
+        if (formTolak && tolakUrl) formTolak.action = tolakUrl;
 
         if (selectAksi) {
             selectAksi.value = 'terima';
@@ -120,10 +130,12 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.btn-open-modal').forEach(btn => {
         btn.addEventListener('click', function () {
             const data = {
-                id: this.dataset.id || '54',
-                kode: this.dataset.kode || 'PMM-20260916-001',
-                pelanggan: this.dataset.pelanggan || 'Budi Santoso',
-                mobil: this.dataset.mobil || ''
+                id: this.dataset.id,
+                kode: this.dataset.kode,
+                pelanggan: this.dataset.pelanggan,
+                mobil: this.dataset.mobil,
+                terimaUrl: this.dataset.terimaUrl,
+                tolakUrl: this.dataset.tolakUrl
             };
             openModalPesanan(data);
         });
@@ -194,15 +206,74 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Kirim form apa pun dan tampilkan hasilnya lewat PMMAlert.
+    async function kirimFormSlot(form, pesanSukses, judulSukses, onSukses) {
+        const formData = new FormData(form);
+
+        // Metode PUT/PATCH dikirim sebagai POST + _method (spoofing Laravel).
+        const metodeAsli = (form.dataset.method || 'post').toLowerCase();
+        const tujuan = form.dataset.url || form.action;
+
+        if (metodeAsli !== 'post') {
+            formData.append('_method', metodeAsli.toUpperCase());
+        }
+
+        try {
+            const respons = await fetch(tujuan, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json'
+                }
+            });
+
+            const data = await respons.json().catch(() => ({}));
+
+            if (!respons.ok) {
+                // Laravel mengirim {message, errors:{field:[...]}} saat validasi gagal.
+                const errorPertama = data.errors
+                    ? Object.values(data.errors).flat()[0]
+                    : null;
+                notify.error(errorPertama || data.message || 'Data slot gagal disimpan.', {
+                    title: 'Gagal Menyimpan',
+                });
+
+                return false;
+            }
+
+            notify.success(data.message || pesanSukses, { title: judulSukses });
+            if (onSukses) onSukses();
+
+            return true;
+        } catch (err) {
+            console.error('Error mengirim form slot:', err);
+            notify.error('Gagal terhubung ke server. Silakan coba lagi.', {
+                title: 'Koneksi Bermasalah',
+            });
+
+            return false;
+        }
+    }
+
     // Submit Form Tambah Slot
     if (formTambahSlot) {
-        formTambahSlot.addEventListener('submit', function (e) {
+        formTambahSlot.addEventListener('submit', async function (e) {
             e.preventDefault();
-            notify.success('Slot jadwal baru berhasil dibuat dan dibuka.', {
-                title: 'Slot Tersimpan',
-            });
-            closeModalTambahSlot();
-            reloadAfter();
+
+            const berhasil = await kirimFormSlot(
+                formTambahSlot,
+                'Slot jadwal baru berhasil dibuat dan dibuka.',
+                'Slot Tersimpan',
+                () => {
+                    closeModalTambahSlot();
+                    reloadAfter();
+                }
+            );
+
+            if (berhasil) {
+                formTambahSlot.reset();
+            }
         });
     }
 
@@ -210,23 +281,25 @@ document.addEventListener('DOMContentLoaded', () => {
     function openModalEditSlot(data) {
         if (!modalEditSlot) return;
 
-        const { id, jam, tanggal, kuota, terisi, status } = data;
+        const { jam, tanggal, kuota, terisi, status, url } = data;
 
         const infoJamEl = document.getElementById('modal-edit-info-jam');
         const infoTanggalEl = document.getElementById('modal-edit-info-tanggal');
-        const inputIdSlot = document.getElementById('edit-id-slot');
         const inputKuota = document.getElementById('edit-kuota');
         const infoTerisi = document.getElementById('edit-terisi-info');
         const selectStatus = document.getElementById('edit-status');
 
         if (infoJamEl) infoJamEl.textContent = jam || '08:00 - 10:00';
-        if (infoTanggalEl) infoTanggalEl.textContent = tanggal || '16 Sep 2026';
-        if (inputIdSlot) inputIdSlot.value = id;
-        if (inputKuota) inputKuota.value = kuota || 3;
+        if (infoTanggalEl) infoTanggalEl.textContent = tanggal || '-';
+        if (inputKuota) inputKuota.value = kuota || 1;
         if (infoTerisi) infoTerisi.textContent = `${terisi || 0} Mobil`;
         if (selectStatus && status) selectStatus.value = status;
 
-        if (formEditSlot) formEditSlot.action = `/admin/slot/${id}`;
+        // URL aksi berasal dari route() di sisi server, bukan disusun di JS.
+        if (formEditSlot && url) {
+            formEditSlot.dataset.url = url;
+            formEditSlot.dataset.method = 'put';
+        }
 
         modalEditSlot.classList.remove('hidden');
         setTimeout(() => {
@@ -255,12 +328,12 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.btn-edit-slot').forEach(btn => {
         btn.addEventListener('click', function () {
             const data = {
-                id: this.dataset.id || '1',
                 jam: this.dataset.jam || '08:00 - 10:00',
-                tanggal: this.dataset.tanggal || '16 Sep 2026',
-                kuota: this.dataset.kuota || '3',
-                terisi: this.dataset.terisi || '2',
-                status: this.dataset.status || 'dibuka'
+                tanggal: this.dataset.tanggal || '-',
+                kuota: this.dataset.kuota || '1',
+                terisi: this.dataset.terisi || '0',
+                status: this.dataset.status || 'dibuka',
+                url: this.dataset.url
             };
             openModalEditSlot(data);
         });
@@ -276,13 +349,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Submit Form Edit Slot
     if (formEditSlot) {
-        formEditSlot.addEventListener('submit', function (e) {
+        formEditSlot.addEventListener('submit', async function (e) {
             e.preventDefault();
-            notify.success('Perubahan kuota & status slot berhasil disimpan.', {
-                title: 'Perubahan Tersimpan',
-            });
-            closeModalEditSlot();
-            reloadAfter();
+
+            const berhasil = await kirimFormSlot(
+                formEditSlot,
+                'Perubahan kuota & status slot berhasil disimpan.',
+                'Perubahan Tersimpan',
+                () => {
+                    closeModalEditSlot();
+                    reloadAfter();
+                }
+            );
+
+            if (!berhasil) {
+                return;
+            }
         });
     }
 
@@ -307,10 +389,47 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            notify.success(`Status slot berhasil diperbarui menjadi ${nextStatus.toUpperCase()}.`, {
-                title: 'Status Diperbarui',
-            });
-            reloadAfter();
+            // Kirim ke server; tombol membawa data-url slot terkait.
+            const tujuan = this.dataset.url;
+
+            if (!tujuan) {
+                notify.error('Tautan aksi slot tidak ditemukan. Muat ulang halaman.', {
+                    title: 'Gagal',
+                });
+
+                return;
+            }
+
+            try {
+                const respons = await fetch(tujuan, {
+                    method: 'PATCH',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                const data = await respons.json().catch(() => ({}));
+
+                if (!respons.ok) {
+                    notify.error(data.message || 'Status slot gagal diperbarui.', {
+                        title: 'Gagal',
+                    });
+
+                    return;
+                }
+
+                notify.success(
+                    data.message || `Status slot berhasil diperbarui menjadi ${nextStatus.toUpperCase()}.`,
+                    { title: 'Status Diperbarui' }
+                );
+                reloadAfter();
+            } catch (err) {
+                console.error('Error toggle slot:', err);
+                notify.error('Gagal terhubung ke server. Silakan coba lagi.', {
+                    title: 'Koneksi Bermasalah',
+                });
+            }
         });
     });
 
@@ -354,7 +473,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const actionUrl = form.action;
-            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
             fetch(actionUrl, {
                 method: 'POST',
@@ -384,5 +502,131 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
     });
+
+    // ============================================================
+    // 6. TANDAI PESANAN SELESAI (halaman daftar & detail pesanan)
+    // ============================================================
+    document.querySelectorAll('.btn-selesai-pesanan').forEach(btn => {
+        btn.addEventListener('click', async function () {
+            const tujuan = this.dataset.url;
+            const kode = this.dataset.kode || 'pesanan ini';
+
+            if (!tujuan) {
+                notify.error('Tautan aksi tidak ditemukan. Muat ulang halaman.', { title: 'Gagal' });
+
+                return;
+            }
+
+            const disetujui = await notify.confirm(
+                `Tandai ${kode} sebagai selesai? Notifikasi akan dikirim ke aplikasi mobile pelanggan.`,
+                {
+                    title: 'Selesaikan Pesanan?',
+                    confirmText: 'Ya, Selesaikan',
+                    cancelText: 'Batal',
+                }
+            );
+
+            if (!disetujui) {
+                return;
+            }
+
+            try {
+                const respons = await fetch(tujuan, {
+                    method: 'PATCH',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                const data = await respons.json().catch(() => ({}));
+
+                if (!respons.ok) {
+                    notify.error(data.message || 'Pesanan gagal diselesaikan.', { title: 'Gagal' });
+
+                    return;
+                }
+
+                notify.success(data.message || 'Pesanan ditandai selesai.', { title: 'Pesanan Selesai' });
+                reloadAfter();
+            } catch (err) {
+                console.error('Error menyelesaikan pesanan:', err);
+                notify.error('Gagal terhubung ke server. Silakan coba lagi.', {
+                    title: 'Koneksi Bermasalah',
+                });
+            }
+        });
+    });
+
+    // ============================================================
+    // 4. CAROUSEL INFORMASI FITUR LOGIN
+    // ============================================================
+    const carouselContainer = document.getElementById('login-carousel');
+    if (carouselContainer) {
+        const slides = carouselContainer.querySelectorAll('[data-carousel-slide]');
+        const dots = carouselContainer.querySelectorAll('[data-carousel-dot]');
+        const indexEl = document.getElementById('carousel-current-index');
+        let currentIndex = 0;
+        let timer = null;
+
+        function goToSlide(index) {
+            slides.forEach((slide, i) => {
+                if (i === index) {
+                    slide.classList.remove('opacity-0', 'pointer-events-none', 'translate-x-8', '-translate-x-8');
+                    slide.classList.add('opacity-100', 'pointer-events-auto', 'translate-x-0');
+                } else {
+                    slide.classList.remove('opacity-100', 'pointer-events-auto', 'translate-x-0');
+                    slide.classList.add('opacity-0', 'pointer-events-none', i < index ? '-translate-x-8' : 'translate-x-8');
+                }
+            });
+
+            dots.forEach((dot, i) => {
+                if (i === index) {
+                    dot.classList.remove('w-2', 'bg-white/30');
+                    dot.classList.add('w-6', 'bg-[#E5A919]');
+                } else {
+                    dot.classList.remove('w-6', 'bg-[#E5A919]');
+                    dot.classList.add('w-2', 'bg-white/30');
+                }
+            });
+
+            if (indexEl) {
+                indexEl.textContent = String(index + 1).padStart(2, '0');
+            }
+
+            currentIndex = index;
+        }
+
+        function nextSlide() {
+            const next = (currentIndex + 1) % slides.length;
+            goToSlide(next);
+        }
+
+        function startTimer() {
+            stopTimer();
+            timer = setInterval(nextSlide, 4000);
+        }
+
+        function stopTimer() {
+            if (timer) {
+                clearInterval(timer);
+                timer = null;
+            }
+        }
+
+        dots.forEach((dot, i) => {
+            dot.addEventListener('click', () => {
+                goToSlide(i);
+                startTimer();
+            });
+        });
+
+        carouselContainer.addEventListener('mouseenter', stopTimer);
+        carouselContainer.addEventListener('mouseleave', startTimer);
+
+        // Inisialisasi slide pertama
+        goToSlide(0);
+        startTimer();
+    }
 
 });

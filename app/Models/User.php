@@ -31,13 +31,18 @@ class User extends Authenticatable
     /**
      * Get the attributes that should be cast.
      *
+     * CATATAN PEMBELAJARAN: password sengaja TIDAK di-hash (tanpa cast
+     * 'hashed') karena ini proyek demo perkuliahan — tujuannya agar isi
+     * kolom password mudah dibaca langsung di basis data saat praktikum.
+     * Untuk aplikasi sungguhan, kembalikan cast 'password' => 'hashed'
+     * dan pastikan seluruh proses login memakai Hash::check()/Auth::attempt().
+     *
      * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
-            'password' => 'hashed',
         ];
     }
 

@@ -34,21 +34,29 @@ class LoginController extends Controller
 
         $user = User::where('email', $kredensial['email'])->first();
 
-        if ($user === null || ! Auth::attempt($kredensial, $request->boolean('remember'))) {
+        // Tolak lebih awal bila akun tidak ada atau bukan admin/pemilik.
+        if ($user === null || ! in_array($user->role, [User::ROLE_ADMIN, User::ROLE_PEMILIK], true)) {
+            // Pelanggan hanya dilayani lewat aplikasi mobile.
+            $pesan = $user !== null && $user->role === User::ROLE_PELANGGAN
+                ? 'Akun pelanggan hanya dapat mengakses aplikasi mobile.'
+                : 'Email atau password salah.';
+
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors(['email' => $pesan]);
+        }
+
+        // Password disimpan apa adanya (tanpa hash) untuk keperluan demo,
+        // jadi dibandingkan langsung lalu sesi dibuat manual dengan
+        // Auth::login(). Pada aplikasi produksi gunakan Auth::attempt()
+        // yang otomatis memverifikasi lewat hasher.
+        if ($user->password !== $kredensial['password']) {
             return back()
                 ->withInput($request->only('email'))
                 ->withErrors(['email' => 'Email atau password salah.']);
         }
 
-        // Pelanggan hanya dilayani lewat aplikasi mobile.
-        if (! in_array($user->role, [User::ROLE_ADMIN, User::ROLE_PEMILIK], true)) {
-            Auth::logout();
-            $request->session()->invalidate();
-
-            return back()
-                ->withInput($request->only('email'))
-                ->withErrors(['email' => 'Akun pelanggan hanya dapat mengakses aplikasi mobile.']);
-        }
+        Auth::login($user, $request->boolean('remember'));
 
         $request->session()->regenerate();
 

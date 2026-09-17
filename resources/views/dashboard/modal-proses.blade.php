@@ -46,10 +46,12 @@
             </div>
 
             <!-- Panel 1: Content untuk Terima Pesanan (Pemilihan Mekanik) -->
-            <form id="form-terima-modal" action="/admin/pesanan/54/terima" method="post" class="space-y-4">
+            {{-- action diisi dari JS (data-terima-url pada tombol) agar sesuai
+                 pesanan yang dipilih; nilai default di bawah hanya jaga-jaga. --}}
+            <form id="form-terima-modal" action="#" method="post" class="space-y-4">
                 @csrf
-                <input type="hidden" name="id_pesanan" id="input-terima-id-pesanan" value="54">
-                
+                <input type="hidden" name="id_pesanan" id="input-terima-id-pesanan" value="">
+
                 <div class="bg-emerald-50/70 p-4 rounded-xl border border-emerald-200/80 space-y-3">
                     <div class="flex items-center gap-2 text-emerald-800 font-bold text-xs uppercase tracking-wider">
                         <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -63,9 +65,13 @@
                     <select id="select-mekanik-modal" name="id_mekanik" required
                         class="w-full text-xs sm:text-sm bg-white border border-emerald-300 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-semibold shadow-sm">
                         <option value="">— Pilih Mekanik Bertugas —</option>
-                        <option value="1">Andi Wijaya — (Spesialis Mesin)</option>
-                        <option value="2" selected>Budi Hartono — (Spesialis Kelistrikan)</option>
-                        <option value="3">Citra Lestari — (Spesialis AC &amp; Kelistrikan)</option>
+                        @forelse ($daftarMekanik as $mekanik)
+                            <option value="{{ $mekanik->id_mekanik }}">
+                                {{ $mekanik->nama }} — (Spesialis {{ ucfirst($mekanik->spesialis) }})
+                            </option>
+                        @empty
+                            <option value="" disabled>Belum ada mekanik aktif — tambahkan dulu di menu Mekanik</option>
+                        @endforelse
                     </select>
                     <p class="text-[11px] text-emerald-700 leading-tight">
                         * Mekanik yang dipilih akan dicatat pada <code class="bg-emerald-100 px-1 py-0.5 rounded text-emerald-900 font-mono">tb_pengerjaan</code> dan status pesanan diubah menjadi <strong>Diterima</strong>.
@@ -86,10 +92,11 @@
             </form>
 
             <!-- Panel 2: Content untuk Tolak Pesanan (Alasan Penolakan) -->
-            <form id="form-tolak-modal" action="/admin/pesanan/54/tolak" method="post" class="space-y-4 hidden">
+            {{-- action diisi dari JS (data-tolak-url pada tombol). --}}
+            <form id="form-tolak-modal" action="#" method="post" class="space-y-4 hidden">
                 @csrf
-                <input type="hidden" name="id_pesanan" id="input-tolak-id-pesanan" value="54">
-                
+                <input type="hidden" name="id_pesanan" id="input-tolak-id-pesanan" value="">
+
                 <div class="bg-rose-50/70 p-4 rounded-xl border border-rose-200/80 space-y-3">
                     <div class="flex items-center gap-2 text-rose-800 font-bold text-xs uppercase tracking-wider">
                         <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -22,7 +22,7 @@ Route::get('/', fn () => redirect()->route('admin.dashboard'));
 // --- Autentikasi ------------------------------------------------------
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('auth.login');
-    Route::post('/login', [LoginController::class, 'login'])->name('auth.login.attempt');
+    Route::post('/login', [LoginController::class, 'login'])->name('auth.login.panel');
 });
 
 // --- Panel Admin ------------------------------------------------------

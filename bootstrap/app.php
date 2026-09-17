@@ -37,16 +37,30 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => App\Http\Middleware\EnsureUserIsAdmin::class,
         ]);
+
+        // Tamu yang membuka halaman admin diarahkan ke form login milik kita.
+        // Tanpa ini, Laravel mencari route bernama `login` dan gagal dengan
+        // "Route [login] not defined".
+        $middleware->redirectGuestsTo(fn () => route('auth.login'));
+
+        // Pengguna yang sudah login tidak perlu melihat form login lagi.
+        $middleware->redirectUsersTo(fn () => route('admin.dashboard'));
     })
     ->withExceptions(function (Exceptions $exceptions) use ($renderApiError): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
+        // Envelope {success, message, data} adalah KONTRAK API MOBILE
+        // (konsep_api.md § 1.2), jadi hanya diterapkan pada rute api/*.
+        // Rute admin memakai bentuk bawaan Laravel {message, errors} agar
+        // JavaScript panel admin dapat membacanya langsung.
+        $hanyaApi = fn (Request $request) => ! $request->is('api/*');
+
         // 422 — validasi gagal. `data.errors` berupa OBJEK {field: [pesan]},
         // bukan array, sesuai catatan pada konsep_api.md § 1.5.
-        $exceptions->render(function (ValidationException $e, Request $request) {
-            if (! $request->is('api/*') && ! $request->expectsJson()) {
+        $exceptions->render(function (ValidationException $e, Request $request) use ($hanyaApi) {
+            if ($hanyaApi($request)) {
                 return null;
             }
 

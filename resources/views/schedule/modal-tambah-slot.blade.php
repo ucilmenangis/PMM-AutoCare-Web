@@ -23,14 +23,14 @@
         </div>
 
         <!-- Body Form -->
-        <form id="form-tambah-slot" action="/admin/slot" method="post" class="p-6 space-y-4">
+        <form id="form-tambah-slot" action="{{ route('admin.slot.store') }}" method="post" class="p-6 space-y-4">
             @csrf
             
             <div>
                 <label for="tambah-tanggal" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                     Tanggal Servis <span class="text-rose-500">*</span>
                 </label>
-                <input type="date" id="tambah-tanggal" name="tanggal" required value="2026-09-17"
+                <input type="date" id="tambah-tanggal" name="tanggal" required value="{{ now()->format('Y-m-d') }}"
                     class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
             </div>
 

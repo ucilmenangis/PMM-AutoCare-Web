@@ -23,8 +23,13 @@ class StoreSlotRequest extends FormRequest
     }
 
     /**
-     * Satu jam hanya boleh punya satu slot (ada unique index
-     * pada tanggal + jam_mulai).
+     * Satu jam hanya boleh punya satu slot (ada unique index pada
+     * tanggal + jam_mulai).
+     *
+     * Kolom jam_mulai bertipe TIME sehingga tersimpan sebagai "08:00:00",
+     * sedangkan form mengirim "08:00". Keduanya perlu disamakan lebih dulu,
+     * kalau tidak pemeriksaan ini meleset dan pelanggaran unique index
+     * muncul sebagai error 500.
      *
      * @return array<int, callable>
      */
@@ -32,9 +37,13 @@ class StoreSlotRequest extends FormRequest
     {
         return [
             function ($validator) {
-                $bentrok = SlotJadwal::where('tanggal', $this->input('tanggal'))
-                    ->where('jam_mulai', $this->input('jam_mulai'))
-                    ->exists();
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $bentrok = SlotJadwal::whereDate('tanggal', $this->input('tanggal'))
+                    ->get(['jam_mulai'])
+                    ->contains(fn (SlotJadwal $slot) => substr($slot->jam_mulai, 0, 5) === $this->input('jam_mulai'));
 
                 if ($bentrok) {
                     $validator->errors()->add(

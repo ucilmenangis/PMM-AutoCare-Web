@@ -11,7 +11,7 @@
 
         <!-- Total Booking -->
         <li
-            class="kartu border-blue-500 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80  hover:shadow-md hover:border-[#1F3864]/30 transition-all duration-200 flex flex-col justify-between group", style="border-left-style: solid; border-left-color: #1F3864; border-left-width: 4px;">
+            class="kartu border-blue-500 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80  hover:shadow-md hover:border-[#1F3864]/30 transition-all duration-200 flex flex-col justify-between group">
             <div class="flex items-center justify-between mb-3">
                 <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Booking Hari
                     Ini</h3>
@@ -32,7 +32,7 @@
 
         <!-- Menunggu Antrean -->
         <li
-            class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-[#E5A919]/50 transition-all duration-200 flex flex-col justify-between group", style="border-left-style: solid; border-left-color: #E5A919; border-left-width: 4px;">
+            class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-[#E5A919]/50 transition-all duration-200 flex flex-col justify-between group">
             <div class="flex items-center justify-between mb-3">
                 <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Menunggu Antrean
                     Booking</h3>
@@ -52,7 +52,7 @@
 
         <!-- Mekanik Bertugas -->
         <li
-            class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-[#1F3864]/30 transition-all duration-200 flex flex-col justify-between group", style="border-left-style: solid; border-left-color: #1F3864; border-left-width: 4px;">
+            class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-[#1F3864]/30 transition-all duration-200 flex flex-col justify-between group">
             <div class="flex items-center justify-between mb-3">
                 <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Mekanik Bertugas
                 </h3>

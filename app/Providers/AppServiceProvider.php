@@ -8,8 +8,9 @@ use Carbon\Carbon;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\View;
+use Illuminate\Support\Facades\View as ViewFacade;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\View\View;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -40,8 +41,8 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Angka yang dipakai bersama oleh sidebar semua halaman admin
-     * (badge pesanan menunggu & status mekanik).
+     * Angka yang dipakai bersama seluruh halaman panel admin: badge antrean
+     * pada blueprint sidebar dan status mekanik pada kotak informasi.
      *
      * Didaftarkan sebagai view composer agar tidak perlu diulang di setiap
      * controller: DashboardController, SlotController, PesananController,
@@ -49,7 +50,16 @@ class AppServiceProvider extends ServiceProvider
      */
     private function configureDataBersamaSidebar(): void
     {
-        View::composer(['dashboard.sidebar', 'schedule.sidebar'], function (View $view) {
+        // Sengaja hanya view halaman (bukan '*') agar partial seperti header,
+        // footer, dan alert tidak ikut menjalankan query berulang.
+        ViewFacade::composer([
+            'index',
+            'schedule.index',
+            'pesanan.index',
+            'pesanan.show',
+            'mekanik.index',
+            'profil.index',
+        ], function (View $view) {
             $view->with([
                 'jumlahMenunggu' => Pesanan::where('status', Pesanan::STATUS_MENUNGGU)->count(),
                 'jumlahMekanik' => Mekanik::where('aktif', true)->count(),

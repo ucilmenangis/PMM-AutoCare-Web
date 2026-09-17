@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\TerimaPesananRequest;
 use App\Http\Requests\Admin\TolakPesananRequest;
@@ -49,6 +48,8 @@ class PesananController extends Controller
             'status' => $status,
             'pencarian' => $pencarian,
             'jumlahPerStatus' => $this->jumlahPerStatus(),
+            // Dibutuhkan modal Proses Pesanan (Terima/Tolak) di halaman daftar.
+            'daftarMekanik' => Mekanik::where('aktif', true)->orderBy('nama')->get(),
         ]);
     }
 

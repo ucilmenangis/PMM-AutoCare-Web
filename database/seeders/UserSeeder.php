@@ -4,13 +4,21 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 
 class UserSeeder extends Seeder
 {
     /**
+     * Password seragam untuk semua akun demo. Dipakai apa adanya tanpa
+     * hashing agar mudah dibaca saat praktikum.
+     */
+    private const PASSWORD_DEMO = 'password';
+
+    /**
      * Akun admin & pemilik (memakai website) dan beberapa pelanggan
      * (memakai aplikasi mobile).
+     *
+     * Password disimpan apa adanya (tanpa hash) untuk keperluan demo
+     * perkuliahan, sehingga mudah dibaca di basis data.
      */
     public function run(): void
     {
@@ -32,7 +40,7 @@ class UserSeeder extends Seeder
         foreach ($superuser as $data) {
             User::create([
                 ...$data,
-                'password' => Hash::make('password'),
+                'password' => self::PASSWORD_DEMO,
                 'email_verified_at' => now(),
             ]);
         }
@@ -48,7 +56,7 @@ class UserSeeder extends Seeder
             $user = User::create([
                 'name' => $nama,
                 'email' => $email,
-                'password' => Hash::make('password'),
+                'password' => self::PASSWORD_DEMO,
                 'role' => User::ROLE_PELANGGAN,
                 'no_hp' => $noHp,
                 'email_verified_at' => now(),

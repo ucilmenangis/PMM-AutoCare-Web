@@ -13,8 +13,8 @@
                 </div>
             </div>
             <div>
-                <p class="angka text-2xl font-extrabold text-[#1F3864] tracking-tight">12 Slot</p>
-                <span class="text-xs text-slate-500 mt-1 block">Periode 16–22 Sep 2026</span>
+                <p class="angka text-2xl font-extrabold text-[#1F3864] tracking-tight">{{ $ringkasanSlot['total_slot'] }} Slot</p>
+                <span class="text-xs text-slate-500 mt-1 block">Periode {{ $rentang['label'] }}</span>
             </div>
         </li>
 
@@ -29,8 +29,8 @@
                 </div>
             </div>
             <div>
-                <p class="angka text-2xl font-extrabold text-emerald-600 tracking-tight">36 Mobil</p>
-                <span class="text-xs text-emerald-700 font-medium mt-1 block">3 Mobil / Slot operasional</span>
+                <p class="angka text-2xl font-extrabold text-emerald-600 tracking-tight">{{ $ringkasanSlot['total_kuota'] }} Mobil</p>
+                <span class="text-xs text-emerald-700 font-medium mt-1 block">{{ $ringkasanSlot['total_sisa'] }} sisa kuota tersedia</span>
             </div>
         </li>
 
@@ -45,7 +45,7 @@
                 </div>
             </div>
             <div>
-                <p class="angka text-2xl font-extrabold text-[#E5A919] tracking-tight">18 Mobil</p>
+                <p class="angka text-2xl font-extrabold text-[#E5A919] tracking-tight">{{ $ringkasanSlot['total_terisi'] }} Mobil</p>
                 <span class="text-xs text-amber-700 font-medium mt-1 block">Telah dibooking pelanggan</span>
             </div>
         </li>
@@ -61,7 +61,7 @@
                 </div>
             </div>
             <div>
-                <p class="angka text-2xl font-extrabold text-slate-700 tracking-tight">1 Slot</p>
+                <p class="angka text-2xl font-extrabold text-slate-700 tracking-tight">{{ $ringkasanSlot['slot_ditutup'] }} Slot</p>
                 <span class="text-xs text-slate-500 mt-1 block">Non-aktif sementara</span>
             </div>
         </li>

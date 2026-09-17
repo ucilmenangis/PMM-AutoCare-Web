@@ -9,13 +9,15 @@
     
     <div class="flex flex-wrap items-center gap-3">
         <!-- Date Range Picker / Filter Tanggal -->
-        <form action="/admin/slot" method="get" class="flex items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200 text-xs font-medium">
-            <input type="date" name="dari" value="2026-09-16"
+        <form action="{{ route('admin.slot.index') }}" method="get"
+            class="flex items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200 text-xs font-medium">
+            <input type="date" name="dari" value="{{ $rentang['dari'] }}"
                 class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1F3864]">
             <span class="text-slate-400 font-bold">s/d</span>
-            <input type="date" name="sampai" value="2026-09-22"
+            <input type="date" name="sampai" value="{{ $rentang['sampai'] }}"
                 class="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1F3864]">
-            <button type="submit" class="px-3 py-1.5 bg-[#1F3864] text-white rounded-lg font-semibold hover:bg-[#152747] transition-colors">
+            <button type="submit"
+                class="px-3 py-1.5 bg-[#1F3864] text-white rounded-lg font-semibold hover:bg-[#152747] transition-colors cursor-pointer">
                 Filter
             </button>
         </form>
