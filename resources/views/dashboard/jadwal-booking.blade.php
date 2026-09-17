@@ -32,91 +32,77 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-                <tr class="hover:bg-slate-50/50 transition-colors">
-                    <td class="py-4 px-6 font-semibold text-[#1F3864]">
-                        <div class="flex items-center gap-2">
-                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor"
-                                viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                            </svg>
-                            <time datetime="08:00">08:00</time>–<time datetime="10:00">10:00</time>
-                        </div>
-                    </td>
-                    <td class="py-4 px-6 text-slate-700 font-medium">3 Mobil</td>
-                    <td class="py-4 px-6 text-slate-700 font-medium">2 Mobil</td>
-                    <td class="py-4 px-6">
-                        <span
-                            class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-[#1F3864]">
-                            1 Sisa
-                        </span>
-                    </td>
-                    <td class="py-4 px-6 text-right">
-                        <span
-                            class="badge inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            data-status-slot="dibuka">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                            Dibuka
-                        </span>
-                    </td>
-                </tr>
-                <tr class="hover:bg-slate-50/50 transition-colors">
-                    <td class="py-4 px-6 font-semibold text-[#1F3864]">
-                        <div class="flex items-center gap-2">
-                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor"
-                                viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                            </svg>
-                            <time datetime="10:00">10:00</time>–<time datetime="12:00">12:00</time>
-                        </div>
-                    </td>
-                    <td class="py-4 px-6 text-slate-700 font-medium">3 Mobil</td>
-                    <td class="py-4 px-6 text-slate-700 font-medium">3 Mobil</td>
-                    <td class="py-4 px-6">
-                        <span
-                            class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-rose-50 text-rose-700">
-                            0 (Penuh)
-                        </span>
-                    </td>
-                    <td class="py-4 px-6 text-right">
-                        <span
-                            class="badge inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200"
-                            data-status-slot="penuh">
-                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                            Penuh
-                        </span>
-                    </td>
-                </tr>
-                <tr class="hover:bg-slate-50/50 transition-colors">
-                    <td class="py-4 px-6 font-semibold text-[#1F3864]">
-                        <div class="flex items-center gap-2">
-                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor"
-                                viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                            </svg>
-                            <time datetime="13:00">13:00</time>–<time datetime="15:00">15:00</time>
-                        </div>
-                    </td>
-                    <td class="py-4 px-6 text-slate-700 font-medium">3 Mobil</td>
-                    <td class="py-4 px-6 text-slate-700 font-medium">0 Mobil</td>
-                    <td class="py-4 px-6">
-                        <span
-                            class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700">
-                            3 Sisa
-                        </span>
-                    </td>
-                    <td class="py-4 px-6 text-right">
-                        <span
-                            class="badge inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            data-status-slot="dibuka">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                            Dibuka
-                        </span>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
+                @forelse ($slotHariIni as $slot)
+                    @php
+                        $sisa = $slot->sisa_kuota;
+                        $penuh = $sisa === 0;
+                        $ditutup = $slot->status === 'ditutup';
+                        // "Penuh" adalah kondisi terisi, bukan status tersimpan.
+                        $label = $ditutup ? 'Ditutup' : ($penuh ? 'Penuh' : 'Dibuka');
+                        $badge = match (true) {
+                            $ditutup => 'bg-slate-100 text-slate-600 border-slate-200',
+                            $penuh => 'bg-rose-50 text-rose-700 border-rose-200',
+                            default => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                        };
+                        $dot = match (true) {
+                            $ditutup => 'bg-slate-400',
+                            $penuh => 'bg-rose-500',
+                            default => 'bg-emerald-500',
+                        };
+                        $sisaBadge = match (true) {
+                            $sisa === 0 => 'bg-rose-50 text-rose-700',
+                            $sisa === 1 => 'bg-amber-50 text-amber-700',
+                            default => 'bg-emerald-50 text-emerald-700',
+                        };
+                    @endphp
+                    <tr class="hover:bg-slate-50/50 transition-colors">
+                        <td class="py-4 px-6 font-semibold text-[#1F3864]">
+                            <div class="flex items-center gap-2">
+                                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <time
+                                    datetime="{{ $slot->jam_mulai }}">{{ substr($slot->jam_mulai, 0, 5) }}</time>–<time
+                                    datetime="{{ $slot->jam_selesai }}">{{ substr($slot->jam_selesai, 0, 5) }}</time>
+                            </div>
+                        </td>
+                        <td class="py-4 px-6 text-slate-700 font-medium">{{ $slot->kapasitas }} Mobil</td>
+                        <td class="py-4 px-6 text-slate-700 font-medium">{{ $slot->terisi }} Mobil</td>
+                        <td class="py-4 px-6">
+                            <span
+                                class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold {{ $sisaBadge }}">
+                                {{ $sisa }} Sisa
+                            </span>
+                        </td>
+                        <td class="py-4 px-6 text-right">
+                            <span
+                                class="badge inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border {{ $badge }}"
+                                data-status-slot="{{ $label }}">
+                                <span class="w-1.5 h-1.5 rounded-full {{ $dot }}"></span>
+                                {{ $label }}
+                            </span>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="5" class="py-10 px-6 text-center">
+                            <p class="text-sm font-semibold text-slate-600">Belum ada slot untuk hari ini</p>
+                            <p class="text-xs text-slate-500 mt-1">
+                                Buat slot terlebih dahulu agar pelanggan dapat memesan servis dari aplikasi mobile.
+                            </p>
+                            <a href="{{ route('admin.slot.index') }}"
+                                class="inline-flex items-center gap-1.5 mt-3 text-xs font-semibold text-[#1F3864] hover:text-[#E5A919] transition-colors">
+                                Kelola Slot Jadwal
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M9 5l7 7-7 7"></path>
+                                </svg>
+                            </a>
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>        </table>
     </div>
 </section>

@@ -49,28 +49,32 @@
                 <div class="hidden sm:flex flex-col text-right">
                     <span class="text-xs text-slate-300 font-medium">Selamat Datang,</span>
                     <p class="profile-info text-sm font-semibold text-white">
-                        Admin — <strong class="text-[#E5A919] font-semibold">Alif</strong>
+                        {{ ucfirst(auth()->user()->role) }} —
+                        <strong class="text-[#E5A919] font-semibold">{{ auth()->user()->name }}</strong>
                     </p>
                 </div>
 
                 <div
                     class="w-9 h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-sm font-bold text-white shadow-inner">
-                    A
+                    {{ Str::of(auth()->user()->name)->substr(0, 1)->upper() }}
                 </div>
 
                 <nav aria-label="Menu akun admin" class="flex items-center gap-2 border-l border-white/20 pl-3">
                     <ul class="flex items-center gap-1.5 text-xs">
                         <li>
-                            <a href="/admin/profil"
+                            <a href="{{ route('admin.profil.show') }}"
                                 class="px-2.5 py-1.5 rounded-lg text-slate-200 hover:text-white hover:bg-white/10 transition-colors">
                                 Profil
                             </a>
                         </li>
                         <li>
-                            <a href="/logout"
-                                class="px-2.5 py-1.5 rounded-lg bg-[#E5A919] text-[#1F3864] font-semibold hover:bg-[#c48e0f] transition-colors shadow-sm">
-                                Keluar
-                            </a>
+                            <form action="{{ route('admin.logout') }}" method="post" class="inline">
+                                @csrf
+                                <button type="submit"
+                                    class="px-2.5 py-1.5 rounded-lg bg-[#E5A919] text-[#1F3864] font-semibold hover:bg-[#c48e0f] transition-colors shadow-sm cursor-pointer">
+                                    Keluar
+                                </button>
+                            </form>
                         </li>
                     </ul>
                 </nav>

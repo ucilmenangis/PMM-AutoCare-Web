@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreSlotRequest;
+use App\Http\Requests\Admin\UpdateSlotRequest;
+use App\Models\SlotJadwal;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+/**
+ * Manajemen slot & jadwal servis.
+ *
+ * Slot yang dibuka di sini adalah prasyarat booking dari aplikasi mobile —
+ * pelanggan hanya bisa memesan slot yang lolos gate (konsep_api.md § 1.4).
+ */
+class SlotController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $dari = $request->filled('dari') ? Carbon::parse($request->date('dari')) : today();
+        $sampai = $request->filled('sampai') ? Carbon::parse($request->date('sampai')) : today()->addDays(6);
+
+        // Rentang terbalik ditukar agar tabel tidak kosong tanpa penjelasan.
+        if ($sampai->lt($dari)) {
+            [$dari, $sampai] = [$sampai, $dari];
+        }
+
+        $slot = SlotJadwal::whereBetween('tanggal', [$dari->toDateString(), $sampai->toDateString()])
+            ->orderBy('tanggal')
+            ->orderBy('jam_mulai')
+            ->get();
+
+        return view('schedule.index', [
+            'slot' => $slot,
+            'ringkasanSlot' => [
+                'total_slot' => $slot->count(),
+                'total_kuota' => $slot->sum('kapasitas'),
+                'total_terisi' => $slot->sum('terisi'),
+                'total_sisa' => $slot->sum(fn (SlotJadwal $s) => $s->sisa_kuota),
+            ],
+            'rentang' => [
+                'dari' => $dari->format('Y-m-d'),
+                'sampai' => $sampai->format('Y-m-d'),
+            ],
+        ]);
+    }
+
+    public function store(StoreSlotRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+
+        $slot = SlotJadwal::create([
+            'tanggal' => $data['tanggal'],
+            'jam_mulai' => $data['jam_mulai'],
+            'jam_selesai' => $data['jam_selesai'],
+            'kapasitas' => $data['kuota'],
+            'terisi' => 0,
+            'status' => SlotJadwal::STATUS_DIBUKA,
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Slot {$slot->jam_mulai}–{$slot->jam_selesai} pada {$slot->tanggal->format('d/m/Y')} berhasil dibuat.",
+        ]);
+    }
+
+    public function update(UpdateSlotRequest $request, SlotJadwal $slot): JsonResponse
+    {
+        $data = $request->validated();
+
+        // Kuota tidak boleh dikecilkan di bawah jumlah yang sudah terpakai.
+        if ($data['kuota'] < $slot->terisi) {
+            return response()->json([
+                'status' => 'error',
+                'message' => "Kuota tidak boleh kurang dari {$slot->terisi} slot yang sudah terisi.",
+            ], 422);
+        }
+
+        $slot->update([
+            'kapasitas' => $data['kuota'],
+            'status' => $data['status'],
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Slot berhasil diperbarui.',
+        ]);
+    }
+
+    /**
+     * Buka/tutup slot tanpa menghapusnya — data booking yang sudah
+     * terdaftar tetap aman.
+     */
+    public function toggle(SlotJadwal $slot): JsonResponse
+    {
+        $slot->update([
+            'status' => $slot->status === SlotJadwal::STATUS_DIBUKA
+                ? SlotJadwal::STATUS_DITUTUP
+                : SlotJadwal::STATUS_DIBUKA,
+        ]);
+
+        $label = $slot->status === SlotJadwal::STATUS_DIBUKA ? 'dibuka' : 'ditutup';
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Status slot berhasil diperbarui menjadi ".strtoupper($label).'.',
+        ]);
+    }
+}

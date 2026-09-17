@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
+
+/**
+ * Autentikasi panel website (admin & pemilik).
+ *
+ * Pelanggan tidak boleh masuk lewat sini — mereka memakai aplikasi mobile
+ * melalui POST /api/v1/auth/login (konsep_pemrograman.md § 1).
+ */
+class LoginController extends Controller
+{
+    public function showLoginForm(): View
+    {
+        return view('auth.login');
+    }
+
+    public function login(Request $request): RedirectResponse
+    {
+        $kredensial = $request->validate([
+            'email' => ['required', 'string', 'email'],
+            'password' => ['required', 'string'],
+        ], [], [
+            'email' => 'email',
+            'password' => 'password',
+        ]);
+
+        $user = User::where('email', $kredensial['email'])->first();
+
+        if ($user === null || ! Auth::attempt($kredensial, $request->boolean('remember'))) {
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors(['email' => 'Email atau password salah.']);
+        }
+
+        // Pelanggan hanya dilayani lewat aplikasi mobile.
+        if (! in_array($user->role, [User::ROLE_ADMIN, User::ROLE_PEMILIK], true)) {
+            Auth::logout();
+            $request->session()->invalidate();
+
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors(['email' => 'Akun pelanggan hanya dapat mengakses aplikasi mobile.']);
+        }
+
+        $request->session()->regenerate();
+
+        return redirect()->intended(route('admin.dashboard'));
+    }
+
+    public function logout(Request $request): RedirectResponse
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('auth.login')->with('sukses', 'Anda telah keluar dari panel admin.');
+    }
+}

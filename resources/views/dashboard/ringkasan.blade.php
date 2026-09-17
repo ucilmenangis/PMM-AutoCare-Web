@@ -11,7 +11,7 @@
 
         <!-- Total Booking -->
         <li
-            class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-[#1F3864]/30 transition-all duration-200 flex flex-col justify-between group">
+            class="kartu border-blue-500 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80  hover:shadow-md hover:border-[#1F3864]/30 transition-all duration-200 flex flex-col justify-between group", style="border-left-style: solid; border-left-color: #1F3864; border-left-width: 4px;">
             <div class="flex items-center justify-between mb-3">
                 <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Booking Hari
                     Ini</h3>
@@ -25,14 +25,14 @@
                 </div>
             </div>
             <div>
-                <p class="angka text-3xl font-extrabold text-[#1F3864] tracking-tight">12</p>
+                <p class="angka text-3xl font-extrabold text-[#1F3864] tracking-tight">{{ $ringkasan['total_booking_hari_ini'] }}</p>
                 <span class="text-xs text-slate-500 mt-1 block">Pesanan terdaftar</span>
             </div>
         </li>
 
         <!-- Menunggu Antrean -->
         <li
-            class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-[#E5A919]/50 transition-all duration-200 flex flex-col justify-between group">
+            class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-[#E5A919]/50 transition-all duration-200 flex flex-col justify-between group", style="border-left-style: solid; border-left-color: #E5A919; border-left-width: 4px;">
             <div class="flex items-center justify-between mb-3">
                 <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Menunggu Antrean
                     Booking</h3>
@@ -45,14 +45,14 @@
                 </div>
             </div>
             <div>
-                <p class="angka text-3xl font-extrabold text-[#E5A919] tracking-tight">5</p>
+                <p class="angka text-3xl font-extrabold text-[#E5A919] tracking-tight">{{ $ringkasan['menunggu_antrean'] }}</p>
                 <span class="text-xs text-amber-700 mt-1 font-medium block">Perlu konfirmasi &amp; penugasan</span>
             </div>
         </li>
 
         <!-- Mekanik Bertugas -->
         <li
-            class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-[#1F3864]/30 transition-all duration-200 flex flex-col justify-between group">
+            class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-[#1F3864]/30 transition-all duration-200 flex flex-col justify-between group", style="border-left-style: solid; border-left-color: #1F3864; border-left-width: 4px;">
             <div class="flex items-center justify-between mb-3">
                 <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Mekanik Bertugas
                 </h3>
@@ -68,7 +68,7 @@
                 </div>
             </div>
             <div>
-                <p class="angka text-3xl font-extrabold text-blue-700 tracking-tight">4</p>
+                <p class="angka text-3xl font-extrabold text-blue-700 tracking-tight">{{ $ringkasan['sedang_dikerjakan'] }}</p>
                 <span class="text-xs text-slate-500 mt-1 block">Sedang mengerjakan servis</span>
             </div>
         </li>
@@ -88,7 +88,7 @@
                 </div>
             </div>
             <div>
-                <p class="angka text-3xl font-extrabold text-emerald-600 tracking-tight">2</p>
+                <p class="angka text-3xl font-extrabold text-emerald-600 tracking-tight">{{ $ringkasan['selesai_hari_ini'] }}</p>
                 <span class="text-xs text-emerald-700 font-medium mt-1 block">Siap ditugaskan</span>
             </div>
         </li>
