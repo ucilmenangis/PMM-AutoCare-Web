@@ -5,10 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description"
-        content="Profil Admin PMM AutoCare - Sistem Informasi Pelayanan dan Penjadwalan Servis Mobil">
+        content="Profil Admin PMM AutoCare">
     {{-- Token CSRF untuk permintaan fetch dari resources/js/app.js --}}
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Profil Saya — PMM AutoCare</title>
+    <title>Profil Saya</title>
 
     <!-- Google Font: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
