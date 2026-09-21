@@ -66,21 +66,21 @@
             <section aria-labelledby="judul-ringkasan-mekanik">
                 <h2 id="judul-ringkasan-mekanik" class="sr-only">Ringkasan mekanik</h2>
                 <ul class="grid grid-cols-1 sm:grid-cols-3 gap-4 list-none p-0 m-0">
-                    <li class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 border-l-4 border-l-[#1F3864]">
+                    <li class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
                         <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Mekanik</h3>
                         <p class="text-2xl font-extrabold text-[#1F3864] tracking-tight mt-2">
                             {{ $ringkasan['total_mekanik'] }}
                         </p>
                         <span class="text-xs text-slate-500 mt-1 block">Terdaftar di bengkel</span>
                     </li>
-                    <li class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 border-l-4 border-l-emerald-500">
+                    <li class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
                         <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Mekanik Aktif</h3>
                         <p class="text-2xl font-extrabold text-emerald-600 tracking-tight mt-2">
                             {{ $ringkasan['aktif'] }}
                         </p>
                         <span class="text-xs text-slate-500 mt-1 block">Siap ditugaskan</span>
                     </li>
-                    <li class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 border-l-4 border-l-[#E5A919]">
+                    <li class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
                         <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Sedang Bertugas</h3>
                         <p class="text-2xl font-extrabold text-[#E5A919] tracking-tight mt-2">
                             {{ $ringkasan['bertugas'] }}
