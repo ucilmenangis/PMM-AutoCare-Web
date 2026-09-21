@@ -40,12 +40,26 @@
         <main id="main-content" class="flex-1 space-y-6 min-w-0">
 
             {{-- Header Halaman --}}
-            <header class="page-header bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1F3864] tracking-tight">Data Mekanik Bengkel</h1>
-                <p class="text-slate-500 text-sm mt-1">
-                    Mekanik tidak memiliki akun login — seluruh penugasan dan progres dicatat oleh admin
-                    berdasarkan laporan lisan di lokasi.
-                </p>
+            <header
+                class="page-header bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1F3864] tracking-tight">Data Mekanik Bengkel
+                    </h1>
+                    <p class="text-slate-500 text-sm mt-1">
+                        Mekanik tidak memiliki akun login — seluruh penugasan dan progres dicatat oleh admin
+                        berdasarkan laporan lisan di lokasi.
+                    </p>
+                </div>
+
+                {{-- Tombol Tambah Mekanik --}}
+                <button type="button" id="btn-open-tambah-mekanik"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#E5A919] text-[#1F3864] text-xs sm:text-sm font-bold rounded-xl hover:bg-[#c48e0f] transition-all shadow-md hover:shadow-lg cursor-pointer shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4">
+                        </path>
+                    </svg>
+                    <span>Tambah Mekanik</span>
+                </button>
             </header>
 
             {{-- Ringkasan --}}
@@ -88,10 +102,26 @@
 
                 @if ($mekanik->isEmpty())
                     <div class="py-14 px-6 text-center">
+                        <div
+                            class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+                                </path>
+                            </svg>
+                        </div>
                         <p class="text-sm font-bold text-slate-700">Belum ada data mekanik</p>
                         <p class="text-xs text-slate-500 mt-1">
-                            Tambahkan data mekanik agar pesanan dapat ditugaskan.
+                            Tambahkan identitas mekanik agar pesanan dari aplikasi mobile dapat ditugaskan.
                         </p>
+                        <button type="button"
+                            class="btn-open-tambah-mekanik inline-flex items-center gap-2 mt-4 px-4 py-2.5 bg-[#E5A919] text-[#1F3864] text-xs sm:text-sm font-bold rounded-xl hover:bg-[#c48e0f] transition-all shadow-md cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                    d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            <span>Tambah Mekanik Pertama</span>
+                        </button>
                     </div>
                 @else
                     <ul class="divide-y divide-slate-100 list-none p-0 m-0">
@@ -156,6 +186,83 @@
                                         </dd>
                                     </div>
                                 </dl>
+
+                                {{-- Aksi CRUD --}}
+                                <div class="flex flex-wrap items-center justify-end gap-1.5 mt-4 pt-4 border-t border-slate-100">
+                                    {{-- Edit identitas --}}
+                                    <button type="button"
+                                        class="btn-edit-mekanik inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-[#1F3864] hover:text-white transition-all cursor-pointer"
+                                        title="Edit identitas mekanik"
+                                        data-nama="{{ $m->nama }}"
+                                        data-spesialis="{{ $m->spesialis }}"
+                                        data-no-hp="{{ $m->no_hp }}"
+                                        data-aktif="{{ $m->aktif ? '1' : '0' }}"
+                                        data-url="{{ route('admin.mekanik.update', $m) }}">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z">
+                                            </path>
+                                        </svg>
+                                        <span>Edit</span>
+                                    </button>
+
+                                    {{-- Aktif / nonaktif --}}
+                                    <button type="button"
+                                        class="btn-toggle-mekanik inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl transition-all cursor-pointer {{ $m->aktif ? 'bg-slate-100 text-slate-700 hover:bg-slate-700 hover:text-white' : 'bg-emerald-600 text-white hover:bg-emerald-700' }}"
+                                        title="{{ $m->aktif ? 'Nonaktifkan mekanik' : 'Aktifkan mekanik' }}"
+                                        data-nama="{{ $m->nama }}"
+                                        data-aktif="{{ $m->aktif ? '1' : '0' }}"
+                                        data-url="{{ route('admin.mekanik.toggle', $m) }}">
+                                        @if ($m->aktif)
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
+                                                viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636">
+                                                </path>
+                                            </svg>
+                                            <span>Nonaktifkan</span>
+                                        @else
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
+                                                viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                            </svg>
+                                            <span>Aktifkan</span>
+                                        @endif
+                                    </button>
+
+                                    {{-- Hapus (soft delete). Dinonaktifkan selama masih bertugas
+                                         agar aturan server juga terlihat di antarmuka. --}}
+                                    @if ($bertugas)
+                                        <button type="button" disabled
+                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-400 cursor-not-allowed"
+                                            title="Tidak dapat dihapus: mekanik masih mengerjakan {{ $m->tugas_berjalan }} pesanan. Selesaikan atau alihkan tugasnya terlebih dahulu.">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
+                                                viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
+                                                </path>
+                                            </svg>
+                                            <span>Hapus</span>
+                                        </button>
+                                    @else
+                                        <button type="button"
+                                            class="btn-hapus-mekanik inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-600 hover:text-white transition-all cursor-pointer"
+                                            title="Hapus mekanik. Riwayat pengerjaannya tetap tersimpan."
+                                            data-nama="{{ $m->nama }}"
+                                            data-total-penugasan="{{ $m->total_penugasan }}"
+                                            data-url="{{ route('admin.mekanik.destroy', $m) }}">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
+                                                viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
+                                                </path>
+                                            </svg>
+                                            <span>Hapus</span>
+                                        </button>
+                                    @endif
+                                </div>
                             </li>
                         @endforeach
                     </ul>
@@ -164,6 +271,10 @@
 
         </main>
     </div>
+
+    {{-- Modal Popups CRUD Mekanik --}}
+    @include('mekanik.modal-tambah-mekanik')
+    @include('mekanik.modal-edit-mekanik')
 
     {{-- Popup / Alert Global --}}
     @include('popup.alert')

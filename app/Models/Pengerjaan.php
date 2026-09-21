@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -30,9 +31,28 @@ class Pengerjaan extends Model
         return $this->belongsTo(Pesanan::class, 'id_pesanan', 'id_pesanan');
     }
 
+    /**
+     * Mekanik yang ditugaskan.
+     *
+     * PENTING — withTrashed() bersifat WAJIB, bukan pilihan:
+     * mekanik memakai soft delete, sehingga tanpa withTrashed() relasi ini
+     * mengembalikan null untuk mekanik yang sudah resign. Akibatnya nama
+     * mekanik hilang dari riwayat pengerjaan admin, riwayat status di
+     * aplikasi mobile, dan nota pelanggan lama.
+     */
     public function mekanik(): BelongsTo
     {
-        return $this->belongsTo(Mekanik::class, 'id_mekanik', 'id_mekanik');
+        return $this->belongsTo(Mekanik::class, 'id_mekanik', 'id_mekanik')->withTrashed();
+    }
+
+    /**
+     * Penugasan yang pesanannya masih berjalan (belum selesai/ditolak).
+     */
+    public function scopeTugasBerjalan(Builder $query): Builder
+    {
+        return $query->whereHas('pesanan', function ($q) {
+            $q->whereIn('status', [Pesanan::STATUS_DITERIMA, Pesanan::STATUS_DIKERJAKAN]);
+        });
     }
 
     public function dicatatOleh(): BelongsTo

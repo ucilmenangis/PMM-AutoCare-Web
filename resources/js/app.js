@@ -207,7 +207,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Kirim form apa pun dan tampilkan hasilnya lewat PMMAlert.
-    async function kirimFormSlot(form, pesanSukses, judulSukses, onSukses) {
+    async function kirimForm(form, pesanSukses, judulSukses, onSukses) {
         const formData = new FormData(form);
 
         // Metode PUT/PATCH dikirim sebagai POST + _method (spoofing Laravel).
@@ -261,7 +261,7 @@ document.addEventListener('DOMContentLoaded', () => {
         formTambahSlot.addEventListener('submit', async function (e) {
             e.preventDefault();
 
-            const berhasil = await kirimFormSlot(
+            const berhasil = await kirimForm(
                 formTambahSlot,
                 'Slot jadwal baru berhasil dibuat dan dibuka.',
                 'Slot Tersimpan',
@@ -352,7 +352,7 @@ document.addEventListener('DOMContentLoaded', () => {
         formEditSlot.addEventListener('submit', async function (e) {
             e.preventDefault();
 
-            const berhasil = await kirimFormSlot(
+            const berhasil = await kirimForm(
                 formEditSlot,
                 'Perubahan kuota & status slot berhasil disimpan.',
                 'Perubahan Tersimpan',
@@ -556,6 +556,257 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             }
         });
+    });
+
+    // ============================================================
+    // 5. CRUD MASTER DATA MEKANIK
+    // ============================================================
+    const modalTambahMekanik = document.getElementById('modal-tambah-mekanik');
+    const modalTambahMekanikCard = document.getElementById('modal-tambah-mekanik-card');
+    const formTambahMekanik = document.getElementById('form-tambah-mekanik');
+
+    const modalEditMekanik = document.getElementById('modal-edit-mekanik');
+    const modalEditMekanikCard = document.getElementById('modal-edit-mekanik-card');
+    const formEditMekanik = document.getElementById('form-edit-mekanik');
+
+    /**
+     * Buka/tutup modal dengan animasi halus (pola sama seperti modal slot).
+     */
+    function bukaModal(modal, kartu) {
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        setTimeout(() => {
+            modal.classList.remove('opacity-0');
+            modal.classList.add('opacity-100');
+            if (kartu) {
+                kartu.classList.remove('scale-95');
+                kartu.classList.add('scale-100');
+            }
+        }, 10);
+    }
+
+    function tutupModal(modal, kartu) {
+        if (!modal) return;
+        modal.classList.remove('opacity-100');
+        modal.classList.add('opacity-0');
+        if (kartu) {
+            kartu.classList.remove('scale-100');
+            kartu.classList.add('scale-95');
+        }
+        setTimeout(() => modal.classList.add('hidden'), 200);
+    }
+
+    // --- Modal Tambah ---
+    document.querySelectorAll('.btn-open-tambah-mekanik, #btn-open-tambah-mekanik').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (formTambahMekanik) formTambahMekanik.reset();
+            bukaModal(modalTambahMekanik, modalTambahMekanikCard);
+        });
+    });
+
+    document.querySelectorAll('.btn-close-tambah-mekanik').forEach(btn => {
+        btn.addEventListener('click', () => tutupModal(modalTambahMekanik, modalTambahMekanikCard));
+    });
+
+    if (modalTambahMekanik) {
+        modalTambahMekanik.addEventListener('click', (e) => {
+            if (e.target === modalTambahMekanik) tutupModal(modalTambahMekanik, modalTambahMekanikCard);
+        });
+    }
+
+    if (formTambahMekanik) {
+        formTambahMekanik.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const berhasil = await kirimForm(
+                formTambahMekanik,
+                'Mekanik baru berhasil ditambahkan.',
+                'Mekanik Tersimpan',
+                () => {
+                    tutupModal(modalTambahMekanik, modalTambahMekanikCard);
+                    reloadAfter();
+                }
+            );
+
+            if (berhasil) formTambahMekanik.reset();
+        });
+    }
+
+    // --- Modal Edit ---
+    function bukaModalEditMekanik(data) {
+        if (!modalEditMekanik) return;
+
+        const elNama = document.getElementById('edit-nama-mekanik');
+        const elSpesialis = document.getElementById('edit-spesialis');
+        const elNoHp = document.getElementById('edit-no-hp-mekanik');
+        const elAktif = document.getElementById('edit-aktif');
+
+        if (elNama) elNama.value = data.nama || '';
+        if (elSpesialis) elSpesialis.value = data.spesialis || '';
+        if (elNoHp) elNoHp.value = data.noHp || '';
+        if (elAktif) elAktif.checked = data.aktif === '1';
+
+        // URL aksi dari route() di sisi server, bukan disusun di JS.
+        if (formEditMekanik && data.url) {
+            formEditMekanik.dataset.url = data.url;
+            formEditMekanik.dataset.method = 'put';
+        }
+
+        bukaModal(modalEditMekanik, modalEditMekanikCard);
+    }
+
+    document.querySelectorAll('.btn-edit-mekanik').forEach(btn => {
+        btn.addEventListener('click', function () {
+            bukaModalEditMekanik({
+                nama: this.dataset.nama,
+                spesialis: this.dataset.spesialis,
+                noHp: this.dataset.noHp,
+                aktif: this.dataset.aktif,
+                url: this.dataset.url
+            });
+        });
+    });
+
+    document.querySelectorAll('.btn-close-edit-mekanik').forEach(btn => {
+        btn.addEventListener('click', () => tutupModal(modalEditMekanik, modalEditMekanikCard));
+    });
+
+    if (modalEditMekanik) {
+        modalEditMekanik.addEventListener('click', (e) => {
+            if (e.target === modalEditMekanik) tutupModal(modalEditMekanik, modalEditMekanikCard);
+        });
+    }
+
+    if (formEditMekanik) {
+        formEditMekanik.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            await kirimForm(
+                formEditMekanik,
+                'Data mekanik berhasil diperbarui.',
+                'Perubahan Tersimpan',
+                () => {
+                    tutupModal(modalEditMekanik, modalEditMekanikCard);
+                    reloadAfter();
+                }
+            );
+        });
+    }
+
+    // --- Aktif / Nonaktifkan ---
+    document.querySelectorAll('.btn-toggle-mekanik').forEach(btn => {
+        btn.addEventListener('click', async function () {
+            const tujuan = this.dataset.url;
+            const nama = this.dataset.nama || 'mekanik ini';
+            const akanNonaktif = this.dataset.aktif === '1';
+
+            if (!tujuan) {
+                notify.error('Tautan aksi tidak ditemukan. Muat ulang halaman.', { title: 'Gagal' });
+
+                return;
+            }
+
+            const pesan = akanNonaktif
+                ? `${nama} tidak akan muncul pada pilihan penugasan saat menerima pesanan. Riwayat pengerjaannya tetap tersimpan.`
+                : `${nama} akan muncul kembali pada pilihan penugasan mekanik.`;
+
+            const disetujui = await notify.confirm(pesan, {
+                title: akanNonaktif ? 'Nonaktifkan Mekanik?' : 'Aktifkan Mekanik?',
+                confirmText: akanNonaktif ? 'Ya, Nonaktifkan' : 'Ya, Aktifkan',
+                cancelText: 'Batal',
+            });
+
+            if (!disetujui) return;
+
+            try {
+                const respons = await fetch(tujuan, {
+                    method: 'PATCH',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                const data = await respons.json().catch(() => ({}));
+
+                if (!respons.ok) {
+                    notify.error(data.message || 'Status mekanik gagal diubah.', { title: 'Gagal' });
+
+                    return;
+                }
+
+                notify.success(data.message || 'Status mekanik berhasil diubah.', { title: 'Status Diperbarui' });
+                reloadAfter();
+            } catch (err) {
+                console.error('Error toggle mekanik:', err);
+                notify.error('Gagal terhubung ke server. Silakan coba lagi.', { title: 'Koneksi Bermasalah' });
+            }
+        });
+    });
+
+    // --- Hapus (soft delete) ---
+    document.querySelectorAll('.btn-hapus-mekanik').forEach(btn => {
+        btn.addEventListener('click', async function () {
+            const tujuan = this.dataset.url;
+            const nama = this.dataset.nama || 'mekanik ini';
+            const totalPenugasan = parseInt(this.dataset.totalPenugasan || '0', 10);
+
+            if (!tujuan) {
+                notify.error('Tautan aksi tidak ditemukan. Muat ulang halaman.', { title: 'Gagal' });
+
+                return;
+            }
+
+            // Jelaskan konsekuensinya, terutama bahwa riwayat tetap aman.
+            const pesan = totalPenugasan > 0
+                ? `${nama} akan dihapus dari daftar mekanik aktif. ${totalPenugasan} riwayat pengerjaannya TETAP tersimpan dan nama beliau masih tampil pada nota pelanggan lama.`
+                : `${nama} akan dihapus dari daftar mekanik. Tindakan ini tidak dapat dibatalkan dari halaman ini.`;
+
+            const disetujui = await notify.confirm(pesan, {
+                title: 'Hapus Mekanik?',
+                confirmText: 'Ya, Hapus',
+                cancelText: 'Batal',
+                danger: true,
+            });
+
+            if (!disetujui) return;
+
+            try {
+                const respons = await fetch(tujuan, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                const data = await respons.json().catch(() => ({}));
+
+                if (!respons.ok) {
+                    notify.error(data.message || 'Mekanik gagal dihapus.', { title: 'Gagal' });
+
+                    return;
+                }
+
+                notify.success(data.message || 'Mekanik berhasil dihapus.', { title: 'Mekanik Dihapus' });
+                reloadAfter();
+            } catch (err) {
+                console.error('Error menghapus mekanik:', err);
+                notify.error('Gagal terhubung ke server. Silakan coba lagi.', { title: 'Koneksi Bermasalah' });
+            }
+        });
+    });
+
+    // ESC menutup modal mekanik juga
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+
+        if (modalTambahMekanik && !modalTambahMekanik.classList.contains('hidden')) {
+            tutupModal(modalTambahMekanik, modalTambahMekanikCard);
+        }
+        if (modalEditMekanik && !modalEditMekanik.classList.contains('hidden')) {
+            tutupModal(modalEditMekanik, modalEditMekanikCard);
+        }
     });
 
     // ============================================================

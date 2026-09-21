@@ -1,5 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\MekanikController;
+use App\Http\Controllers\Admin\PesananController;
+use App\Http\Controllers\Admin\ProfilController;
+use App\Http\Controllers\Admin\SlotController;
 use App\Http\Controllers\Auth\LoginController;
 use Illuminate\Support\Facades\Route;
 
@@ -34,27 +39,32 @@ Route::prefix('admin')->name('admin.')->group(function () {
         ->name('logout');
 
     Route::middleware(['auth', 'admin'])->group(function () {
-        Route::get('/dashboard', [App\Http\Controllers\Admin\DashboardController::class, 'index'])
+        Route::get('/dashboard', [DashboardController::class, 'index'])
             ->name('dashboard');
 
         // Manajemen slot & jadwal servis — prasyarat booking dari mobile.
-        Route::get('/slot', [App\Http\Controllers\Admin\SlotController::class, 'index'])->name('slot.index');
-        Route::post('/slot', [App\Http\Controllers\Admin\SlotController::class, 'store'])->name('slot.store');
-        Route::put('/slot/{slot}', [App\Http\Controllers\Admin\SlotController::class, 'update'])->name('slot.update');
-        Route::patch('/slot/{slot}/toggle', [App\Http\Controllers\Admin\SlotController::class, 'toggle'])->name('slot.toggle');
+        Route::get('/slot', [SlotController::class, 'index'])->name('slot.index');
+        Route::post('/slot', [SlotController::class, 'store'])->name('slot.store');
+        Route::put('/slot/{slot}', [SlotController::class, 'update'])->name('slot.update');
+        Route::patch('/slot/{slot}/toggle', [SlotController::class, 'toggle'])->name('slot.toggle');
 
         // Verifikasi pesanan & penugasan mekanik.
-        Route::get('/pesanan', [App\Http\Controllers\Admin\PesananController::class, 'index'])->name('pesanan.index');
-        Route::get('/pesanan/{pesanan}', [App\Http\Controllers\Admin\PesananController::class, 'show'])->name('pesanan.show');
-        Route::post('/pesanan/{pesanan}/terima', [App\Http\Controllers\Admin\PesananController::class, 'terima'])->name('pesanan.terima');
-        Route::post('/pesanan/{pesanan}/tolak', [App\Http\Controllers\Admin\PesananController::class, 'tolak'])->name('pesanan.tolak');
-        Route::patch('/pesanan/{pesanan}/selesai', [App\Http\Controllers\Admin\PesananController::class, 'selesai'])->name('pesanan.selesai');
+        Route::get('/pesanan', [PesananController::class, 'index'])->name('pesanan.index');
+        Route::get('/pesanan/{pesanan}', [PesananController::class, 'show'])->name('pesanan.show');
+        Route::post('/pesanan/{pesanan}/terima', [PesananController::class, 'terima'])->name('pesanan.terima');
+        Route::post('/pesanan/{pesanan}/tolak', [PesananController::class, 'tolak'])->name('pesanan.tolak');
+        Route::patch('/pesanan/{pesanan}/selesai', [PesananController::class, 'selesai'])->name('pesanan.selesai');
 
-        // Data mekanik (tanpa akun login).
-        Route::get('/mekanik', [App\Http\Controllers\Admin\MekanikController::class, 'index'])->name('mekanik.index');
+        // Data mekanik (tanpa akun login) — master data, dikelola admin.
+        Route::get('/mekanik', [MekanikController::class, 'index'])->name('mekanik.index');
+        Route::post('/mekanik', [MekanikController::class, 'store'])->name('mekanik.store');
+        Route::put('/mekanik/{mekanik}', [MekanikController::class, 'update'])->name('mekanik.update');
+        Route::patch('/mekanik/{mekanik}/toggle', [MekanikController::class, 'toggle'])->name('mekanik.toggle');
+        // Soft delete: nama mekanik tetap tersimpan untuk riwayat & nota lama.
+        Route::delete('/mekanik/{mekanik}', [MekanikController::class, 'destroy'])->name('mekanik.destroy');
 
         // Profil admin/pemilik yang sedang login.
-        Route::get('/profil', [App\Http\Controllers\Admin\ProfilController::class, 'show'])->name('profil.show');
-        Route::put('/profil', [App\Http\Controllers\Admin\ProfilController::class, 'update'])->name('profil.update');
+        Route::get('/profil', [ProfilController::class, 'show'])->name('profil.show');
+        Route::put('/profil', [ProfilController::class, 'update'])->name('profil.update');
     });
 });

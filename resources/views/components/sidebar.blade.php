@@ -14,7 +14,7 @@
         ],
         [
             // Manajemen slot jadwal: prasyarat booking dari aplikasi mobile.
-            'label' => 'Jadwal Slot',
+            'label' => 'Kelola Jadwal Booking',
             'route' => 'admin.slot.index',
             'aktif' => 'admin.slot.*',
             'params' => [],
