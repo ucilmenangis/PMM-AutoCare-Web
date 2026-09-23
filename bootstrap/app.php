@@ -40,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => EnsureUserIsAdmin::class,
             // Batasi endpoint API berdasarkan role (mis. api.role:admin).
             'api.role' => EnsureApiRole::class,
+            'reports' => App\Http\Middleware\EnsureUserCanViewReports::class,
         ]);
 
         // Tamu yang membuka halaman admin diarahkan ke form login milik kita.

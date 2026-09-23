@@ -20,7 +20,8 @@ use Illuminate\Support\Facades\DB;
  * agar endpoint operasional (mis. penetapan deadline servis — PRD § 7.3)
  * dapat dipakai dari klien non-browser.
  *
- * Registrasi publik tetap hanya untuk role `pelanggan` (PRD § 8.3).
+ * Registrasi publik tetap hanya untuk role `pelanggan` (PRD § 8.3), sedangkan
+ * pemilik juga memakai token untuk endpoint laporan owner.
  */
 class AuthController extends Controller
 {
@@ -97,8 +98,15 @@ class AuthController extends Controller
         }
 
         return ApiResponse::success([
-            'token' => $user->createToken('mobile')->plainTextToken,
+            'token' => $user->createToken($user->isPelanggan() ? 'mobile' : 'owner-api')->plainTextToken,
             'role' => $user->role,
+            'user' => [
+                'id' => $user->id_user,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role,
+                'no_hp' => $user->no_hp,
+            ],
             'pelanggan' => $pelanggan ? new PelangganResource($pelanggan) : null,
         ], 'Login berhasil');
     }

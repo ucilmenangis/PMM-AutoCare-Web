@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\NotifikasiController;
 use App\Http\Controllers\Api\V1\PesananController;
 use App\Http\Controllers\Api\V1\ProfilController;
 use App\Http\Controllers\Api\V1\SlotController;
+use App\Http\Controllers\Api\V1\ReportController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -84,6 +85,12 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
             // Path persis PRD § 7.4 (tanpa segmen `deadline`), agar kontrak
             // yang dipegang mobile tidak menyimpang dari dokumen.
             Route::post('pesanan/{id}/reschedule', [DeadlineController::class, 'reschedule'])->whereNumber('id');
+        });
+
+        Route::prefix('reports')->middleware('reports')->group(function () {
+            Route::get('transactions', [ReportController::class, 'transactions']);
+            Route::get('productivity', [ReportController::class, 'productivity']);
+            Route::get('non-cash-ratio', [ReportController::class, 'nonCashRatio']);
         });
     });
 });

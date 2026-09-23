@@ -81,7 +81,6 @@ return [
     | tidak perlu menebak zona waktu server.
     |
     */
-
     'business_timezone' => env('BUSINESS_TIMEZONE', 'Asia/Jakarta'),
 
     /*
