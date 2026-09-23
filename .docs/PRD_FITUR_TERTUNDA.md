@@ -55,8 +55,31 @@ menghidupkan kembali status UI yang tidak ada di database.
 ---
 
 ## 2. Bukti repository dan kondisi saat ini
+### 2.1 Source-of-truth boundary
 
-### 2.1 Arsitektur yang sudah ada
+**Canonical backend baseline:** Alif HEAD `e871555` / `fd2b761`. Hanya perilaku,
+route, schema, test, dan wiring yang benar-benar ada pada baseline tersebut boleh
+disebut **IMPLEMENTED**.
+
+**Local candidate patches:** perubahan strict-cutoff dan owner-report yang ada di local
+stash/untracked worktree, termasuk report API/mobile backend wiring, belum masuk
+canonical executable HEAD. Perubahan tersebut adalah **candidate patches**, bukan
+baseline produksi, walaupun file atau test-nya terlihat di local workspace.
+
+Konsekuensi dokumentasi:
+
+- jangan menganggap local stash/untracked report sebagai backend API yang sudah tersedia;
+- jangan menganggap strict cutoff berbasis `tanggal + jam_mulai` sebagai perilaku HEAD;
+- booking confirmation yang hanya ada pada mobile local tidak menjadi backend contract;
+- proposal di PRD tetap boleh dipakai sebagai target implementasi, tetapi candidate patch
+  harus direview, dipilih, di-commit/cherry-pick, lalu diverifikasi sebelum statusnya naik
+  dari local candidate ke implemented;
+- audit ini tidak melakukan apply/drop/pop stash dan tidak mengubah source code atau
+  untracked files.
+
+
+### 2.2 Arsitektur yang sudah ada
+
 
 | Komponen | Fakta repository |
 |---|---|
@@ -65,15 +88,15 @@ menghidupkan kembali status UI yang tidak ada di database.
 | Klien mobile | Flutter feature-first, Riverpod, `http`, secure storage; `pmmauto_mobile/HANDOFF.md` dan `lib/features/` |
 | Website | Blade panel `/admin`, session auth, middleware `admin`; `routes/web.php` |
 | API | Prefix `/api/v1`, envelope `{success, message, data}`; `routes/api.php`, `ApiResponse` |
-| Waktu aplikasi | Laravel default timezone UTC; business gate memakai `BUSINESS_TIMEZONE`, default `Asia/Jakarta`; `config/app.php`, `SlotJadwal` |
-| Auth pelanggan/pemilik API | Bearer token Sanctum; admin/pemilik website memakai session. Repository saat ini juga menerima role `pemilik` pada login API; `AuthController` |
+| Waktu aplikasi | Canonical HEAD memakai Laravel default UTC dan slot gate memakai server `today()` date-only; config `BUSINESS_TIMEZONE` belum ada. `Asia/Jakarta`/business-timezone wiring adalah **candidate/proposal**, bukan fakta existing canonical. |
+| Auth pelanggan/owner API | Canonical `AuthController` menerima role `pelanggan` dan menolak `pemilik`/admin pada API; Bearer Sanctum untuk pelanggan. Owner API access adalah **candidate/proposal**, bukan baseline. Website session role/panel tetap dipisahkan dari owner API. |
 | Auth mekanik | Tidak ada; semua input pengerjaan dicatat admin melalui `dicatat_oleh`; `Pengerjaan`, konsep database |
 
 Arsitektur target tetap satu backend dan satu database sebagai source of truth untuk
 mobile serta website. Mobile dan website tidak boleh membuat deadline lokal yang tidak
 tercatat server.
 
-### 2.2 Model data existing yang relevan
+### 2.3 Model data existing yang relevan
 
 Tabel/titik kode berikut benar-benar ada sekarang:
 
@@ -90,14 +113,17 @@ Tabel/titik kode berikut benar-benar ada sekarang:
 - `tb_pembayaran` dan `tb_metode_bayar`: tabel sudah ada, endpoint pembayaran belum
   menjadi kontrak aktif.
 
-### 2.3 Baseline yang sudah diimplementasikan
+### 2.4 Baseline yang sudah diimplementasikan
 
 #### Booking, slot, dan pelanggan
 
 - `GET /api/v1/slot/tanggal-tersedia`, `GET /api/v1/slot`, dan
   `GET /api/v1/slot/{id}` memakai gate availability.
-- Gate existing: status `dibuka`, gabungan `tanggal + jam_mulai` harus lebih besar
-  secara ketat dari waktu bisnis `Asia/Jakarta`, dan `terisi < kapasitas`.
+- Canonical Alif HEAD hanya memiliki cutoff berbasis tanggal: status slot, tanggal
+  tidak lewat, dan kuota menjadi gate; cutoff ketat gabungan `tanggal + jam_mulai`
+  belum diimplementasikan.
+- Strict cutoff berbasis jam yang terlihat pada local stash/untracked adalah
+  **candidate patch**, bukan perilaku executable HEAD.
 - `POST /api/v1/pesanan` memakai `BookingService::buatPesanan()` dalam transaksi;
   slot dikunci `lockForUpdate()`, mobil di-scope ke pelanggan, harga layanan di-snapshot,
   `terisi` bertambah, dan riwayat status pertama dicatat.
@@ -108,10 +134,10 @@ Tabel/titik kode berikut benar-benar ada sekarang:
 - Pembatalan pelanggan hanya saat `menunggu`, idempoten, mengembalikan kuota dalam
   transaksi. Penolakan admin juga mengembalikan kuota dengan lock.
 - `kode_pesanan` server-generated dengan format `PMM-YYYYMMDD-NNN`.
-- Alur booking confirmation di mobile sudah ada: review + CTA melakukan `POST
-  /api/v1/pesanan`, menampilkan acknowledgement sukses, invalidasi data, lalu menuju
-  riwayat. Ini adalah konfirmasi pengajuan, bukan endpoint terpisah atau persetujuan
-  admin; order tetap berstatus `menunggu`.
+- Booking confirmation hanya ada sebagai flow mobile local: review + CTA melakukan
+  `POST /api/v1/pesanan`, menampilkan acknowledgement sukses, invalidasi data, lalu
+  menuju riwayat. Tidak ada backend confirmation contract terpisah; order tetap
+  berstatus `menunggu`.
 
 #### Status, admin, dan notifikasi
 
@@ -124,41 +150,40 @@ Tabel/titik kode berikut benar-benar ada sekarang:
 - API mobile sudah memiliki detail pesanan, riwayat status, nota, daftar notifikasi,
   serta tandai notifikasi dibaca.
 
-#### Owner report
+#### Owner report (local candidate; not canonical)
 
-- Backend sudah memiliki dan diuji:
-  - `GET /api/v1/reports/transactions?start=&end=`;
-  - `GET /api/v1/reports/productivity?start=&end=`;
-  - `GET /api/v1/reports/non-cash-ratio?start=&end=`.
-- Akses route report dilindungi Sanctum + middleware `admin` yang mengizinkan role
-  admin dan pemilik. Filter tanggal inklusif, timezone bisnis `Asia/Jakarta`.
-- Mobile sudah memanggil ketiga endpoint melalui
-  `lib/features/reports/data/repositories/owner_report_repository.dart` dan
-  menampilkan layar owner report.
-- Statusnya **PARTIAL** pada level produk: API + layar mobile + ekspor lokal mobile
-  ada, tetapi halaman owner di website dan export backend belum ada.
-- Ekspor Excel/PDF yang terlihat pada mobile adalah **ekspor lokal di perangkat**
-  (`excel`, `pdf`, `path_provider`, `share_plus`). Itu bukan endpoint ekspor backend,
-  bukan file yang digenerate server, dan bukan bukti bahwa backend menyediakan CSV,
-  Excel, atau PDF.
+- Report API/mobile backend wiring yang terlihat di local workspace adalah **LOCAL
+  UNTRACKED/CANDIDATE PATCH**, bukan fitur canonical Alif HEAD.
+- Halaman owner di website dan export backend belum ada. XLSX/PDF yang terlihat di
+  mobile hanya local candidate/export perangkat, bukan backend export.
 
-### 2.4 Gaps yang benar-benar masih ada
+### 2.5 Gaps yang benar-benar masih ada
 
 - `tb_pesanan` belum mempunyai deadline/ETA/red threshold.
 - Tidak ada kontrak API countdown, `server_now`, state warning, atau overrun.
 - Tidak ada riwayat revisi deadline.
 - Tidak ada job/scheduler untuk menandai atau memberi notifikasi overrun.
 - Tidak ada endpoint reschedule deadline atau workflow slot swap/reschedule.
+- Strict past-slot cutoff berbasis `tanggal + jam_mulai` belum ada di canonical HEAD;
+  perilaku baseline masih date-only. Implementasi local stash/untracked adalah candidate
+  patch yang belum executable sebagai baseline.
+- Owner report API/mobile backend wiring bukan baseline canonical; yang terlihat local
+  harus direview/di-commit terlebih dahulu. Website owner page dan backend export belum
+  tersedia.
+- Booking confirmation adalah flow mobile local only; backend tidak memiliki contract
+  confirmation terpisah.
+
 - Endpoint pembayaran pelanggan/admin belum dibangun; resource pembayaran masih dapat
   mengembalikan `null`.
 - Password produksi belum aman: `User::casts()` tidak memakai cast `hashed` dan
   `AuthController::login()` membandingkan password secara plain text untuk demo.
-- Timezone berstatus **PARTIAL**: gate slot dan report memakai business timezone,
-  tetapi serialisasi API/mobile display belum konsisten dan mobile memiliki clock
-  hard-coded UTC+7.
-- Test coverage berstatus **PARTIAL**: backend menguji baseline booking/slot/report,
-  tetapi belum ada test countdown, reschedule, payment flow, production password,
-  export backend/website, dan cross-platform timezone.
+- Timezone berstatus **PARTIAL**: canonical slot gate memakai server `today()` date-only,
+  config `BUSINESS_TIMEZONE` belum ada, dan mobile hardcodes UTC+7. Business-timezone
+  serta report wiring/tests yang terlihat di local adalah **candidate**, bukan baseline.
+- Test coverage berstatus **PARTIAL**: canonical backend coverage berfokus pada baseline
+  booking/slot; report tests adalah untracked candidate, bukan baseline. Belum ada test
+  countdown, reschedule, payment flow, production password, export backend/website,
+  atau cross-platform timezone.
 - Provisioning pemilik belum mempunyai alur production-grade yang terdokumentasi.
 - Push FCM/WebSocket belum tersedia; polling adalah mekanisme yang ada.
 - Status implementasi lama di `.docs/status_implementasi.md` menyebut beberapa modul
@@ -166,21 +191,21 @@ Tabel/titik kode berikut benar-benar ada sekarang:
   order accept/reject/complete, mekanik). Handoff harus mengikuti route/kode terkini,
   bukan menyalin klaim lama tanpa verifikasi.
 
-### 2.5 Status matrix permintaan dan gap audit
+### 2.6 Status matrix permintaan dan gap audit
 
 | Permintaan/area | Status saat ini | Bukti ringkas | Batasan yang wajib disebut |
 |---|---|---|---|
 | Automatic slot quota/provisioning | **PARTIAL** | Booking, cancel, reject mengubah `terisi` atomik dengan lock; admin membuat slot + menetapkan `kapasitas` | Tidak ada automatic slot generation atau kalkulasi kapasitas dari mekanik. |
-| Strict past-slot cutoff | **IMPLEMENTED** | `SlotJadwal::scopeTersedia()` memakai `jam_mulai >` waktu bisnis + kuota; test boundary ada | Server authority; mobile hanya mirror/filter. |
+| Strict past-slot cutoff | **NOT IMPLEMENTED** | Canonical HEAD hanya date-only; strict `tanggal + jam_mulai` hanya local candidate patch | Jangan klaim strict cutoff executable sebelum patch masuk HEAD dan dites. |
 | Countdown/deadline/red threshold | **NOT IMPLEMENTED** | Tidak ada field, route, calculator, atau UI deadline; `tb_pengerjaan` hanya punya start/end aktual | `estimasi_menit` layanan bukan deadline order; jangan infer ETA dari mockup. |
 | Reschedule | **NOT IMPLEMENTED** | Tidak ada endpoint/transaction/history reschedule; mobile menyatakan ubah jadwal belum tersedia | Deadline reschedule dan slot swap harus dipisahkan; keduanya perlu policy + audit. |
-| Owner report API + mobile | **IMPLEMENTED** | Tiga API report diuji; mobile fetch/render | Status produk keseluruhan tetap PARTIAL karena website owner page absent. |
-| Owner report website/backend export | **NOT IMPLEMENTED** | Tidak ada owner report route website atau generator/API file backend | XLSX/PDF yang ada hanya dibuat dan dibagikan lokal di mobile. |
-| Booking confirmation | **IMPLEMENTED** | Mobile CTA POST `pesanan`, success acknowledgement, invalidate, open history | Ini acknowledgement pengajuan; bukan customer-confirm endpoint dan bukan approval admin. |
+| Owner report API + mobile | **LOCAL CANDIDATE / NOT CANONICAL** | Wiring API/mobile report terlihat di local untracked/stash | Tidak boleh disebut implemented backend sebelum patch direview dan masuk canonical HEAD. |
+| Owner report website/backend export | **NOT IMPLEMENTED** | Tidak ada owner report route website atau generator/API file backend | Mobile XLSX/PDF local tidak membuktikan backend export. |
+| Booking confirmation | **LOCAL MOBILE ONLY** | Review/CTA mobile local mengirim booking submission dan acknowledgement | Tidak ada backend confirmation contract; order tetap `menunggu`. |
 | Payment | **NOT IMPLEMENTED** | Tabel/model ada, route/controller/mobile flow belum ada | Conflict verifikasi admin vs self-confirm harus diputuskan dulu. |
 | Security/password | **PARTIAL, critical risk** | Sanctum, throttle, secure token storage ada; password masih plaintext dan token expiration null | Production wajib hash/check, migration/reset, expiry/revoke, no demo credentials. |
-| Timezone | **PARTIAL** | Backend gate/report explicit `Asia/Jakarta`; mobile clock/display dan API datetime offset belum konsisten | Final contract wajib canonical UTC/offset + business timezone. |
-| Tests/docs | **PARTIAL** | Backend baseline tests ada; mobile feature tests dan deferred-feature tests belum ada; docs drift | Tambah regression matrix untuk countdown, reschedule, payment, security, timezone, export. |
+| Timezone | **PARTIAL** | Canonical slot gate memakai server `today()` date-only; mobile hardcodes UTC+7; business-timezone/report wiring adalah local candidate | Final contract wajib canonical UTC/offset + business timezone. |
+| Tests/docs | **PARTIAL** | Canonical booking/slot baseline tests ada; report tests untracked candidate, bukan baseline; mobile feature/deferred-feature tests belum ada; docs drift | Tambah regression matrix untuk countdown, reschedule, payment, security, timezone, export. |
 
 Status di tabel ini adalah status repository saat audit, bukan acceptance status untuk
 fitur PROPOSED. Semua implementasi baru tetap harus mengikuti label **PROPOSED** di
@@ -477,7 +502,7 @@ history/notifikasi, bukan sumber kebenaran deadline.
 
 Semua response mengikuti envelope existing `{success, message, data}` dan kode error
 stabil. Endpoint di bawah **belum ada** kecuali endpoint baseline yang disebut pada
-bagian 2.3.
+bagian 2.4.
 
 ### 7.1 Mobile: detail pesanan diperluas
 
@@ -630,8 +655,9 @@ credential.
 
 Aturan baseline wajib dipertahankan:
 
-1. Slot publik hanya lolos bila `status= dibuka`, waktu mulai gabungan lebih besar
-   ketat dari waktu bisnis, dan `terisi < kapasitas`.
+1. **Canonical HEAD:** slot publik memakai status `dibuka`, tanggal yang tidak lewat,
+   dan `terisi < kapasitas`. Strict cutoff gabungan `tanggal + jam_mulai` belum
+   diimplementasikan; local strict-cutoff code adalah **candidate patch**.
 2. `terisi` dikunci dalam transaksi pada booking/cancel/reject.
 3. Kuota tidak boleh turun di bawah `terisi` saat admin edit.
 4. Unique `(tanggal, jam_mulai)` tetap.
@@ -654,25 +680,24 @@ Aturan PROPOSED untuk deadline:
 ---
 
 ## 10. Owner report, exports, dan payment dependency
+### 10.1 Owner report — canonical status
 
-### 10.1 Owner report — sudah ada
+Canonical Alif HEAD does not provide owner-report API/mobile backend wiring as an
+implemented baseline. Local report routes/controllers/tests and mobile wiring are
+**LOCAL UNTRACKED/CANDIDATE PATCHES** until reviewed and committed into canonical HEAD.
 
-Backend report bukan fitur tertunda utama. Status saat ini:
-
-- tiga endpoint API report sudah tersedia dan diuji di `ReportTest`;
-- admin + pemilik dapat mengakses report API;
-- mobile owner report memanggil endpoint tersebut dengan filter `start/end`;
-- timezone/report period dikembalikan oleh backend.
+Website owner report page and backend Excel/PDF export are absent. Local mobile report
+screens/export must not be described as canonical backend behavior.
 
 Perubahan deadline **PROPOSED** nantinya dapat menambah metrik seperti jumlah overdue,
 rata-rata reschedule, dan completion-vs-deadline, tetapi jangan mengubah makna report
 existing tanpa versioning atau acceptance baru.
 
-### 10.2 Exports — berbeda dari report API
 
-Saat ini mobile menggenerate Excel/PDF secara lokal lalu membagikannya dari perangkat.
-Backend tidak menyediakan endpoint export atau MIME file. Jika backend export diperlukan,
-itu adalah feature terpisah **PROPOSED**:
+### 10.2 Exports — berbeda dari report API
+Local candidate mobile code may generate Excel/PDF and share files on-device. This is not
+canonical backend export. Backend does not provide endpoint export or MIME file. If
+backend export is required, it is a separate feature **PROPOSED**:
 
 - endpoint async + signed download URL;
 - permission report yang sama;
@@ -939,8 +964,8 @@ Keputusan berikut wajib ditulis sebelum implementasi dianggap siap:
 - [ ] Set/reschedule transaction memakai row lock + idempotency.
 - [ ] API envelope/error code/version documented.
 - [ ] Scheduler/outbox/notification dedupe selesai dan punya retry policy.
-- [ ] Existing slot, booking, cancel, admin, report, dan payment-null behavior tidak
-      rusak.
+- [ ] Existing canonical slot, booking, cancel, admin, dan payment-null behavior tidak
+      rusak; local report/strict-cutoff candidates wajib gated sampai masuk canonical HEAD.
 
 ### Security
 
@@ -970,21 +995,25 @@ Keputusan berikut wajib ditulis sebelum implementasi dianggap siap:
 
 ## 18. Referensi repository
 
-- `API.md` — envelope, endpoint mobile, gate slot, report API, payment/export status.
-- `.docs/backend/konsep_api.md` — kontrak API mobile existing.
+- `API.md` — envelope/endpoint documentation; report and strict-cutoff claims must be
+  reconciled against canonical Alif HEAD and treated as candidate when untracked.
+- `.docs/backend/konsep_api.md` — design/API proposal, not proof that route exists in
+  canonical HEAD.
 - `.docs/konsep_rancanganBasisData.md` — ERD dan kamus data.
-- `.docs/konsep_pemrograman.md` — role/platform dan usulan website.
-- `.docs/status_implementasi.md` — snapshot implementasi lama; cocokkan dengan source
-  terkini sebelum menggunakannya sebagai status final.
-- `routes/api.php`, `routes/web.php` — route aktual.
+- `.docs/konsep_pemrograman.md` — role/platform and website proposal.
+- `.docs/status_implementasi.md` — stale/local snapshot; canonical status comes from
+  Alif HEAD, not this document.
+- `routes/api.php`, `routes/web.php` — inspect against canonical HEAD; local report
+  routes remain candidate until committed.
 - `app/Services/BookingService.php`, `app/Services/PesananService.php` — transaksi
   booking/cancel dan history.
 - `app/Models/SlotJadwal.php`, `Pesanan.php`, `Pengerjaan.php`, `RiwayatStatus.php`,
   `Notifikasi.php`, `Pembayaran.php` — model dan relasi aktual.
 - `app/Http/Controllers/Api/V1/ReportController.php` + `tests/Feature/Api/V1/ReportTest.php`
-  — owner report API yang sudah berjalan.
+  — local report candidate artifacts; not canonical Alif HEAD until committed/reviewed.
 - `app/Models/User.php` + `app/Http/Controllers/Api/V1/AuthController.php` — kondisi
   password demo yang wajib di-hardening sebelum production.
-- `pmmauto_mobile/HANDOFF.md` — batasan mobile: dashboard live, pesanan/notifikasi
-  wiring, fake six-step tracker, dan known gotcha.
-- `pmmauto_mobile/lib/features/reports/` — owner report API client + export lokal.
+- `pmmauto_mobile/HANDOFF.md` — batasan mobile dan local/candidate wiring; jangan
+  gunakan klaim stale sebagai canonical executable status.
+- `pmmauto_mobile/lib/features/reports/` — local report client/export candidate; bukan
+  backend export atau canonical backend contract.
