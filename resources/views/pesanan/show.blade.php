@@ -46,6 +46,7 @@
             @include('pesanan.detail-header')
             @include('pesanan.detail-ringkasan')
             @include('pesanan.detail-rincian-biaya')
+            @include('pesanan.detail-sparepart')
             @include('pesanan.detail-pengerjaan')
             @include('pesanan.detail-riwayat')
 

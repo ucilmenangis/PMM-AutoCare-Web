@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\CatatSparepartRequest;
 use App\Http\Requests\Admin\TerimaPesananRequest;
 use App\Http\Requests\Admin\TolakPesananRequest;
 use App\Models\Mekanik;
 use App\Models\Pesanan;
+use App\Models\Sparepart;
 use App\Services\BookingService;
+use App\Services\SparepartService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +26,18 @@ use Illuminate\View\View;
  */
 class PesananController extends Controller
 {
-    public function __construct(private BookingService $bookingService) {}
+    /**
+     * Status pesanan yang masih boleh diubah rincian sparepartnya.
+     */
+    private const STATUS_BOLEH_SPAREPART = [
+        Pesanan::STATUS_DITERIMA,
+        Pesanan::STATUS_DIKERJAKAN,
+    ];
+
+    public function __construct(
+        private BookingService $bookingService,
+        private SparepartService $sparepartService,
+    ) {}
 
     public function index(Request $request): View
     {
@@ -64,6 +78,60 @@ class PesananController extends Controller
         return view('pesanan.show', [
             'pesanan' => $pesanan,
             'daftarMekanik' => Mekanik::where('aktif', true)->orderBy('nama')->get(),
+            // Hanya sparepart yang stoknya tersedia yang bisa dipakai.
+            'daftarSparepart' => Sparepart::where('stok', '>', 0)->orderBy('nama')->get(),
+            'bolehUbahSparepart' => in_array($pesanan->status, self::STATUS_BOLEH_SPAREPART, true),
+        ]);
+    }
+
+    // Admin dapat membuat pesanan sendiri
+    public function buatPesanan(Pesanan $pesanan): View
+    {
+        
+    }
+
+    /**
+     * Catat pemakaian sparepart pada pesanan — stok berkurang di sini.
+     */
+    public function catatSparepart(CatatSparepartRequest $request, Pesanan $pesanan): JsonResponse
+    {
+        if (! in_array($pesanan->status, self::STATUS_BOLEH_SPAREPART, true)) {
+            return $this->tolakAksi(
+                'Rincian sparepart hanya dapat diubah saat pesanan sedang diterima atau dikerjakan. '
+                ."Pesanan {$pesanan->kode_pesanan} berstatus {$pesanan->status}."
+            );
+        }
+
+        $sparepart = $this->sparepartService->catatPemakaian(
+            $pesanan,
+            (int) $request->validated('id_sparepart'),
+            (int) $request->validated('jumlah'),
+        );
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Pemakaian {$sparepart->nama} berhasil dicatat. "
+                ."Stok tersisa {$sparepart->fresh()->stok} {$sparepart->satuan}.",
+        ]);
+    }
+
+    /**
+     * Batalkan pemakaian sparepart — stok dikembalikan ke persediaan.
+     */
+    public function hapusSparepart(Request $request, Pesanan $pesanan, int $detail): JsonResponse
+    {
+        if (! in_array($pesanan->status, self::STATUS_BOLEH_SPAREPART, true)) {
+            return $this->tolakAksi(
+                'Rincian sparepart hanya dapat diubah saat pesanan sedang diterima atau dikerjakan. '
+                ."Pesanan {$pesanan->kode_pesanan} berstatus {$pesanan->status}."
+            );
+        }
+
+        $this->sparepartService->hapusPemakaian($pesanan, $detail);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Pemakaian sparepart dibatalkan dan stok dikembalikan ke persediaan.',
         ]);
     }
 
@@ -152,11 +220,62 @@ class PesananController extends Controller
     /**
      * Tandai pesanan selesai dikerjakan.
      */
+    /**
+     * Tandai pesanan mulai dikerjakan mekanik.
+     *
+     * Ini tahap antara setelah pesanan diterima: admin mencatat laporan lisan
+     * mekanik bahwa pengerjaan benar-benar dimulai, sehingga waktu_mulai
+     * terisi dan pelanggan melihat progres di aplikasi mobile.
+     */
+    public function kerjakan(Request $request, Pesanan $pesanan): JsonResponse
+    {
+        if ($pesanan->status !== Pesanan::STATUS_DITERIMA) {
+            return $this->tolakAksi(
+                "Pesanan {$pesanan->kode_pesanan} sudah berstatus {$pesanan->status}. "
+                .'Hanya pesanan yang baru diterima yang dapat mulai dikerjakan.'
+            );
+        }
+
+        DB::transaction(function () use ($request, $pesanan) {
+            $pesanan->update(['status' => Pesanan::STATUS_DIKERJAKAN]);
+
+            // Catat kapan pengerjaan dimulai pada penugasan yang berjalan.
+            $pesanan->pengerjaan()
+                ->whereNull('waktu_mulai')
+                ->update(['waktu_mulai' => now()]);
+
+            $this->bookingService->catatRiwayat(
+                $pesanan,
+                Pesanan::STATUS_DIKERJAKAN,
+                $request->user()->id_user,
+                'Mekanik mulai mengerjakan kendaraan.',
+            );
+
+            $this->kirimNotifikasi(
+                $pesanan,
+                'Servis Sedang Dikerjakan',
+                "Pesanan {$pesanan->kode_pesanan} sedang dikerjakan oleh mekanik kami.",
+            );
+        });
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Pesanan ditandai sedang dikerjakan.',
+        ]);
+    }
+
+    /**
+     * Selesaikan pengerjaan.
+     *
+     * Hanya dari status `dikerjakan` — alur wajib berurutan:
+     * diterima → dikerjakan → selesai.
+     */
     public function selesai(Request $request, Pesanan $pesanan): JsonResponse
     {
-        if (! in_array($pesanan->status, [Pesanan::STATUS_DITERIMA, Pesanan::STATUS_DIKERJAKAN], true)) {
+        if ($pesanan->status !== Pesanan::STATUS_DIKERJAKAN) {
             return $this->tolakAksi(
-                "Pesanan {$pesanan->kode_pesanan} tidak dalam tahap pengerjaan."
+                "Pesanan {$pesanan->kode_pesanan} belum mulai dikerjakan. "
+                .'Tandai "Mulai Kerjakan" terlebih dahulu sebelum menyelesaikan.'
             );
         }
 

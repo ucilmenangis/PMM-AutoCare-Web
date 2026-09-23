@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\MekanikController;
 use App\Http\Controllers\Admin\PesananController;
 use App\Http\Controllers\Admin\ProfilController;
 use App\Http\Controllers\Admin\SlotController;
+use App\Http\Controllers\Admin\SparepartController;
 use App\Http\Controllers\Auth\LoginController;
 use Illuminate\Support\Facades\Route;
 
@@ -47,13 +48,29 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/slot', [SlotController::class, 'store'])->name('slot.store');
         Route::put('/slot/{slot}', [SlotController::class, 'update'])->name('slot.update');
         Route::patch('/slot/{slot}/toggle', [SlotController::class, 'toggle'])->name('slot.toggle');
+        // Hapus jadwal slot. Membuka kembali slot dilakukan lewat modal edit.
+        Route::delete('/slot/{slot}', [SlotController::class, 'destroy'])->name('slot.destroy');
 
         // Verifikasi pesanan & penugasan mekanik.
         Route::get('/pesanan', [PesananController::class, 'index'])->name('pesanan.index');
         Route::get('/pesanan/{pesanan}', [PesananController::class, 'show'])->name('pesanan.show');
         Route::post('/pesanan/{pesanan}/terima', [PesananController::class, 'terima'])->name('pesanan.terima');
         Route::post('/pesanan/{pesanan}/tolak', [PesananController::class, 'tolak'])->name('pesanan.tolak');
+        // Alur berurutan: diterima → dikerjakan → selesai.
+        Route::patch('/pesanan/{pesanan}/kerjakan', [PesananController::class, 'kerjakan'])->name('pesanan.kerjakan');
         Route::patch('/pesanan/{pesanan}/selesai', [PesananController::class, 'selesai'])->name('pesanan.selesai');
+
+        // Pemakaian sparepart pada satu pesanan — di sinilah stok berkurang.
+        Route::post('/pesanan/{pesanan}/sparepart', [PesananController::class, 'catatSparepart'])->name('pesanan.sparepart.store');
+        Route::delete('/pesanan/{pesanan}/sparepart/{detail}', [PesananController::class, 'hapusSparepart'])->name('pesanan.sparepart.destroy');
+
+        // Master data sparepart — harga & persediaan bengkel.
+        Route::get('/sparepart', [SparepartController::class, 'index'])->name('sparepart.index');
+        Route::post('/sparepart', [SparepartController::class, 'store'])->name('sparepart.store');
+        Route::put('/sparepart/{sparepart}', [SparepartController::class, 'update'])->name('sparepart.update');
+        // Hapus permanen: FK restrictOnDelete menjamin hanya yang belum pernah
+        // dipakai yang bisa sampai ke baris ini.
+        Route::delete('/sparepart/{sparepart}', [SparepartController::class, 'destroy'])->name('sparepart.destroy');
 
         // Data mekanik (tanpa akun login) — master data, dikelola admin.
         Route::get('/mekanik', [MekanikController::class, 'index'])->name('mekanik.index');

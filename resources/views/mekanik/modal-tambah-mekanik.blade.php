@@ -65,7 +65,7 @@
                     class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                     Nomor HP <span class="text-slate-400 font-normal normal-case">(opsional)</span>
                 </label>
-                <input type="text" id="tambah-no-hp-mekanik" name="no_hp" maxlength="20" placeholder="0812xxxxxxx"
+                <input type="number" id="tambah-no-hp-mekanik" name="no_hp" maxlength="20" placeholder="0812xxxxxxx"
                     class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white shadow-sm">
             </div>
 

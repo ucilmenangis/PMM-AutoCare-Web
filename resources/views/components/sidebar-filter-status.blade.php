@@ -29,7 +29,7 @@
 @endphp
 
 <div>
-    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-3 mb-2">
+    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-3 mb-2 mt-2">
         Filter Status
     </div>
     <ul class="space-y-0.5">

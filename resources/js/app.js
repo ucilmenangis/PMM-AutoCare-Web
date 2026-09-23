@@ -61,7 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const modalCardPesanan = document.getElementById('modal-card');
     const btnCloseModalPesanan = document.getElementById('btn-close-modal');
     const btnsCancelModalPesanan = document.querySelectorAll('.btn-cancel-modal');
-    
+
     const selectAksi = document.getElementById('select-aksi-pesanan');
     const formTerima = document.getElementById('form-terima-modal');
     const formTolak = document.getElementById('form-tolak-modal');
@@ -279,9 +279,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Buka Modal Edit Slot
     function openModalEditSlot(data) {
+        console.log(data)
         if (!modalEditSlot) return;
 
-        const { jam, tanggal, kuota, terisi, status, url } = data;
+        const { jamMulai, jamSelesai, tanggal, kuota, terisi, status, url } = data;
 
         const infoJamEl = document.getElementById('modal-edit-info-jam');
         const infoTanggalEl = document.getElementById('modal-edit-info-tanggal');
@@ -289,7 +290,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const infoTerisi = document.getElementById('edit-terisi-info');
         const selectStatus = document.getElementById('edit-status');
 
-        if (infoJamEl) infoJamEl.textContent = jam || '08:00 - 10:00';
+        // Kedua input jam pada modal edit. Elemen <input> diisi lewat
+        // .value, bukan .textContent (input tidak punya isi teks).
+        const inputJamMulai = document.getElementById('jam_mulai');
+        const inputJamSelesai = document.getElementById('jam_selesai');
+
+        if (inputJamMulai) inputJamMulai.value = jamMulai || '';
+        if (inputJamSelesai) inputJamSelesai.value = jamSelesai || '';
+
+        if (infoJamEl) infoJamEl.textContent = (jamMulai && jamSelesai) ? `${jamMulai} - ${jamSelesai}` : '08:00 - 10:00';
         if (infoTanggalEl) infoTanggalEl.textContent = tanggal || '-';
         if (inputKuota) inputKuota.value = kuota || 1;
         if (infoTerisi) infoTerisi.textContent = `${terisi || 0} Mobil`;
@@ -327,8 +336,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.querySelectorAll('.btn-edit-slot').forEach(btn => {
         btn.addEventListener('click', function () {
+            // data-jam-mulai / data-jam-selesai di HTML dibaca sebagai
+            // dataset.jamMulai / dataset.jamSelesai (tanda hubung → huruf besar).
             const data = {
-                jam: this.dataset.jam || '08:00 - 10:00',
+                jamMulai: this.dataset.jamMulai,
+                jamSelesai: this.dataset.jamSelesai,
                 tanggal: this.dataset.tanggal || '-',
                 kuota: this.dataset.kuota || '1',
                 terisi: this.dataset.terisi || '0',
@@ -369,28 +381,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Toggle Fast Status Buka/Tutup Slot
-    document.querySelectorAll('.btn-toggle-slot').forEach(btn => {
+    // Hapus jadwal slot.
+    // Untuk membuka kembali slot yang ditutup, gunakan tombol Edit
+    // (kolom status di modal edit slot).
+    document.querySelectorAll('.btn-hapus-slot').forEach(btn => {
         btn.addEventListener('click', async function () {
-            const currentStatus = this.dataset.status;
-            const nextStatus = (currentStatus === 'dibuka' || currentStatus === 'penuh') ? 'ditutup' : 'dibuka';
-            const akanDitutup = nextStatus === 'ditutup';
-            const pesan = akanDitutup
-                ? 'Menutup slot ini akan menghentikan penerimaan booking baru. Data booking yang sudah terdaftar tetap aman.'
-                : 'Membuka kembali slot ini akan menampilkan kembali kuota servis kepada pelanggan.';
-
-            const disetujui = await notify.confirm(pesan, {
-                title: akanDitutup ? 'Tutup Slot Jadwal?' : 'Buka Kembali Slot Jadwal?',
-                confirmText: akanDitutup ? 'Ya, Tutup Slot' : 'Ya, Buka Slot',
-                cancelText: 'Batal',
-                danger: akanDitutup,
-            });
-
-            if (!disetujui) {
-                return;
-            }
-
-            // Kirim ke server; tombol membawa data-url slot terkait.
             const tujuan = this.dataset.url;
+            const tanggal = this.dataset.tanggal || '';
+            const jam = this.dataset.jam || '';
+            const terisi = parseInt(this.dataset.terisi || '0', 10);
 
             if (!tujuan) {
                 notify.error('Tautan aksi slot tidak ditemukan. Muat ulang halaman.', {
@@ -400,9 +399,26 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
+            // Sebutkan bila slot sudah pernah terisi, supaya admin sadar
+            // ada riwayat booking yang terpengaruh.
+            const pesan = terisi > 0
+                ? `Slot ${jam} tanggal ${tanggal} akan dihapus dari jadwal. Slot ini pernah terisi ${terisi} booking, sehingga informasi jadwal pada pesanan lama akan kosong.`
+                : `Slot ${jam} tanggal ${tanggal} akan dihapus dari jadwal secara permanen.`;
+
+            const disetujui = await notify.confirm(pesan, {
+                title: 'Hapus Jadwal Slot?',
+                confirmText: 'Ya, Hapus',
+                cancelText: 'Batal',
+                danger: true,
+            });
+
+            if (!disetujui) {
+                return;
+            }
+
             try {
                 const respons = await fetch(tujuan, {
-                    method: 'PATCH',
+                    method: 'DELETE',
                     headers: {
                         'X-CSRF-TOKEN': csrfToken,
                         'Accept': 'application/json'
@@ -412,20 +428,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 const data = await respons.json().catch(() => ({}));
 
                 if (!respons.ok) {
-                    notify.error(data.message || 'Status slot gagal diperbarui.', {
+                    notify.error(data.message || 'Slot gagal dihapus.', {
                         title: 'Gagal',
                     });
 
                     return;
                 }
 
-                notify.success(
-                    data.message || `Status slot berhasil diperbarui menjadi ${nextStatus.toUpperCase()}.`,
-                    { title: 'Status Diperbarui' }
-                );
+                notify.success(data.message || 'Slot berhasil dihapus dari jadwal.', {
+                    title: 'Slot Dihapus'
+                });
                 reloadAfter();
             } catch (err) {
-                console.error('Error toggle slot:', err);
+                console.error('Error menghapus slot:', err);
                 notify.error('Gagal terhubung ke server. Silakan coba lagi.', {
                     title: 'Koneksi Bermasalah',
                 });
@@ -504,57 +519,88 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // ============================================================
-    // 6. TANDAI PESANAN SELESAI (halaman daftar & detail pesanan)
+    // 6. AKSI ALUR PESANAN (Kerjakan → Selesaikan)
     // ============================================================
+    /**
+     * Kirim aksi PATCH ke server setelah dikonfirmasi pengguna.
+     *
+     * Dipakai bersama oleh tombol "Kerjakan" dan "Selesaikan" agar alur
+     * konfirmasi dan penanganan galatnya konsisten.
+     */
+    async function kirimAksiPesanan(btn, opsi) {
+        const tujuan = btn.dataset.url;
+        const kode = btn.dataset.kode || 'pesanan ini';
+
+        if (!tujuan) {
+            notify.error('Tautan aksi tidak ditemukan. Muat ulang halaman.', { title: 'Gagal' });
+
+            return;
+        }
+
+        const disetujui = await notify.confirm(opsi.pesan(kode), {
+            title: opsi.judulKonfirmasi,
+            confirmText: opsi.teksKonfirmasi,
+            cancelText: 'Batal',
+        });
+
+        if (!disetujui) {
+            return;
+        }
+
+        try {
+            const respons = await fetch(tujuan, {
+                method: 'PATCH',
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json'
+                }
+            });
+
+            const data = await respons.json().catch(() => ({}));
+
+            if (!respons.ok) {
+                notify.error(data.message || opsi.pesanGagal, { title: 'Gagal' });
+
+                return;
+            }
+
+            notify.success(data.message || opsi.pesanSukses, { title: opsi.judulSukses });
+            reloadAfter();
+        } catch (err) {
+            console.error(opsi.logGalat, err);
+            notify.error('Gagal terhubung ke server. Silakan coba lagi.', {
+                title: 'Koneksi Bermasalah',
+            });
+        }
+    }
+
+    // Mulai kerjakan: mekanik mulai mengerjakan kendaraan.
+    document.querySelectorAll('.btn-kerjakan-pesanan').forEach(btn => {
+        btn.addEventListener('click', function () {
+            kirimAksiPesanan(this, {
+                pesan: (kode) => `Tandai ${kode} mulai dikerjakan? Status berubah menjadi "Dikerjakan" dan pelanggan menerima notifikasi.`,
+                judulKonfirmasi: 'Mulai Kerjakan Pesanan?',
+                teksKonfirmasi: 'Ya, Mulai Kerjakan',
+                pesanSukses: 'Pesanan ditandai sedang dikerjakan.',
+                judulSukses: 'Pengerjaan Dimulai',
+                pesanGagal: 'Pesanan gagal ditandai dikerjakan.',
+                logGalat: 'Error memulai pengerjaan:',
+            });
+        });
+    });
+
+    // Selesaikan: pengerjaan tuntas, kendaraan siap diambil.
     document.querySelectorAll('.btn-selesai-pesanan').forEach(btn => {
-        btn.addEventListener('click', async function () {
-            const tujuan = this.dataset.url;
-            const kode = this.dataset.kode || 'pesanan ini';
-
-            if (!tujuan) {
-                notify.error('Tautan aksi tidak ditemukan. Muat ulang halaman.', { title: 'Gagal' });
-
-                return;
-            }
-
-            const disetujui = await notify.confirm(
-                `Tandai ${kode} sebagai selesai? Notifikasi akan dikirim ke aplikasi mobile pelanggan.`,
-                {
-                    title: 'Selesaikan Pesanan?',
-                    confirmText: 'Ya, Selesaikan',
-                    cancelText: 'Batal',
-                }
-            );
-
-            if (!disetujui) {
-                return;
-            }
-
-            try {
-                const respons = await fetch(tujuan, {
-                    method: 'PATCH',
-                    headers: {
-                        'X-CSRF-TOKEN': csrfToken,
-                        'Accept': 'application/json'
-                    }
-                });
-
-                const data = await respons.json().catch(() => ({}));
-
-                if (!respons.ok) {
-                    notify.error(data.message || 'Pesanan gagal diselesaikan.', { title: 'Gagal' });
-
-                    return;
-                }
-
-                notify.success(data.message || 'Pesanan ditandai selesai.', { title: 'Pesanan Selesai' });
-                reloadAfter();
-            } catch (err) {
-                console.error('Error menyelesaikan pesanan:', err);
-                notify.error('Gagal terhubung ke server. Silakan coba lagi.', {
-                    title: 'Koneksi Bermasalah',
-                });
-            }
+        btn.addEventListener('click', function () {
+            kirimAksiPesanan(this, {
+                pesan: (kode) => `Tandai ${kode} sebagai selesai? Notifikasi akan dikirim ke aplikasi mobile pelanggan.`,
+                judulKonfirmasi: 'Selesaikan Pesanan?',
+                teksKonfirmasi: 'Ya, Selesaikan',
+                pesanSukses: 'Pesanan ditandai selesai.',
+                judulSukses: 'Pesanan Selesai',
+                pesanGagal: 'Pesanan gagal diselesaikan.',
+                logGalat: 'Error menyelesaikan pesanan:',
+            });
         });
     });
 
@@ -634,6 +680,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Modal Edit ---
     function bukaModalEditMekanik(data) {
+      //  console.log(data)
         if (!modalEditMekanik) return;
 
         const elNama = document.getElementById('edit-nama-mekanik');
@@ -806,6 +853,248 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (modalEditMekanik && !modalEditMekanik.classList.contains('hidden')) {
             tutupModal(modalEditMekanik, modalEditMekanikCard);
+        }
+    });
+
+    // ============================================================
+    // 6. MASTER DATA SPAREPART & PEMAKAIANNYA PADA PESANAN
+    // ============================================================
+    const modalTambahSparepart = document.getElementById('modal-tambah-sparepart');
+    const modalTambahSparepartCard = document.getElementById('modal-tambah-sparepart-card');
+    const formTambahSparepart = document.getElementById('form-tambah-sparepart');
+
+    const modalEditSparepart = document.getElementById('modal-edit-sparepart');
+    const modalEditSparepartCard = document.getElementById('modal-edit-sparepart-card');
+    const formEditSparepart = document.getElementById('form-edit-sparepart');
+
+    // --- Modal Tambah Sparepart ---
+    document.querySelectorAll('.btn-open-tambah-sparepart, #btn-open-tambah-sparepart').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (formTambahSparepart) formTambahSparepart.reset();
+            bukaModal(modalTambahSparepart, modalTambahSparepartCard);
+        });
+    });
+
+    document.querySelectorAll('.btn-close-tambah-sparepart').forEach(btn => {
+        btn.addEventListener('click', () => tutupModal(modalTambahSparepart, modalTambahSparepartCard));
+    });
+
+    if (modalTambahSparepart) {
+        modalTambahSparepart.addEventListener('click', (e) => {
+            if (e.target === modalTambahSparepart) tutupModal(modalTambahSparepart, modalTambahSparepartCard);
+        });
+    }
+
+    if (formTambahSparepart) {
+        formTambahSparepart.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const berhasil = await kirimForm(
+                formTambahSparepart,
+                'Sparepart baru berhasil ditambahkan.',
+                'Sparepart Tersimpan',
+                () => {
+                    tutupModal(modalTambahSparepart, modalTambahSparepartCard);
+                    reloadAfter();
+                }
+            );
+
+            if (berhasil) formTambahSparepart.reset();
+        });
+    }
+
+    // --- Modal Edit Sparepart ---
+    function bukaModalEditSparepart(data) {
+        if (!modalEditSparepart) return;
+
+        const elNama = document.getElementById('edit-nama-sparepart');
+        const elSatuan = document.getElementById('edit-satuan');
+        const elHarga = document.getElementById('edit-harga');
+        const elStok = document.getElementById('edit-stok');
+        const elStokMinimal = document.getElementById('edit-stok-minimal');
+
+        if (elNama) elNama.value = data.nama || '';
+        if (elSatuan) elSatuan.value = data.satuan || '';
+        if (elHarga) elHarga.value = data.harga || 0;
+        if (elStok) elStok.value = data.stok || 0;
+        if (elStokMinimal) elStokMinimal.value = data.stokMinimal || 0;
+
+        // URL aksi dari route() di sisi server, bukan disusun di JS.
+        if (formEditSparepart && data.url) {
+            formEditSparepart.dataset.url = data.url;
+            formEditSparepart.dataset.method = 'put';
+        }
+
+        bukaModal(modalEditSparepart, modalEditSparepartCard);
+    }
+
+    document.querySelectorAll('.btn-edit-sparepart').forEach(btn => {
+        btn.addEventListener('click', function () {
+            bukaModalEditSparepart({
+                nama: this.dataset.nama,
+                satuan: this.dataset.satuan,
+                harga: this.dataset.harga,
+                stok: this.dataset.stok,
+                stokMinimal: this.dataset.stokMinimal,
+                url: this.dataset.url
+            });
+        });
+    });
+
+    document.querySelectorAll('.btn-close-edit-sparepart').forEach(btn => {
+        btn.addEventListener('click', () => tutupModal(modalEditSparepart, modalEditSparepartCard));
+    });
+
+    if (modalEditSparepart) {
+        modalEditSparepart.addEventListener('click', (e) => {
+            if (e.target === modalEditSparepart) tutupModal(modalEditSparepart, modalEditSparepartCard);
+        });
+    }
+
+    if (formEditSparepart) {
+        formEditSparepart.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            await kirimForm(
+                formEditSparepart,
+                'Data sparepart berhasil diperbarui.',
+                'Perubahan Tersimpan',
+                () => {
+                    tutupModal(modalEditSparepart, modalEditSparepartCard);
+                    reloadAfter();
+                }
+            );
+        });
+    }
+
+    // --- Hapus Sparepart (master data) ---
+    document.querySelectorAll('.btn-hapus-sparepart').forEach(btn => {
+        btn.addEventListener('click', async function () {
+            const tujuan = this.dataset.url;
+            const nama = this.dataset.nama || 'sparepart ini';
+
+            if (!tujuan) {
+                notify.error('Tautan aksi tidak ditemukan. Muat ulang halaman.', { title: 'Gagal' });
+
+                return;
+            }
+
+            const disetujui = await notify.confirm(
+                `${nama} akan dihapus dari master data. Sparepart yang belum pernah dipakai tidak memengaruhi nota mana pun.`,
+                {
+                    title: 'Hapus Sparepart?',
+                    confirmText: 'Ya, Hapus',
+                    cancelText: 'Batal',
+                    danger: true,
+                }
+            );
+
+            if (!disetujui) return;
+
+            try {
+                const respons = await fetch(tujuan, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                const data = await respons.json().catch(() => ({}));
+
+                if (!respons.ok) {
+                    notify.error(data.message || 'Sparepart gagal dihapus.', { title: 'Gagal' });
+
+                    return;
+                }
+
+                notify.success(data.message || 'Sparepart berhasil dihapus.', { title: 'Sparepart Dihapus' });
+                reloadAfter();
+            } catch (err) {
+                console.error('Error menghapus sparepart:', err);
+                notify.error('Gagal terhubung ke server. Silakan coba lagi.', { title: 'Koneksi Bermasalah' });
+            }
+        });
+    });
+
+    // --- Catat pemakaian sparepart pada pesanan ---
+    const formCatatSparepart = document.getElementById('form-catat-sparepart');
+    if (formCatatSparepart) {
+        formCatatSparepart.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            await kirimForm(
+                formCatatSparepart,
+                'Pemakaian sparepart berhasil dicatat.',
+                'Pemakaian Dicatat',
+                reloadAfter
+            );
+        });
+    }
+
+    // --- Batalkan pemakaian (stok dikembalikan) ---
+    document.querySelectorAll('.btn-hapus-pemakaian').forEach(btn => {
+        btn.addEventListener('click', async function () {
+            const tujuan = this.dataset.url;
+            const nama = this.dataset.nama || 'sparepart ini';
+            const jumlah = this.dataset.jumlah || '0';
+            const satuan = this.dataset.satuan || '';
+
+            if (!tujuan) {
+                notify.error('Tautan aksi tidak ditemukan. Muat ulang halaman.', { title: 'Gagal' });
+
+                return;
+            }
+
+            const disetujui = await notify.confirm(
+                `Pemakaian ${nama} sebanyak ${jumlah} ${satuan} akan dibatalkan. Stok akan dikembalikan ke persediaan dan total biaya pesanan menyesuaikan.`,
+                {
+                    title: 'Batalkan Pemakaian?',
+                    confirmText: 'Ya, Batalkan',
+                    cancelText: 'Tidak',
+                    danger: true,
+                }
+            );
+
+            if (!disetujui) return;
+
+            try {
+                const respons = await fetch(tujuan, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                const data = await respons.json().catch(() => ({}));
+
+                if (!respons.ok) {
+                    notify.error(data.message || 'Pemakaian gagal dibatalkan.', { title: 'Gagal' });
+
+                    return;
+                }
+
+                notify.success(data.message || 'Pemakaian dibatalkan dan stok dikembalikan.', {
+                    title: 'Pemakaian Dibatalkan'
+                });
+                reloadAfter();
+            } catch (err) {
+                console.error('Error membatalkan pemakaian:', err);
+                notify.error('Gagal terhubung ke server. Silakan coba lagi.', { title: 'Koneksi Bermasalah' });
+            }
+        });
+    });
+
+    // ESC menutup modal sparepart juga
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+
+        if (modalTambahSparepart && !modalTambahSparepart.classList.contains('hidden')) {
+            tutupModal(modalTambahSparepart, modalTambahSparepartCard);
+        }
+        if (modalEditSparepart && !modalEditSparepart.classList.contains('hidden')) {
+            tutupModal(modalEditSparepart, modalEditSparepartCard);
         }
     });
 

@@ -1,7 +1,7 @@
 <!-- ================== MODAL EDIT / PENGATURAN SLOT ================== -->
 <div id="modal-edit-slot" class="fixed inset-0 m-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-all duration-200 hidden opacity-0" aria-labelledby="modal-edit-title" role="dialog" aria-modal="true">
     <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden transform transition-all duration-200 scale-95" id="modal-edit-card">
-        
+
         <!-- Header -->
         <div class="bg-[#1F3864] text-white px-6 py-4 flex items-center justify-between">
             <div class="flex items-center gap-3">
@@ -27,6 +27,23 @@
         <!-- Body Form -->
         <form id="form-edit-slot" action="#" method="post" data-method="put" class="p-6 space-y-4">
             @csrf
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label for="tambah-jam-mulai" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                        Jam Mulai <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="time" id="jam_mulai" name="jam_mulai" required value="08:00"
+                        class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
+                </div>
+                <div>
+                    <label for="tambah-jam-selesai" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                        Jam Selesai <span class="text-rose-500">*</span>
+                    </label>
+                    <input type="time" id="jam_selesai" name="jam_selesai" required value="10:00"
+                        class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
+                </div>
+            </div>
 
             <div>
                 <label for="edit-kuota" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">

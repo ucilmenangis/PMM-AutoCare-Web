@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\DetailSparepart;
 use App\Models\JenisLayanan;
 use App\Models\Mekanik;
 use App\Models\Mobil;
@@ -12,10 +11,13 @@ use App\Models\Pesanan;
 use App\Models\SlotJadwal;
 use App\Models\Sparepart;
 use App\Models\User;
+use App\Services\SparepartService;
 use Illuminate\Database\Seeder;
 
 class PesananSeeder extends Seeder
 {
+    public function __construct(private SparepartService $sparepartService) {}
+
     /**
      * Pesanan contoh lintas status, lengkap dengan rincian layanan,
      * riwayat status, penugasan mekanik, dan notifikasi — agar setiap
@@ -219,16 +221,9 @@ class PesananSeeder extends Seeder
             return;
         }
 
-        DetailSparepart::create([
-            'id_pesanan' => $pesanan->id_pesanan,
-            'id_sparepart' => $sparepart->id_sparepart,
-            'jumlah' => $jumlah,
-            'harga' => $sparepart->harga,
-            'subtotal' => (float) $sparepart->harga * $jumlah,
-        ]);
-
-        // total_biaya dijaga konsisten server setiap rincian berubah.
-        $pesanan->increment('total_biaya', (float) $sparepart->harga * $jumlah);
+        // Memakai service yang sama dengan aplikasi, supaya data contoh
+        // konsisten: stok berkurang dan total_biaya dihitung ulang.
+        $this->sparepartService->catatPemakaian($pesanan, $sparepart->id_sparepart, $jumlah);
     }
 
     private function kodePesanan(string $tanggal): string

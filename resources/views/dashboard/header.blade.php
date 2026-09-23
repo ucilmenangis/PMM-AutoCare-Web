@@ -5,7 +5,7 @@
 <header id="app-header" class="sticky top-0 z-30 bg-[#1F3864] text-white shadow-md border-b border-[#152747]">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-16 gap-4">
-            
+
             <!-- Brand / Logo Bengkel -->
             <a class="brand flex items-center gap-3 group focus:outline-none focus:ring-2 focus:ring-[#E5A919] rounded-lg p-1"
                 href="/admin/dashboard" aria-label="Kembali ke Dashboard PMM AutoCare">
@@ -49,7 +49,7 @@
                 <div class="hidden sm:flex flex-col text-right">
                     <span class="text-xs text-slate-300 font-medium">Selamat Datang,</span>
                     <p class="profile-info text-sm font-semibold text-white">
-                        {{ ucfirst(auth()->user()->role) }} —
+                        {{ ucfirst(auth()->user()->role) }}
                         <strong class="text-[#E5A919] font-semibold">{{ auth()->user()->name }}</strong>
                     </p>
                 </div>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreSlotRequest;
 use App\Http\Requests\Admin\UpdateSlotRequest;
+use App\Models\Pesanan;
 use App\Models\SlotJadwal;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -86,13 +87,16 @@ class SlotController extends Controller
         }
 
         $slot->update([
+            'jam_mulai' => $data['jam_mulai'],
+            'jam_selesai' => $data['jam_selesai'],
             'kapasitas' => $data['kuota'],
             'status' => $data['status'],
         ]);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Slot berhasil diperbarui.',
+            'message' => "Slot {$slot->jam_mulai}–{$slot->jam_selesai} pada "
+                ."{$slot->tanggal->format('d/m/Y')} berhasil diperbarui.",
         ]);
     }
 
@@ -112,7 +116,47 @@ class SlotController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => "Status slot berhasil diperbarui menjadi ".strtoupper($label).'.',
+            'message' => 'Status slot berhasil diperbarui menjadi '.strtoupper($label).'.',
+        ]);
+    }
+
+    /**
+     * Hapus jadwal slot.
+     *
+     * Ditolak bila slot sudah punya booking berjalan, karena FK
+     * tb_pesanan.id_slot memakai nullOnDelete — artinya pesanan lama akan
+     * kehilangan informasi jadwal servisnya. Untuk slot seperti itu, gunakan
+     * status "ditutup" agar kuotanya berhenti menerima booking baru tanpa
+     * merusak riwayat.
+     *
+     * Membuka kembali slot dilakukan lewat modal edit (kolom status).
+     */
+    public function destroy(SlotJadwal $slot): JsonResponse
+    {
+        $jumlahPesananAktif = $slot->pesanan()
+            ->whereIn('status', [
+                Pesanan::STATUS_MENUNGGU,
+                Pesanan::STATUS_DITERIMA,
+                Pesanan::STATUS_DIKERJAKAN,
+            ])
+            ->count();
+
+        if ($jumlahPesananAktif > 0) {
+            return response()->json([
+                'status' => 'error',
+                'message' => "Slot {$slot->jam_mulai}–{$slot->jam_selesai} pada "
+                    ."{$slot->tanggal->format('d/m/Y')} masih memiliki {$jumlahPesananAktif} pesanan aktif "
+                    .'dan tidak dapat dihapus. Tutup saja slot ini agar tidak menerima booking baru.',
+            ], 422);
+        }
+
+        $keterangan = "Slot {$slot->jam_mulai}–{$slot->jam_selesai} pada {$slot->tanggal->format('d/m/Y')}";
+
+        $slot->delete();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "{$keterangan} berhasil dihapus dari jadwal.",
         ]);
     }
 }
