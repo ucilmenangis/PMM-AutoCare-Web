@@ -1,7 +1,7 @@
-# REST API Mobile — PMM AutoCare (`/api/v1`)
+# REST API PMM AutoCare (`/api/v1`)
 
-Dokumen ini merangkum cara menjalankan dan memakai REST API backend PMM AutoCare
-yang dipakai aplikasi **mobile** (role **pelanggan**).
+Dokumen ini merangkum API yang dipakai aplikasi **mobile** (role **pelanggan**) dan
+halaman laporan pemilik (role **pemilik**; admin juga diizinkan untuk laporan).
 
 Kontrak lengkap tiap endpoint ada di `.docs/backend/konsep_api.md`.
 Skema basis data ada di `.docs/konsep_rancanganBasisData.md`.
@@ -49,10 +49,11 @@ Autentikasi memakai Bearer token Sanctum:
 | Pelanggan | `budi@example.com` | `password` | API mobile |
 | Pelanggan | `siti@example.com` | `password` | API mobile |
 | Pelanggan | `rian@example.com` | `password` | API mobile |
-| Admin | `admin@pmm-auto.test` | `password` | Website (bukan API mobile) |
-| Pemilik | `pemilik@pmm-auto.test` | `password` | Website (bukan API mobile) |
+| Admin | `admin@pmm-auto.test` | `password` | Website |
+| Pemilik | `pemilik@pmm-auto.test` | `password` | Website + API laporan |
 
-Hanya akun ber-role `pelanggan` yang boleh login lewat API mobile.
+Akun `pemilik` menerima token dari `auth/login` untuk endpoint laporan. Endpoint
+API selain laporan tetap merupakan kontrak pelanggan.
 
 ---
 
@@ -63,7 +64,7 @@ Hanya akun ber-role `pelanggan` yang boleh login lewat API mobile.
 | Method | Endpoint | Keterangan |
 |---|---|---|
 | POST | `/api/v1/auth/register` | Daftar akun + profil pelanggan, langsung dapat token |
-| POST | `/api/v1/auth/login` | Login pelanggan |
+| POST | `/api/v1/auth/login` | Login pelanggan atau pemilik laporan |
 | GET | `/api/v1/layanan` | Daftar layanan & tarif |
 | GET | `/api/v1/layanan/{id}` | Detail satu layanan |
 | GET | `/api/v1/slot/tanggal-tersedia` | Tanggal yang masih punya slot (opsional `?dari=&sampai=`) |
@@ -88,6 +89,20 @@ Hanya akun ber-role `pelanggan` yang boleh login lewat API mobile.
 | GET | `/api/v1/pesanan/{id}/nota` | Nota digital (jasa + sparepart) |
 | GET | `/api/v1/notifikasi` | Notifikasi (`?belum_baca=1`) |
 | PATCH | `/api/v1/notifikasi/{id}/baca` | Tandai dibaca (idempoten) |
+
+### Laporan pemilik (token admin/pemilik)
+
+| Method | Endpoint | Keterangan |
+|---|---|---|
+| GET | `/api/v1/reports/transactions?start=&end=` | Rekap pesanan, nominal, status, dan deret harian |
+| GET | `/api/v1/reports/productivity?start=&end=` | Rekap pekerjaan yang memiliki `waktu_mulai` |
+| GET | `/api/v1/reports/non-cash-ratio?start=&end=` | Rekap pembayaran lunas dan proporsi non-tunai |
+
+`start` dan `end` opsional, format `YYYY-MM-DD`, dan bersifat inklusif.
+Tanpa `start`, periode dimulai dari awal bulan berjalan; tanpa `end`, periode
+berakhir pada hari berjalan. Tanggal ditafsirkan pada `BUSINESS_TIMEZONE`
+(default `Asia/Jakarta`). Semua respons memakai envelope standar dengan payload
+`data.period`, `data.summary`, dan `data.daily`.
 
 ---
 

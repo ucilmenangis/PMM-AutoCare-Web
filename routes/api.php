@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\NotifikasiController;
 use App\Http\Controllers\Api\V1\PesananController;
 use App\Http\Controllers\Api\V1\ProfilController;
 use App\Http\Controllers\Api\V1\SlotController;
+use App\Http\Controllers\Api\V1\ReportController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -61,6 +62,12 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
         Route::get('pesanan/{id}/nota', [NotaController::class, 'show'])->whereNumber('id');
 
         Route::get('notifikasi', [NotifikasiController::class, 'index']);
+
+        Route::prefix('reports')->middleware('reports')->group(function () {
+            Route::get('transactions', [ReportController::class, 'transactions']);
+            Route::get('productivity', [ReportController::class, 'productivity']);
+            Route::get('non-cash-ratio', [ReportController::class, 'nonCashRatio']);
+        });
         Route::patch('notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])->whereNumber('id');
     });
 });

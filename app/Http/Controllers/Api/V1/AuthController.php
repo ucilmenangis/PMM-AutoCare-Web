@@ -13,10 +13,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Autentikasi mobile (konsep_api.md § 2).
+ * Autentikasi API v1 untuk pelanggan dan pemilik laporan.
  *
- * Hanya akun ber-role `pelanggan` yang boleh memakai API ini; admin dan
- * pemilik memakai session pada website.
+ * Pelanggan memakai profil mobile; pemilik menerima token untuk akses laporan
+ * yang diizinkan role.
  */
 class AuthController extends Controller
 {
@@ -66,6 +66,19 @@ class AuthController extends Controller
         if ($user === null || $user->password !== $data['password']) {
             // Pesan sengaja tidak membedakan email salah vs password salah.
             return ApiResponse::error('Email atau password salah', 401, ['kode' => 'UNAUTHENTICATED']);
+        }
+
+        if ($user->role === User::ROLE_PEMILIK) {
+            return ApiResponse::success([
+                'token' => $user->createToken('owner-api')->plainTextToken,
+                'user' => [
+                    'id' => $user->id_user,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'role' => $user->role,
+                    'no_hp' => $user->no_hp,
+                ],
+            ], 'Login berhasil');
         }
 
         if (! $user->isPelanggan()) {

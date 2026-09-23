@@ -36,6 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'admin' => App\Http\Middleware\EnsureUserIsAdmin::class,
+            'reports' => App\Http\Middleware\EnsureUserCanViewReports::class,
         ]);
 
         // Tamu yang membuka halaman admin diarahkan ke form login milik kita.
