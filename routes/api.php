@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\LayananController;
 use App\Http\Controllers\Api\V1\MobilController;
 use App\Http\Controllers\Api\V1\NotaController;
@@ -46,6 +47,8 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
     // --- Perlu token --------------------------------------------------
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout']);
+
+        Route::get('dashboard', [DashboardController::class, 'index']);
 
         Route::get('profil', [ProfilController::class, 'show']);
         Route::put('profil', [ProfilController::class, 'update']);
