@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\Admin\DeadlineController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\LayananController;
 use App\Http\Controllers\Api\V1\MobilController;
 use App\Http\Controllers\Api\V1\NotaController;
@@ -53,6 +54,8 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
         // Seluruh endpoint di bawah mengasumsikan profil pelanggan ada,
         // sehingga admin/pemilik tidak boleh memakainya.
         Route::middleware('api.role:pelanggan')->group(function () {
+            Route::get('dashboard', [DashboardController::class, 'index']);
+
             Route::get('profil', [ProfilController::class, 'show']);
             Route::put('profil', [ProfilController::class, 'update']);
 

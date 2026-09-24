@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Http\Resources\Api\V1;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * Ringkasan beranda mobile: nama pelanggan, servis aktif (jika ada,
+ * dengan mobil + jejak riwayat_status), riwayat servis selesai, dan
+ * jumlah mobil terdaftar.
+ */
+class DashboardResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        $pelanggan = $this->resource['pelanggan'];
+        $servisAktif = $this->resource['servis_aktif'];
+        $riwayat = $this->resource['riwayat'];
+
+        return [
+            'nama' => $pelanggan->nama,
+            'jumlah_mobil' => $pelanggan->mobil()->count(),
+            'servis_aktif' => $servisAktif ? $this->formatServisAktif($servisAktif) : null,
+            'riwayat' => $riwayat->map(fn ($pesanan) => $this->formatRiwayat($pesanan))->values(),
+        ];
+    }
+
+    private function formatServisAktif($pesanan): array
+    {
+        return [
+            'id_pesanan' => $pesanan->id_pesanan,
+            'kode_pesanan' => $pesanan->kode_pesanan,
+            'status' => $pesanan->status,
+            'mobil' => [
+                'merk' => $pesanan->mobil->merk,
+                'tipe' => $pesanan->mobil->tipe,
+                'plat_nomor' => $pesanan->mobil->plat_nomor,
+            ],
+            'riwayat_status' => $pesanan->riwayatStatus->map(fn ($r) => [
+                'status' => $r->status,
+                'keterangan' => $r->keterangan,
+                'waktu' => $r->waktu?->format('Y-m-d H:i:s'),
+            ])->values(),
+        ];
+    }
+
+    private function formatRiwayat($pesanan): array
+    {
+        return [
+            'id_pesanan' => $pesanan->id_pesanan,
+            'kode_pesanan' => $pesanan->kode_pesanan,
+            'status' => $pesanan->status,
+            'mobil' => [
+                'merk' => $pesanan->mobil->merk,
+                'tipe' => $pesanan->mobil->tipe,
+                'plat_nomor' => $pesanan->mobil->plat_nomor,
+            ],
+            'total_biaya' => (float) $pesanan->total_biaya,
+            'waktu_pesan' => $pesanan->waktu_pesan?->format('Y-m-d H:i:s'),
+        ];
+    }
+}

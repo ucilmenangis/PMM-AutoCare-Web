@@ -76,6 +76,7 @@ API selain laporan tetap merupakan kontrak pelanggan.
 | Method | Endpoint | Keterangan |
 |---|---|---|
 | POST | `/api/v1/auth/logout` | Cabut token aktif |
+| GET | `/api/v1/dashboard` | Ringkasan (token pelanggan): nama, jumlah mobil, servis aktif terbaru, dan tiga pesanan selesai terakhir |
 | GET | `/api/v1/profil` | Profil + `jumlah_mobil` |
 | PUT | `/api/v1/profil` | Ubah profil (`password` opsional) |
 | GET | `/api/v1/mobil` | Daftar mobil milik sendiri |
