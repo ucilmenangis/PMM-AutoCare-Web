@@ -105,6 +105,36 @@ class ApiException extends Exception
         );
     }
 
+    // =========================================================
+    // Deadline servis (PRD fitur deadline § 7.7)
+    // =========================================================
+
+    /**
+     * Pesanan sudah final — selesai, ditolak, atau dibatalkan.
+     */
+    public static function pesananTerminal(string $kodePesanan, string $status): self
+    {
+        return new self(
+            "Pesanan {$kodePesanan} sudah berstatus {$status} dan tidak dapat diubah deadline-nya.",
+            'PESANAN_TERMINAL',
+            409,
+            ['kode' => 'PESANAN_TERMINAL', 'status_saat_ini' => $status],
+        );
+    }
+
+    /**
+     * Versi deadline berubah oleh request lain — admin perlu muat ulang.
+     */
+    public static function deadlineKonflik(int $versiTerkini): self
+    {
+        return new self(
+            'Deadline sudah diubah oleh proses lain. Muat ulang data terbaru.',
+            'DEADLINE_CONFLICT',
+            409,
+            ['kode' => 'DEADLINE_CONFLICT', 'versi_terkini' => $versiTerkini],
+        );
+    }
+
     public function render(Request $request): ?JsonResponse
     {
         if (! $request->is('api/*') && ! $request->expectsJson()) {

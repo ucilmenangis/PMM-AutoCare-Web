@@ -89,7 +89,12 @@ class AuthTest extends TestCase
             ->assertJsonPath('data.kode', 'UNAUTHENTICATED');
     }
 
-    public function test_admin_tidak_boleh_login_lewat_api_mobile(): void
+    /**
+     * Admin & pemilik boleh memperoleh token agar dapat memakai endpoint API
+     * operasional (PRD § 7.3). Respons menyertakan `role`, dan `pelanggan`
+     * bernilai null karena keduanya tidak punya profil pelanggan.
+     */
+    public function test_admin_dapat_login_lewat_api(): void
     {
         User::factory()->admin()->create([
             'email' => 'admin@pmm-auto.test',
@@ -99,8 +104,45 @@ class AuthTest extends TestCase
         $this->postJson('/api/v1/auth/login', [
             'email' => 'admin@pmm-auto.test',
             'password' => 'rahasia123',
-        ])->assertStatus(403)
-            ->assertJsonPath('data.kode', 'FORBIDDEN');
+        ])->assertOk()
+            ->assertJsonPath('message', 'Login berhasil')
+            ->assertJsonPath('data.role', User::ROLE_ADMIN)
+            ->assertJsonPath('data.pelanggan', null)
+            ->assertJsonStructure(['data' => ['token', 'role', 'pelanggan']]);
+    }
+
+    public function test_pemilik_dapat_login_lewat_api(): void
+    {
+        User::factory()->pemilik()->create([
+            'email' => 'pemilik@pmm-auto.test',
+            'password' => 'rahasia123',
+        ]);
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'pemilik@pmm-auto.test',
+            'password' => 'rahasia123',
+        ])->assertOk()
+            ->assertJsonPath('data.role', User::ROLE_PEMILIK)
+            ->assertJsonPath('data.pelanggan', null);
+    }
+
+    /**
+     * Registrasi publik tetap hanya untuk pelanggan (PRD § 8.3) —
+     * tidak ada pendaftaran mandiri untuk admin/pemilik.
+     */
+    public function test_registrasi_selalu_menghasilkan_role_pelanggan(): void
+    {
+        $this->postJson('/api/v1/auth/register', [
+            'nama' => 'Budi Santoso',
+            'email' => 'budi@example.com',
+            'password' => 'rahasia123',
+            'no_hp' => '081234567890',
+        ])->assertCreated();
+
+        $this->assertDatabaseHas('tb_user', [
+            'email' => 'budi@example.com',
+            'role' => User::ROLE_PELANGGAN,
+        ]);
     }
 
     public function test_pelanggan_dapat_logout_dan_token_dicabut(): void

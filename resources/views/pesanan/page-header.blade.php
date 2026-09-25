@@ -16,6 +16,9 @@
             @if ($status)
                 <input type="hidden" name="status" value="{{ $status }}">
             @endif
+            @if ($lewatDeadline)
+                <input type="hidden" name="overdue" value="1">
+            @endif
             <input type="search" name="q" value="{{ $pencarian }}"
                 placeholder="Cari kode / pelanggan / plat nomor…"
                 class="flex-1 lg:w-64 px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F3864]">
@@ -61,6 +64,24 @@
                     </a>
                 </li>
             @endforeach
+
+            {{-- Filter khusus: pesanan non-terminal yang deadline-nya terlewat (PRD § 4.4) --}}
+            <li class="ml-1 pl-1.5 border-l border-slate-200">
+                <a href="{{ route('admin.pesanan.index', array_filter(['overdue' => 1, 'q' => $pencarian])) }}"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors {{ $lewatDeadline ? 'bg-rose-600 text-white font-semibold shadow-sm' : 'text-rose-700 hover:text-white hover:bg-rose-600' }}"
+                    title="Pesanan aktif yang target selesainya sudah terlewat">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 18c-.77 1.333.192 3 1.732 3z">
+                        </path>
+                    </svg>
+                    Lewat Deadline
+                    <span
+                        class="{{ $lewatDeadline ? 'bg-white text-rose-700' : 'bg-rose-100 text-rose-700' }} font-bold px-1.5 rounded-full text-[10px]">
+                        {{ $jumlahOverdue }}
+                    </span>
+                </a>
+            </li>
         </ul>
     </nav>
 </header>

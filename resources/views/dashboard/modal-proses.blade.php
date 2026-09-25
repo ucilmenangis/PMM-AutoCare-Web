@@ -78,6 +78,50 @@
                     </p>
                 </div>
 
+                {{-- Penetapan deadline servis (PRD fitur deadline § 7.3).
+                     Nilai awal diisi otomatis dari total estimasi layanan
+                     sebagai SARAN, dan boleh diubah atau dikosongkan. --}}
+                <div class="bg-[#1F3864]/5 p-4 rounded-xl border border-[#1F3864]/15 space-y-3">
+                    <div class="flex items-center gap-2 text-[#1F3864] font-bold text-xs uppercase tracking-wider">
+                        <svg class="w-4 h-4 text-[#E5A919]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span>Perkiraan Selesai Servis</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="terima-target-selesai" class="block text-xs text-slate-600 font-medium mb-1">
+                                Target Selesai
+                            </label>
+                            <input type="datetime-local" id="terima-target-selesai" name="target_selesai_at"
+                                class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-semibold shadow-sm">
+                            <p class="text-[11px] text-slate-500 mt-1" id="terima-saran-info">
+                                Saran dari estimasi layanan akan muncul di sini.
+                            </p>
+                        </div>
+
+                        <div>
+                            <label for="terima-ambang-merah" class="block text-xs text-slate-600 font-medium mb-1">
+                                Ambang Merah (menit)
+                            </label>
+                            <input type="number" id="terima-ambang-merah" name="red_threshold_minutes"
+                                min="0" max="1440" value="30"
+                                class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-semibold shadow-sm">
+                            <p class="text-[11px] text-slate-500 mt-1">
+                                Peringatan muncul saat sisa waktu mencapai angka ini.
+                            </p>
+                        </div>
+                    </div>
+
+                    <p class="text-[11px] text-slate-600 leading-relaxed">
+                        Boleh <strong>dikosongkan</strong> — pesanan tetap diterima, hanya saja aplikasi
+                        mobile belum menampilkan hitungan waktu.
+                    </p>
+                </div>
+
+
                 <div class="flex items-center justify-end gap-3 pt-2">
                     <button type="button" class="btn-cancel-modal px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-xs sm:text-sm font-semibold hover:bg-slate-100 transition-colors">
                         Batal

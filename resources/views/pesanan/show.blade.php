@@ -57,6 +57,12 @@
     {{-- Modal Popup Terima & Tolak Pesanan (hanya relevan saat status menunggu) --}}
     @include('dashboard.modal-proses')
 
+    {{-- Modal Jadwalkan Ulang Deadline — hanya dirender saat tombolnya relevan,
+         agar halaman pesanan terminal tidak memuat form yang tak bisa dipakai. --}}
+    @if (in_array($pesanan->status, ['diterima', 'dikerjakan']) && $pesanan->target_selesai_at)
+        @include('pesanan.modal-reschedule')
+    @endif
+
     {{-- Popup / Alert Global --}}
     @include('popup.alert')
 

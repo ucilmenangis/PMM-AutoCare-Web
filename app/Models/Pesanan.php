@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -20,6 +21,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'total_biaya',
     'waktu_pesan',
     'alasan_tolak',
+    'target_selesai_at',
+    'red_threshold_minutes',
+    'deadline_version',
+    'overdue_detected_at',
 ])]
 class Pesanan extends Model
 {
@@ -46,6 +51,10 @@ class Pesanan extends Model
         return [
             'waktu_pesan' => 'datetime',
             'total_biaya' => 'decimal:2',
+            'target_selesai_at' => 'datetime',
+            'red_threshold_minutes' => 'integer',
+            'deadline_version' => 'integer',
+            'overdue_detected_at' => 'datetime',
         ];
     }
 
@@ -113,6 +122,76 @@ class Pesanan extends Model
     public function pembayaran(): HasOne
     {
         return $this->hasOne(Pembayaran::class, 'id_pesanan', 'id_pesanan');
+    }
+
+    /**
+     * Riwayat versi deadline servis (penetapan & reschedule).
+     */
+    public function jadwalPesanan(): HasMany
+    {
+        return $this->hasMany(JadwalPesanan::class, 'id_pesanan', 'id_pesanan')
+            ->orderBy('versi');
+    }
+
+    /**
+     * Versi deadline yang sedang berlaku, atau null bila belum ditetapkan.
+     */
+    public function jadwalAktif(): HasOne
+    {
+        return $this->hasOne(JadwalPesanan::class, 'id_pesanan', 'id_pesanan')
+            ->whereNull('berlaku_sampai_at');
+    }
+
+    public function punyaDeadline(): bool
+    {
+        return $this->target_selesai_at !== null;
+    }
+
+    /**
+     * Total `estimasi_menit` seluruh layanan pada pesanan ini.
+     *
+     * Dipakai HANYA sebagai saran nilai awal pada form penetapan deadline.
+     * PRD § 2.5 menegaskan estimasi layanan bukan deadline order, sehingga
+     * nilainya tidak pernah disimpan otomatis tanpa koreksi admin.
+     */
+    public function totalEstimasiMenit(): int
+    {
+        $detail = $this->relationLoaded('detailLayanan')
+            ? $this->detailLayanan
+            : $this->detailLayanan()->with('layanan')->get();
+
+        return (int) $detail->sum(fn ($d) => (int) ($d->layanan?->estimasi_menit ?? 0));
+    }
+
+    /**
+     * Waktu mekanik benar-benar mulai bekerja, dibaca dari penugasan pertama.
+     *
+     * Berbeda dari `waktu_pesan` (kapan pelanggan memesan) dan dari awal slot
+     * booking. Dipakai menentukan state countdown `pending` vs aktif.
+     */
+    public function waktuMulaiAktual(): ?Carbon
+    {
+        $pengerjaan = $this->relationLoaded('pengerjaan')
+            ? $this->pengerjaan
+            : $this->pengerjaan()->get();
+
+        return $pengerjaan
+            ->pluck('waktu_mulai')
+            ->filter()
+            ->sort()
+            ->first();
+    }
+
+    /**
+     * Pesanan yang sudah final tidak menerima perubahan deadline (PRD § 6.4).
+     */
+    public function statusTerminal(): bool
+    {
+        return in_array($this->status, [
+            self::STATUS_SELESAI,
+            self::STATUS_DITOLAK,
+            self::STATUS_DIBATALKAN,
+        ], true);
     }
 
     public function dapatDibatalkan(): bool

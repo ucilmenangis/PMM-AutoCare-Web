@@ -4,9 +4,11 @@ namespace App\Providers;
 
 use App\Models\Mekanik;
 use App\Models\Pesanan;
+use App\Policies\PesananDeadlinePolicy;
 use Carbon\Carbon;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View as ViewFacade;
 use Illuminate\Support\ServiceProvider;
@@ -30,6 +32,18 @@ class AppServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
         $this->configureTanggalIndonesia();
         $this->configureDataBersamaSidebar();
+        $this->configurePolicyDeadline();
+    }
+
+    /**
+     * Policy deadline servis (PRD fitur deadline § 8.1).
+     *
+     * Otorisasi berbasis role + ownership, bukan ID dari request. Hanya admin
+     * operasional yang boleh mengubah deadline; pemilik read-only.
+     */
+    private function configurePolicyDeadline(): void
+    {
+        Gate::policy(Pesanan::class, PesananDeadlinePolicy::class);
     }
 
     /**

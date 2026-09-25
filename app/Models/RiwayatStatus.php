@@ -6,9 +6,20 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['id_pesanan', 'status', 'keterangan', 'diubah_oleh', 'waktu'])]
+#[Fillable(['id_pesanan', 'status', 'jenis_peristiwa', 'keterangan', 'metadata', 'diubah_oleh', 'waktu'])]
 class RiwayatStatus extends Model
 {
+    /** Peristiwa domain deadline yang boleh muncul di timeline (PRD § 7.2). */
+    public const PERISTIWA_STATUS = 'status_changed';
+
+    public const PERISTIWA_DEADLINE_SET = 'deadline_set';
+
+    public const PERISTIWA_DEADLINE_RESCHEDULED = 'deadline_rescheduled';
+
+    public const PERISTIWA_DEADLINE_WARNING = 'deadline_warning';
+
+    public const PERISTIWA_DEADLINE_OVERDUE = 'deadline_overdue';
+
     /** Jejak audit setiap perubahan status pesanan. */
     protected $table = 'tb_riwayat_status';
 
@@ -18,6 +29,7 @@ class RiwayatStatus extends Model
     {
         return [
             'waktu' => 'datetime',
+            'metadata' => 'array',
         ];
     }
 

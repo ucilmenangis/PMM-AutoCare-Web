@@ -75,7 +75,7 @@
                             </td>
                             <td class="py-4 px-6 text-center">
                                 <span
-                                    class="text-lg font-extrabold {{ $habis ? 'text-rose-600' : ($menipis ? 'text-amber-600' : 'text-[#1F3864]') }}">
+                                    class="text-md font-extrabold {{ $habis ? 'text-rose-600' : ($menipis ? 'text-amber-600' : 'text-[#1F3864]') }}">
                                     {{ $item->stok }}
                                 </span>
                                 <span class="text-xs text-slate-500 block">{{ $item->satuan }}</span>

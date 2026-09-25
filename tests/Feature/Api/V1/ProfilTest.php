@@ -5,7 +5,6 @@ namespace Tests\Feature\Api\V1;
 use App\Models\Mobil;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 /**
@@ -86,7 +85,9 @@ class ProfilTest extends TestCase
             ])
             ->assertOk();
 
-        $this->assertTrue(Hash::check('rahasiaBaru123', $this->user->fresh()->password));
+        // Password disimpan apa adanya (tanpa hash) sesuai konvensi demo —
+        // lihat catatan pada App\Models\User::casts().
+        $this->assertSame('rahasiaBaru123', $this->user->fresh()->password);
     }
 
     public function test_email_milik_akun_lain_ditolak(): void

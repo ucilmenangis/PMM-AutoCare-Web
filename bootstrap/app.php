@@ -1,6 +1,8 @@
 <?php
 
 use App\Exceptions\ApiException;
+use App\Http\Middleware\EnsureApiRole;
+use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Responses\ApiResponse;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -35,7 +37,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'admin' => App\Http\Middleware\EnsureUserIsAdmin::class,
+            'admin' => EnsureUserIsAdmin::class,
+            // Batasi endpoint API berdasarkan role (mis. api.role:admin).
+            'api.role' => EnsureApiRole::class,
         ]);
 
         // Tamu yang membuka halaman admin diarahkan ke form login milik kita.

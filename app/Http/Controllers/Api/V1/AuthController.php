@@ -13,10 +13,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Autentikasi mobile (konsep_api.md § 2).
+ * Autentikasi API (konsep_api.md § 2).
  *
- * Hanya akun ber-role `pelanggan` yang boleh memakai API ini; admin dan
- * pemilik memakai session pada website.
+ * Pelanggan memakai API untuk aplikasi mobile. Admin & pemilik memakai
+ * session pada website, TETAPI juga dapat memperoleh token Sanctum di sini
+ * agar endpoint operasional (mis. penetapan deadline servis — PRD § 7.3)
+ * dapat dipakai dari klien non-browser.
+ *
+ * Registrasi publik tetap hanya untuk role `pelanggan` (PRD § 8.3).
  */
 class AuthController extends Controller
 {
@@ -68,17 +72,23 @@ class AuthController extends Controller
             return ApiResponse::error('Email atau password salah', 401, ['kode' => 'UNAUTHENTICATED']);
         }
 
-        if (! $user->isPelanggan()) {
+        // Admin & pemilik boleh memperoleh token agar dapat memakai endpoint
+        // API operasional (PRD § 7.3). Registrasi publik tetap pelanggan saja.
+        if (! in_array($user->role, [User::ROLE_PELANGGAN, User::ROLE_ADMIN, User::ROLE_PEMILIK], true)) {
             return ApiResponse::error(
-                'Akun ini tidak terdaftar sebagai pelanggan',
+                'Role akun ini tidak dapat mengakses API',
                 403,
                 ['kode' => 'FORBIDDEN'],
             );
         }
 
-        $pelanggan = $user->pelanggan()->with('user')->first();
+        // Profil pelanggan hanya relevan untuk role pelanggan; admin & pemilik
+        // tidak memilikinya, jadi bernilai null.
+        $pelanggan = $user->isPelanggan()
+            ? $user->pelanggan()->with('user')->first()
+            : null;
 
-        if ($pelanggan === null) {
+        if ($user->isPelanggan() && $pelanggan === null) {
             return ApiResponse::error(
                 'Profil pelanggan tidak ditemukan. Hubungi bengkel.',
                 403,
@@ -88,7 +98,8 @@ class AuthController extends Controller
 
         return ApiResponse::success([
             'token' => $user->createToken('mobile')->plainTextToken,
-            'pelanggan' => new PelangganResource($pelanggan),
+            'role' => $user->role,
+            'pelanggan' => $pelanggan ? new PelangganResource($pelanggan) : null,
         ], 'Login berhasil');
     }
 

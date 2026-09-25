@@ -74,7 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function openModalPesanan(data) {
         if (!modalPesanan) return;
 
-        const { id, kode, pelanggan, terimaUrl, tolakUrl } = data;
+        const { id, kode, pelanggan, terimaUrl, tolakUrl, estimasiMenit } = data;
 
         if (pesananKodeEl) pesananKodeEl.textContent = kode || `PMM-${id}`;
         if (pesananPelangganEl) pesananPelangganEl.textContent = pelanggan || 'Pelanggan';
@@ -85,6 +85,11 @@ document.addEventListener('DOMContentLoaded', () => {
         // sehingga tetap benar apa pun bentuk kunci primernya.
         if (formTerima && terimaUrl) formTerima.action = terimaUrl;
         if (formTolak && tolakUrl) formTolak.action = tolakUrl;
+
+        // Isi SARAN target selesai dari total estimasi layanan. Nilainya
+        // tetap boleh diubah admin — PRD § 2.5 melarang menyimpan estimasi
+        // layanan sebagai deadline tanpa koreksi.
+        isiSaranDeadline(parseInt(estimasiMenit || '0', 10));
 
         if (selectAksi) {
             selectAksi.value = 'terima';
@@ -100,6 +105,42 @@ document.addEventListener('DOMContentLoaded', () => {
                 modalCardPesanan.classList.add('scale-100');
             }
         }, 10);
+    }
+
+    /**
+     * Isi input target selesai dengan saran dari estimasi layanan.
+     *
+     * `datetime-local` hanya menerima format `YYYY-MM-DDTHH:mm`, sehingga
+     * nilai Date perlu diformat manual (toISOString memakai UTC).
+     *
+     * @param {number} estimasiMenit total estimasi layanan; 0 = tanpa saran
+     */
+    function isiSaranDeadline(estimasiMenit) {
+        const elTarget = document.getElementById('terima-target-selesai');
+        const elInfo = document.getElementById('terima-saran-info');
+
+        if (!elTarget) return;
+
+        if (!estimasiMenit || estimasiMenit <= 0) {
+            elTarget.value = '';
+            if (elInfo) {
+                elInfo.textContent = 'Belum ada estimasi layanan. Isi manual bila perlu, atau biarkan kosong.';
+            }
+
+            return;
+        }
+
+        const target = new Date(Date.now() + estimasiMenit * 60 * 1000);
+        const pad = (n) => String(n).padStart(2, '0');
+        const lokal = `${target.getFullYear()}-${pad(target.getMonth() + 1)}-${pad(target.getDate())}`
+            + `T${pad(target.getHours())}:${pad(target.getMinutes())}`;
+
+        elTarget.value = lokal;
+
+        if (elInfo) {
+            elInfo.textContent = `Saran dari estimasi layanan: ${estimasiMenit} menit `
+                + '(boleh diubah sesuai kondisi bengkel).';
+        }
     }
 
     function closeModalPesanan() {
@@ -135,7 +176,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 pelanggan: this.dataset.pelanggan,
                 mobil: this.dataset.mobil,
                 terimaUrl: this.dataset.terimaUrl,
-                tolakUrl: this.dataset.tolakUrl
+                tolakUrl: this.dataset.tolakUrl,
+                estimasiMenit: this.dataset.estimasiMenit
             };
             openModalPesanan(data);
         });
@@ -603,6 +645,75 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
     });
+
+    // ============================================================
+    // 7. MODAL JADWALKAN ULANG DEADLINE (PRD § 7.4)
+    // ============================================================
+    const modalReschedule = document.getElementById('modal-reschedule');
+    const modalRescheduleCard = document.getElementById('modal-reschedule-card');
+    const formReschedule = document.getElementById('form-reschedule');
+    const btnBukaReschedule = document.querySelectorAll('.btn-open-modal-reschedule');
+    const btnTutupReschedule = document.getElementById('btn-close-reschedule');
+    const btnBatalReschedule = document.querySelectorAll('.btn-cancel-reschedule');
+
+    /**
+     * Buka modal reschedule dengan data deadline saat ini dari data-* tombol.
+     * Dataset kebab-case → camelCase: data-target-sekarang → targetSekarang.
+     */
+    function bukaModalReschedule(btn) {
+        if (!modalReschedule) return;
+
+        document.getElementById('reschedule-kode').textContent = btn.dataset.kode || '—';
+        document.getElementById('reschedule-target-sekarang').textContent = btn.dataset.targetSekarang || '—';
+        document.getElementById('reschedule-versi').value = btn.dataset.versi || '';
+
+        // Nilai awal datetime-local: target sekarang + 30 menit, biar admin
+        // tinggal memundurkan, bukan mengetik dari nol.
+        const dasar = btn.dataset.targetIso ? new Date(btn.dataset.targetIso) : new Date();
+        dasar.setMinutes(dasar.getMinutes() + 30);
+        const isoLokal = new Date(dasar.getTime() - dasar.getTimezoneOffset() * 60000)
+            .toISOString()
+            .slice(0, 16);
+
+        document.getElementById('reschedule-target').value = isoLokal;
+        document.getElementById('reschedule-ambang').value = btn.dataset.ambang || 30;
+
+        bukaModal(modalReschedule, modalRescheduleCard);
+    }
+
+    btnBukaReschedule.forEach(btn => {
+        btn.addEventListener('click', () => bukaModalReschedule(btn));
+    });
+
+    if (btnTutupReschedule) btnTutupReschedule.addEventListener('click', () => tutupModal(modalReschedule, modalRescheduleCard));
+    btnBatalReschedule.forEach(btn => btn.addEventListener('click', () => tutupModal(modalReschedule, modalRescheduleCard)));
+
+    if (modalReschedule) {
+        modalReschedule.addEventListener('click', (e) => {
+            if (e.target === modalReschedule) tutupModal(modalReschedule, modalRescheduleCard);
+        });
+    }
+
+    // Submit reschedule: kirim sebagai POST biasa ke endpoint web admin.
+    if (formReschedule) {
+        formReschedule.addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const berhasil = await kirimForm(
+                formReschedule,
+                'Deadline servis berhasil dijadwalkan ulang.',
+                'Deadline Diperbarui',
+                () => {
+                    tutupModal(modalReschedule, modalRescheduleCard);
+                    reloadAfter();
+                }
+            );
+
+            if (berhasil) {
+                formReschedule.reset();
+            }
+        });
+    }
 
     // ============================================================
     // 5. CRUD MASTER DATA MEKANIK

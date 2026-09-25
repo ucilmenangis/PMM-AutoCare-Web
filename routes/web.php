@@ -56,6 +56,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/pesanan/{pesanan}', [PesananController::class, 'show'])->name('pesanan.show');
         Route::post('/pesanan/{pesanan}/terima', [PesananController::class, 'terima'])->name('pesanan.terima');
         Route::post('/pesanan/{pesanan}/tolak', [PesananController::class, 'tolak'])->name('pesanan.tolak');
+        // Jadwalkan ulang deadline (PRD § 7.4) — admin web, satuan.
+        Route::post('/pesanan/{pesanan}/reschedule', [PesananController::class, 'rescheduleDeadline'])
+            ->name('pesanan.reschedule');
         // Alur berurutan: diterima → dikerjakan → selesai.
         Route::patch('/pesanan/{pesanan}/kerjakan', [PesananController::class, 'kerjakan'])->name('pesanan.kerjakan');
         Route::patch('/pesanan/{pesanan}/selesai', [PesananController::class, 'selesai'])->name('pesanan.selesai');

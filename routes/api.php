@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\DeadlineController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\LayananController;
 use App\Http\Controllers\Api\V1\MobilController;
@@ -44,23 +45,45 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
 
     // --- Perlu token --------------------------------------------------
     Route::middleware('auth:sanctum')->group(function () {
+        // Logout berlaku untuk semua role yang sudah punya token.
         Route::post('auth/logout', [AuthController::class, 'logout']);
 
-        Route::get('profil', [ProfilController::class, 'show']);
-        Route::put('profil', [ProfilController::class, 'update']);
+        // --- Endpoint aplikasi mobile (khusus pelanggan) ---------------
+        // Seluruh endpoint di bawah mengasumsikan profil pelanggan ada,
+        // sehingga admin/pemilik tidak boleh memakainya.
+        Route::middleware('api.role:pelanggan')->group(function () {
+            Route::get('profil', [ProfilController::class, 'show']);
+            Route::put('profil', [ProfilController::class, 'update']);
 
-        Route::get('mobil', [MobilController::class, 'index']);
-        Route::post('mobil', [MobilController::class, 'store']);
-        Route::put('mobil/{id}', [MobilController::class, 'update'])->whereNumber('id');
+            Route::get('mobil', [MobilController::class, 'index']);
+            Route::post('mobil', [MobilController::class, 'store']);
+            Route::put('mobil/{id}', [MobilController::class, 'update'])->whereNumber('id');
 
-        Route::post('pesanan', [PesananController::class, 'store']);
-        Route::get('pesanan', [PesananController::class, 'index']);
-        Route::get('pesanan/{id}', [PesananController::class, 'show'])->whereNumber('id');
-        Route::get('pesanan/{id}/riwayat-status', [PesananController::class, 'riwayatStatus'])->whereNumber('id');
-        Route::patch('pesanan/{id}/batal', [PesananController::class, 'batal'])->whereNumber('id');
-        Route::get('pesanan/{id}/nota', [NotaController::class, 'show'])->whereNumber('id');
+            Route::post('pesanan', [PesananController::class, 'store']);
+            Route::get('pesanan', [PesananController::class, 'index']);
+            Route::get('pesanan/{id}', [PesananController::class, 'show'])->whereNumber('id');
+            Route::get('pesanan/{id}/riwayat-status', [PesananController::class, 'riwayatStatus'])->whereNumber('id');
+            Route::patch('pesanan/{id}/batal', [PesananController::class, 'batal'])->whereNumber('id');
+            Route::get('pesanan/{id}/nota', [NotaController::class, 'show'])->whereNumber('id');
 
-        Route::get('notifikasi', [NotifikasiController::class, 'index']);
-        Route::patch('notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])->whereNumber('id');
+            Route::get('notifikasi', [NotifikasiController::class, 'index']);
+            Route::patch('notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])->whereNumber('id');
+        });
+
+        // --- Operasional admin (PRD fitur deadline § 7.3, § 7.4) ----------
+        // Middleware hanya menyaring "staf bengkel" (admin/pemilik); siapa
+        // yang boleh MENGUBAH ditentukan policy, karena pemilik bersifat
+        // read-only sedangkan pelanggan tidak boleh masuk sama sekali.
+        Route::prefix('admin')->middleware('api.role:admin,pemilik')->group(function () {
+            // Didaftarkan SEBELUM pesanan/{id} agar "overdue" tidak
+            // tertangkap sebagai id pesanan.
+            Route::get('pesanan/overdue', [DeadlineController::class, 'overdue']);
+
+            Route::get('pesanan/{id}/deadline', [DeadlineController::class, 'show'])->whereNumber('id');
+            Route::post('pesanan/{id}/deadline', [DeadlineController::class, 'store'])->whereNumber('id');
+            // Path persis PRD § 7.4 (tanpa segmen `deadline`), agar kontrak
+            // yang dipegang mobile tidak menyimpang dari dokumen.
+            Route::post('pesanan/{id}/reschedule', [DeadlineController::class, 'reschedule'])->whereNumber('id');
+        });
     });
 });

@@ -4,13 +4,16 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CatatSparepartRequest;
+use App\Http\Requests\Admin\RescheduleDeadlineRequest;
 use App\Http\Requests\Admin\TerimaPesananRequest;
 use App\Http\Requests\Admin\TolakPesananRequest;
 use App\Models\Mekanik;
 use App\Models\Pesanan;
 use App\Models\Sparepart;
 use App\Services\BookingService;
+use App\Services\DeadlineService;
 use App\Services\SparepartService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -37,12 +40,14 @@ class PesananController extends Controller
     public function __construct(
         private BookingService $bookingService,
         private SparepartService $sparepartService,
+        private DeadlineService $deadlineService,
     ) {}
 
     public function index(Request $request): View
     {
         $status = $request->query('status');
         $pencarian = $request->query('q');
+        $lewatDeadline = $request->boolean('overdue');
 
         $pesanan = Pesanan::with(['pelanggan', 'mobil', 'slot'])
             ->when($status, fn ($q) => $q->where('status', $status))
@@ -53,7 +58,20 @@ class PesananController extends Controller
                         ->orWhereHas('mobil', fn ($m) => $m->where('plat_nomor', 'like', "%{$pencarian}%"));
                 });
             })
-            ->orderByDesc('waktu_pesan')
+            // Filter "Lewat Deadline" (PRD § 4.4): hanya pesanan non-terminal
+            // yang targetnya sudah lewat — konsisten dengan daftar overdue API.
+            ->when($lewatDeadline, function ($q) {
+                $q->whereNotNull('target_selesai_at')
+                    ->whereNotIn('status', [
+                        Pesanan::STATUS_SELESAI,
+                        Pesanan::STATUS_DITOLAK,
+                        Pesanan::STATUS_DIBATALKAN,
+                    ])
+                    ->where('target_selesai_at', '<', now());
+            })
+            // Overdue paling mendesak ditampilkan paling atas.
+            ->when($lewatDeadline, fn ($q) => $q->orderBy('target_selesai_at'))
+            ->when(! $lewatDeadline, fn ($q) => $q->orderByDesc('waktu_pesan'))
             ->paginate(15)
             ->withQueryString();
 
@@ -61,7 +79,9 @@ class PesananController extends Controller
             'pesanan' => $pesanan,
             'status' => $status,
             'pencarian' => $pencarian,
+            'lewatDeadline' => $lewatDeadline,
             'jumlahPerStatus' => $this->jumlahPerStatus(),
+            'jumlahOverdue' => $this->jumlahOverdue(),
             // Dibutuhkan modal Proses Pesanan (Terima/Tolak) di halaman daftar.
             'daftarMekanik' => Mekanik::where('aktif', true)->orderBy('nama')->get(),
         ]);
@@ -85,10 +105,7 @@ class PesananController extends Controller
     }
 
     // Admin dapat membuat pesanan sendiri
-    public function buatPesanan(Pesanan $pesanan): View
-    {
-        
-    }
+    public function buatPesanan(Pesanan $pesanan): View {}
 
     /**
      * Catat pemakaian sparepart pada pesanan — stok berkurang di sini.
@@ -168,11 +185,52 @@ class PesananController extends Controller
                 'Pesanan Diterima',
                 "Pesanan {$pesanan->kode_pesanan} Anda telah diterima dan mekanik telah ditugaskan.",
             );
+
+            // Deadline ditetapkan saat pesanan diterima (keputusan PO no.1).
+            // Bersifat opsional: bila admin mengosongkan, pesanan tetap
+            // diterima dan mengembalikan `deadline: null` ke mobile.
+            $target = $request->validated('target_selesai_at');
+
+            if ($target !== null) {
+                $this->deadlineService->setDeadline(
+                    pesanan: $pesanan,
+                    target: Carbon::parse($target),
+                    threshold: $request->validated('red_threshold_minutes'),
+                    idUser: $request->user()->id_user,
+                );
+            }
         });
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Pesanan berhasil diterima dan mekanik telah ditugaskan.',
+            'message' => $request->validated('target_selesai_at') !== null
+                ? 'Pesanan berhasil diterima, mekanik ditugaskan, dan deadline servis ditetapkan.'
+                : 'Pesanan berhasil diterima dan mekanik telah ditugaskan.',
+        ]);
+    }
+
+    /**
+     * Jadwalkan ulang deadline servis (PRD § 7.4).
+     *
+     * Endpoint web untuk admin — sisi mobile tidak mengubah deadline.
+     * Notifikasi penundaan ke pelanggan ditangani DeadlineService agar
+     * dedupe-nya konsisten dengan notifikasi API.
+     */
+    public function rescheduleDeadline(RescheduleDeadlineRequest $request, Pesanan $pesanan): JsonResponse
+    {
+        $jadwal = $this->deadlineService->reschedule(
+            pesanan: $pesanan,
+            target: Carbon::parse($request->validated('target_selesai_at')),
+            threshold: $request->validated('red_threshold_minutes') ?? DeadlineService::THRESHOLD_DEFAULT,
+            alasan: $request->validated('alasan'),
+            expectedVersi: (int) $request->validated('expected_deadline_version'),
+            idUser: $request->user()->id_user,
+        );
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Deadline servis dijadwalkan ulang menjadi '
+                .$jadwal->target_selesai_at->translatedFormat('d M Y, H:i').'.',
         ]);
     }
 
@@ -366,5 +424,23 @@ class PesananController extends Controller
         }
 
         return $lengkap;
+    }
+
+    /**
+     * Jumlah pesanan non-terminal yang sudah melewati deadline-nya.
+     *
+     * Definisi identik dengan filter `?overdue=1` dan endpoint API
+     * `GET /api/v1/admin/pesanan/overdue` (PRD § 7.5).
+     */
+    private function jumlahOverdue(): int
+    {
+        return Pesanan::whereNotNull('target_selesai_at')
+            ->whereNotIn('status', [
+                Pesanan::STATUS_SELESAI,
+                Pesanan::STATUS_DITOLAK,
+                Pesanan::STATUS_DIBATALKAN,
+            ])
+            ->where('target_selesai_at', '<', now())
+            ->count();
     }
 }

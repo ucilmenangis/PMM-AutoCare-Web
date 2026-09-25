@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Mekanik;
 use App\Models\Pesanan;
 use App\Models\SlotJadwal;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /**
@@ -48,13 +50,23 @@ class DashboardController extends Controller
             'selesai_hari_ini' => Pesanan::where('status', Pesanan::STATUS_SELESAI)
                 ->whereDate('updated_at', today())
                 ->count(),
+            // PRD § 4.4: pesanan aktif yang deadline-nya terlewat — angka ini
+            // yang memicu tindakan reschedule, bukan sekadar statistik.
+            'lewat_deadline' => Pesanan::whereNotNull('target_selesai_at')
+                ->whereNotIn('status', [
+                    Pesanan::STATUS_SELESAI,
+                    Pesanan::STATUS_DITOLAK,
+                    Pesanan::STATUS_DIBATALKAN,
+                ])
+                ->where('target_selesai_at', '<', now())
+                ->count(),
         ];
     }
 
     /**
      * Slot jadwal hari ini beserta sisa kuotanya.
      *
-     * @return \Illuminate\Support\Collection<int, SlotJadwal>
+     * @return Collection<int, SlotJadwal>
      */
     private function slotHariIni()
     {
@@ -73,7 +85,7 @@ class DashboardController extends Controller
      * Diberi nomor antrean berurutan lintas halaman, sehingga urutan tetap
      * terbaca "Antrean #6, #7, ..." saat admin membuka halaman berikutnya.
      *
-     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
+     * @return LengthAwarePaginator
      */
     private function pesananMasuk(Request $request)
     {
@@ -89,7 +101,7 @@ class DashboardController extends Controller
      * Daftar mekanik aktif; status ditentukan dari ada/tidaknya
      * pengerjaan yang belum selesai.
      *
-     * @return \Illuminate\Support\Collection<int, Mekanik>
+     * @return Collection<int, Mekanik>
      */
     private function daftarMekanik()
     {

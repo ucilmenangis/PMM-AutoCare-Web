@@ -53,6 +53,7 @@
                     data-pelanggan="{{ $pesanan->pelanggan?->nama }}"
                     data-mobil="{{ $mobil ? trim($mobil->merk.' '.$mobil->tipe).' ('.$mobil->plat_nomor.')' : '' }}"
                     data-terima-url="{{ route('admin.pesanan.terima', $pesanan) }}"
+                    data-estimasi-menit="{{ $pesanan->totalEstimasiMenit() }}"
                     data-tolak-url="{{ route('admin.pesanan.tolak', $pesanan) }}">
                     <svg class="w-4 h-4 text-[#E5A919]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -90,6 +91,26 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                     </svg>
                     <span>Tandai Selesai</span>
+                </button>
+            @endif
+
+            {{-- Jadwalkan ulang deadline — hanya pesanan aktif yang sudah punya
+                 deadline (PRD § 7.4). Tombol tersembunyi di status terminal. --}}
+            @if (in_array($pesanan->status, ['diterima', 'dikerjakan']) && $pesanan->target_selesai_at)
+                <button type="button"
+                    class="btn-open-modal-reschedule inline-flex items-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-[#1F3864] font-semibold text-xs sm:text-sm rounded-xl transition-all shadow-sm cursor-pointer"
+                    data-id="{{ $pesanan->id_pesanan }}"
+                    data-kode="{{ $pesanan->kode_pesanan }}"
+                    data-versi="{{ $pesanan->deadline_version }}"
+                    data-target-sekarang="{{ $pesanan->target_selesai_at->translatedFormat('d M Y, H:i') }}"
+                    data-target-iso="{{ $pesanan->target_selesai_at->format('Y-m-d\TH:i') }}"
+                    data-ambang="{{ $pesanan->red_threshold_minutes }}"
+                    data-url="{{ route('admin.pesanan.reschedule', $pesanan) }}">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    <span>Jadwalkan Ulang</span>
                 </button>
             @endif
         </div>

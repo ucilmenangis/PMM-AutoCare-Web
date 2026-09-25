@@ -8,23 +8,29 @@
                 @if ($pencarian)
                     Hasil pencarian "<strong>{{ $pencarian }}</strong>" —
                 @endif
-                {{ $pesanan->total() }} pesanan ditemukan, terbaru lebih dulu.
+                @if ($lewatDeadline)
+                    Menampilkan pesanan <strong class="text-rose-700">yang melewati target selesai</strong>,
+                    paling terlambat lebih dulu.
+                @else
+                    {{ $pesanan->total() }} pesanan ditemukan, terbaru lebih dulu.
+                @endif
             </p>
         </div>
     </header>
 
     <div class="overflow-x-auto">
-        <table class="tabel-pesanan w-full text-left border-collapse text-sm">
+        <table class="tabel-pesanan w-full min-w-[1050px] text-left border-collapse text-sm">
             <caption class="sr-only">Daftar pesanan servis beserta status dan aksi yang tersedia</caption>
             <thead>
                 <tr
                     class="bg-slate-50/75 text-slate-500 text-xs font-bold uppercase tracking-wider border-b border-slate-200/80">
-                    <th scope="col" class="py-3.5 px-6">Kode &amp; Waktu</th>
-                    <th scope="col" class="py-3.5 px-6">Pelanggan &amp; Mobil</th>
-                    <th scope="col" class="py-3.5 px-6">Slot Servis</th>
-                    <th scope="col" class="py-3.5 px-6">Total</th>
-                    <th scope="col" class="py-3.5 px-6">Status</th>
-                    <th scope="col" class="py-3.5 px-6 text-right">Aksi</th>
+                    <th scope="col" class="py-3.5 px-5 w-[15%] min-w-[140px]">Kode &amp; Waktu</th>
+                    <th scope="col" class="py-3.5 px-5 w-[22%] min-w-[190px]">Pelanggan &amp; Mobil</th>
+                    <th scope="col" class="py-3.5 px-5 w-[14%] min-w-[125px]">Slot Servis</th>
+                    <th scope="col" class="py-3.5 px-5 w-[12%] min-w-[110px]">Total</th>
+                    <th scope="col" class="py-3.5 px-5 w-[15%] min-w-[135px]">Target Selesai</th>
+                    <th scope="col" class="py-3.5 px-5 w-[10%] min-w-[100px]">Status</th>
+                    <th scope="col" class="py-3.5 px-5 w-[12%] min-w-[150px] text-right">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -41,26 +47,30 @@
                             'ditolak' => ['bg-rose-50 text-rose-700 border-rose-200', 'bg-rose-500'],
                             default => ['bg-slate-100 text-slate-600 border-slate-200', 'bg-slate-400'],
                         };
+                        // Badge deadline: hanya pesanan aktif yang targetnya terlewat.
+                        $terlambat = $p->target_selesai_at !== null
+                            && ! in_array($p->status, ['selesai', 'ditolak', 'dibatalkan'], true)
+                            && $p->target_selesai_at->isPast();
                     @endphp
                     <tr class="hover:bg-slate-50/60 transition-colors">
                         {{-- Kode & waktu --}}
-                        <td class="py-4 px-6">
+                        <td class="py-3.5 px-5 align-middle">
                             <div class="flex flex-col gap-0.5">
                                 <a href="{{ route('admin.pesanan.show', $p) }}"
-                                    class="font-bold text-[#1F3864] hover:text-[#E5A919] transition-colors">
+                                    class="font-bold text-[#1F3864] hover:text-[#E5A919] transition-colors whitespace-nowrap">
                                     {{ $p->kode_pesanan }}
                                 </a>
-                                <span class="text-xs text-slate-500">
+                                <span class="text-xs text-slate-500 whitespace-nowrap">
                                     {{ $p->waktu_pesan?->translatedFormat('d M Y, H:i') }}
                                 </span>
-                                <span class="text-[11px] text-slate-400">
+                                <span class="text-[11px] text-slate-400 whitespace-nowrap">
                                     {{ $p->waktu_pesan?->diffForHumans() }}
                                 </span>
                             </div>
                         </td>
 
                         {{-- Pelanggan & mobil --}}
-                        <td class="py-4 px-6">
+                        <td class="py-3.5 px-5 align-middle">
                             <div class="flex flex-col gap-0.5">
                                 <span class="font-semibold text-slate-800">
                                     {{ $p->pelanggan?->nama ?? '—' }}
@@ -68,7 +78,7 @@
                                 @if ($mobil)
                                     <span class="text-xs text-slate-500">
                                         {{ $mobil->merk }} {{ $mobil->tipe }} —
-                                        <span class="font-semibold text-[#1F3864]">{{ $mobil->plat_nomor }}</span>
+                                        <span class="font-semibold text-[#1F3864] whitespace-nowrap">{{ $mobil->plat_nomor }}</span>
                                     </span>
                                 @else
                                     <span class="text-xs text-slate-400 italic">Mobil tidak tersedia</span>
@@ -77,13 +87,13 @@
                         </td>
 
                         {{-- Slot servis --}}
-                        <td class="py-4 px-6">
+                        <td class="py-3.5 px-5 align-middle">
                             @if ($slot)
                                 <div class="flex flex-col gap-0.5">
-                                    <span class="font-medium text-slate-800">
+                                    <span class="font-medium text-slate-800 whitespace-nowrap">
                                         {{ $slot->tanggal->translatedFormat('d M Y') }}
                                     </span>
-                                    <span class="text-xs text-slate-500 font-mono">
+                                    <span class="text-xs text-slate-500 font-mono whitespace-nowrap">
                                         {{ substr($slot->jam_mulai, 0, 5) }}–{{ substr($slot->jam_selesai, 0, 5) }}
                                     </span>
                                 </div>
@@ -93,14 +103,37 @@
                         </td>
 
                         {{-- Total biaya --}}
-                        <td class="py-4 px-6 font-bold text-[#1F3864] whitespace-nowrap">
+                        <td class="py-3.5 px-5 align-middle font-bold text-[#1F3864] whitespace-nowrap">
                             Rp {{ number_format((float) $p->total_biaya, 0, ',', '.') }}
                         </td>
 
+                        {{-- Target selesai / deadline (PRD § 4.4) --}}
+                        <td class="py-3.5 px-5 align-middle">
+                            @if ($p->target_selesai_at)
+                                <div class="flex flex-col gap-0.5">
+                                    <span class="text-xs font-medium text-slate-700 whitespace-nowrap">
+                                        {{ $p->target_selesai_at->translatedFormat('d M Y, H:i') }}
+                                    </span>
+                                    @if ($terlambat)
+                                        <span
+                                            class="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-full px-1.5 py-0.5 w-fit whitespace-nowrap">
+                                            <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                            </svg>
+                                            Terlambat {{ $p->target_selesai_at->diffForHumans() }}
+                                        </span>
+                                    @endif
+                                </div>
+                            @else
+                                <span class="text-xs text-slate-400 italic">—</span>
+                            @endif
+                        </td>
+
                         {{-- Status --}}
-                        <td class="py-4 px-6">
+                        <td class="py-3.5 px-5 align-middle">
                             <span
-                                class="badge inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border {{ $badge[0] }}"
+                                class="badge inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border whitespace-nowrap {{ $badge[0] }}"
                                 data-status-pesanan="{{ $p->status }}">
                                 <span class="w-1.5 h-1.5 rounded-full {{ $badge[1] }}"></span>
                                 {{ ucfirst($p->status) }}
@@ -114,8 +147,8 @@
                         </td>
 
                         {{-- Aksi sesuai alur status --}}
-                        <td class="py-4 px-6">
-                            <div class="flex items-center justify-end gap-1.5">
+                        <td class="py-3.5 px-5 align-middle text-right">
+                            <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
                                 {{-- Detail selalu tersedia --}}
                                 <a href="{{ route('admin.pesanan.show', $p) }}"
                                     class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-[#1F3864] hover:text-white transition-all"
@@ -140,6 +173,7 @@
                                         data-pelanggan="{{ $p->pelanggan?->nama }}"
                                         data-mobil="{{ $mobil ? trim($mobil->merk.' '.$mobil->tipe).' ('.$mobil->plat_nomor.')' : '' }}"
                                         data-terima-url="{{ route('admin.pesanan.terima', $p) }}"
+                                        data-estimasi-menit="{{ $p->totalEstimasiMenit() }}"
                                         data-tolak-url="{{ route('admin.pesanan.tolak', $p) }}">
                                         <svg class="w-3.5 h-3.5 text-[#E5A919]" fill="none" stroke="currentColor"
                                             viewBox="0 0 24 24">
@@ -188,7 +222,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="py-14 px-6 text-center">
+                        <td colspan="7" class="py-14 px-6 text-center">
                             <div
                                 class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
                                 <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -198,7 +232,9 @@
                                 </svg>
                             </div>
                             <p class="text-sm font-bold text-slate-700">
-                                @if ($pencarian)
+                                @if ($lewatDeadline)
+                                    Tidak ada pesanan yang melewati deadline
+                                @elseif ($pencarian)
                                     Tidak ada pesanan yang cocok
                                 @elseif ($status)
                                     Tidak ada pesanan berstatus "{{ ucfirst($status) }}"
@@ -207,7 +243,9 @@
                                 @endif
                             </p>
                             <p class="text-xs text-slate-500 mt-1">
-                                @if ($pencarian)
+                                @if ($lewatDeadline)
+                                    Semua pesanan aktif masih dalam target selesai masing-masing.
+                                @elseif ($pencarian)
                                     Coba kata kunci lain, atau lihat seluruh pesanan.
                                 @elseif ($status)
                                     Pesanan akan muncul di sini setelah pelanggan memesan dari aplikasi mobile.
@@ -215,7 +253,7 @@
                                     Pesanan dari aplikasi mobile akan tampil di sini.
                                 @endif
                             </p>
-                            @if ($pencarian || $status)
+                            @if ($pencarian || $status || $lewatDeadline)
                                 <a href="{{ route('admin.pesanan.index') }}"
                                     class="inline-flex items-center gap-1.5 mt-3 text-xs font-semibold text-[#1F3864] hover:text-[#E5A919] transition-colors">
                                     Lihat semua pesanan
