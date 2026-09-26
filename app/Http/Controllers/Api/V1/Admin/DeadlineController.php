@@ -9,15 +9,14 @@ use App\Http\Responses\ApiResponse;
 use App\Models\JadwalPesanan;
 use App\Models\Pesanan;
 use App\Services\DeadlineService;
-use Carbon\Carbon;
+use App\Support\WaktuBisnis;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 /**
  * Pengelolaan deadline servis oleh admin (PRD fitur deadline § 7.3, § 7.4).
- *
- * Berada di bawah /api/v1/admin dan dijaga middleware `api.role:admin`,
+ * Berada di bawah /api/v1/admin dan dijaga middleware `api.role:admin,pemilik`,
  * karena pelanggan tidak boleh menetapkan atau mengubah deadline.
  *
  * Otorisasi tetap memakai policy (bukan sekadar cek role) supaya aturan
@@ -39,7 +38,7 @@ class DeadlineController extends Controller
 
         $jadwal = $this->deadlineService->setDeadline(
             pesanan: $pesanan,
-            target: Carbon::parse($request->validated('target_selesai_at')),
+            target: WaktuBisnis::parseApiDateTime($request->validated('target_selesai_at')),
             threshold: $request->validated('red_threshold_minutes'),
             idUser: $request->user()->id_user,
             idempotencyKey: $request->validated('idempotency_key'),
@@ -62,7 +61,7 @@ class DeadlineController extends Controller
 
         $jadwal = $this->deadlineService->reschedule(
             pesanan: $pesanan,
-            target: Carbon::parse($request->validated('target_selesai_at')),
+            target: WaktuBisnis::parseApiDateTime($request->validated('target_selesai_at')),
             threshold: $request->validated('red_threshold_minutes')
                 ?? DeadlineService::THRESHOLD_DEFAULT,
             alasan: $request->validated('alasan'),
@@ -178,6 +177,7 @@ class DeadlineController extends Controller
             'red_threshold_at' => $jadwal->redThresholdAt()->utc()->toIso8601ZuluString(),
             'red_threshold_minutes' => $jadwal->red_threshold_minutes,
             'state' => $countdown['state'] ?? null,
+            'timezone' => config('app.business_timezone'),
         ];
     }
 }

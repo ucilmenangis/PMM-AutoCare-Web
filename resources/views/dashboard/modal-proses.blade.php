@@ -96,6 +96,7 @@
                                 Target Selesai
                             </label>
                             <input type="datetime-local" id="terima-target-selesai" name="target_selesai_at"
+                                data-business-timezone="{{ config('app.business_timezone') }}"
                                 class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-semibold shadow-sm">
                             <p class="text-[11px] text-slate-500 mt-1" id="terima-saran-info">
                                 Saran dari estimasi layanan akan muncul di sini.

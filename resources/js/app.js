@@ -131,9 +131,19 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const target = new Date(Date.now() + estimasiMenit * 60 * 1000);
-        const pad = (n) => String(n).padStart(2, '0');
-        const lokal = `${target.getFullYear()}-${pad(target.getMonth() + 1)}-${pad(target.getDate())}`
-            + `T${pad(target.getHours())}:${pad(target.getMinutes())}`;
+        const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: elTarget.dataset.businessTimezone || 'Asia/Jakarta',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+        }).formatToParts(target).reduce((result, part) => {
+            result[part.type] = part.value;
+            return result;
+        }, {});
+        const lokal = `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
 
         elTarget.value = lokal;
 
@@ -663,17 +673,19 @@ document.addEventListener('DOMContentLoaded', () => {
     function bukaModalReschedule(btn) {
         if (!modalReschedule) return;
 
-        document.getElementById('reschedule-kode').textContent = btn.dataset.kode || '—';
-        document.getElementById('reschedule-target-sekarang').textContent = btn.dataset.targetSekarang || '—';
-        document.getElementById('reschedule-versi').value = btn.dataset.versi || '';
+        if (formReschedule && btn.dataset.url) {
+            formReschedule.action = btn.dataset.url;
+        }
 
-        // Nilai awal datetime-local: target sekarang + 30 menit, biar admin
-        // tinggal memundurkan, bukan mengetik dari nol.
-        const dasar = btn.dataset.targetIso ? new Date(btn.dataset.targetIso) : new Date();
-        dasar.setMinutes(dasar.getMinutes() + 30);
-        const isoLokal = new Date(dasar.getTime() - dasar.getTimezoneOffset() * 60000)
-            .toISOString()
-            .slice(0, 16);
+        // `data-target-iso` is a WIB wall-clock value. Parse it as a
+        // timezone-neutral value so browser timezone cannot shift the form.
+        const targetMs = btn.dataset.targetIso
+            ? Date.parse(`${btn.dataset.targetIso}:00Z`)
+            : Date.now();
+        const dasar = new Date(targetMs + 30 * 60 * 1000);
+        const pad = (n) => String(n).padStart(2, '0');
+        const isoLokal = `${dasar.getUTCFullYear()}-${pad(dasar.getUTCMonth() + 1)}-${pad(dasar.getUTCDate())}`
+            + `T${pad(dasar.getUTCHours())}:${pad(dasar.getUTCMinutes())}`;
 
         document.getElementById('reschedule-target').value = isoLokal;
         document.getElementById('reschedule-ambang').value = btn.dataset.ambang || 30;

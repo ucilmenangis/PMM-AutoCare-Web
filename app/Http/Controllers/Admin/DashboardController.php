@@ -47,13 +47,17 @@ class DashboardController extends Controller
         // "Hari ini" mengikuti kalender bisnis (WIB). `whereDate(..., today())`
         // akan salah antara 00:00–07:00 WIB karena UTC masih hari kemarin.
         $hariIni = WaktuBisnis::tanggalHariIni();
+        [$mulaiUtc, $berikutnyaUtc] = WaktuBisnis::utcBounds($hariIni);
 
         return [
-            'total_booking_hari_ini' => Pesanan::whereDate('waktu_pesan', $hariIni)->count(),
+            'total_booking_hari_ini' => Pesanan::where('waktu_pesan', '>=', $mulaiUtc)
+                ->where('waktu_pesan', '<', $berikutnyaUtc)
+                ->count(),
             'menunggu_antrean' => Pesanan::where('status', Pesanan::STATUS_MENUNGGU)->count(),
             'sedang_dikerjakan' => Pesanan::where('status', Pesanan::STATUS_DIKERJAKAN)->count(),
             'selesai_hari_ini' => Pesanan::where('status', Pesanan::STATUS_SELESAI)
-                ->whereDate('updated_at', $hariIni)
+                ->where('updated_at', '>=', $mulaiUtc)
+                ->where('updated_at', '<', $berikutnyaUtc)
                 ->count(),
             // PRD § 4.4: pesanan aktif yang deadline-nya terlewat — angka ini
             // yang memicu tindakan reschedule, bukan sekadar statistik.

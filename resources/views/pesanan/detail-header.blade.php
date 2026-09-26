@@ -37,9 +37,9 @@
             <p class="text-sm text-slate-500">
                 Diajukan
                 <time datetime="{{ $pesanan->waktu_pesan?->toIso8601String() }}" class="font-semibold text-slate-700">
-                    {{ $pesanan->waktu_pesan?->translatedFormat('l, d F Y — H:i') }}
+                    {{ $pesanan->waktu_pesan ? \App\Support\WaktuBisnis::tampil($pesanan->waktu_pesan)->translatedFormat('l, d F Y — H:i') : '' }}
                 </time>
-                <span class="text-slate-400">({{ $pesanan->waktu_pesan?->diffForHumans() }})</span>
+                <span class="text-slate-400">({{ $pesanan->waktu_pesan ? \App\Support\WaktuBisnis::tampil($pesanan->waktu_pesan)->diffForHumans() : '' }})</span>
             </p>
         </div>
 
@@ -102,8 +102,8 @@
                     data-id="{{ $pesanan->id_pesanan }}"
                     data-kode="{{ $pesanan->kode_pesanan }}"
                     data-versi="{{ $pesanan->deadline_version }}"
-                    data-target-sekarang="{{ $pesanan->target_selesai_at->translatedFormat('d M Y, H:i') }}"
-                    data-target-iso="{{ $pesanan->target_selesai_at->format('Y-m-d\TH:i') }}"
+                    data-target-sekarang="{{ \App\Support\WaktuBisnis::tampil($pesanan->target_selesai_at)->translatedFormat('d M Y, H:i') }}"
+                    data-target-iso="{{ \App\Support\WaktuBisnis::tampil($pesanan->target_selesai_at)->format('Y-m-d\TH:i') }}"
                     data-ambang="{{ $pesanan->red_threshold_minutes }}"
                     data-url="{{ route('admin.pesanan.reschedule', $pesanan) }}">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

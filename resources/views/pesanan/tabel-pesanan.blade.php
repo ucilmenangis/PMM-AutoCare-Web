@@ -61,10 +61,10 @@
                                     {{ $p->kode_pesanan }}
                                 </a>
                                 <span class="text-xs text-slate-500 whitespace-nowrap">
-                                    {{ $p->waktu_pesan?->translatedFormat('d M Y, H:i') }}
+                                    {{ $p->waktu_pesan ? \App\Support\WaktuBisnis::tampil($p->waktu_pesan)->translatedFormat('d M Y, H:i') : '' }}
                                 </span>
                                 <span class="text-[11px] text-slate-400 whitespace-nowrap">
-                                    {{ $p->waktu_pesan?->diffForHumans() }}
+                                    {{ $p->waktu_pesan ? \App\Support\WaktuBisnis::tampil($p->waktu_pesan)->diffForHumans() : '' }}
                                 </span>
                             </div>
                         </td>
@@ -112,7 +112,7 @@
                             @if ($p->target_selesai_at)
                                 <div class="flex flex-col gap-0.5">
                                     <span class="text-xs font-medium text-slate-700 whitespace-nowrap">
-                                        {{ $p->target_selesai_at->translatedFormat('d M Y, H:i') }}
+                                        {{ \App\Support\WaktuBisnis::tampil($p->target_selesai_at)->translatedFormat('d M Y, H:i') }}
                                     </span>
                                     @if ($terlambat)
                                         <span

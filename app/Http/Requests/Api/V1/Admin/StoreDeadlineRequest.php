@@ -1,8 +1,8 @@
 <?php
 
 namespace App\Http\Requests\Api\V1\Admin;
-
 use App\Services\DeadlineService;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -39,5 +39,20 @@ class StoreDeadlineRequest extends FormRequest
             'red_threshold_minutes.min' => 'Kolom ambang merah tidak boleh negatif.',
             'red_threshold_minutes.max' => 'Kolom ambang merah maksimal :max menit.',
         ];
+    }
+
+    protected function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $value = $this->input('target_selesai_at');
+
+            if (is_string($value) && $value !== ''
+                && ! preg_match('/(?:Z|[+-]\d{2}:\d{2})$/D', trim($value))) {
+                $validator->errors()->add(
+                    'target_selesai_at',
+                    'Datetime API wajib menyertakan offset timezone atau akhiran Z.',
+                );
+            }
+        });
     }
 }

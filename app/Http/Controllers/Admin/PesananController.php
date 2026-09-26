@@ -13,7 +13,7 @@ use App\Models\Sparepart;
 use App\Services\BookingService;
 use App\Services\DeadlineService;
 use App\Services\SparepartService;
-use Carbon\Carbon;
+use App\Support\WaktuBisnis;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -194,7 +194,7 @@ class PesananController extends Controller
             if ($target !== null) {
                 $this->deadlineService->setDeadline(
                     pesanan: $pesanan,
-                    target: Carbon::parse($target),
+                    target: WaktuBisnis::parseWebDateTime($target),
                     threshold: $request->validated('red_threshold_minutes'),
                     idUser: $request->user()->id_user,
                 );
@@ -220,7 +220,7 @@ class PesananController extends Controller
     {
         $jadwal = $this->deadlineService->reschedule(
             pesanan: $pesanan,
-            target: Carbon::parse($request->validated('target_selesai_at')),
+            target: WaktuBisnis::parseWebDateTime($request->validated('target_selesai_at')),
             threshold: $request->validated('red_threshold_minutes') ?? DeadlineService::THRESHOLD_DEFAULT,
             alasan: $request->validated('alasan'),
             expectedVersi: (int) $request->validated('expected_deadline_version'),
@@ -230,7 +230,7 @@ class PesananController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Deadline servis dijadwalkan ulang menjadi '
-                .$jadwal->target_selesai_at->translatedFormat('d M Y, H:i').'.',
+                .WaktuBisnis::tampil($jadwal->target_selesai_at)->translatedFormat('d M Y, H:i').'.',
         ]);
     }
 

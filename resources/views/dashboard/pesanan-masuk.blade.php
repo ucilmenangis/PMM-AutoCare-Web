@@ -111,9 +111,9 @@
                         <p class="text-xs text-slate-400 font-medium">
                             Diajukan
                             <time datetime="{{ $waktu?->toIso8601String() }}" class="text-slate-600 font-semibold">
-                                {{ $waktu?->translatedFormat('d M Y, H:i') }}
+                                {{ $waktu ? \App\Support\WaktuBisnis::tampil($waktu)->translatedFormat('d M Y, H:i') : '' }}
                             </time>
-                            <span class="text-slate-400">({{ $waktu?->diffForHumans() }})</span>
+                            <span class="text-slate-400">({{ $waktu ? \App\Support\WaktuBisnis::tampil($waktu)->diffForHumans() : '' }})</span>
                         </p>
                     </header>
 

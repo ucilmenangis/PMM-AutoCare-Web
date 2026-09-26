@@ -34,7 +34,7 @@
                         <p class="font-bold text-sm text-[#1F3864]">{{ ucfirst($riwayat->status) }}</p>
                         <time datetime="{{ $riwayat->waktu?->toIso8601String() }}"
                             class="text-xs text-slate-500 font-medium">
-                            {{ $riwayat->waktu?->translatedFormat('d M Y, H:i') }}
+                            {{ $riwayat->waktu ? \App\Support\WaktuBisnis::tampil($riwayat->waktu)->translatedFormat('d M Y, H:i') : '' }}
                         </time>
                     </div>
 

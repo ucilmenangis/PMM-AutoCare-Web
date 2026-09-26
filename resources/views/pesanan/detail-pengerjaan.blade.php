@@ -61,13 +61,13 @@
                         <div>
                             <dt class="font-semibold text-slate-400 uppercase tracking-wide">Mulai</dt>
                             <dd class="text-slate-700 mt-0.5">
-                                {{ $tugas->waktu_mulai?->translatedFormat('d M Y, H:i') ?? '—' }}
+                                {{ $tugas->waktu_mulai ? \App\Support\WaktuBisnis::tampil($tugas->waktu_mulai)->translatedFormat('d M Y, H:i') : '—' }}
                             </dd>
                         </div>
                         <div>
                             <dt class="font-semibold text-slate-400 uppercase tracking-wide">Selesai</dt>
                             <dd class="text-slate-700 mt-0.5">
-                                {{ $tugas->waktu_selesai?->translatedFormat('d M Y, H:i') ?? 'Belum selesai' }}
+                                {{ $tugas->waktu_selesai ? \App\Support\WaktuBisnis::tampil($tugas->waktu_selesai)->translatedFormat('d M Y, H:i') : 'Belum selesai' }}
                             </dd>
                         </div>
                         <div>

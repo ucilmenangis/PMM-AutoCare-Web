@@ -7,6 +7,7 @@ use App\Models\JadwalPesanan;
 use App\Models\Notifikasi;
 use App\Models\Pesanan;
 use App\Models\RiwayatStatus;
+use App\Support\WaktuBisnis;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -231,6 +232,8 @@ class DeadlineService
         ?int $idUser,
         ?string $idempotencyKey,
     ): JadwalPesanan {
+        $target = $target->copy()->utc();
+
         return DB::transaction(function () use (
             $pesanan, $target, $threshold, $jenis, $alasan, $expectedVersi, $idUser, $idempotencyKey
         ) {
@@ -308,7 +311,7 @@ class DeadlineService
                     Notifikasi::JENIS_RESCHEDULED,
                     'Jadwal Servis Disesuaikan',
                     "Perkiraan selesai pesanan {$segar->kode_pesanan} disesuaikan menjadi "
-                        ."{$target->translatedFormat('d M Y, H:i')}. Alasan: {$alasan}",
+                        ."{$this->formatBusinessTime($target)}. Alasan: {$alasan}",
                 );
             }
 
@@ -335,8 +338,8 @@ class DeadlineService
         $adalahReschedule = $jenis === JadwalPesanan::JENIS_RESCHEDULE;
 
         $keterangan = $adalahReschedule
-            ? "Deadline servis dijadwalkan ulang menjadi {$targetBaru->translatedFormat('d M Y, H:i')}."
-            : "Deadline servis ditetapkan pada {$targetBaru->translatedFormat('d M Y, H:i')}.";
+            ? "Deadline servis dijadwalkan ulang menjadi {$this->formatBusinessTime($targetBaru)}."
+            : "Deadline servis ditetapkan pada {$this->formatBusinessTime($targetBaru)}.";
 
         if ($alasan !== null) {
             $keterangan .= " Alasan: {$alasan}";
@@ -495,7 +498,7 @@ class DeadlineService
         if ($mulai !== null && $target->lessThanOrEqualTo($mulai)) {
             throw new ApiException(
                 'Target selesai harus setelah waktu mulai pengerjaan '
-                    ."({$mulai->translatedFormat('d M Y, H:i')}).",
+                    ."({$this->formatBusinessTime($mulai)}).",
                 'DEADLINE_INVALID',
                 422,
                 ['kode' => 'DEADLINE_INVALID'],
@@ -517,12 +520,17 @@ class DeadlineService
         if ($targetLama !== null && $target->lessThanOrEqualTo($targetLama)) {
             throw new ApiException(
                 'Target selesai baru harus lebih besar dari deadline sebelumnya '
-                    ."({$targetLama->translatedFormat('d M Y, H:i')}).",
+                    ."({$this->formatBusinessTime($targetLama)}).",
                 'DEADLINE_INVALID',
                 422,
                 ['kode' => 'DEADLINE_INVALID'],
             );
         }
+    }
+
+    private function formatBusinessTime(Carbon $value): string
+    {
+        return WaktuBisnis::tampil($value)->translatedFormat('d M Y, H:i');
     }
 
     /**

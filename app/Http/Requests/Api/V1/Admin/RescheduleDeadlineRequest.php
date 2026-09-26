@@ -1,8 +1,8 @@
 <?php
 
 namespace App\Http\Requests\Api\V1\Admin;
-
 use App\Services\DeadlineService;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -40,5 +40,20 @@ class RescheduleDeadlineRequest extends FormRequest
             'alasan.min' => 'Alasan reschedule minimal :min karakter agar jelas bagi pelanggan.',
             'expected_deadline_version.required' => 'Kolom versi deadline wajib dikirim untuk mencegah perubahan tertimpa.',
         ];
+    }
+
+    protected function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $value = $this->input('target_selesai_at');
+
+            if (is_string($value) && $value !== ''
+                && ! preg_match('/(?:Z|[+-]\d{2}:\d{2})$/D', trim($value))) {
+                $validator->errors()->add(
+                    'target_selesai_at',
+                    'Datetime API wajib menyertakan offset timezone atau akhiran Z.',
+                );
+            }
+        });
     }
 }

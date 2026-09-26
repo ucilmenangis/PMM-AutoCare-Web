@@ -76,4 +76,46 @@ class WaktuBisnis
 
         return Carbon::parse($tanggalString.' '.$jam, self::timezone());
     }
+
+    /**
+     * Parse datetime-local submitted by the admin web form.
+     *
+     * Browser input has no offset by design; interpret it in business
+     * timezone, then normalize before persistence.
+     */
+    public static function parseWebDateTime(string $value): Carbon
+    {
+        return Carbon::createFromFormat('!Y-m-d\TH:i', $value, self::timezone())->utc();
+    }
+
+    /**
+     * Parse API datetime that already carries an explicit offset or Z.
+     */
+    public static function parseApiDateTime(string $value): Carbon
+    {
+        return Carbon::parse($value)->utc();
+    }
+
+    /**
+     * Convert stored UTC timestamp for web display in business timezone.
+     */
+    public static function tampil(Carbon $value): Carbon
+    {
+        return $value->copy()->setTimezone(self::timezone());
+    }
+
+    /**
+     * Return [inclusive start, exclusive next-day start] in UTC for one
+     * business calendar date.
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    public static function utcBounds(string|Carbon $date): array
+    {
+        $day = $date instanceof Carbon
+            ? $date->copy()->setTimezone(self::timezone())->startOfDay()
+            : Carbon::createFromFormat('!Y-m-d', $date, self::timezone());
+
+        return [$day->copy()->utc(), $day->copy()->addDay()->utc()];
+    }
 }
