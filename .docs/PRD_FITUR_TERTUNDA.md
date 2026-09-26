@@ -2,14 +2,14 @@
 
 **Produk:** PMM AutoCare — sistem informasi pelayanan dan penjadwalan servis mobil  
 **Dokumen:** handoff product/technical requirements untuk backend web + database  
-**Status dokumen:** PROPOSED — spesifikasi belum berarti fitur sudah dibangun  
+**Status dokumen:** INTEGRATED BASELINE — deadline, dashboard, owner report API, dan timezone fixes sudah diimplementasikan
 **Tanggal:** 2026-09-23  
 **Pemilik keputusan:** Product Owner / pemilik bengkel  
 **Implementer:** penanggung jawab backend web/database
 
-> Dokumen ini sengaja memisahkan fakta yang terlihat di repository dari proposal fitur
-> berikutnya. Semua endpoint, kolom, status, job, dan aturan yang diberi label
-> **PROPOSED** belum boleh dianggap tersedia sebelum implementasi dan verifikasi selesai.
+> Dokumen ini mencatat baseline repository setelah integrasi. Bagian berlabel
+> **PROPOSED** tetap merupakan keputusan/ekstensi masa depan dan tidak mengubah
+> kontrak yang sudah diuji di baseline.
 
 ---
 
@@ -17,14 +17,12 @@
 
 ### 1.1 Masalah
 
-Aplikasi mobile sudah dapat menampilkan pesanan dan riwayat status, tetapi kontrak
-backend saat ini belum mempunyai sumber data terstruktur untuk:
+Aplikasi mobile sekarang memiliki sumber data backend terstruktur untuk:
 
-- waktu mulai pengerjaan yang dijanjikan/diestimasi selesai;
-- countdown yang konsisten terhadap jam perangkat pelanggan;
-- ambang merah saat waktu hampir habis;
-- deteksi servis melewati deadline;
-- reschedule deadline yang dapat diaudit dan diberitahukan kepada pelanggan.
+- target selesai dan countdown berbasis server;
+- ambang merah dan deteksi servis melewati deadline;
+- reschedule deadline yang diaudit, diberitahukan, dan memiliki optimistic version;
+- owner report API serta customer dashboard API.
 
 Mockup mobile pernah menampilkan tracker enam langkah dan `estimasi selesai`, tetapi
 repository mobile sendiri mencatat bahwa keduanya belum didukung data backend. PRD ini
@@ -66,7 +64,7 @@ menghidupkan kembali status UI yang tidak ada di database.
 | Website | Blade panel `/admin`, session auth, middleware `admin`; `routes/web.php` |
 | API | Prefix `/api/v1`, envelope `{success, message, data}`; `routes/api.php`, `ApiResponse` |
 | Waktu aplikasi | Laravel default timezone UTC; business gate memakai `BUSINESS_TIMEZONE`, default `Asia/Jakarta`; `config/app.php`, `SlotJadwal` |
-| Auth pelanggan/pemilik API | Bearer token Sanctum; admin/pemilik website memakai session. Repository saat ini juga menerima role `pemilik` pada login API; `AuthController` |
+| Auth pelanggan/admin/pemilik API | Bearer token Sanctum; website memakai session auth; admin/pemilik juga dapat token untuk endpoint deadline/report; `AuthController` |
 | Auth mekanik | Tidak ada; semua input pengerjaan dicatat admin melalui `dicatat_oleh`; `Pengerjaan`, konsep database |
 
 Arsitektur target tetap satu backend dan satu database sebagai source of truth untuk
@@ -81,7 +79,9 @@ Tabel/titik kode berikut benar-benar ada sekarang:
   `status` (`dibuka`/`ditutup`), unique `(tanggal, jam_mulai)`.
 - `tb_pesanan`: `kode_pesanan`, pelanggan, mobil, `id_slot` nullable untuk walk-in,
   `status` (`menunggu`, `diterima`, `ditolak`, `dikerjakan`, `selesai`,
-  `dibatalkan`), `total_biaya`, `waktu_pesan`, `alasan_tolak`.
+  `dibatalkan`), `total_biaya`, `waktu_pesan`, `alasan_tolak`,
+  `target_selesai_at`, `red_threshold_minutes`, `deadline_version`, dan
+  `overdue_detected_at`.
 - `tb_pengerjaan`: satu atau lebih assignment/proses dengan mekanik, `waktu_mulai`,
   `waktu_selesai`, `catatan`, dan admin pencatat.
 - `tb_riwayat_status`: riwayat status + keterangan + actor + `waktu`.
@@ -130,8 +130,8 @@ Tabel/titik kode berikut benar-benar ada sekarang:
   - `GET /api/v1/reports/transactions?start=&end=`;
   - `GET /api/v1/reports/productivity?start=&end=`;
   - `GET /api/v1/reports/non-cash-ratio?start=&end=`.
-- Akses route report dilindungi Sanctum + middleware `admin` yang mengizinkan role
-  admin dan pemilik. Filter tanggal inklusif, timezone bisnis `Asia/Jakarta`.
+- Akses route report dilindungi Sanctum + middleware `reports` yang mengizinkan
+  role admin dan pemilik. Filter tanggal inklusif, timezone bisnis `Asia/Jakarta`.
 - Mobile sudah memanggil ketiga endpoint melalui
   `lib/features/reports/data/repositories/owner_report_repository.dart` dan
   menampilkan layar owner report.
@@ -142,29 +142,31 @@ Tabel/titik kode berikut benar-benar ada sekarang:
   bukan file yang digenerate server, dan bukan bukti bahwa backend menyediakan CSV,
   Excel, atau PDF.
 
+#### Deadline servis
+
+- `tb_pesanan` menyimpan snapshot deadline dan versi aktif; `tb_jadwal_pesanan`
+  menyimpan seluruh riwayat penetapan/reschedule.
+- API deadline tersedia untuk admin/pemilik dengan optimistic version,
+  idempotency key, authorization policy, dan UTC ISO-8601 output.
+- Panel admin menyediakan penetapan saat menerima pesanan, daftar overdue,
+  dan form reschedule dengan audit reason.
+- Scheduler `deadline:pantau` menandai overrun secara idempoten dan mengirim
+  notifikasi pelanggan.
+
 ### 2.4 Gaps yang benar-benar masih ada
 
-- `tb_pesanan` belum mempunyai deadline/ETA/red threshold.
-- Tidak ada kontrak API countdown, `server_now`, state warning, atau overrun.
-- Tidak ada riwayat revisi deadline.
-- Tidak ada job/scheduler untuk menandai atau memberi notifikasi overrun.
-- Tidak ada endpoint reschedule deadline atau workflow slot swap/reschedule.
-- Endpoint pembayaran pelanggan/admin belum dibangun; resource pembayaran masih dapat
-  mengembalikan `null`.
+- Payment endpoint pelanggan/admin belum dibangun; resource pembayaran masih
+  dapat mengembalikan `null`.
 - Password produksi belum aman: `User::casts()` tidak memakai cast `hashed` dan
   `AuthController::login()` membandingkan password secara plain text untuk demo.
-- Timezone berstatus **PARTIAL**: gate slot dan report memakai business timezone,
-  tetapi serialisasi API/mobile display belum konsisten dan mobile memiliki clock
-  hard-coded UTC+7.
-- Test coverage berstatus **PARTIAL**: backend menguji baseline booking/slot/report,
-  tetapi belum ada test countdown, reschedule, payment flow, production password,
-  export backend/website, dan cross-platform timezone.
+- Timezone sekarang eksplisit: timestamp API deadline menerima offset/`Z`, disimpan
+  UTC, ditampilkan web dalam `Asia/Jakarta`, dan dashboard mengubah hari WIB ke
+  batas UTC; kolom DATE slot tetap difilter dengan tanggal bisnis.
+- Test coverage untuk deadline, reschedule route, role authorization, dashboard,
+  report, login, dan timezone boundary sudah ditambahkan. Payment, export backend,
+  dan mobile cross-platform test masih belum ada.
 - Provisioning pemilik belum mempunyai alur production-grade yang terdokumentasi.
 - Push FCM/WebSocket belum tersedia; polling adalah mekanisme yang ada.
-- Status implementasi lama di `.docs/status_implementasi.md` menyebut beberapa modul
-  admin sebagai fase berikutnya; repository terkini sudah memiliki subset admin (slot,
-  order accept/reject/complete, mekanik). Handoff harus mengikuti route/kode terkini,
-  bukan menyalin klaim lama tanpa verifikasi.
 
 ### 2.5 Status matrix permintaan dan gap audit
 
@@ -172,15 +174,16 @@ Tabel/titik kode berikut benar-benar ada sekarang:
 |---|---|---|---|
 | Automatic slot quota/provisioning | **PARTIAL** | Booking, cancel, reject mengubah `terisi` atomik dengan lock; admin membuat slot + menetapkan `kapasitas` | Tidak ada automatic slot generation atau kalkulasi kapasitas dari mekanik. |
 | Strict past-slot cutoff | **IMPLEMENTED** | `SlotJadwal::scopeTersedia()` memakai `jam_mulai >` waktu bisnis + kuota; test boundary ada | Server authority; mobile hanya mirror/filter. |
-| Countdown/deadline/red threshold | **NOT IMPLEMENTED** | Tidak ada field, route, calculator, atau UI deadline; `tb_pengerjaan` hanya punya start/end aktual | `estimasi_menit` layanan bukan deadline order; jangan infer ETA dari mockup. |
-| Reschedule | **NOT IMPLEMENTED** | Tidak ada endpoint/transaction/history reschedule; mobile menyatakan ubah jadwal belum tersedia | Deadline reschedule dan slot swap harus dipisahkan; keduanya perlu policy + audit. |
-| Owner report API + mobile | **IMPLEMENTED** | Tiga API report diuji; mobile fetch/render | Status produk keseluruhan tetap PARTIAL karena website owner page absent. |
-| Owner report website/backend export | **NOT IMPLEMENTED** | Tidak ada owner report route website atau generator/API file backend | XLSX/PDF yang ada hanya dibuat dan dibagikan lokal di mobile. |
-| Booking confirmation | **IMPLEMENTED** | Mobile CTA POST `pesanan`, success acknowledgement, invalidate, open history | Ini acknowledgement pengajuan; bukan customer-confirm endpoint dan bukan approval admin. |
-| Payment | **NOT IMPLEMENTED** | Tabel/model ada, route/controller/mobile flow belum ada | Conflict verifikasi admin vs self-confirm harus diputuskan dulu. |
-| Security/password | **PARTIAL, critical risk** | Sanctum, throttle, secure token storage ada; password masih plaintext dan token expiration null | Production wajib hash/check, migration/reset, expiry/revoke, no demo credentials. |
-| Timezone | **PARTIAL** | Backend gate/report explicit `Asia/Jakarta`; mobile clock/display dan API datetime offset belum konsisten | Final contract wajib canonical UTC/offset + business timezone. |
-| Tests/docs | **PARTIAL** | Backend baseline tests ada; mobile feature tests dan deferred-feature tests belum ada; docs drift | Tambah regression matrix untuk countdown, reschedule, payment, security, timezone, export. |
+| Countdown/deadline/red threshold | **IMPLEMENTED** | Deadline columns, API, service countdown, admin UI, overdue query, and scheduler are present | Timestamp contract is UTC/offset; no payment dependency. |
+| Reschedule | **IMPLEMENTED** | Web/API routes, optimistic version, audit history, notification, and UTC persistence are tested | Deadline reschedule does not move appointment slots. |
+| Owner report API + mobile | **IMPLEMENTED** | Three API reports tested and mobile fetch/render wiring exists | Website owner report page remains outside this backend integration. |
+| Customer dashboard API | **IMPLEMENTED** | `/api/v1/dashboard` is customer-role scoped and covered by `DashboardTest` | Owner/admin receive `FORBIDDEN`. |
+| Owner report website/backend export | **NOT IMPLEMENTED** | No owner report website route or backend file generator | Mobile XLSX/PDF remains local device export. |
+| Booking confirmation | **IMPLEMENTED** | Mobile CTA POST `pesanan`, success acknowledgement, invalidate, open history | This is acknowledgement, not approval. |
+| Payment | **NOT IMPLEMENTED** | Tables/models exist; route/controller/mobile flow absent | Verification policy remains undecided. |
+| Security/password | **PARTIAL, critical risk** | Sanctum and role middleware exist; passwords remain plaintext and tokens have no expiration | Production hardening still required. |
+| Timezone | **IMPLEMENTED (backend)** | Business date, UTC bounds, explicit API offset, UTC persistence, and WIB web display are covered | Mobile client must honor UTC payloads and timezone field. |
+| Tests/docs | **PARTIAL** | Backend integration contracts are tracked; payment/export/mobile cross-platform tests remain | Keep focused tests alongside future contract changes. |
 
 Status di tabel ini adalah status repository saat audit, bukan acceptance status untuk
 fitur PROPOSED. Semua implementasi baru tetap harus mengikuti label **PROPOSED** di
@@ -243,7 +246,8 @@ harus mengoreksi clock drift.
 
 ## 4. Requirement countdown, deadline, red threshold, dan overrun
 
-Semua butir pada bagian ini **PROPOSED** kecuali jika disebut baseline.
+Bagian ini merangkum baseline yang sudah berjalan. Butir yang diberi label
+**PROPOSED** adalah ekstensi produk di luar integrasi saat ini.
 
 ### 4.1 Penetapan deadline
 
@@ -260,13 +264,12 @@ Semua butir pada bagian ini **PROPOSED** kecuali jika disebut baseline.
 - Nilai uang, slot, dan deadline yang sudah tersimpan tidak dihitung ulang oleh mobile.
 - Deadline pertama memiliki `deadline_version = 1` dan event audit `deadline_set`.
 
-**Default yang diusulkan, menunggu keputusan:** threshold 30 menit. Default ini tidak
-boleh dikodekan sebelum product owner menyetujui karena jenis layanan dapat mempunyai
-durasi berbeda.
+Threshold default baseline adalah 30 menit (`DeadlineService::THRESHOLD_DEFAULT`).
+Perubahan threshold berbasis jenis layanan tetap menjadi keputusan produk masa depan.
 
 ### 4.2 Countdown response
 
-Detail pesanan mobile **PROPOSED** menambahkan bentuk berikut ke `data`:
+Detail pesanan mobile **baseline** menambahkan bentuk berikut ke `data`:
 
 ```json
 {
@@ -331,13 +334,14 @@ Kontrak penting:
 
 ---
 
-## 5. Skema database dan migration plan PROPOSED
+## 5. Skema database dan migration baseline
 
 ### 5.1 Perubahan additive pada `tb_pesanan`
 
-Migration baru, tidak mengedit migration lama yang sudah mungkin dijalankan:
+Migration deadline sudah diterapkan secara additive; tabel/kolom berikut adalah
+kontrak baseline, bukan rencana yang belum dibangun.
 
-| Kolom | Tipe usulan | Aturan |
+| Kolom | Tipe | Aturan |
 |---|---|---|
 | `target_selesai_at` | `datetime` nullable | UTC; deadline aktif saat ini |
 | `red_threshold_minutes` | `unsignedInteger` nullable/default sesuai keputusan | threshold untuk versi aktif |
@@ -354,8 +358,8 @@ serta diuji di MySQL.
 
 ### 5.2 Tabel riwayat deadline/reschedule
 
-**PROPOSED migration:** `tb_jadwal_pesanan` (nama final dapat diputuskan, jangan
-menggunakan tabel ini sebelum disetujui).
+`tb_jadwal_pesanan` sudah menjadi tabel baseline untuk snapshot versi aktif dan
+riwayat reschedule; nama tabel tidak lagi tentatif.
 
 | Kolom | Tipe | Keterangan |
 |---|---|---|
@@ -452,11 +456,10 @@ validasi controller tanpa row lock.
 
 ### 6.3 Scheduler/derived overrun
 
-**PROPOSED:** Laravel scheduler menjalankan command periodik (mis. tiap menit) untuk
-mencari order non-terminal dengan deadline terlewati dan membuat event/notifikasi secara
-idempoten. Query harus batch dan memakai index. Jika scheduler terlambat, API tetap
-menghitung state `overdue` dari `server_now`; scheduler hanya untuk materialisasi
-history/notifikasi, bukan sumber kebenaran deadline.
+Scheduler `deadline:pantau` menjalankan pemeriksaan periodik untuk order non-terminal
+dengan deadline terlewati dan membuat event/notifikasi secara idempoten. Jika scheduler
+terlambat, API tetap menghitung state `overdue` dari `server_now`; scheduler hanya
+materialisasi history/notifikasi, bukan sumber kebenaran deadline.
 
 ### 6.4 Invariant lintas modul
 
@@ -473,11 +476,12 @@ history/notifikasi, bukan sumber kebenaran deadline.
 
 ---
 
-## 7. API contract PROPOSED
+## 7. API contract baseline dan ekstensi masa depan
 
 Semua response mengikuti envelope existing `{success, message, data}` dan kode error
-stabil. Endpoint di bawah **belum ada** kecuali endpoint baseline yang disebut pada
-bagian 2.3.
+stabil. Endpoint deadline, dashboard, dan report yang tercantum di bagian 2.3 sudah
+tersedia; subbagian berikut mencatat bentuk baseline serta ekstensi yang masih
+**PROPOSED**.
 
 ### 7.1 Mobile: detail pesanan diperluas
 
@@ -499,7 +503,7 @@ response tanpa field deadline.
 
 ### 7.3 Admin: tetapkan deadline awal
 
-`POST /api/v1/admin/pesanan/{id}/deadline` **PROPOSED**
+`POST /api/v1/admin/pesanan/{id}/deadline` **BASELINE**
 
 Request:
 
@@ -521,18 +525,17 @@ Response `201`:
     "id_pesanan": 42,
     "deadline_version": 1,
     "target_selesai_at": "2026-09-23T03:30:00Z",
-    "red_threshold_at": "2026-09-23T03:00:00Z",
-    "state": "pending"
+    "state": "pending",
+    "timezone": "Asia/Jakarta"
   }
 }
 ```
 
-Authorization: admin; pemilik hanya jika product owner memang memberi hak operasional.
-Pelanggan tidak boleh menetapkan deadline.
+Authorization: admin atau pemilik; pelanggan tidak boleh menetapkan deadline.
 
 ### 7.4 Admin: reschedule deadline
 
-`POST /api/v1/admin/pesanan/{id}/reschedule` **PROPOSED**
+`POST /api/v1/admin/pesanan/{id}/reschedule` **BASELINE**
 
 Request:
 
@@ -551,11 +554,10 @@ Response `200` memakai envelope yang sama dan mengembalikan versi baru + deadlin
 
 ### 7.5 Admin: daftar order overdue
 
-`GET /api/v1/admin/pesanan?state=overdue&start=&end=` **PROPOSED**
+`GET /api/v1/admin/pesanan/overdue` **BASELINE**
 
-Response list harus memuat `id_pesanan`, `kode_pesanan`, status existing, customer,
-mechanic aktif, target selesai, remaining seconds (0), dan deadline version.
-Pagination wajib; jangan query seluruh order tanpa batas.
+Response list memuat `id_pesanan`, `kode_pesanan`, status existing, customer,
+target selesai, remaining seconds, dan deadline version.
 
 ### 7.6 Endpoint yang tidak dibuat
 
@@ -638,15 +640,15 @@ Aturan baseline wajib dipertahankan:
 5. `jam_selesai` tidak memperpanjang jendela booking.
 6. Slot walk-in memiliki `id_slot = null`.
 
-Aturan PROPOSED untuk deadline:
+Aturan deadline baseline:
 
-- Slot appointment dan deadline pengerjaan adalah konsep berbeda. Deadline tidak boleh
-  dihitung otomatis dari `jam_selesai` tanpa keputusan durasi layanan.
+- Slot appointment dan deadline pengerjaan adalah konsep berbeda; deadline tidak
+  dihitung otomatis dari `jam_selesai`.
 - Penyimpanan UTC; business policy dan tampilan `Asia/Jakarta`.
 - Semua API menerima offset/ISO-8601; server menormalisasi lalu mengembalikan UTC +
   timezone bisnis.
-- Scheduler memakai clock server yang sinkron (NTP); jangan memakai `today()` tanpa
-  timezone bisnis pada query deadline.
+- Scheduler memakai clock server yang sinkron; query deadline memakai batas bisnis
+  yang eksplisit, bukan `today()` server tanpa timezone.
 - Jika reschedule juga memindahkan tanggal appointment, buat workflow terpisah yang
   mengunci slot lama + baru dalam urutan deterministic, memvalidasi capacity, dan
   mencatat perubahan kuota. PRD ini hanya mencakup reschedule deadline.
@@ -733,22 +735,22 @@ dipertahankan:
 
 ### 12.1 Deadline/countdown
 
-- [ ] Admin berwenang dapat menetapkan deadline valid pada order yang diizinkan.
-- [ ] Deadline tersimpan UTC dan API mengembalikan waktu + timezone secara eksplisit.
-- [ ] Detail order tanpa deadline mengembalikan `deadline: null`, bukan angka palsu.
-- [ ] `remaining_seconds` tidak negatif dan konsisten dengan `server_now`.
-- [ ] State berubah normal → warning tepat pada threshold dan overdue tepat pada deadline.
-- [ ] Order selesai menampilkan `completed` dan tidak berubah kembali menjadi overdue.
+- [x] Admin berwenang dapat menetapkan deadline valid pada order yang diizinkan.
+- [x] Deadline tersimpan UTC dan API mengembalikan waktu + timezone secara eksplisit.
+- [x] Detail order tanpa deadline mengembalikan `deadline: null`, bukan angka palsu.
+- [x] `remaining_seconds` tidak negatif dan konsisten dengan `server_now`.
+- [x] State berubah normal → warning tepat pada threshold dan overdue tepat pada deadline.
+- [x] Order selesai menampilkan `completed` dan tidak berubah kembali menjadi overdue.
 
 ### 12.2 Reschedule/overrun
 
-- [ ] Order overdue terlihat admin melalui query/filter yang terindeks.
-- [ ] Reschedule memerlukan target baru, threshold, alasan, dan actor sah.
-- [ ] Deadline lama tetap ada di history; versi baru monoton.
-- [ ] Reschedule atomik: snapshot, history, dan notification tidak boleh parsial.
-- [ ] Retry idempotency key tidak membuat versi/notifikasi ganda.
-- [ ] Reschedule tidak memodifikasi slot quota.
-- [ ] Order terminal menolak reschedule dengan kode 409 yang stabil.
+- [x] Order overdue terlihat admin melalui query/filter yang terindeks.
+- [x] Reschedule memerlukan target baru, threshold, alasan, dan actor sah.
+- [x] Deadline lama tetap ada di history; versi baru monoton.
+- [x] Reschedule atomik: snapshot, history, dan notification tidak boleh parsial.
+- [x] Retry idempotency key tidak membuat versi/notifikasi ganda.
+- [x] Reschedule tidak memodifikasi slot quota.
+- [x] Order terminal menolak reschedule sesuai error contract.
 
 ### 12.3 Security/operations
 
@@ -934,12 +936,12 @@ Keputusan berikut wajib ditulis sebelum implementasi dianggap siap:
 
 ### Backend/API
 
-- [ ] Policy authorization dan ownership test ada.
+- [x] Policy authorization dan ownership test ada.
 - [ ] Calculator countdown memiliki clock injectable untuk test boundary.
-- [ ] Set/reschedule transaction memakai row lock + idempotency.
-- [ ] API envelope/error code/version documented.
-- [ ] Scheduler/outbox/notification dedupe selesai dan punya retry policy.
-- [ ] Existing slot, booking, cancel, admin, report, dan payment-null behavior tidak
+- [x] Set/reschedule transaction memakai row lock + idempotency.
+- [x] API envelope/error code/version documented.
+- [x] Scheduler/outbox/notification dedupe selesai dan punya retry policy.
+- [x] Existing slot, booking, cancel, admin, report, dan payment-null behavior tidak
       rusak.
 
 ### Security

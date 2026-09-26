@@ -1,40 +1,40 @@
 # Status Implementasi — REST API Mobile PMM AutoCare
 
-**Tanggal:** 2026-09-16 · **Diperbarui:** 2026-09-24 (fitur deadline servis)
-**Fase:** API Mobile v1 (role **Pelanggan**) + **Fitur Deadline Servis** — **SELESAI & TERVERIFIKASI**
+**Tanggal:** 2026-09-16 · **Diperbarui:** 2026-09-24 (deadline, dashboard, report API, timezone)
+**Fase:** API Mobile v1 (role **Pelanggan**) + **Fitur Deadline Servis** + **Owner Report API** — **TERINTEGRASI**
 **Kontrak acuan:** `backend/konsep_api.md` · **Skema acuan:** `../konsep_rancanganBasisData.md`
-**PRD tambahan:** `PRD_FITUR_TERTUNDA.md` (milestone deadline § 14.1 — tuntas)
+**PRD tambahan:** `PRD_FITUR_TERTUNDA.md` (deadline tuntas; report/dashboard API tuntas)
 
 ---
 
 ## 1. Ringkasan
 
 Seluruh endpoint API mobile yang dirinci pada `backend/konsep_api.md` telah
-diimplementasikan dan diuji, ditambah **fitur deadline servis** dari
-`PRD_FITUR_TERTUNDA.md` (countdown, red threshold, overrun, reschedule,
-scheduler) yang kini juga terpasang di panel admin web.
+diimplementasikan. Fitur deadline servis (countdown, red threshold, overrun,
+reschedule, scheduler), customer dashboard, dan owner report API juga tersedia;
+timezone persistence/display sudah dinormalisasi.
 
 Backend dapat dipakai aplikasi mobile PMM AutoCare untuk registrasi, login,
 mengelola mobil, membaca slot jadwal, mengajukan booking servis, melacak status
-beserta countdown deadline, membaca notifikasi, dan mengambil nota.
+beserta countdown deadline, membaca notifikasi, mengambil nota, dan membaca
+dashboard/report sesuai role.
 
 | Metrik | Nilai |
 |---|---|
-| Endpoint API terdaftar | **25** (`api/v1/*`) |
-| Route panel admin web | **31** (`admin/*`) |
+| Endpoint API terdaftar | **29** (`api/v1/*`) |
+| Route panel admin web | **27** (`admin/*`) |
 | Tabel basis data | **17** (`tb_*`, termasuk `tb_jadwal_pesanan`) |
-| Test otomatis | **181 lulus** / 663 assertion |
-| Formatter | Pint bersih |
+| Test otomatis | **83 lulus / 88 total / 471 assertion** |
+| Catatan suite | 5 baseline localization failures juga terjadi pada `origin/main`; bukan regresi integrasi |
 | Versi | Laravel 13.31.0 · PHP 8.4.25 · Sanctum v4.3.3 |
 
-Verifikasi dilakukan dua lapis: **test otomatis** (`php artisan test`) dan
-**uji HTTP langsung** terhadap `php artisan serve` (login → booking → kuota →
-pembatalan → nota → scoping 403 → seluruh kode error → set/warning/overdue/
-reschedule deadline).
+Verifikasi final: focused integration tests lulus (22 test, 162 assertion);
+full suite di branch ini 83/88 lulus (471 assertion). Baseline `origin/main` juga
+69/74 lulus dengan lima failure localization identik.
 
-> **Sisa pekerjaan PRD:** lihat § 3.1 — tinggal item opsional/non-fungsional
-> (`deadline:rekonsiliasi`, observability) dan security hardening yang sengaja
-> dilewati untuk demo kampus.
+> **Sisa pekerjaan PRD:** lihat § 3.1 — command rekonsiliasi, observability,
+> security hardening, payment, export backend, dan push delivery.
+
 
 ---
 
@@ -49,9 +49,9 @@ reschedule deadline).
 | `routes/api.php` | Grup `prefix('v1')` + middleware throttle |
 | `config/sanctum.php` | Terbit otomatis dari `install:api` |
 | `app/Providers/AppServiceProvider.php` | Rate limiter `api` (60/menit) dan `auth` (10/menit) |
-| `.env` | `APP_LOCALE=id` |
+| `lang/id/validation.php` | Pesan validasi Indonesia tersedia; test harness saat ini memakai locale default `en`, sehingga 5 baseline assertion gagal. |
 
-### 2.2 Basis Data — 16 Tabel
+### 2.2 Basis Data — 17 Tabel
 
 Semua memakai awalan `tb_` **dan** primary key bergaya kamus data
 (`id_pesanan`, `id_slot`, `id_pelanggan`, dst), sesuai keputusan
@@ -75,19 +75,20 @@ Semua memakai awalan `tb_` **dan** primary key bergaya kamus data
 | 14 | `tb_metode_bayar` | `id_metode` | Tabel saja (modul ditunda) |
 | 15 | `tb_pembayaran` | `id_pembayaran` | Tabel saja (modul ditunda) |
 | 16 | `tb_notifikasi` | `id_notifikasi` | Kepemilikan via relasi pesanan |
+| 17 | `tb_jadwal_pesanan` | `id_jadwal_pesanan` | Snapshot deadline, versi, threshold, audit reschedule |
 
 **Perubahan pada migrasi bawaan** — `0001_01_01_000000_create_users_table.php`
 kini membuat `tb_user` (bukan `users`) dengan tambahan kolom `role` dan `no_hp`,
 sambil tetap membuat `password_reset_tokens` dan `sessions`.
 
-### 2.3 Model — 16 buah
+### 2.3 Model — 17 buah
 
 `app/Models/` — `User`, `Pelanggan`, `Mekanik`, `Mobil`, `SlotJadwal`, `Pesanan`,
-`DetailLayanan`, `DetailSparepart`, `Pengerjaan`, `KeluhanTambahan`,
-`RiwayatStatus`, `JenisLayanan`, `Sparepart`, `MetodeBayar`, `Pembayaran`,
-`Notifikasi`. Masing-masing menetapkan `$table` dan `$primaryKey` eksplisit,
-memakai gaya atribut Laravel 13 (`#[Fillable]`) seperti `User` yang sudah ada,
-dan mendefinisikan relasi lengkap.
+`JadwalPesanan`, `DetailLayanan`, `DetailSparepart`, `Pengerjaan`,
+`KeluhanTambahan`, `RiwayatStatus`, `JenisLayanan`, `Sparepart`, `MetodeBayar`,
+`Pembayaran`, `Notifikasi`. Masing-masing menetapkan `$table` dan `$primaryKey`
+eksplisit, memakai gaya atribut Laravel 13 (`#[Fillable]`) seperti `User`, dan
+mendefinisikan relasi lengkap.
 
 **Scope kunci yang dipakai bersama:**
 
@@ -98,7 +99,7 @@ dan mendefinisikan relasi lengkap.
 - `Pesanan::scopeUntukPelanggan()` — scoping data milik pelanggan login.
 - `Notifikasi::scopeUntukPelanggan()` — scoping lewat relasi pesanan.
 
-### 2.4 Endpoint — 21 buah
+### 2.4 Endpoint — 29 buah
 
 **Publik (tanpa token)** — 7 endpoint
 
@@ -112,7 +113,7 @@ dan mendefinisikan relasi lengkap.
 | GET | `/api/v1/slot?tanggal=YYYY-MM-DD` |
 | GET | `/api/v1/slot/{id}` |
 
-**Perlu token Sanctum** — 14 endpoint
+**Perlu token Sanctum — pelanggan** — 15 endpoint
 
 | Method | Endpoint |
 |---|---|
@@ -131,12 +132,36 @@ dan mendefinisikan relasi lengkap.
 | GET | `/api/v1/notifikasi` |
 | PATCH | `/api/v1/notifikasi/{id}/baca` |
 
+**Dashboard pelanggan** — 1 endpoint
+
+| Method | Endpoint |
+|---|---|
+| GET | `/api/v1/dashboard` |
+
+**Operasional admin/pemilik** — 4 endpoint
+
+| Method | Endpoint |
+|---|---|
+| GET | `/api/v1/admin/pesanan/overdue` |
+| GET | `/api/v1/admin/pesanan/{id}/deadline` |
+| POST | `/api/v1/admin/pesanan/{id}/deadline` |
+| POST | `/api/v1/admin/pesanan/{id}/reschedule` |
+
+**Owner report admin/pemilik** — 3 endpoint
+
+| Method | Endpoint |
+|---|---|
+| GET | `/api/v1/reports/transactions` |
+| GET | `/api/v1/reports/productivity` |
+| GET | `/api/v1/reports/non-cash-ratio` |
+
 **Lapisan kode pendukungnya:**
 
-- 8 controller di `app/Http/Controllers/Api/V1/`
-- 2 service di `app/Services/` — `BookingService`, `PesananService`
-- 10 Form Request di `app/Http/Requests/Api/V1/`
-- 13 API Resource di `app/Http/Resources/Api/V1/`
+- 10 controller di `app/Http/Controllers/Api/V1/` (termasuk dashboard/report)
+- 4 service di `app/Services/` — `BookingService`, `PesananService`,
+  `SparepartService`, `DeadlineService`
+- 13 Form Request di `app/Http/Requests/Api/V1/` (termasuk admin deadline)
+- 14 API Resource di `app/Http/Resources/Api/V1/` (termasuk dashboard)
 - 1 helper `app/Http/Responses/ApiResponse.php`
 - 1 exception domain `app/Exceptions/ApiException.php`
 
@@ -195,20 +220,21 @@ perubahan tarif master tidak mengubah nilai pesanan lama.
 
 `UserFactory` diperluas dengan state `admin()`, `pemilik()`, `pelanggan()`.
 
-### 2.8 Test — 72 lulus / 347 assertion
+### 2.8 Test — 83 lulus / 88 total / 471 assertion
 
-| Berkas | Test | Fokus |
-|---|---|---|
-| `PesananBookingTest` | 15 | Booking, gate, kuota, mobil orang lain, kode pesanan |
-| `SlotGateTest` | 11 | Ketiga `alasan`, `sisa_kuota`, tanggal tersedia |
-| `PesananBatalTest` | 8 | Pembatalan, pengembalian kuota, idempotensi |
-| `AuthTest` | 7 | Register, login, logout, role admin ditolak |
-| `MobilTest` | 7 | CRUD + scoping 403 |
-| `NotifikasiTest` | 7 | Daftar, filter belum baca, scoping 403 |
-| `ResponseEnvelopeTest` | 7 | Bentuk envelope & kode error |
-| `ProfilTest` | 5 | Profil, ganti password, email duplikat |
-| `ApiExceptionRenderingTest` | 3 | Render exception domain |
-| `ExampleTest` (Feature + Unit) | 2 | Bawaan Laravel |
+Final full-suite run branch ini menjalankan **88 test**; lima assertion localization
+gagal sama persis pada `origin/main` karena test harness memakai locale default `en`
+sementara expected message memakai `lang/id/validation.php`.
+
+| Berkas/kelompok | Fokus |
+|---|---|
+| `DeadlineIntegrationTest` | Web datetime-local WIB, UTC persistence, dashboard business-day bounds |
+| `DeadlineContractTest` | API offset contract, UTC output/timezone, role authorization |
+| `DashboardTest` | Customer dashboard payload dan ownership |
+| `ReportTest` | Owner report role, filter tanggal, aggregation |
+| `AuthTest` + endpoint API | Register/login/logout, scoping, validation, response envelope |
+| `PesananBookingTest`, `SlotGateTest`, `PesananBatalTest` | Booking, gate, kuota, cancel/idempotensi |
+| `MobilTest`, `ProfilTest`, `NotifikasiTest` | CRUD, profile, notification ownership |
 
 ### 2.9 Dokumentasi
 
@@ -225,10 +251,10 @@ Milestone deadline servis (§ 14.1) sudah tuntas seluruhnya. Yang tersisa dari P
 
 | Item | PRD | Alasan ditunda | Dampak bila tidak dikerjakan |
 |---|---|---|---|
-| **Command `deadline:rekonsiliasi`** | § 15.4 | Ditunda atas permintaan | Tidak ada; ini alat diagnosis, bukan fitur pelanggan. Bila dibangun: **read-only** dulu (deteksi deadline aktif ganda, snapshot `tb_pesanan` ≠ baris `tb_jadwal_pesanan` aktif, pesanan aktif tanpa deadline). Command repair terpisah, wajib dry-run + idempoten + otorisasi operator |
-| **Observability: metrics & structured log JSON** | § 15.1–15.2 | Ditunda; PRD menandainya PROPOSED dan bobotnya tidak sepadan untuk project kampus | Tidak ada metrik/alarm otomatis; diagnosis masih lewat `php artisan deadline:pantau --dry-run` dan query manual |
-| **Report API** | § 2.3, § 10.1 diklaim "sudah ada" | Tidak ada di repo; di luar milestone deadline | Tidak ada endpoint laporan. Export lokal mobile tetap jalan |
-| **Security hardening** | § 12.3, § 17 | **Keputusan sadar:** plaintext password untuk demo kampus | Password tersimpan polos; token Sanctum tanpa expiration; tidak ada reset password / offboarding owner |
+| **Command `deadline:rekonsiliasi`** | § 15.4 | Ditunda atas permintaan; diagnosis read-only dapat ditambahkan nanti | Tidak ada dampak pelanggan; diagnosis manual tetap tersedia |
+| **Observability: metrics & structured log JSON** | § 15.1–15.2 | Ditunda; bobot tidak sepadan untuk project kampus | Tidak ada metrik/alarm otomatis |
+| **Report file backend/website** | § 10.1 | API selesai; generator XLSX/PDF server dan owner website belum dibangun | Export tetap lokal di mobile |
+| **Security hardening** | § 12.3, § 17 | Plaintext password/token tanpa expiration dipertahankan untuk demo kampus | Production wajib hashing, reset, expiry/revoke, offboarding |
 
 ### 3.2 Modul yang memang di luar milestone deadline
 
@@ -270,32 +296,27 @@ Milestone deadline servis (§ 14.1) sudah tuntas seluruhnya. Yang tersisa dari P
 php artisan migrate:fresh --seed   # bangun ulang skema + data contoh
 php artisan serve                  # http://127.0.0.1:8000
 php artisan schedule:work          # scheduler deadline (pengganti cron di lokal)
-php artisan test                   # 181 test
+php artisan test                   # 88 test (83 lulus; 5 baseline locale failures)
 ```
 
 **Akun demo** (password semuanya `password`):
 
 | Peran | Email | Akses |
 |---|---|---|
-| Pelanggan | `budi@example.com` | API mobile |
-| Pelanggan | `siti@example.com` | API mobile |
-| Pelanggan | `rian@example.com` | API mobile |
-| Admin | `admin@pmm-auto.test` | Website (ditolak di API mobile) |
-| Pemilik | `pemilik@pmm-auto.test` | Website (ditolak di API mobile) |
+| Pelanggan | `budi@example.com` | API mobile + dashboard |
+| Pelanggan | `siti@example.com` | API mobile + dashboard |
+| Pelanggan | `rian@example.com` | API mobile + dashboard |
+| Admin | `admin@pmm-auto.test` | Website + API deadline/report |
+| Pemilik | `pemilik@pmm-auto.test` | Website + API deadline/report |
 
 ---
 
 ## 6. Berkas yang Berubah / Ditambahkan
 
-**Diubah (14):** `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `app/Models/User.php`,
-`app/Providers/AppServiceProvider.php`, `bootstrap/app.php`, `composer.json`,
-`composer.lock`, `database/factories/UserFactory.php`,
-`database/seeders/DatabaseSeeder.php`, migrasi `create_users_table`,
-`resources/css/app.css`, `resources/js/app.js`, `routes/web.php`
+Implementasi mencakup route API/web, deadline service + scheduler, dashboard/report
+controller/resource, timezone helper, request validation, migrations/models,
+frontend deadline display, focused feature tests, dan dokumentasi `API.md` serta
+`PRD_FITUR_TERTUNDA.md`.
 
-**Ditambahkan:** `routes/api.php`, `API.md`, 16 migration domain,
-16 model, 8 controller, 10 form request, 13 resource, 2 service,
-1 exception, 1 response helper, `lang/id/validation.php`, 9 seeder,
-9 berkas test API.
-
-> Belum ada yang di-*commit*. Seluruh perubahan masih di working tree.
+Branch integrasi ini sudah memuat cherry-pick owner report/dashboard dan
+perbaikan deadline/timezone; perubahan belum dipush ke remote.

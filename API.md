@@ -13,7 +13,7 @@ Skema basis data ada di `.docs/konsep_rancanganBasisData.md`.
 ```sh
 php artisan migrate:fresh --seed   # bangun ulang skema + data contoh
 php artisan serve                  # http://127.0.0.1:8000
-php artisan test                   # 72 test
+php artisan test                   # seluruh suite
 ```
 
 Semua respons JSON memakai pembungkus seragam:
@@ -49,11 +49,11 @@ Autentikasi memakai Bearer token Sanctum:
 | Pelanggan | `budi@example.com` | `password` | API mobile |
 | Pelanggan | `siti@example.com` | `password` | API mobile |
 | Pelanggan | `rian@example.com` | `password` | API mobile |
-| Admin | `admin@pmm-auto.test` | `password` | Website |
-| Pemilik | `pemilik@pmm-auto.test` | `password` | Website + API laporan |
+| Admin | `admin@pmm-auto.test` | `password` | Website + API operasional/report |
+| Pemilik | `pemilik@pmm-auto.test` | `password` | Website + API operasional/report |
 
-Akun `pemilik` menerima token dari `auth/login` untuk endpoint laporan. Endpoint
-API selain laporan tetap merupakan kontrak pelanggan.
+Akun `admin` dan `pemilik` menerima token dari `auth/login` untuk endpoint
+operasional deadline dan laporan. Endpoint API mobile tetap role pelanggan.
 
 ---
 
@@ -64,7 +64,7 @@ API selain laporan tetap merupakan kontrak pelanggan.
 | Method | Endpoint | Keterangan |
 |---|---|---|
 | POST | `/api/v1/auth/register` | Daftar akun + profil pelanggan, langsung dapat token |
-| POST | `/api/v1/auth/login` | Login pelanggan atau pemilik laporan |
+| POST | `/api/v1/auth/login` | Login pelanggan, admin, atau pemilik sesuai role |
 | GET | `/api/v1/layanan` | Daftar layanan & tarif |
 | GET | `/api/v1/layanan/{id}` | Detail satu layanan |
 | GET | `/api/v1/slot/tanggal-tersedia` | Tanggal yang masih punya slot (opsional `?dari=&sampai=`) |
@@ -90,6 +90,19 @@ API selain laporan tetap merupakan kontrak pelanggan.
 | GET | `/api/v1/pesanan/{id}/nota` | Nota digital (jasa + sparepart) |
 | GET | `/api/v1/notifikasi` | Notifikasi (`?belum_baca=1`) |
 | PATCH | `/api/v1/notifikasi/{id}/baca` | Tandai dibaca (idempoten) |
+
+### Deadline operasional (token admin/pemilik)
+
+| Method | Endpoint | Keterangan |
+|---|---|---|
+| GET | `/api/v1/admin/pesanan/overdue` | Pesanan aktif dengan deadline terlewat |
+| GET | `/api/v1/admin/pesanan/{id}/deadline` | Deadline aktif + riwayat versi |
+| POST | `/api/v1/admin/pesanan/{id}/deadline` | Tetapkan deadline pertama |
+| POST | `/api/v1/admin/pesanan/{id}/reschedule` | Jadwalkan ulang dengan versi + alasan |
+
+`target_selesai_at` pada endpoint deadline wajib ISO-8601 dengan offset eksplisit
+(contoh `2026-09-28T10:00:00+07:00`) atau akhiran `Z`. Server menyimpan UTC dan
+mengembalikan timestamp UTC berakhiran `Z` serta `timezone: Asia/Jakarta`.
 
 ### Laporan pemilik (token admin/pemilik)
 
@@ -129,10 +142,10 @@ curl -s -X POST http://127.0.0.1:8000/api/v1/pesanan \
 
 ## Aturan bisnis penting
 
-- **Gate slot** (`konsep_api.md` § 1.4) — slot tersedia hanya bila
-  `status = 'dibuka'` **dan** `tanggal >= hari ini` **dan** `terisi < kapasitas`.
-  Aturan ini ditulis sekali pada `SlotJadwal::scopeTersedia()` dan dipakai
-  bersama oleh endpoint baca maupun validasi booking.
+- **Gate slot** — slot tersedia hanya bila `status = 'dibuka'`, gabungan
+  `tanggal + jam_mulai` lebih besar dari waktu bisnis `BUSINESS_TIMEZONE`, dan
+  `terisi < kapasitas`. Aturan ini ditulis pada `SlotJadwal::scopeTersedia()` dan
+  dipakai bersama endpoint baca serta validasi booking.
 - **Kuota slot** — `terisi` ditambah saat booking dan dikembalikan saat
   pembatalan, keduanya di dalam transaksi dengan `lockForUpdate()`.
 - **`kode_pesanan`** berformat `PMM-YYYYMMDD-NNN`, urut per hari.
@@ -156,9 +169,10 @@ curl -s -X POST http://127.0.0.1:8000/api/v1/pesanan \
   > pembayaran, sedangkan `konsep_api.md` § 8.3 menyatakan pelanggan
   > mengonfirmasi sendiri sehingga langsung `lunas`.
 
-- **Endpoint admin/pemilik** — approve/tolak pesanan, penetapan mekanik, input
-  progres & keluhan tambahan, pencatatan sparepart, verifikasi pembayaran, dan
-  laporan produktivitas. Merupakan fase website dan akan menempati backend yang sama.
+- **Operasional admin** — approve/tolak, penugasan mekanik, progres, sparepart,
+  verifikasi pembayaran, dan reschedule deadline tersedia pada panel website;
+  API v1 hanya mengekspos endpoint deadline dan laporan yang didokumentasikan di
+  atas.
 - **Push notification** — saat ini notifikasi hanya dibaca lewat polling
   `GET /notifikasi`.
 
