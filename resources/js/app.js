@@ -673,10 +673,6 @@ document.addEventListener('DOMContentLoaded', () => {
     function bukaModalReschedule(btn) {
         if (!modalReschedule) return;
 
-        if (formReschedule && btn.dataset.url) {
-            formReschedule.action = btn.dataset.url;
-        }
-
         // `data-target-iso` is a WIB wall-clock value. Parse it as a
         // timezone-neutral value so browser timezone cannot shift the form.
         const targetMs = btn.dataset.targetIso

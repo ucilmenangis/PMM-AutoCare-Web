@@ -36,7 +36,7 @@
         </div>
 
         {{-- Modal Body --}}
-        <form id="form-reschedule" action="#" method="post" class="p-6 space-y-5">
+        <form id="form-reschedule" action="{{ route('admin.pesanan.reschedule', $pesanan) }}" method="post" class="p-6 space-y-5">
             @csrf
             <input type="hidden" name="expected_deadline_version" id="reschedule-versi" value="">
 

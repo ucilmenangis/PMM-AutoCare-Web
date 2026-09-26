@@ -23,7 +23,10 @@ class DeadlineIntegrationTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.pesanan.show', $pesanan))
             ->assertOk()
-            ->assertSee(route('admin.pesanan.reschedule', $pesanan), false);
+            ->assertSee(
+                '<form id="form-reschedule" action="'.route('admin.pesanan.reschedule', $pesanan).'" method="post"',
+                false,
+            );
 
         $this->actingAs($admin)
             ->postJson(route('admin.pesanan.reschedule', $pesanan), [
