@@ -3,8 +3,10 @@
 namespace Tests\Feature\Api\V1;
 
 use App\Models\JenisLayanan;
+use App\Models\Mekanik;
 use App\Models\Mobil;
 use App\Models\Pelanggan;
+use App\Models\Pengerjaan;
 use App\Models\Pesanan;
 use App\Models\SlotJadwal;
 use App\Models\User;
@@ -330,7 +332,58 @@ class PesananBookingTest extends TestCase
                 'mobil' => ['id', 'plat_nomor', 'merk', 'tipe', 'tahun'],
                 'slot' => ['id_slot', 'tanggal', 'jam_mulai', 'jam_selesai'],
                 'detail_layanan', 'detail_sparepart', 'total_biaya', 'penugasan',
-            ]]);
+            ]])
+            ->assertJsonPath('data.penugasan', []);
+    }
+
+    public function test_detail_pesanan_serializes_assignment_datetimes_as_utc_z(): void
+    {
+        $id = $this->actingAs($this->user)
+            ->postJson('/api/v1/pesanan', $this->payload())
+            ->json('data.id_pesanan');
+        $mekanik = Mekanik::create([
+            'nama' => 'Mekanik Timestamp',
+            'spesialis' => 'Mesin',
+            'no_hp' => '081234567890',
+            'aktif' => true,
+        ]);
+        Pengerjaan::create([
+            'id_pesanan' => $id,
+            'id_mekanik' => $mekanik->id_mekanik,
+            'waktu_mulai' => '2026-09-21 10:00:00',
+            'waktu_selesai' => '2026-09-21 12:00:00',
+        ]);
+
+        $this->actingAs($this->user)
+            ->getJson("/api/v1/pesanan/{$id}")
+            ->assertOk()
+            ->assertJsonPath('data.penugasan.0.waktu_mulai', '2026-09-21T10:00:00Z')
+            ->assertJsonPath('data.penugasan.0.waktu_selesai', '2026-09-21T12:00:00Z');
+    }
+
+    public function test_detail_pesanan_preserves_null_assignment_timestamps(): void
+    {
+        $id = $this->actingAs($this->user)
+            ->postJson('/api/v1/pesanan', $this->payload())
+            ->json('data.id_pesanan');
+        $mekanik = Mekanik::create([
+            'nama' => 'Mekanik Belum Mulai',
+            'spesialis' => 'Mesin',
+            'no_hp' => '081234567891',
+            'aktif' => true,
+        ]);
+        Pengerjaan::create([
+            'id_pesanan' => $id,
+            'id_mekanik' => $mekanik->id_mekanik,
+            'waktu_mulai' => null,
+            'waktu_selesai' => null,
+        ]);
+
+        $this->actingAs($this->user)
+            ->getJson("/api/v1/pesanan/{$id}")
+            ->assertOk()
+            ->assertJsonPath('data.penugasan.0.waktu_mulai', null)
+            ->assertJsonPath('data.penugasan.0.waktu_selesai', null);
     }
 
     public function test_riwayat_status_pesanan_urut_menaik(): void
