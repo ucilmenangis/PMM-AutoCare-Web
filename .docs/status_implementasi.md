@@ -1,29 +1,40 @@
 # Status Implementasi — REST API Mobile PMM AutoCare
 
-**Tanggal:** 2026-09-16
-**Fase:** API Mobile v1 (role **Pelanggan**) — **SELESAI & TERVERIFIKASI**
+**Tanggal:** 2026-09-16 · **Diperbarui:** 2026-09-24 (fitur deadline servis)
+**Fase:** API Mobile v1 (role **Pelanggan**) + **Fitur Deadline Servis** — **SELESAI & TERVERIFIKASI**
 **Kontrak acuan:** `backend/konsep_api.md` · **Skema acuan:** `../konsep_rancanganBasisData.md`
+**PRD tambahan:** `PRD_FITUR_TERTUNDA.md` (milestone deadline § 14.1 — tuntas)
 
 ---
 
 ## 1. Ringkasan
 
 Seluruh endpoint API mobile yang dirinci pada `backend/konsep_api.md` telah
-diimplementasikan dan diuji. Backend kini dapat dipakai aplikasi mobile
-PMM AutoCare untuk registrasi, login, mengelola mobil, membaca slot jadwal,
-mengajukan booking servis, melacak status, dan membaca notifikasi serta nota.
+diimplementasikan dan diuji, ditambah **fitur deadline servis** dari
+`PRD_FITUR_TERTUNDA.md` (countdown, red threshold, overrun, reschedule,
+scheduler) yang kini juga terpasang di panel admin web.
+
+Backend dapat dipakai aplikasi mobile PMM AutoCare untuk registrasi, login,
+mengelola mobil, membaca slot jadwal, mengajukan booking servis, melacak status
+beserta countdown deadline, membaca notifikasi, dan mengambil nota.
 
 | Metrik | Nilai |
 |---|---|
-| Endpoint terdaftar | **21** |
-| Tabel basis data | **16** (`tb_*`) |
-| Test otomatis | **72 lulus** / 347 assertion |
+| Endpoint API terdaftar | **25** (`api/v1/*`) |
+| Route panel admin web | **31** (`admin/*`) |
+| Tabel basis data | **17** (`tb_*`, termasuk `tb_jadwal_pesanan`) |
+| Test otomatis | **181 lulus** / 663 assertion |
 | Formatter | Pint bersih |
 | Versi | Laravel 13.31.0 · PHP 8.4.25 · Sanctum v4.3.3 |
 
 Verifikasi dilakukan dua lapis: **test otomatis** (`php artisan test`) dan
 **uji HTTP langsung** terhadap `php artisan serve` (login → booking → kuota →
-pembatalan → nota → scoping 403 → seluruh kode error).
+pembatalan → nota → scoping 403 → seluruh kode error → set/warning/overdue/
+reschedule deadline).
+
+> **Sisa pekerjaan PRD:** lihat § 3.1 — tinggal item opsional/non-fungsional
+> (`deadline:rekonsiliasi`, observability) dan security hardening yang sengaja
+> dilewati untuk demo kampus.
 
 ---
 
@@ -208,11 +219,23 @@ perubahan tarif master tidak mengubah nilai pesanan lama.
 
 ## 3. Belum Dibangun (Sengaja Ditunda)
 
+### 3.1 Sisa dari PRD Fitur Tertunda (`PRD_FITUR_TERTUNDA.md`)
+
+Milestone deadline servis (§ 14.1) sudah tuntas seluruhnya. Yang tersisa dari PRD:
+
+| Item | PRD | Alasan ditunda | Dampak bila tidak dikerjakan |
+|---|---|---|---|
+| **Command `deadline:rekonsiliasi`** | § 15.4 | Ditunda atas permintaan | Tidak ada; ini alat diagnosis, bukan fitur pelanggan. Bila dibangun: **read-only** dulu (deteksi deadline aktif ganda, snapshot `tb_pesanan` ≠ baris `tb_jadwal_pesanan` aktif, pesanan aktif tanpa deadline). Command repair terpisah, wajib dry-run + idempoten + otorisasi operator |
+| **Observability: metrics & structured log JSON** | § 15.1–15.2 | Ditunda; PRD menandainya PROPOSED dan bobotnya tidak sepadan untuk project kampus | Tidak ada metrik/alarm otomatis; diagnosis masih lewat `php artisan deadline:pantau --dry-run` dan query manual |
+| **Report API** | § 2.3, § 10.1 diklaim "sudah ada" | Tidak ada di repo; di luar milestone deadline | Tidak ada endpoint laporan. Export lokal mobile tetap jalan |
+| **Security hardening** | § 12.3, § 17 | **Keputusan sadar:** plaintext password untuk demo kampus | Password tersimpan polos; token Sanctum tanpa expiration; tidak ada reset password / offboarding owner |
+
+### 3.2 Modul yang memang di luar milestone deadline
+
 | Item | Alasan |
 |---|---|
 | **Modul pembayaran** — `GET /pembayaran/{id}`, `POST /pembayaran/{id}/konfirmasi` | Ditunda atas permintaan; tabelnya sudah dibuat dan `pembayaran` mengembalikan `null` |
-| **Endpoint admin/pemilik** — approve/tolak, penugasan mekanik, input progres & keluhan, pencatatan sparepart, verifikasi bayar, laporan produktivitas & proporsi non-tunai | Fase website; akan memakai backend & versi yang sama |
-| **Push notification (FCM/WebSocket)** | Fase ini hanya menyediakan data notifikasi lewat polling |
+| **Push notification (FCM/WebSocket)** | Fase ini hanya menyediakan data notifikasi lewat polling (PRD § 4.3 juga menyebut polling sebagai baseline) |
 
 ---
 
@@ -246,7 +269,8 @@ perubahan tarif master tidak mengubah nilai pesanan lama.
 ```sh
 php artisan migrate:fresh --seed   # bangun ulang skema + data contoh
 php artisan serve                  # http://127.0.0.1:8000
-php artisan test                   # 72 test
+php artisan schedule:work          # scheduler deadline (pengganti cron di lokal)
+php artisan test                   # 181 test
 ```
 
 **Akun demo** (password semuanya `password`):

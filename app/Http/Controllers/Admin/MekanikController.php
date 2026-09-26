@@ -48,12 +48,15 @@ class MekanikController extends Controller
 
     public function store(StoreMekanikRequest $request): JsonResponse
     {
+        // Aturan & pesan validasi tinggal di StoreMekanikRequest — memanggil
+        // validate() lagi di sini tidak akan pernah dieksekusi, karena
+        // FormRequest sudah menyelesaikan validasinya lebih dulu.
         $data = $request->validated();
 
         $mekanik = Mekanik::create([
             'nama' => $data['nama'],
             'spesialis' => $data['spesialis'],
-            'no_hp' => $data['no_hp'] ?? null,
+            'no_hp' => $data['no_hp'],
             'aktif' => true,
         ]);
 
@@ -65,12 +68,13 @@ class MekanikController extends Controller
 
     public function update(UpdateMekanikRequest $request, Mekanik $mekanik): JsonResponse
     {
+        // Aturan & pesan validasi tinggal di UpdateMekanikRequest.
         $data = $request->validated();
 
         $mekanik->update([
             'nama' => $data['nama'],
             'spesialis' => $data['spesialis'],
-            'no_hp' => $data['no_hp'] ?? null,
+            'no_hp' => $data['no_hp'],
             'aktif' => $data['aktif'],
         ]);
 

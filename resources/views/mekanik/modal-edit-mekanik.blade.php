@@ -43,7 +43,7 @@
                     class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                     Nama Lengkap <span class="text-rose-500">*</span>
                 </label>
-                <input type="text" id="edit-nama-mekanik" name="nama" required maxlength="100"
+                <input type="text" id="edit-nama-mekanik" name="nama" required minlength="4" maxlength="40"
                     class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
             </div>
 
@@ -52,7 +52,7 @@
                     class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                     Bidang Keahlian / Profesi <span class="text-rose-500">*</span>
                 </label>
-                <input type="text" id="edit-spesialis" name="spesialis" required maxlength="50"
+                <input type="text" id="edit-spesialis" name="spesialis" required minlength="3" maxlength="20"
                     list="saran-spesialis" autocomplete="off"
                     class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
                 @include('mekanik.datalist-spesialis')
@@ -61,10 +61,15 @@
             <div>
                 <label for="edit-no-hp-mekanik"
                     class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
-                    Nomor HP <span class="text-slate-400 font-normal normal-case">(opsional)</span>
+                    Nomor HP <span class="text-rose-500">*</span>
                 </label>
-                <input type="number" id="edit-no-hp-mekanik" name="no_hp" maxlength="20" placeholder="0812xxxxxxx"
+                <input type="text" id="edit-no-hp-mekanik" name="no_hp" required
+                    inputmode="numeric" pattern="[0-9]{10,13}" minlength="10" maxlength="13"
+                    placeholder="081234567890"
                     class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white shadow-sm">
+                <p class="text-[11px] text-slate-400 mt-1">
+                    Angka saja, 10–13 digit.
+                </p>
             </div>
 
             {{-- Status ketersediaan --}}

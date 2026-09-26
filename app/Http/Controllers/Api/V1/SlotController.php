@@ -9,6 +9,7 @@ use App\Http\Requests\Api\V1\TanggalTersediaRequest;
 use App\Http\Resources\Api\V1\SlotResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\SlotJadwal;
+use App\Support\WaktuBisnis;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 
@@ -27,8 +28,12 @@ class SlotController extends Controller
     public function tanggalTersedia(TanggalTersediaRequest $request): JsonResponse
     {
         $data = $request->validated();
-        $dari = isset($data['dari']) ? Carbon::parse($data['dari']) : today();
-        $sampai = isset($data['sampai']) ? Carbon::parse($data['sampai']) : today()->addDays(30);
+        // Rentang default memakai kalender bisnis (WIB) — `today()` polos
+        // berbasis UTC dan berbeda hari antara 00:00–07:00 WIB.
+        $hariIni = WaktuBisnis::hariIni();
+
+        $dari = isset($data['dari']) ? Carbon::parse($data['dari']) : $hariIni->copy();
+        $sampai = isset($data['sampai']) ? Carbon::parse($data['sampai']) : $hariIni->copy()->addDays(30);
 
         $tanggal = SlotJadwal::tersedia()
             ->whereBetween('tanggal', [$dari->toDateString(), $sampai->toDateString()])

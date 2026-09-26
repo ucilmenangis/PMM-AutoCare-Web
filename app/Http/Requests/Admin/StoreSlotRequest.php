@@ -15,10 +15,28 @@ class StoreSlotRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'tanggal' => ['required', 'date_format:Y-m-d'],
+            // Tanggal lampau ditolak: slot yang sudah lewat tidak boleh
+            // dibuat, karena tidak akan pernah lolos gate booking.
+            'tanggal' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.SlotJadwal::sekarang()->toDateString()],
             'jam_mulai' => ['required', 'date_format:H:i'],
             'jam_selesai' => ['required', 'date_format:H:i', 'after:jam_mulai'],
             'kuota' => ['required', 'integer', 'min:1', 'max:20'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'tanggal.required' => 'Tanggal slot wajib diisi.',
+            'tanggal.date_format' => 'Format tanggal tidak valid.',
+            'tanggal.after_or_equal' => 'Tanggal slot tidak boleh di masa lampau. Pilih hari ini atau setelahnya.',
+            'jam_mulai.required' => 'Jam mulai wajib diisi.',
+            'jam_mulai.date_format' => 'Format jam mulai tidak valid (contoh: 08:00).',
+            'jam_selesai.required' => 'Jam selesai wajib diisi.',
+            'jam_selesai.after' => 'Jam selesai harus lebih besar dari jam mulai.',
+            'kuota.required' => 'Kuota wajib diisi.',
+            'kuota.min' => 'Kuota minimal 1.',
+            'kuota.max' => 'Kuota maksimal 20.',
         ];
     }
 

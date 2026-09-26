@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\StoreSlotRequest;
 use App\Http\Requests\Admin\UpdateSlotRequest;
 use App\Models\Pesanan;
 use App\Models\SlotJadwal;
+use App\Support\WaktuBisnis;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,8 +23,12 @@ class SlotController extends Controller
 {
     public function index(Request $request): View
     {
-        $dari = $request->filled('dari') ? Carbon::parse($request->date('dari')) : today();
-        $sampai = $request->filled('sampai') ? Carbon::parse($request->date('sampai')) : today()->addDays(6);
+        // Rentang default memakai kalender bisnis (WIB), bukan `today()` yang
+        // berbasis UTC — antara 00:00–07:00 WIB keduanya berbeda hari.
+        $hariIni = WaktuBisnis::hariIni();
+
+        $dari = $request->filled('dari') ? Carbon::parse($request->date('dari')) : $hariIni->copy();
+        $sampai = $request->filled('sampai') ? Carbon::parse($request->date('sampai')) : $hariIni->copy()->addDays(6);
 
         // Rentang terbalik ditukar agar tabel tidak kosong tanpa penjelasan.
         if ($sampai->lt($dari)) {

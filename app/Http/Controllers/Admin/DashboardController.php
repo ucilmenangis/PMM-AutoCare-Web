@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Mekanik;
 use App\Models\Pesanan;
 use App\Models\SlotJadwal;
+use App\Support\WaktuBisnis;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -43,12 +44,16 @@ class DashboardController extends Controller
      */
     private function ringkasanHariIni(): array
     {
+        // "Hari ini" mengikuti kalender bisnis (WIB). `whereDate(..., today())`
+        // akan salah antara 00:00–07:00 WIB karena UTC masih hari kemarin.
+        $hariIni = WaktuBisnis::tanggalHariIni();
+
         return [
-            'total_booking_hari_ini' => Pesanan::whereDate('waktu_pesan', today())->count(),
+            'total_booking_hari_ini' => Pesanan::whereDate('waktu_pesan', $hariIni)->count(),
             'menunggu_antrean' => Pesanan::where('status', Pesanan::STATUS_MENUNGGU)->count(),
             'sedang_dikerjakan' => Pesanan::where('status', Pesanan::STATUS_DIKERJAKAN)->count(),
             'selesai_hari_ini' => Pesanan::where('status', Pesanan::STATUS_SELESAI)
-                ->whereDate('updated_at', today())
+                ->whereDate('updated_at', $hariIni)
                 ->count(),
             // PRD § 4.4: pesanan aktif yang deadline-nya terlewat — angka ini
             // yang memicu tindakan reschedule, bukan sekadar statistik.
@@ -70,7 +75,7 @@ class DashboardController extends Controller
      */
     private function slotHariIni()
     {
-        return SlotJadwal::whereDate('tanggal', today())
+        return SlotJadwal::whereDate('tanggal', WaktuBisnis::tanggalHariIni())
             ->orderBy('jam_mulai')
             ->get();
     }

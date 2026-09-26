@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\WaktuBisnis;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -37,16 +39,59 @@ class SlotJadwal extends Model
     }
 
     /**
+     * Apakah slot sudah lewat — dibanding waktu bisnis, bukan tanggal saja.
+     *
+     * Aturan PRD § 9 no.1: gate memakai "waktu mulai GABUNGAN lebih besar
+     * ketat dari waktu bisnis". Membandingkan tanggal saja akan meloloskan
+     * slot hari ini yang jamnya sudah lewat.
+     */
+    public function waktuMulai(): Carbon
+    {
+        return WaktuBisnis::gabung($this->tanggal, $this->jam_mulai);
+    }
+
+    /**
+     * Waktu bisnis "sekarang" (Asia/Jakarta), sumber tunggal untuk gate.
+     */
+    public static function sekarang(): Carbon
+    {
+        return WaktuBisnis::sekarang();
+    }
+
+    /**
      * Gate ketersediaan slot (konsep_api.md § 1.4).
      *
      * Scope ini adalah SATU-SATUNYA sumber aturan gate, dipakai bersama oleh
      * endpoint baca (GET /slot) dan validasi booking (POST /pesanan) supaya
      * keduanya tidak pernah berbeda.
+     *
+     * Perbandingan memakai tanggal+jam GABUNGAN terhadap waktu bisnis:
+     *
+     *   tanggal > hari_ini                       → semua slot hari berikutnya
+     *   tanggal = hari_ini AND jam_mulai > jam   → slot hari ini yang belum lewat
+     *
+     * `whereDate()` dipakai untuk bagian tanggal karena tiap driver menyimpan
+     * kolom DATE dengan cara berbeda — MySQL `2026-09-27`, SQLite
+     * `2026-09-27 00:00:00`. Perbandingan string mentah akan salah di SQLite:
+     * `'2026-09-27 00:00:00' > '2026-09-27'` bernilai BENAR, sehingga slot
+     * hari ini lolos seolah-olah berada di hari berikutnya.
+     *
+     * Cabang kedua inilah yang menutup slot hari ini yang jamnya sudah lewat,
+     * sesuai aturan PRD § 9 no.1 ("waktu mulai gabungan lebih besar ketat").
      */
     public function scopeTersedia(Builder $query): Builder
     {
+        $sekarang = WaktuBisnis::sekarang();
+        $hariIni = $sekarang->toDateString();
+
         return $query->where('status', self::STATUS_DIBUKA)
-            ->whereDate('tanggal', '>=', today())
+            ->where(function (Builder $q) use ($sekarang, $hariIni) {
+                $q->whereDate('tanggal', '>', $hariIni)
+                    ->orWhere(function (Builder $sub) use ($sekarang, $hariIni) {
+                        $sub->whereDate('tanggal', $hariIni)
+                            ->where('jam_mulai', '>', $sekarang->format('H:i:s'));
+                    });
+            })
             ->whereColumn('terisi', '<', 'kapasitas');
     }
 
@@ -67,7 +112,9 @@ class SlotJadwal extends Model
             return self::ALASAN_DITUTUP;
         }
 
-        if ($this->tanggal->lt(today())) {
+        // Bandingkan waktu mulai GABUNGAN terhadap waktu bisnis, bukan
+        // tanggal saja — slot hari ini yang jamnya sudah lewat juga lewat.
+        if ($this->waktuMulai()->lessThanOrEqualTo(self::sekarang())) {
             return self::ALASAN_LEWAT;
         }
 
