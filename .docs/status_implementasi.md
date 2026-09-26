@@ -24,12 +24,12 @@ dashboard/report sesuai role.
 | Endpoint API terdaftar | **29** (`api/v1/*`) |
 | Route panel admin web | **27** (`admin/*`) |
 | Tabel basis data | **17** (`tb_*`, termasuk `tb_jadwal_pesanan`) |
-| Test otomatis | **83 lulus / 88 total / 471 assertion** |
+| Test otomatis | **87 lulus / 92 total / 497 assertion** |
 | Catatan suite | 5 baseline localization failures juga terjadi pada `origin/main`; bukan regresi integrasi |
 | Versi | Laravel 13.31.0 · PHP 8.4.25 · Sanctum v4.3.3 |
 
-Verifikasi final: focused integration tests lulus (22 test, 162 assertion);
-full suite di branch ini 83/88 lulus (471 assertion). Baseline `origin/main` juga
+Verifikasi final: focused assignment serialization tests lulus (3 test, 31 assertion);
+full suite di branch ini 87/92 lulus (497 assertion). Baseline `origin/main` juga
 69/74 lulus dengan lima failure localization identik.
 
 > **Sisa pekerjaan PRD:** lihat § 3.1 — command rekonsiliasi, observability,
@@ -220,9 +220,9 @@ perubahan tarif master tidak mengubah nilai pesanan lama.
 
 `UserFactory` diperluas dengan state `admin()`, `pemilik()`, `pelanggan()`.
 
-### 2.8 Test — 83 lulus / 88 total / 471 assertion
+### 2.8 Test — 87 lulus / 92 total / 497 assertion
 
-Final full-suite run branch ini menjalankan **88 test**; lima assertion localization
+Final full-suite run branch ini menjalankan **92 test**; lima assertion localization
 gagal sama persis pada `origin/main` karena test harness memakai locale default `en`
 sementara expected message memakai `lang/id/validation.php`.
 
@@ -233,8 +233,8 @@ sementara expected message memakai `lang/id/validation.php`.
 | `DashboardTest` | Customer dashboard payload dan ownership |
 | `ReportTest` | Owner report role, filter tanggal, aggregation |
 | `AuthTest` + endpoint API | Register/login/logout, scoping, validation, response envelope |
-| `PesananBookingTest`, `SlotGateTest`, `PesananBatalTest` | Booking, gate, kuota, cancel/idempotensi |
-| `MobilTest`, `ProfilTest`, `NotifikasiTest` | CRUD, profile, notification ownership |
+| `PesananBookingTest`, `SlotGateTest`, `PesananBatalTest` | Booking, gate, kuota, cancel/idempotensi, order/assignment UTC timestamps |
+| `MobilTest`, `ProfilTest`, `NotifikasiTest` | CRUD, profile, notification ownership and UTC timestamp |
 
 ### 2.9 Dokumentasi
 
@@ -296,7 +296,7 @@ Milestone deadline servis (§ 14.1) sudah tuntas seluruhnya. Yang tersisa dari P
 php artisan migrate:fresh --seed   # bangun ulang skema + data contoh
 php artisan serve                  # http://127.0.0.1:8000
 php artisan schedule:work          # scheduler deadline (pengganti cron di lokal)
-php artisan test                   # 88 test (83 lulus; 5 baseline locale failures)
+php artisan test                   # 92 test (87 lulus; 5 baseline locale failures)
 ```
 
 **Akun demo** (password semuanya `password`):
