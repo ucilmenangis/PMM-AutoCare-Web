@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\Mobil;
+use App\Models\Mekanik;
 use App\Models\Pesanan;
 use App\Models\User;
 use App\Services\DeadlineService;
@@ -42,6 +43,57 @@ class DeadlineIntegrationTest extends TestCase
             $targetLokal->utc()->format('Y-m-d H:i:s'),
             $pesanan->fresh()->target_selesai_at->utc()->format('Y-m-d H:i:s'),
         );
+    }
+
+    public function test_admin_can_accept_valid_order_and_assign_active_mechanic(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $customer = User::factory()->pelanggan()->create();
+        $mekanik = Mekanik::create([
+            'nama' => 'Mekanik Valid',
+            'spesialis' => 'Mesin',
+            'no_hp' => '081234567890',
+            'aktif' => true,
+        ]);
+        $mobil = Mobil::create([
+            'id_pelanggan' => $customer->pelanggan->id_pelanggan,
+            'plat_nomor' => 'B 4321 PMM',
+            'merk' => 'Toyota',
+            'tipe' => 'Avanza',
+            'tahun' => 2020,
+        ]);
+        $pesanan = Pesanan::create([
+            'kode_pesanan' => 'PMM-ACCEPT-001',
+            'id_pelanggan' => $customer->pelanggan->id_pelanggan,
+            'id_mobil' => $mobil->id_mobil,
+            'status' => Pesanan::STATUS_MENUNGGU,
+            'kanal_pesan' => Pesanan::KANAL_MOBILE,
+            'total_biaya' => 0,
+            'keluhan' => 'Accept contract',
+            'waktu_pesan' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.pesanan.terima', $pesanan), [
+                'id_mekanik' => $mekanik->id_mekanik,
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'success');
+
+        $this->assertDatabaseHas('tb_pesanan', [
+            'id_pesanan' => $pesanan->id_pesanan,
+            'status' => Pesanan::STATUS_DITERIMA,
+        ]);
+        $this->assertDatabaseHas('tb_pengerjaan', [
+            'id_pesanan' => $pesanan->id_pesanan,
+            'id_mekanik' => $mekanik->id_mekanik,
+            'dicatat_oleh' => $admin->id_user,
+        ]);
+        $this->assertDatabaseHas('tb_riwayat_status', [
+            'id_pesanan' => $pesanan->id_pesanan,
+            'status' => Pesanan::STATUS_DITERIMA,
+            'diubah_oleh' => $admin->id_user,
+        ]);
     }
 
     public function test_dashboard_counts_timestamps_by_wib_business_day(): void

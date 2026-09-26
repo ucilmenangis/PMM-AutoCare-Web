@@ -5,6 +5,8 @@ namespace App\Http\Requests\Admin;
 use App\Services\DeadlineService;
 use App\Support\WaktuBisnis;
 use Illuminate\Contracts\Validation\Validator;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class TerimaPesananRequest extends FormRequest
 {
