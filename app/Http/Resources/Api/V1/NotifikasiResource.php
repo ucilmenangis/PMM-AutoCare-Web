@@ -14,7 +14,7 @@ class NotifikasiResource extends JsonResource
             'id_notifikasi' => $this->id_notifikasi,
             'judul' => $this->judul,
             'pesan' => $this->pesan,
-            'waktu_kirim' => $this->waktu_kirim?->format('Y-m-d H:i:s'),
+            'waktu_kirim' => $this->waktu_kirim?->copy()->utc()->toIso8601ZuluString(),
             'dibaca' => (bool) $this->dibaca,
             'id_pesanan' => $this->id_pesanan,
         ];

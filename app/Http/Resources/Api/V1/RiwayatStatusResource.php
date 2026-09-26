@@ -26,7 +26,7 @@ class RiwayatStatusResource extends JsonResource
         $data = [
             'status' => $this->status,
             'jenis_peristiwa' => $this->jenis_peristiwa,
-            'waktu' => $this->waktu?->format('Y-m-d H:i:s'),
+            'waktu' => $this->waktu?->copy()->utc()->toIso8601ZuluString(),
         ];
 
         if ($this->keterangan !== null) {

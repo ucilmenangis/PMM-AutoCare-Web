@@ -17,7 +17,7 @@ class PesananDibuatResource extends JsonResource
             'kode_pesanan' => $this->kode_pesanan,
             'status' => $this->status,
             'keluhan' => $this->keluhan,
-            'waktu_pesan' => $this->waktu_pesan?->format('Y-m-d H:i:s'),
+            'waktu_pesan' => $this->waktu_pesan?->copy()->utc()->toIso8601ZuluString(),
             'slot' => $this->slot ? new SlotRingkasResource($this->slot) : null,
             'detail_layanan' => DetailLayananResource::collection($this->detailLayanan),
             'total_biaya' => (float) $this->total_biaya,

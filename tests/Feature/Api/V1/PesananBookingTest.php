@@ -8,6 +8,7 @@ use App\Models\Pelanggan;
 use App\Models\Pesanan;
 use App\Models\SlotJadwal;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -99,6 +100,38 @@ class PesananBookingTest extends TestCase
                 'detail_layanan' => [['id_layanan', 'nama_layanan', 'jumlah', 'harga_jasa', 'subtotal']],
                 'total_biaya',
             ]]);
+    }
+
+    public function test_order_timestamps_are_utc_iso8601_in_create_list_detail_and_history(): void
+    {
+        $now = Carbon::create(2026, 9, 21, 10, 0, 0, 'UTC');
+        Carbon::setTestNow($now);
+
+        try {
+            $expected = '2026-09-21T10:00:00Z';
+            $id = $this->actingAs($this->user)
+                ->postJson('/api/v1/pesanan', $this->payload())
+                ->assertCreated()
+                ->assertJsonPath('data.waktu_pesan', $expected)
+                ->json('data.id_pesanan');
+
+            $this->actingAs($this->user)
+                ->getJson('/api/v1/pesanan')
+                ->assertOk()
+                ->assertJsonPath('data.0.waktu_pesan', $expected);
+
+            $this->actingAs($this->user)
+                ->getJson("/api/v1/pesanan/{$id}")
+                ->assertOk()
+                ->assertJsonPath('data.status_terakhir_diubah', $expected);
+
+            $this->actingAs($this->user)
+                ->getJson("/api/v1/pesanan/{$id}/riwayat-status")
+                ->assertOk()
+                ->assertJsonPath('data.riwayat.0.waktu', $expected);
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function test_booking_menaikkan_kuota_terpakai_dan_mencatat_riwayat(): void

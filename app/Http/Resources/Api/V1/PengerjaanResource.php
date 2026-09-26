@@ -19,8 +19,8 @@ class PengerjaanResource extends JsonResource
             'id_penugasan' => $this->id_pengerjaan,
             'nama_mekanik' => $this->mekanik?->nama,
             'spesialis' => $this->mekanik?->spesialis,
-            'waktu_mulai' => $this->waktu_mulai?->format('Y-m-d H:i:s'),
-            'waktu_selesai' => $this->waktu_selesai?->format('Y-m-d H:i:s'),
+            'waktu_mulai' => $this->waktu_mulai?->copy()->utc()->toIso8601ZuluString(),
+            'waktu_selesai' => $this->waktu_selesai?->copy()->utc()->toIso8601ZuluString(),
             'catatan' => $this->catatan,
         ];
     }

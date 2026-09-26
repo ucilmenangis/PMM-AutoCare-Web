@@ -91,11 +91,13 @@ operasional deadline dan laporan. Endpoint API mobile tetap role pelanggan.
 | GET | `/api/v1/notifikasi` | Notifikasi (`?belum_baca=1`) |
 | PATCH | `/api/v1/notifikasi/{id}/baca` | Tandai dibaca (idempoten) |
 
-Timestamp dashboard `data.servis_aktif.riwayat_status[].waktu` dan
-`data.riwayat[].waktu_pesan` selalu berupa ISO-8601 UTC berakhiran `Z`.
-Payload juga mengembalikan `data.timezone` (`Asia/Jakarta`) sebagai timezone
-bisnis untuk interpretasi tanggal lokal; client tidak boleh menebak timezone
-dari string timestamp.
+Semua field datetime yang merepresentasikan instant (`waktu`, `waktu_kirim`,
+`waktu_pesan`, `status_terakhir_diubah`, `waktu_mulai`, `waktu_selesai`) memakai
+ISO-8601 UTC berakhiran `Z` pada response API, termasuk status history,
+notifikasi, order list/detail, dan penugasan. Field date-only/time-only slot
+(`tanggal`, `jam_mulai`, `jam_selesai`) tetap memakai format bisnisnya.
+Dashboard juga mengembalikan `data.timezone` (`Asia/Jakarta`) sebagai timezone
+bisnis; client tidak boleh menebak timezone dari string timestamp.
 
 ### Deadline operasional (token admin/pemilik)
 

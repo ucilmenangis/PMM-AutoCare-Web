@@ -6,6 +6,7 @@ use App\Models\Mobil;
 use App\Models\Notifikasi;
 use App\Models\Pesanan;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -52,25 +53,32 @@ class NotifikasiTest extends TestCase
         ]);
     }
 
-    private function buatNotifikasi(Pesanan $pesanan, bool $dibaca = false, string $judul = 'Pesanan Diterima'): Notifikasi
+    private function buatNotifikasi(
+        Pesanan $pesanan,
+        bool $dibaca = false,
+        string $judul = 'Pesanan Diterima',
+        ?Carbon $waktuKirim = null,
+    ): Notifikasi
     {
         return $pesanan->notifikasi()->create([
             'judul' => $judul,
             'pesan' => 'Pesanan '.$pesanan->kode_pesanan.' telah diterima.',
-            'waktu_kirim' => now(),
+            'waktu_kirim' => $waktuKirim ?? now(),
             'dibaca' => $dibaca,
         ]);
     }
 
     public function test_pelanggan_melihat_notifikasi_miliknya(): void
     {
-        $this->buatNotifikasi($this->pesanan);
+        $sentAt = Carbon::create(2026, 9, 21, 10, 0, 0, 'UTC');
+        $this->buatNotifikasi($this->pesanan, waktuKirim: $sentAt);
 
         $this->actingAs($this->user)
             ->getJson('/api/v1/notifikasi')
             ->assertOk()
             ->assertJsonPath('message', 'Daftar notifikasi')
             ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.waktu_kirim', '2026-09-21T10:00:00Z')
             ->assertJsonStructure([
                 'data' => [['id_notifikasi', 'judul', 'pesan', 'waktu_kirim', 'dibaca', 'id_pesanan']],
                 'meta' => ['total', 'per_page', 'current_page', 'last_page'],

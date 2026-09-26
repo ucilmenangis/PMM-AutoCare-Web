@@ -25,7 +25,7 @@ class PesananDetailResource extends JsonResource
             'kode_pesanan' => $this->kode_pesanan,
             'status' => $this->status,
             'status_terakhir_diubah' => $this->riwayatStatus
-                ->last()?->waktu?->format('Y-m-d H:i:s'),
+                ->last()?->waktu?->copy()->utc()->toIso8601ZuluString(),
             'keluhan' => $this->keluhan,
             'mobil' => $this->mobil ? new MobilResource($this->mobil) : null,
             'slot' => $this->slot ? new SlotRingkasResource($this->slot) : null,

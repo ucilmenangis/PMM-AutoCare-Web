@@ -23,7 +23,7 @@ class PesananRingkasResource extends JsonResource
             'jam_selesai' => $this->slot ? substr((string) $this->slot->jam_selesai, 0, 5) : null,
             'status' => $this->status,
             'total_biaya' => (float) $this->total_biaya,
-            'waktu_pesan' => $this->waktu_pesan?->format('Y-m-d H:i:s'),
+            'waktu_pesan' => $this->waktu_pesan?->copy()->utc()->toIso8601ZuluString(),
         ];
     }
 }
