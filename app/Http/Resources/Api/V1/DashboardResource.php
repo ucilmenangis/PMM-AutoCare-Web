@@ -21,6 +21,7 @@ class DashboardResource extends JsonResource
         return [
             'nama' => $pelanggan->nama,
             'jumlah_mobil' => $pelanggan->mobil()->count(),
+            'timezone' => config('app.business_timezone'),
             'servis_aktif' => $servisAktif ? $this->formatServisAktif($servisAktif) : null,
             'riwayat' => $riwayat->map(fn ($pesanan) => $this->formatRiwayat($pesanan))->values(),
         ];
@@ -40,7 +41,7 @@ class DashboardResource extends JsonResource
             'riwayat_status' => $pesanan->riwayatStatus->map(fn ($r) => [
                 'status' => $r->status,
                 'keterangan' => $r->keterangan,
-                'waktu' => $r->waktu?->format('Y-m-d H:i:s'),
+                'waktu' => $r->waktu?->copy()->utc()->toIso8601ZuluString(),
             ])->values(),
         ];
     }
@@ -57,7 +58,7 @@ class DashboardResource extends JsonResource
                 'plat_nomor' => $pesanan->mobil->plat_nomor,
             ],
             'total_biaya' => (float) $pesanan->total_biaya,
-            'waktu_pesan' => $pesanan->waktu_pesan?->format('Y-m-d H:i:s'),
+            'waktu_pesan' => $pesanan->waktu_pesan?->copy()->utc()->toIso8601ZuluString(),
         ];
     }
 }

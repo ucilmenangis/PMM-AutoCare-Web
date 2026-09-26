@@ -99,6 +99,7 @@ class DashboardTest extends TestCase
                 'data' => [
                     'nama',
                     'jumlah_mobil',
+                    'timezone',
                     'servis_aktif' => [
                         'id_pesanan',
                         'kode_pesanan',
@@ -123,6 +124,10 @@ class DashboardTest extends TestCase
             ->assertJsonPath('data.servis_aktif.mobil.merk', 'Honda')
             ->assertJsonPath('data.servis_aktif.riwayat_status.0.status', Pesanan::STATUS_MENUNGGU)
             ->assertJsonPath('data.servis_aktif.riwayat_status.1.status', Pesanan::STATUS_DIKERJAKAN)
+            ->assertJsonPath('data.timezone', 'Asia/Jakarta')
+            ->assertJsonPath('data.servis_aktif.riwayat_status.0.waktu', '2026-09-21T09:00:00Z')
+            ->assertJsonPath('data.servis_aktif.riwayat_status.1.waktu', '2026-09-21T10:00:00Z')
+            ->assertJsonPath('data.riwayat.0.waktu_pesan', '2026-09-13T10:00:00Z')
             ->assertJsonCount(3, 'data.riwayat')
             ->assertJsonPath('data.riwayat.0.id_pesanan', $newestCompleted->id_pesanan)
             ->assertJsonPath('data.riwayat.0.total_biaya', 130000)
