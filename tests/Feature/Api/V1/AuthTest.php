@@ -3,7 +3,9 @@
 namespace Tests\Feature\Api\V1;
 
 use App\Models\User;
+use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -32,6 +34,9 @@ class AuthTest extends TestCase
             'email' => 'budi@example.com',
             'role' => User::ROLE_PELANGGAN,
         ]);
+        $storedPassword = User::where('email', 'budi@example.com')->value('password');
+        $this->assertNotSame('rahasia123', $storedPassword);
+        $this->assertTrue(Hash::check('rahasia123', $storedPassword));
         $this->assertDatabaseCount('tb_pelanggan', 1);
     }
 
@@ -164,5 +169,21 @@ class AuthTest extends TestCase
             ->assertStatus(401)
             ->assertJsonPath('success', false)
             ->assertJsonPath('data.kode', 'UNAUTHENTICATED');
+    }
+
+    public function test_seeded_demo_password_remains_valid_after_hashing(): void
+    {
+        $this->seed(UserSeeder::class);
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'admin@pmm-auto.test',
+            'password' => 'password',
+        ])->assertOk()
+            ->assertJsonPath('data.user.role', User::ROLE_ADMIN);
+
+        $this->assertNotSame(
+            'password',
+            User::where('email', 'admin@pmm-auto.test')->value('password'),
+        );
     }
 }

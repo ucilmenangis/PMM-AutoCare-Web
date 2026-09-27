@@ -10,6 +10,7 @@ use App\Models\Pembayaran;
 use App\Models\Pengerjaan;
 use App\Models\Pesanan;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -94,6 +95,44 @@ class ReportTest extends TestCase
             ->assertJsonPath('data.kode', 'UNPROCESSABLE_CONTENT')
             ->assertJsonStructure(['data' => ['errors' => ['end']]]);
     }
+
+    public function test_report_range_allows_366_inclusive_business_dates_and_rejects_367(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-09-30 12:00:00', 'UTC'));
+        [$owner] = $this->reportFixtures();
+
+        $this->actingAs($owner, 'sanctum')
+            ->getJson('/api/v1/reports/transactions?start=2025-09-30&end=2026-09-30')
+            ->assertOk();
+
+        $this->actingAs($owner, 'sanctum')
+            ->getJson('/api/v1/reports/transactions?start=2025-09-29&end=2026-09-30')
+            ->assertStatus(422)
+            ->assertJsonStructure(['data' => ['errors' => ['end']]]);
+    }
+
+    public function test_report_rejects_future_effective_dates_including_omitted_end(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-09-30 12:00:00', 'UTC'));
+        [$owner] = $this->reportFixtures();
+
+        $this->actingAs($owner, 'sanctum')
+            ->getJson('/api/v1/reports/transactions?start=2026-10-01')
+            ->assertStatus(422)
+            ->assertJsonStructure(['data' => ['errors' => ['start']]]);
+
+        $this->actingAs($owner, 'sanctum')
+            ->getJson('/api/v1/reports/transactions?end=2026-10-01')
+            ->assertStatus(422)
+            ->assertJsonStructure(['data' => ['errors' => ['end']]]);
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
 
     /**
      * @return array{0: User, 1: Pesanan, 2: MetodeBayar, 3: MetodeBayar}

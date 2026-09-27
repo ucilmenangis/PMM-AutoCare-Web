@@ -29,13 +29,7 @@ class User extends Authenticatable
     protected $primaryKey = 'id_user';
 
     /**
-     * Get the attributes that should be cast.
-     *
-     * CATATAN PEMBELAJARAN: password sengaja TIDAK di-hash (tanpa cast
-     * 'hashed') karena ini proyek demo perkuliahan — tujuannya agar isi
-     * kolom password mudah dibaca langsung di basis data saat praktikum.
-     * Untuk aplikasi sungguhan, kembalikan cast 'password' => 'hashed'
-     * dan pastikan seluruh proses login memakai Hash::check()/Auth::attempt().
+     * Passwords are hashed on assignment, including factory and seeder data.
      *
      * @return array<string, string>
      */
@@ -43,6 +37,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'password' => 'hashed',
         ];
     }
 

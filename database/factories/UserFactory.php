@@ -12,10 +12,7 @@ use Illuminate\Support\Str;
 class UserFactory extends Factory
 {
     /**
-     * Password default akun hasil factory.
-     *
-     * Disimpan apa adanya (tanpa hashing) mengikuti konvensi proyek demo
-     * perkuliahan ini — lihat catatan pada App\Models\User::casts().
+     * Password default akun hasil factory. User model hashes it on save.
      */
     public static string $passwordDefault = 'password';
 

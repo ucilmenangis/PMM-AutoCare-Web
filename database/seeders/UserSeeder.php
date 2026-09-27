@@ -8,17 +8,14 @@ use Illuminate\Database\Seeder;
 class UserSeeder extends Seeder
 {
     /**
-     * Password seragam untuk semua akun demo. Dipakai apa adanya tanpa
-     * hashing agar mudah dibaca saat praktikum.
+     * Password seragam untuk semua akun demo. User model hashes it on save,
+     * so demo password remains `password` for login while storage is safe.
      */
     private const PASSWORD_DEMO = 'password';
 
     /**
      * Akun admin & pemilik (memakai website) dan beberapa pelanggan
      * (memakai aplikasi mobile).
-     *
-     * Password disimpan apa adanya (tanpa hash) untuk keperluan demo
-     * perkuliahan, sehingga mudah dibaca di basis data.
      */
     public function run(): void
     {

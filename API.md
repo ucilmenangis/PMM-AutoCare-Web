@@ -123,8 +123,9 @@ mengembalikan timestamp UTC berakhiran `Z` serta `timezone: Asia/Jakarta`.
 `start` dan `end` opsional, format `YYYY-MM-DD`, dan bersifat inklusif.
 Tanpa `start`, periode dimulai dari awal bulan berjalan; tanpa `end`, periode
 berakhir pada hari berjalan. Tanggal ditafsirkan pada `BUSINESS_TIMEZONE`
-(default `Asia/Jakarta`). Semua respons memakai envelope standar dengan payload
-`data.period`, `data.summary`, dan `data.daily`.
+(default `Asia/Jakarta`). Server menolak tanggal efektif di masa depan dan
+rentang lebih dari 366 hari (batas inklusif). Semua respons memakai envelope
+standar dengan payload `data.period`, `data.summary`, dan `data.daily`.
 
 ---
 

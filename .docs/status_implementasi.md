@@ -1,6 +1,6 @@
 # Status Implementasi — REST API Mobile PMM AutoCare
 
-**Tanggal:** 2026-09-16 · **Diperbarui:** 2026-09-24 (deadline, dashboard, report API, timezone)
+**Tanggal:** 2026-09-16 · **Diperbarui:** 2026-09-24 (deadline, dashboard, report API, timezone, security)
 **Fase:** API Mobile v1 (role **Pelanggan**) + **Fitur Deadline Servis** + **Owner Report API** — **TERINTEGRASI**
 **Kontrak acuan:** `backend/konsep_api.md` · **Skema acuan:** `../konsep_rancanganBasisData.md`
 **PRD tambahan:** `PRD_FITUR_TERTUNDA.md` (deadline tuntas; report/dashboard API tuntas)
@@ -24,13 +24,14 @@ dashboard/report sesuai role.
 | Endpoint API terdaftar | **29** (`api/v1/*`) |
 | Route panel admin web | **27** (`admin/*`) |
 | Tabel basis data | **17** (`tb_*`, termasuk `tb_jadwal_pesanan`) |
-| Test otomatis | **87 lulus / 92 total / 497 assertion** |
-| Catatan suite | 5 baseline localization failures juga terjadi pada `origin/main`; bukan regresi integrasi |
+| Test otomatis | **96 lulus / 102 total / 535 assertion** |
+| Catatan suite | 5 baseline localization failures + 1 date-sensitive baseline assertion; tidak terkait perubahan keamanan/izin |
 | Versi | Laravel 13.31.0 · PHP 8.4.25 · Sanctum v4.3.3 |
 
-Verifikasi final: focused assignment serialization tests lulus (3 test, 31 assertion);
-full suite di branch ini 87/92 lulus (497 assertion). Baseline `origin/main` juga
-69/74 lulus dengan lima failure localization identik.
+Verifikasi final: focused slot/report tests lulus (11 test, 62 assertion), frontend
+production build lulus, dan full suite di branch ini 96/102 lulus (535 assertion).
+Baseline `origin/main` sebelumnya 87/92 lulus dengan lima failure localization;
+date-sensitive slot date assertion remains environment-dependent.
 
 > **Sisa pekerjaan PRD:** lihat § 3.1 — command rekonsiliasi, observability,
 > security hardening, payment, export backend, dan push delivery.
@@ -98,6 +99,14 @@ mendefinisikan relasi lengkap.
   `tanggal_lewat` / `kuota_penuh`.
 - `Pesanan::scopeUntukPelanggan()` — scoping data milik pelanggan login.
 - `Notifikasi::scopeUntukPelanggan()` — scoping lewat relasi pesanan.
+**Keamanan akun & panel web:**
+
+- `User` memakai cast `password => hashed`; API/web login memverifikasi hash.
+- Migrasi `2026_09_22_000001_hash_existing_user_passwords.php` mengonversi
+  nilai plaintext lama satu kali; akun demo tetap memakai password login
+  `password` tanpa menyimpan plaintext.
+- Pemilik tetap dapat membaca panel web, tetapi seluruh route mutasi memakai
+  middleware `admin.only`.
 
 ### 2.4 Endpoint — 29 buah
 
@@ -287,7 +296,6 @@ Milestone deadline servis (§ 14.1) sudah tuntas seluruhnya. Yang tersisa dari P
    Untuk sidang/demo, aktifkan MySQL Laragon (blok `DB_CONNECTION=mysql` di
    `.env`) agar penguncian kuota slot benar-benar terbukti. Test tetap memakai
    SQLite in-memory sesuai `phpunit.xml`.
-
 ---
 
 ## 5. Cara Menjalankan
@@ -296,7 +304,7 @@ Milestone deadline servis (§ 14.1) sudah tuntas seluruhnya. Yang tersisa dari P
 php artisan migrate:fresh --seed   # bangun ulang skema + data contoh
 php artisan serve                  # http://127.0.0.1:8000
 php artisan schedule:work          # scheduler deadline (pengganti cron di lokal)
-php artisan test                   # 92 test (87 lulus; 5 baseline locale failures)
+php artisan test                   # 102 test (96 lulus; 5 baseline locale + 1 date-sensitive baseline failure)
 ```
 
 **Akun demo** (password semuanya `password`):

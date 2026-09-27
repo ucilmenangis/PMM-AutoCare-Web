@@ -46,17 +46,14 @@ class LoginController extends Controller
                 ->withErrors(['email' => $pesan]);
         }
 
-        // Password disimpan apa adanya (tanpa hash) untuk keperluan demo,
-        // jadi dibandingkan langsung lalu sesi dibuat manual dengan
-        // Auth::login(). Pada aplikasi produksi gunakan Auth::attempt()
-        // yang otomatis memverifikasi lewat hasher.
-        if ($user->password !== $kredensial['password']) {
+        if (! Auth::attempt([
+            'email' => $kredensial['email'],
+            'password' => $kredensial['password'],
+        ], $request->boolean('remember'))) {
             return back()
                 ->withInput($request->only('email'))
                 ->withErrors(['email' => 'Email atau password salah.']);
         }
-
-        Auth::login($user, $request->boolean('remember'));
 
         $request->session()->regenerate();
 

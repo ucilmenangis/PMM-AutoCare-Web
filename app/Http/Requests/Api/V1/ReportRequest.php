@@ -21,6 +21,45 @@ class ReportRequest extends FormRequest
     }
 
     /**
+     * Reject future business dates and ranges longer than one inclusive year.
+     *
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [
+            function ($validator): void {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $timezone = (string) config('app.business_timezone', 'Asia/Jakarta');
+                $today = CarbonImmutable::now($timezone)->startOfDay();
+                $start = CarbonImmutable::parse(
+                    (string) ($this->input('start') ?: $today->startOfMonth()->format('Y-m-d')),
+                    $timezone,
+                )->startOfDay();
+                $end = CarbonImmutable::parse(
+                    (string) ($this->input('end') ?: $today->format('Y-m-d')),
+                    $timezone,
+                )->startOfDay();
+
+                if ($start->isAfter($today)) {
+                    $validator->errors()->add('start', 'Tanggal mulai laporan tidak boleh di masa depan.');
+                }
+
+                if ($end->isAfter($today)) {
+                    $validator->errors()->add('end', 'Tanggal akhir laporan tidak boleh di masa depan.');
+                }
+
+                if ($start->lessThanOrEqualTo($end) && $start->diffInDays($end) + 1 > 366) {
+                    $validator->errors()->add('end', 'Rentang laporan maksimal 366 hari.');
+                }
+            },
+        ];
+    }
+
+    /**
      * Resolve an inclusive local-business date range and UTC query bounds.
      *
      * @return array{start: CarbonImmutable, end: CarbonImmutable, start_utc: CarbonImmutable, end_utc: CarbonImmutable, timezone: string}
