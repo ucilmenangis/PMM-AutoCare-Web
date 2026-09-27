@@ -30,7 +30,9 @@
                 <label for="tambah-tanggal" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                     Tanggal Servis <span class="text-rose-500">*</span>
                 </label>
-                <input type="date" id="tambah-tanggal" name="tanggal" required value="{{ now()->format('Y-m-d') }}"
+                <input type="date" id="tambah-tanggal" name="tanggal" required
+                    value="{{ \App\Support\WaktuBisnis::tanggalHariIni() }}"
+                    min="{{ \App\Support\WaktuBisnis::tanggalHariIni() }}"
                     class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
             </div>
 

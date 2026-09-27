@@ -549,8 +549,27 @@ document.addEventListener('DOMContentLoaded', () => {
                     'Accept': 'application/json'
                 }
             })
-            .then(res => res.json().catch(() => ({ status: 'success' })))
-            .then(data => {
+            .then(async res => {
+                const raw = await res.text();
+                let data = {};
+
+                try {
+                    data = raw ? JSON.parse(raw) : {};
+                } catch {
+                    data = raw ? { message: raw } : {};
+                }
+
+                if (!res.ok) {
+                    const validation = data.errors
+                        ? Object.values(data.errors).flat().join(' ')
+                        : '';
+                    notify.error(validation || data.message || 'Permintaan gagal diproses.', {
+                        title: 'Gagal',
+                    });
+
+                    return;
+                }
+
                 const judul = isTerima ? 'Pesanan Diterima' : 'Pesanan Ditolak';
                 const pesan = isTerima
                     ? 'Pesanan berhasil diterima dan mekanik telah ditugaskan.'
@@ -562,10 +581,9 @@ document.addEventListener('DOMContentLoaded', () => {
             })
             .catch(err => {
                 console.error('Error submitting form:', err);
-                notify.error('Gagal mengirim respons ke server. Silakan coba lagi.', {
+                notify.error('Gagal terhubung ke server. Silakan coba lagi.', {
                     title: 'Koneksi Bermasalah',
                 });
-                closeModalPesanan();
             });
         });
     });

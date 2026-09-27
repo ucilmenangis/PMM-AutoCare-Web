@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\SlotJadwal;
+use App\Support\WaktuBisnis;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -60,17 +61,19 @@ class UpdateSlotRequest extends FormRequest
                 if ($validator->errors()->isNotEmpty()) {
                     return;
                 }
-
                 $slot = $this->route('slot');
 
-                if ($slot instanceof SlotJadwal && $slot->waktuMulai()->lessThanOrEqualTo(SlotJadwal::sekarang())) {
-                    $validator->errors()->add(
-                        'jam_mulai',
-                        "Slot ini sudah lewat ({$slot->tanggal->format('d/m/Y')} "
-                            .substr($slot->jam_mulai, 0, 5).') dan jadwalnya tidak dapat diubah lagi.',
-                    );
+                if ($slot instanceof SlotJadwal) {
+                    $mulai = WaktuBisnis::gabung($slot->tanggal, $this->input('jam_mulai'));
 
-                    return;
+                    if (! $mulai->isAfter(WaktuBisnis::sekarang())) {
+                        $validator->errors()->add(
+                            'jam_mulai',
+                            'Waktu mulai slot harus lebih besar dari waktu bisnis sekarang.',
+                        );
+
+                        return;
+                    }
                 }
 
                 if ($slot instanceof SlotJadwal && (int) $this->input('kuota') < (int) $slot->terisi) {

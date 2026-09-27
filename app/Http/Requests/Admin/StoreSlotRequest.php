@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\SlotJadwal;
+use App\Support\WaktuBisnis;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreSlotRequest extends FormRequest
@@ -54,8 +55,19 @@ class StoreSlotRequest extends FormRequest
     public function after(): array
     {
         return [
-            function ($validator) {
+            function ($validator): void {
                 if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $mulai = WaktuBisnis::gabung($this->input('tanggal'), $this->input('jam_mulai'));
+
+                if (! $mulai->isAfter(WaktuBisnis::sekarang())) {
+                    $validator->errors()->add(
+                        'jam_mulai',
+                        'Waktu mulai slot harus lebih besar dari waktu bisnis sekarang.',
+                    );
+
                     return;
                 }
 
