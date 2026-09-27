@@ -52,7 +52,13 @@ class ReportRequest extends FormRequest
                     $validator->errors()->add('end', 'Tanggal akhir laporan tidak boleh di masa depan.');
                 }
 
-                if ($start->lessThanOrEqualTo($end) && $start->diffInDays($end) + 1 > 366) {
+                if ($start->isAfter($end)) {
+                    $validator->errors()->add('end', 'Tanggal akhir laporan harus sama atau setelah tanggal mulai efektif.');
+
+                    return;
+                }
+
+                if ($start->diffInDays($end) + 1 > 366) {
                     $validator->errors()->add('end', 'Rentang laporan maksimal 366 hari.');
                 }
             },

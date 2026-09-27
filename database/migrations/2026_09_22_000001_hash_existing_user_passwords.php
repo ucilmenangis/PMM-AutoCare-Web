@@ -18,9 +18,8 @@ return new class extends Migration
             ->orderBy('id_user')
             ->chunkById(100, function ($users): void {
                 foreach ($users as $user) {
-                    // password_get_info recognizes bcrypt/Argon hashes; only
-                    // legacy plaintext values are converted.
-                    if (password_get_info($user->password)['algo'] !== 0) {
+                    // Keep recognized hashes intact; convert legacy plaintext values.
+                    if (Hash::isHashed($user->password)) {
                         continue;
                     }
 

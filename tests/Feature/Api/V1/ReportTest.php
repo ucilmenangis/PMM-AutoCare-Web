@@ -127,6 +127,23 @@ class ReportTest extends TestCase
             ->assertJsonStructure(['data' => ['errors' => ['end']]]);
     }
 
+    public function test_omitted_start_uses_month_boundary_and_rejects_earlier_end(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-09-30 12:00:00', 'UTC'));
+        [$owner] = $this->reportFixtures();
+
+        $this->actingAs($owner, 'sanctum')
+            ->getJson('/api/v1/reports/transactions?end=2026-09-01')
+            ->assertOk()
+            ->assertJsonPath('data.period.start', '2026-09-01')
+            ->assertJsonPath('data.period.end', '2026-09-01');
+
+        $this->actingAs($owner, 'sanctum')
+            ->getJson('/api/v1/reports/transactions?end=2026-08-31')
+            ->assertStatus(422)
+            ->assertJsonStructure(['data' => ['errors' => ['end']]]);
+    }
+
     protected function tearDown(): void
     {
         Carbon::setTestNow();
