@@ -46,11 +46,12 @@ class UpdateSlotRequest extends FormRequest
     /**
      * Aturan lintas-field yang tidak bisa dinyatakan sebagai aturan biasa.
      *
-     * Tiga penjagaan:
+     * Empat penjagaan:
      * 1. Slot yang sudah lewat tidak boleh diubah jadwalnya — itu "membalik"
      *    jadwal booking yang sudah terjadi dan tidak punya makna bisnis.
-     * 2. Kuota tidak boleh turun di bawah `terisi` (PRD § 9 no.3).
-     * 3. Jam tidak boleh bentrok dengan slot lain di tanggal yang sama.
+     * 2. Slot future tidak boleh dipindah ke waktu yang sudah lewat.
+     * 3. Kuota tidak boleh turun di bawah `terisi` (PRD § 9 no.3).
+     * 4. Jam tidak boleh bentrok dengan slot lain di tanggal yang sama.
      *
      * @return array<int, callable>
      */
@@ -62,6 +63,15 @@ class UpdateSlotRequest extends FormRequest
                     return;
                 }
                 $slot = $this->route('slot');
+                if ($slot instanceof SlotJadwal && $slot->waktuMulai()->lessThanOrEqualTo(WaktuBisnis::sekarang())) {
+                    $validator->errors()->add(
+                        'jam_mulai',
+                        "Slot ini sudah lewat ({$slot->tanggal->format('d/m/Y')} "
+                            .substr($slot->jam_mulai, 0, 5).') dan jadwalnya tidak dapat diubah lagi.',
+                    );
+
+                    return;
+                }
 
                 if ($slot instanceof SlotJadwal) {
                     $mulai = WaktuBisnis::gabung($slot->tanggal, $this->input('jam_mulai'));

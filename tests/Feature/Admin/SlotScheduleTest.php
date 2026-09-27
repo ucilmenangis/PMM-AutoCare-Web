@@ -72,6 +72,33 @@ class SlotScheduleTest extends TestCase
             ->assertJsonPath('errors.jam_mulai.0', 'Waktu mulai slot harus lebih besar dari waktu bisnis sekarang.');
     }
 
+    public function test_past_slot_cannot_be_moved_to_future_start(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-09-22 06:00:00', 'UTC'));
+        $admin = User::factory()->admin()->create();
+        $slot = SlotJadwal::create([
+            'tanggal' => '2026-09-22',
+            'jam_mulai' => '10:00',
+            'jam_selesai' => '11:00',
+            'kapasitas' => 2,
+            'terisi' => 0,
+            'status' => SlotJadwal::STATUS_DIBUKA,
+        ]);
+
+        $this->actingAs($admin)
+            ->putJson(route('admin.slot.update', $slot), [
+                'jam_mulai' => '15:00',
+                'jam_selesai' => '16:00',
+                'kuota' => $slot->kapasitas,
+                'status' => SlotJadwal::STATUS_DIBUKA,
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath(
+                'errors.jam_mulai.0',
+                'Slot ini sudah lewat (22/09/2026 10:00) dan jadwalnya tidak dapat diubah lagi.',
+            );
+    }
+
     public function test_owner_can_read_slots_but_cannot_write_them(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-09-21 00:00:00', 'UTC'));
