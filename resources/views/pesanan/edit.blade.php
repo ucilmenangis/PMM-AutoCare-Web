@@ -8,6 +8,8 @@
     {{-- Token CSRF untuk permintaan fetch dari resources/js/app.js --}}
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Ubah {{ $pesanan->kode_pesanan }} · PMM AutoCare</title>
+    {{-- Ikon tab browser memakai logo resmi. --}}
+    <link rel="icon" type="image/png" href="{{ asset('assets/image/logo-pmm-autocare.png') }}">
 
     <!-- Google Font: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
