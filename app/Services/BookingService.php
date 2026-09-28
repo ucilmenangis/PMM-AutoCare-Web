@@ -48,14 +48,13 @@ class BookingService
                 throw ApiException::slotTidakTersedia($alasan);
             }
 
-            // 3. Mobil wajib milik pelanggan yang login.
-            $mobil = Mobil::where('id_mobil', $data['id_mobil'])
-                ->where('id_pelanggan', $pelanggan->id_pelanggan)
-                ->first();
-
-            if ($mobil === null) {
-                throw ApiException::mobilTidakTersedia();
-            }
+            // 3. Mobil wajib milik pelanggan yang login dan tidak sedang
+            //    punya pesanan aktif lain.
+            $mobil = $this->mobilMilikPelanggan(
+                $pelanggan,
+                (int) $data['id_mobil'],
+                'Mobil tidak ditemukan pada akun Anda.',
+            );
 
             // 4. Susun rincian beserta snapshot tarifnya.
             [$rincian, $total] = $this->susunRincianLayanan($data['detail_layanan']);
@@ -167,7 +166,11 @@ class BookingService
                 );
             }
 
-            $mobil = $this->mobilMilikPelanggan($pesanan->pelanggan, (int) $data['id_mobil']);
+            $mobil = $this->mobilMilikPelanggan(
+                $pesanan->pelanggan,
+                (int) $data['id_mobil'],
+                kecualiIdPesanan: $pesanan->id_pesanan,
+            );
 
             $slotLama = $pesanan->id_slot !== null ? (int) $pesanan->id_slot : null;
             $slotBaru = $data['id_slot'] !== null ? (int) $data['id_slot'] : null;
@@ -319,14 +322,41 @@ class BookingService
         return $slot;
     }
 
-    private function mobilMilikPelanggan(Pelanggan $pelanggan, int $idMobil): Mobil
-    {
+    /**
+     * Ambil mobil milik pelanggan dan pastikan tidak sedang punya pesanan
+     * aktif lain. Satu mobil fisik tidak bisa diservis di dua jadwal.
+     *
+     * Baris mobil dikunci agar dua booking bersamaan untuk mobil yang sama
+     * tidak sama-sama lolos pemeriksaan.
+     */
+    private function mobilMilikPelanggan(
+        Pelanggan $pelanggan,
+        int $idMobil,
+        string $pesanTidakDitemukan = 'Mobil tidak terdaftar atas nama pelanggan ini.',
+        ?int $kecualiIdPesanan = null,
+    ): Mobil {
         $mobil = Mobil::where('id_mobil', $idMobil)
             ->where('id_pelanggan', $pelanggan->id_pelanggan)
+            ->lockForUpdate()
             ->first();
 
         if ($mobil === null) {
-            throw ApiException::mobilTidakTersedia('Mobil tidak terdaftar atas nama pelanggan ini.');
+            throw ApiException::mobilTidakTersedia($pesanTidakDitemukan);
+        }
+
+        $pesananAktif = Pesanan::where('id_mobil', $mobil->id_mobil)
+            ->whereIn('status', Pesanan::STATUS_AKTIF)
+            ->when($kecualiIdPesanan, fn ($q, $id) => $q->whereKeyNot($id))
+            ->value('kode_pesanan');
+
+        if ($pesananAktif !== null) {
+            throw new ApiException(
+                "Mobil {$mobil->plat_nomor} masih memiliki pesanan aktif ({$pesananAktif}). "
+                    .'Selesaikan atau batalkan pesanan tersebut terlebih dahulu.',
+                'MOBIL_SEDANG_DIPESAN',
+                422,
+                ['kode' => 'MOBIL_SEDANG_DIPESAN', 'kode_pesanan' => $pesananAktif],
+            );
         }
 
         return $mobil;

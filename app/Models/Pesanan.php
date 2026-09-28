@@ -45,6 +45,15 @@ class Pesanan extends Model
     public const KANAL_WEB = 'web';
 
     /**
+     * Pesanan yang masih berjalan: menahan mobil dan kuota slotnya.
+     */
+    public const STATUS_AKTIF = [
+        self::STATUS_MENUNGGU,
+        self::STATUS_DITERIMA,
+        self::STATUS_DIKERJAKAN,
+    ];
+
+    /**
      * Status yang rinciannya masih boleh diubah admin. Setelah dikerjakan,
      * rincian dikunci agar nota tetap sesuai pekerjaan yang berjalan.
      */

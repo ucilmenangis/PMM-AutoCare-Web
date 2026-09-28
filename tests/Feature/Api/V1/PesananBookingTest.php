@@ -173,10 +173,53 @@ class PesananBookingTest extends TestCase
             'status' => SlotJadwal::STATUS_DIBUKA,
         ]);
 
+        // Mobil pertama masih punya pesanan aktif, jadi pakai mobil kedua.
+        $mobil2 = $this->pelanggan->mobil()->create([
+            'plat_nomor' => 'N 9876 ZX', 'merk' => 'Honda', 'tipe' => 'Jazz', 'tahun' => 2019,
+        ]);
+
         $this->actingAs($this->user)
-            ->postJson('/api/v1/pesanan', $this->payload(['id_slot' => $slot2->id_slot]))
+            ->postJson('/api/v1/pesanan', $this->payload(['id_slot' => $slot2->id_slot, 'id_mobil' => $mobil2->id_mobil]))
             ->assertCreated()
             ->assertJsonPath('data.kode_pesanan', 'PMM-'.$this->slot->tanggal->format('Ymd').'-002');
+    }
+
+    public function test_mobil_dengan_pesanan_aktif_tidak_dapat_dipesan_lagi(): void
+    {
+        $this->actingAs($this->user)
+            ->postJson('/api/v1/pesanan', $this->payload())
+            ->assertCreated();
+
+        $slot2 = SlotJadwal::create([
+            'tanggal' => $this->slot->tanggal->toDateString(),
+            'jam_mulai' => '13:00',
+            'jam_selesai' => '15:00',
+            'kapasitas' => 2,
+            'terisi' => 0,
+            'status' => SlotJadwal::STATUS_DIBUKA,
+        ]);
+
+        $this->actingAs($this->user)
+            ->postJson('/api/v1/pesanan', $this->payload(['id_slot' => $slot2->id_slot]))
+            ->assertStatus(422)
+            ->assertJsonPath('data.kode', 'MOBIL_SEDANG_DIPESAN');
+
+        $this->assertSame(1, Pesanan::count());
+        $this->assertSame(0, $slot2->fresh()->terisi);
+    }
+
+    public function test_mobil_dapat_dipesan_lagi_setelah_pesanan_lama_dibatalkan(): void
+    {
+        $id = $this->actingAs($this->user)
+            ->postJson('/api/v1/pesanan', $this->payload())
+            ->assertCreated()
+            ->json('data.id_pesanan');
+
+        $this->actingAs($this->user)->patchJson("/api/v1/pesanan/{$id}/batal")->assertOk();
+
+        $this->actingAs($this->user)
+            ->postJson('/api/v1/pesanan', $this->payload())
+            ->assertCreated();
     }
 
     public function test_booking_ulang_slot_terakhir_ditolak_kuota_penuh(): void

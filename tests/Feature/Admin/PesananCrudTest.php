@@ -216,6 +216,34 @@ class PesananCrudTest extends TestCase
         $this->assertSame(0, $slot->fresh()->terisi);
     }
 
+    public function test_admin_tidak_dapat_membuat_atau_memindah_ke_mobil_yang_sedang_dipesan(): void
+    {
+        $admin = User::factory()->admin()->create();
+        [$pelanggan, $mobilSibuk] = $this->pelangganDenganMobil('N 1515 NN');
+        $mobilBebas = $pelanggan->mobil()->create([
+            'plat_nomor' => 'N 1516 NN', 'merk' => 'Honda', 'tipe' => 'Brio', 'tahun' => 2020,
+        ]);
+        $this->pesanan($pelanggan, $mobilSibuk, status: Pesanan::STATUS_DIKERJAKAN);
+        $pesananLain = $this->pesanan($pelanggan, $mobilBebas);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.pesanan.store'), $this->payload($pelanggan, $mobilSibuk))
+            ->assertStatus(422)
+            ->assertJsonPath('data.kode', 'MOBIL_SEDANG_DIPESAN');
+
+        $this->actingAs($admin)
+            ->putJson(route('admin.pesanan.update', $pesananLain), $this->payload($pelanggan, $mobilSibuk))
+            ->assertStatus(422);
+
+        // Menyimpan ulang pesanan dengan mobilnya sendiri tetap boleh.
+        $this->actingAs($admin)
+            ->putJson(route('admin.pesanan.update', $pesananLain), $this->payload($pelanggan, $mobilBebas))
+            ->assertOk();
+
+        $this->assertSame(2, Pesanan::count());
+        $this->assertSame($mobilBebas->id_mobil, $pesananLain->fresh()->id_mobil);
+    }
+
     public function test_pesanan_yang_sudah_dikerjakan_tidak_dapat_diubah(): void
     {
         $admin = User::factory()->admin()->create();
