@@ -71,6 +71,10 @@ class MekanikController extends Controller
         // Aturan & pesan validasi tinggal di UpdateMekanikRequest.
         $data = $request->validated();
 
+        if ($mekanik->aktif && ! $data['aktif'] && ($tolak = $this->tolakNonaktifSaatBertugas($mekanik))) {
+            return $tolak;
+        }
+
         $mekanik->update([
             'nama' => $data['nama'],
             'spesialis' => $data['spesialis'],
@@ -92,6 +96,10 @@ class MekanikController extends Controller
      */
     public function toggle(Mekanik $mekanik): JsonResponse
     {
+        if ($mekanik->aktif && ($tolak = $this->tolakNonaktifSaatBertugas($mekanik))) {
+            return $tolak;
+        }
+
         $mekanik->update(['aktif' => ! $mekanik->aktif]);
 
         $label = $mekanik->aktif ? 'diaktifkan' : 'dinonaktifkan';
@@ -140,6 +148,21 @@ class MekanikController extends Controller
      *
      * @return Collection<int, string>
      */
+    private function tolakNonaktifSaatBertugas(Mekanik $mekanik): ?JsonResponse
+    {
+        $tugasBerjalan = $mekanik->jumlahTugasBerjalan();
+
+        if ($tugasBerjalan === 0) {
+            return null;
+        }
+
+        return response()->json([
+            'status' => 'error',
+            'message' => "Mekanik {$mekanik->nama} masih mengerjakan {$tugasBerjalan} pesanan dan tidak dapat dinonaktifkan. "
+                .'Selesaikan tugasnya terlebih dahulu.',
+        ], 422);
+    }
+
     private function saranSpesialis()
     {
         return Mekanik::withTrashed()
