@@ -8,10 +8,10 @@ use App\Http\Requests\Api\V1\RegisterRequest;
 use App\Http\Resources\Api\V1\PelangganResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\User;
+use App\Support\PasswordVerifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 
 /**
  * Autentikasi API (konsep_api.md § 2).
@@ -66,7 +66,7 @@ class AuthController extends Controller
 
         $user = User::where('email', $data['email'])->first();
 
-        if ($user === null || ! Hash::check($data['password'], $user->password)) {
+        if ($user === null || ! PasswordVerifier::check($data['password'], $user->password)) {
             // Pesan sengaja tidak membedakan email salah vs password salah.
             return ApiResponse::error('Email atau password salah', 401, ['kode' => 'UNAUTHENTICATED']);
         }

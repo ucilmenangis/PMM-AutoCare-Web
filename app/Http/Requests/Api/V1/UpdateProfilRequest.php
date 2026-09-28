@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Rules\MaxPasswordBytes;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -25,7 +26,7 @@ class UpdateProfilRequest extends FormRequest
             ],
             'no_hp' => ['required', 'string', 'max:20'],
             'alamat' => ['nullable', 'string', 'max:500'],
-            'password' => ['nullable', 'string', Password::min(8)],
+            'password' => ['nullable', 'string', Password::min(8), new MaxPasswordBytes],
         ];
     }
 }

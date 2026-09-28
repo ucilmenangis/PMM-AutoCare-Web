@@ -24,14 +24,12 @@ dashboard/report sesuai role.
 | Endpoint API terdaftar | **29** (`api/v1/*`) |
 | Route panel admin web | **27** (`admin/*`) |
 | Tabel basis data | **17** (`tb_*`, termasuk `tb_jadwal_pesanan`) |
-| Test otomatis | **96 lulus / 102 total / 535 assertion** |
-| Catatan suite | 5 baseline localization failures + 1 date-sensitive baseline assertion; tidak terkait perubahan keamanan/izin |
+| Test otomatis | **111 lulus / 111 total / 585 assertion** |
+| Catatan suite | Full suite PHPUnit memakai SQLite `:memory:`; 0 failure |
 | Versi | Laravel 13.31.0 · PHP 8.4.25 · Sanctum v4.3.3 |
 
-Verifikasi final: focused slot/report tests lulus (11 test, 62 assertion), frontend
-production build lulus, dan full suite di branch ini 96/102 lulus (535 assertion).
-Baseline `origin/main` sebelumnya 87/92 lulus dengan lima failure localization;
-date-sensitive slot date assertion remains environment-dependent.
+Verifikasi final: `php artisan test` menghasilkan **111 passed, 0 failed,
+585 assertions** pada SQLite `:memory:`; `git diff --check` juga lulus.
 
 > **Sisa pekerjaan PRD:** lihat § 3.1 — command rekonsiliasi, observability,
 > security hardening, payment, export backend, dan push delivery.
@@ -50,7 +48,8 @@ date-sensitive slot date assertion remains environment-dependent.
 | `routes/api.php` | Grup `prefix('v1')` + middleware throttle |
 | `config/sanctum.php` | Terbit otomatis dari `install:api` |
 | `app/Providers/AppServiceProvider.php` | Rate limiter `api` (60/menit) dan `auth` (10/menit) |
-| `lang/id/validation.php` | Pesan validasi Indonesia tersedia; test harness saat ini memakai locale default `en`, sehingga 5 baseline assertion gagal. |
+
+| `lang/id/validation.php` | Pesan validasi Indonesia tersedia; aplikasi, `.env` contoh, dan test memakai locale default `id`. Tidak ada lagi failure locale atau date-dependent baseline. |
 
 ### 2.2 Basis Data — 17 Tabel
 
@@ -101,12 +100,24 @@ mendefinisikan relasi lengkap.
 - `Notifikasi::scopeUntukPelanggan()` — scoping lewat relasi pesanan.
 **Keamanan akun & panel web:**
 
-- `User` memakai cast `password => hashed`; API/web login memverifikasi hash.
-- Migrasi `2026_09_22_000001_hash_existing_user_passwords.php` mengonversi
-  nilai plaintext lama satu kali; akun demo tetap memakai password login
-  `password` tanpa menyimpan plaintext.
+- `User` memakai cast `password => hashed`; API/web login memverifikasi bcrypt,
+  Argon2id, dan Argon2i melalui verifier terpusat. Tidak ada fallback plaintext.
+- Password baru/perubahan password wajib 8–72 byte UTF-8. Migration
+  `2026_09_22_000001_hash_existing_user_passwords.php` idempoten; plaintext
+  legacy di atas 72 byte memakai Argon2id (fallback Argon2i).
+- Tidak ada downgrade aman. Hash bcrypt lama yang sudah terpotong pada input
+  di atas 72 byte tidak dapat memulihkan suffix; plaintext yang kebetulan tampak
+  seperti hash dikenali bersifat ambigu dan dipertahankan migration.
 - Pemilik tetap dapat membaca panel web, tetapi seluruh route mutasi memakai
   middleware `admin.only`.
+
+**Slot & form panel web:**
+
+- Pembuatan slot menolak tanggal lampau WIB dan gabungan `tanggal + jam_mulai`
+  yang sudah `<=` waktu bisnis. Form memakai tanggal WIB untuk default dan `min`.
+- Slot elapsed tidak dapat diedit atau dipindahkan ke waktu lebih akhir.
+- Error AJAX non-2xx mempertahankan form/modal dan menampilkan pesan
+  validasi/API; callback sukses hanya berjalan pada respons 2xx.
 
 ### 2.4 Endpoint — 29 buah
 
@@ -229,21 +240,22 @@ perubahan tarif master tidak mengubah nilai pesanan lama.
 
 `UserFactory` diperluas dengan state `admin()`, `pemilik()`, `pelanggan()`.
 
-### 2.8 Test — 87 lulus / 92 total / 497 assertion
+### 2.8 Test — 111 lulus / 111 total / 585 assertion
 
-Final full-suite run branch ini menjalankan **92 test**; lima assertion localization
-gagal sama persis pada `origin/main` karena test harness memakai locale default `en`
-sementara expected message memakai `lang/id/validation.php`.
+Full suite branch ini menjalankan **111 test** pada PHPUnit SQLite `:memory:`;
+semuanya lulus, tanpa failure locale atau date-dependent.
 
 | Berkas/kelompok | Fokus |
 |---|---|
 | `DeadlineIntegrationTest` | Web datetime-local WIB, UTC persistence, dashboard business-day bounds |
 | `DeadlineContractTest` | API offset contract, UTC output/timezone, role authorization |
 | `DashboardTest` | Customer dashboard payload dan ownership |
-| `ReportTest` | Owner report role, filter tanggal, aggregation |
-| `AuthTest` + endpoint API | Register/login/logout, scoping, validation, response envelope |
-| `PesananBookingTest`, `SlotGateTest`, `PesananBatalTest` | Booking, gate, kuota, cancel/idempotensi, order/assignment UTC timestamps |
-| `MobilTest`, `ProfilTest`, `NotifikasiTest` | CRUD, profile, notification ownership and UTC timestamp |
+| `ReportTest` | Owner/admin report role, inclusive business dates, future/inverted/>366-day validation, aggregation |
+| `AuthTest` + `LoginTest` | Register/login/logout, role response, bcrypt/Argon verification, max72 UTF-8 boundary |
+| `ProfilTest` + admin profile tests | Password changes, hashing, max72 UTF-8 boundary, panel RBAC |
+| `SlotScheduleTest` + `SlotGateTest` | WIB date/time gate, form default/min, elapsed immutability, owner read/admin mutation |
+| `PesananBookingTest`, `PesananBatalTest` | Booking, kuota, cancel/idempotensi, order/assignment UTC timestamps |
+| `MobilTest`, `NotifikasiTest` | CRUD, notification ownership and UTC timestamp |
 
 ### 2.9 Dokumentasi
 
@@ -262,8 +274,7 @@ Milestone deadline servis (§ 14.1) sudah tuntas seluruhnya. Yang tersisa dari P
 |---|---|---|---|
 | **Command `deadline:rekonsiliasi`** | § 15.4 | Ditunda atas permintaan; diagnosis read-only dapat ditambahkan nanti | Tidak ada dampak pelanggan; diagnosis manual tetap tersedia |
 | **Observability: metrics & structured log JSON** | § 15.1–15.2 | Ditunda; bobot tidak sepadan untuk project kampus | Tidak ada metrik/alarm otomatis |
-| **Report file backend/website** | § 10.1 | API selesai; generator XLSX/PDF server dan owner website belum dibangun | Export tetap lokal di mobile |
-| **Security hardening** | § 12.3, § 17 | Plaintext password/token tanpa expiration dipertahankan untuk demo kampus | Production wajib hashing, reset, expiry/revoke, offboarding |
+| **Security hardening** | § 12.3, § 17 | Password hashing/check dan legacy backfill sudah selesai; sisa pekerjaan hanya provisioning owner, reset/recovery password, token expiration, serta revoke policy untuk semua device/offboarding | Jangan menganggap security program production lengkap sebelum sisa kontrol selesai |
 
 ### 3.2 Modul yang memang di luar milestone deadline
 
@@ -288,9 +299,9 @@ Milestone deadline servis (§ 14.1) sudah tuntas seluruhnya. Yang tersisa dari P
    `diverifikasi_oleh` — dua kolom yang tidak berguna bila pelanggan
    mengonfirmasi sendiri.
 
-2. **`migrate:fresh` wajib dijalankan.** Perubahan `users` → `tb_user` menghapus
-   data lama. Database dev kini berisi data seeder. Aman bila tidak ada data
-   nyata yang ingin disimpan.
+2. **Deploy migration password.** Backup database existing, lalu jalankan
+   `php artisan migrate`; jangan memakai `migrate:fresh` pada database existing.
+   `migrate:fresh --seed` hanya untuk database/demo baru dan bersifat destruktif.
 
 3. **MySQL vs SQLite untuk demo.** `lockForUpdate()` tidak berefek di SQLite.
    Untuk sidang/demo, aktifkan MySQL Laragon (blok `DB_CONNECTION=mysql` di
@@ -301,10 +312,20 @@ Milestone deadline servis (§ 14.1) sudah tuntas seluruhnya. Yang tersisa dari P
 ## 5. Cara Menjalankan
 
 ```sh
-php artisan migrate:fresh --seed   # bangun ulang skema + data contoh
+# Existing database: backup first, then apply pending migrations.
+php artisan migrate
+```
+
+On a fresh/demo database only, use the destructive rebuild:
+
+```sh
+php artisan migrate:fresh --seed
+```
+
+```sh
 php artisan serve                  # http://127.0.0.1:8000
 php artisan schedule:work          # scheduler deadline (pengganti cron di lokal)
-php artisan test                   # 102 test (96 lulus; 5 baseline locale + 1 date-sensitive baseline failure)
+php artisan test                   # 111 passed, 0 failed, 585 assertions
 ```
 
 **Akun demo** (password semuanya `password`):

@@ -75,12 +75,18 @@ Prefix `/api/v1` disarankan (lihat `konsep_pemrograman.md` § 8) agar perubahan 
 Sebuah slot dianggap **tersedia** bila **seluruh** kondisi berikut terpenuhi:
 
 1. `slot_jadwal.status = 'dibuka'` — Admin belum menutup slot.
-2. `slot_jadwal.tanggal >= hari ini` — tanggal yang sudah lewat tidak bisa dipesan.
+2. Gabungan waktu bisnis lokal `tanggal + jam_mulai` harus **lebih besar
+   secara ketat** dari waktu bisnis saat ini di `BUSINESS_TIMEZONE` (default
+   `Asia/Jakarta`). Tanggal lampau dan slot hari ini yang sudah mulai ditolak.
 3. `slot_jadwal.terisi < slot_jadwal.kapasitas` — kuota belum penuh.
 
-Kondisi ini berlaku untuk tampilan (`GET /slot`, `GET /slot/tanggal-tersedia`, `GET /slot/{id}`) **dan** validasi saat booking (`POST /pesanan`). Endpoint untuk daftar slot hanya menampilkan slot yang lolos gate; endpoint booking akan **menolak** bila gate gagal.
+Kondisi ini berlaku untuk tampilan (`GET /slot`, `GET /slot/tanggal-tersedia`,
+`GET /slot/{id}`) dan validasi saat booking (`POST /pesanan`). Endpoint daftar
+slot hanya menampilkan slot yang lolos gate; endpoint booking menolak bila gate
+gagal. Server menjadi source of truth; client tidak boleh mengandalkan jam lokal.
 
-Format waktu di seluruh contoh dokumen ini: **`YYYY-MM-DD`** untuk tanggal, **`HH:MM`** untuk jam (24 jam), **datetime** gabungan `YYYY-MM-DD HH:MM:SS`.
+Format waktu di seluruh contoh dokumen ini: **`YYYY-MM-DD`** untuk tanggal,
+**`HH:MM`** untuk jam (24 jam), datetime gabungan `YYYY-MM-DD HH:MM:SS`.
 
 ### 1.5 Tabel Kode Error
 
@@ -139,6 +145,8 @@ Contoh request:
   "alamat": "Jl. Melati No. 12, Malang"
 }
 ```
+`password` wajib minimal 8 dan maksimal 72 byte UTF-8. Nilai password baru
+disimpan sebagai hash; API tidak menyimpan atau membandingkan plaintext.
 
 Contoh response (sukses — langsung mengembalikan token):
 
@@ -179,7 +187,7 @@ Contoh request:
 }
 ```
 
-Contoh response:
+Contoh response pelanggan:
 
 ```json
 // HTTP 200
@@ -188,6 +196,14 @@ Contoh response:
   "message": "Login berhasil",
   "data": {
     "token": "2|qwerty9876543210",
+    "role": "pelanggan",
+    "user": {
+      "id": 4,
+      "name": "Budi Santoso",
+      "email": "budi@example.com",
+      "role": "pelanggan",
+      "no_hp": "081234567890"
+    },
     "pelanggan": {
       "id": 4,
       "nama": "Budi Santoso",
@@ -198,6 +214,12 @@ Contoh response:
   }
 }
 ```
+
+Response admin/pemilik mengembalikan `token`, `role`, dan `user` dengan role
+masing-masing, serta `pelanggan: null` (bukan dihilangkan). Login memverifikasi
+hash bcrypt, Argon2id, atau Argon2i tanpa fallback plaintext. Role `admin` dan
+`pemilik` dapat memakai token untuk API deadline/report; role `pelanggan`
+memakai API mobile yang di-scope ke data sendiri.
 
 Error (kredensial salah):
 
@@ -210,7 +232,8 @@ Error (kredensial salah):
 }
 ```
 
-> **Aturan database:** login hanya untuk akun **role `pelanggan`**. Admin/mekanik/owner tidak boleh login lewat API ini (mereka memakai session di Website). Kalau email terdaftar sebagai role lain, tolak dengan pesan "Akun ini tidak terdaftar sebagai pelanggan".
+> **Aturan database:** login API mendukung role **pelanggan**, **admin**, dan
+> **pemilik** sesuai policy endpoint. Mekanik tidak memiliki akun/token API.
 
 ### 2.3 `POST /api/v1/auth/logout`
 
@@ -255,7 +278,7 @@ Revoke token yang dipakai.
 
 | Akses | Pelanggan (token) — data milik sendiri |
 |---|---|
-| Body | `nama`, `email`, `no_hp`, `alamat`; `password` opsional (isi bila ingin ganti) |
+| Body | `nama`, `email`, `no_hp`, `alamat`; `password` opsional (bila diisi, 8–72 byte UTF-8 dan disimpan sebagai hash) |
 
 ```json
 {
@@ -965,3 +988,4 @@ Berikut hal yang belum terkunci dan perlu keputusan (mungkin dari dosen/tim). Ja
 | Tanggal | Perubahan |
 |---|---|
 | 2026-09-16 | Versi awal. Pecahan dari `konsep_pemrograman.md`: seluruh endpoint mobile dirinci (request/response/error). Menambah aturan ketersediaan slot (gate booking, § 1.4), tabel kode error (§ 1.5), modul slot sebagai bacaan publik yang disediakan admin (§ 5), perilaku app dikala daftar slot kosong, langkah atomik `POST /pesanan` (§ 6.1), dan daftar pertanyaan terbuka (§ 10) |
+| 2026-09-24 | Memperbarui gate slot menjadi strict `tanggal + jam_mulai` WIB; mendokumentasikan login API role pelanggan/admin/pemilik dengan `token` + `user` + `pelanggan` opsional; menambahkan batas password 8–72 byte UTF-8 dan hash storage untuk register/profile. |

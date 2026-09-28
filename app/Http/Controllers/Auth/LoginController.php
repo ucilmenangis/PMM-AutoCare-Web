@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\PasswordVerifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
 /**
@@ -46,10 +48,23 @@ class LoginController extends Controller
                 ->withErrors(['email' => $pesan]);
         }
 
-        if (! Auth::attempt([
-            'email' => $kredensial['email'],
-            'password' => $kredensial['password'],
-        ], $request->boolean('remember'))) {
+        $remember = $request->boolean('remember');
+        $algorithm = Hash::info($user->password)['algoName'] ?? null;
+
+        if ($algorithm === 'bcrypt' && Hash::getDefaultDriver() === 'bcrypt') {
+            $authenticated = Auth::attempt([
+                'email' => $kredensial['email'],
+                'password' => $kredensial['password'],
+            ], $remember);
+        } else {
+            $authenticated = in_array($algorithm, ['bcrypt', 'argon2id', 'argon2i'], true)
+                && PasswordVerifier::check($kredensial['password'], $user->password);
+            if ($authenticated) {
+                Auth::login($user, $remember);
+            }
+        }
+
+        if (! $authenticated) {
             return back()
                 ->withInput($request->only('email'))
                 ->withErrors(['email' => 'Email atau password salah.']);

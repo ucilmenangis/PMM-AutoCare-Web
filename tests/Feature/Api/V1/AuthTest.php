@@ -40,6 +40,30 @@ class AuthTest extends TestCase
         $this->assertDatabaseCount('tb_pelanggan', 1);
     }
 
+    public function test_registration_limits_password_to_72_bytes_including_multibyte_characters(): void
+    {
+        foreach ([
+            ['email' => 'password-73-bytes@example.com', 'password' => str_repeat('a', 73)],
+            ['email' => 'password-75-multibytes@example.com', 'password' => str_repeat('密', 25)],
+        ] as $case) {
+            $this->postJson('/api/v1/auth/register', [
+                'nama' => 'Budi Santoso',
+                'email' => $case['email'],
+                'password' => $case['password'],
+                'no_hp' => '081234567890',
+            ])->assertUnprocessable()
+                ->assertJsonPath('success', false)
+                ->assertJsonPath('data.errors.password.0', 'Kolom password tidak boleh lebih dari 72 byte.');
+        }
+
+        $this->postJson('/api/v1/auth/register', [
+            'nama' => 'Budi Santoso',
+            'email' => 'batas@example.com',
+            'password' => str_repeat('密', 24),
+            'no_hp' => '081234567890',
+        ])->assertCreated();
+    }
+
     public function test_email_yang_sudah_terdaftar_ditolak(): void
     {
         User::factory()->create(['email' => 'budi@example.com']);

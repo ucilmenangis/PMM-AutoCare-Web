@@ -48,6 +48,33 @@ class LoginTest extends TestCase
 
         $this->assertGuest();
     }
+    public function test_bcrypt_login_works_with_argon2id_default_hash_driver(): void
+    {
+        $admin = User::factory()->admin()->create([
+            'email' => 'bcrypt-admin@example.com',
+            'password' => 'bcrypt-password',
+        ]);
+        $defaultDriver = config('hashing.driver');
+
+        try {
+            config(['hashing.driver' => 'argon2id']);
+
+            $this->postJson('/api/v1/auth/login', [
+                'email' => 'bcrypt-admin@example.com',
+                'password' => 'bcrypt-password',
+            ])->assertOk()
+                ->assertJsonPath('data.role', User::ROLE_ADMIN);
+
+            $this->post(route('auth.login.panel'), [
+                'email' => 'bcrypt-admin@example.com',
+                'password' => 'bcrypt-password',
+            ])->assertRedirect(route('admin.dashboard'));
+
+            $this->assertAuthenticatedAs($admin);
+        } finally {
+            config(['hashing.driver' => $defaultDriver]);
+        }
+    }
 
     public function test_legacy_password_backfill_hashes_plaintext_once_and_preserves_existing_bcrypt(): void
     {
@@ -66,9 +93,38 @@ class LoginTest extends TestCase
             'password' => $existingHash,
             'role' => User::ROLE_ADMIN,
         ], 'id_user');
+        $longPassword = str_repeat('legacy-long-password-', 5);
+        $longId = DB::table('tb_user')->insertGetId([
+            'name' => 'Legacy Long Admin',
+            'email' => 'legacy-long-admin@example.com',
+            'password' => $longPassword,
+            'role' => User::ROLE_ADMIN,
+        ], 'id_user');
+
+        $this->assertGreaterThan(72, strlen($longPassword));
 
         $migration = require database_path('migrations/2026_09_22_000001_hash_existing_user_passwords.php');
         $migration->up();
+
+        $longHash = DB::table('tb_user')->where('id_user', $longId)->value('password');
+        $expectedAlgorithm = in_array('argon2id', password_algos(), true) ? 'argon2id' : 'argon2i';
+        $this->assertSame($expectedAlgorithm, password_get_info($longHash)['algoName']);
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'legacy-long-admin@example.com',
+            'password' => $longPassword,
+        ])->assertOk()
+            ->assertJsonPath('data.role', User::ROLE_ADMIN);
+
+        $this->post(route('auth.login.panel'), [
+            'email' => 'legacy-long-admin@example.com',
+            'password' => $longPassword,
+        ])->assertRedirect(route('admin.dashboard'));
+
+        $migration->up();
+        $longHashAfterSecondRun = DB::table('tb_user')->where('id_user', $longId)->value('password');
+        $this->assertSame($longHash, $longHashAfterSecondRun);
+
 
         $migratedPassword = DB::table('tb_user')->where('id_user', $legacyId)->value('password');
         $this->assertNotSame($legacyPassword, $migratedPassword);

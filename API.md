@@ -11,10 +11,22 @@ Skema basis data ada di `.docs/konsep_rancanganBasisData.md`.
 ## Menjalankan
 
 ```sh
-php artisan migrate:fresh --seed   # bangun ulang skema + data contoh
+# Existing database: backup first, then apply pending migrations.
+php artisan migrate
+```
+
+On a fresh/demo database only, use the destructive rebuild:
+
+```sh
+php artisan migrate:fresh --seed
+```
+
+```sh
 php artisan serve                  # http://127.0.0.1:8000
 php artisan test                   # seluruh suite
 ```
+
+
 
 Semua respons JSON memakai pembungkus seragam:
 
@@ -39,7 +51,9 @@ Error menyertakan kode stabil pada `data.kode`:
 
 Autentikasi memakai Bearer token Sanctum:
 `Authorization: Bearer <token>`.
-
+Password baru/perubahan password minimal 8 dan maksimal 72 byte UTF-8; semua
+write path menyimpan hash. Login menerima hash bcrypt, Argon2id, dan Argon2i,
+tanpa fallback login plaintext.
 ---
 
 ## Akun demo (hasil seeder)
@@ -99,14 +113,18 @@ notifikasi, order list/detail, dan penugasan. Field date-only/time-only slot
 Dashboard juga mengembalikan `data.timezone` (`Asia/Jakarta`) sebagai timezone
 bisnis; client tidak boleh menebak timezone dari string timestamp.
 
-### Deadline operasional (token admin/pemilik)
+### Deadline operasional
+
+Token admin dan pemilik dapat membaca endpoint deadline (`GET`). Hanya admin
+yang dapat melakukan mutasi deadline (`POST` set/reschedule); pemilik mendapat
+`FORBIDDEN` dari policy.
 
 | Method | Endpoint | Keterangan |
 |---|---|---|
-| GET | `/api/v1/admin/pesanan/overdue` | Pesanan aktif dengan deadline terlewat |
-| GET | `/api/v1/admin/pesanan/{id}/deadline` | Deadline aktif + riwayat versi |
-| POST | `/api/v1/admin/pesanan/{id}/deadline` | Tetapkan deadline pertama |
-| POST | `/api/v1/admin/pesanan/{id}/reschedule` | Jadwalkan ulang dengan versi + alasan |
+| GET | `/api/v1/admin/pesanan/overdue` | Admin/pemilik: pesanan aktif dengan deadline terlewat |
+| GET | `/api/v1/admin/pesanan/{id}/deadline` | Admin/pemilik: deadline aktif + riwayat versi |
+| POST | `/api/v1/admin/pesanan/{id}/deadline` | Admin saja: tetapkan deadline pertama |
+| POST | `/api/v1/admin/pesanan/{id}/reschedule` | Admin saja: jadwalkan ulang dengan versi + alasan |
 
 `target_selesai_at` pada endpoint deadline wajib ISO-8601 dengan offset eksplisit
 (contoh `2026-09-28T10:00:00+07:00`) atau akhiran `Z`. Server menyimpan UTC dan
@@ -123,9 +141,10 @@ mengembalikan timestamp UTC berakhiran `Z` serta `timezone: Asia/Jakarta`.
 `start` dan `end` opsional, format `YYYY-MM-DD`, dan bersifat inklusif.
 Tanpa `start`, periode dimulai dari awal bulan berjalan; tanpa `end`, periode
 berakhir pada hari berjalan. Tanggal ditafsirkan pada `BUSINESS_TIMEZONE`
-(default `Asia/Jakarta`). Server menolak tanggal efektif di masa depan dan
-rentang lebih dari 366 hari (batas inklusif). Semua respons memakai envelope
-standar dengan payload `data.period`, `data.summary`, dan `data.daily`.
+(default `Asia/Jakarta`). Server menolak tanggal efektif di masa depan, rentang
+efektif terbalik (`start > end`), dan rentang lebih dari 366 hari (batas
+inklusif). Semua respons memakai envelope standar dengan payload
+`data.period`, `data.summary`, dan `data.daily`.
 
 ---
 
@@ -164,6 +183,14 @@ curl -s -X POST http://127.0.0.1:8000/api/v1/pesanan \
   `tb_detail_sparepart`, agar perubahan tarif master tidak mengubah pesanan lama.
 - **Scoping pelanggan** — pelanggan tidak pernah bisa melihat atau mengubah data
   pelanggan lain; percobaan menghasilkan **403**, bukan 404.
+- **Panel slot & RBAC:** pembuatan slot menolak tanggal lampau WIB dan gabungan
+  `tanggal + jam_mulai` yang sudah `<=` waktu bisnis. Form memakai tanggal WIB
+  untuk nilai default dan `min`. Slot yang sudah elapsed tidak dapat diedit atau
+  dipindahkan ke waktu lebih akhir. Pemilik boleh membaca panel; hanya admin
+  boleh melakukan mutasi web.
+- **AJAX form:** error HTTP non-2xx masuk jalur error, menampilkan pesan
+  validasi/API, dan mempertahankan isi form/modal. Callback sukses hanya berjalan
+  pada respons 2xx.
 
 ---
 
@@ -188,6 +215,15 @@ curl -s -X POST http://127.0.0.1:8000/api/v1/pesanan \
 ---
 
 ## Catatan teknis
+- **Password migration:** setelah backup, deploy dengan `php artisan migrate`;
+  migration `2026_09_22_000001_hash_existing_user_passwords.php` idempoten.
+  Plaintext legacy di atas 72 byte memakai Argon2id (fallback Argon2i), tanpa
+  jalur downgrade aman. Hash bcrypt lama yang sudah terpotong pada input di atas
+  72 byte tidak dapat memulihkan suffix yang dibuang. Plaintext yang kebetulan
+  tampak seperti hash yang dikenali bersifat ambigu dan dipertahankan oleh
+  migration; kasus ini tidak dianggap terselesaikan.
+- **Locale:** default aplikasi, `.env` contoh, dan test memakai `id`; tidak ada
+  lagi failure locale atau assertion date-dependent pada full suite saat ini.
 
 - **MySQL vs SQLite.** `lockForUpdate()` tidak berefek di SQLite. Untuk demo
   atau sidang, aktifkan MySQL Laragon (blok `DB_CONNECTION=mysql` di `.env`)

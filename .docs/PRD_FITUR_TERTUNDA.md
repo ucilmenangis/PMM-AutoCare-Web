@@ -2,7 +2,7 @@
 
 **Produk:** PMM AutoCare — sistem informasi pelayanan dan penjadwalan servis mobil  
 **Dokumen:** handoff product/technical requirements untuk backend web + database  
-**Status dokumen:** INTEGRATED BASELINE — deadline, dashboard, owner report API, dan timezone fixes sudah diimplementasikan
+**Status dokumen:** INTEGRATED BASELINE — deadline, dashboard, owner report API, timezone, dan password hardening baseline sudah diimplementasikan
 **Tanggal:** 2026-09-23  
 **Pemilik keputusan:** Product Owner / pemilik bengkel  
 **Implementer:** penanggung jawab backend web/database
@@ -98,6 +98,10 @@ Tabel/titik kode berikut benar-benar ada sekarang:
   `GET /api/v1/slot/{id}` memakai gate availability.
 - Gate existing: status `dibuka`, gabungan `tanggal + jam_mulai` harus lebih besar
   secara ketat dari waktu bisnis `Asia/Jakarta`, dan `terisi < kapasitas`.
+- Website slot create menolak tanggal lampau WIB dan gabungan
+  `tanggal + jam_mulai <=` waktu bisnis. Form memakai tanggal WIB untuk default
+  dan `min`; slot elapsed tidak dapat diedit atau dipindahkan lebih akhir.
+  Pemilik hanya read panel; mutasi web hanya untuk admin.
 - `POST /api/v1/pesanan` memakai `BookingService::buatPesanan()` dalam transaksi;
   slot dikunci `lockForUpdate()`, mobil di-scope ke pelanggan, harga layanan di-snapshot,
   `terisi` bertambah, dan riwayat status pertama dicatat.
@@ -130,8 +134,9 @@ Tabel/titik kode berikut benar-benar ada sekarang:
   - `GET /api/v1/reports/transactions?start=&end=`;
   - `GET /api/v1/reports/productivity?start=&end=`;
   - `GET /api/v1/reports/non-cash-ratio?start=&end=`.
-- Akses route report dilindungi Sanctum + middleware `reports` yang mengizinkan
-  role admin dan pemilik. Filter tanggal inklusif, timezone bisnis `Asia/Jakarta`.
+- Report memakai tanggal bisnis inklusif, default awal bulan berjalan sampai hari
+  ini, dan menolak tanggal masa depan, rentang efektif terbalik, atau >366 hari.
+  Admin dan pemilik dapat mengakses API; panel web pemilik read-only.
 - Mobile sudah memanggil ketiga endpoint melalui
   `lib/features/reports/data/repositories/owner_report_repository.dart` dan
   menampilkan layar owner report.
@@ -157,15 +162,16 @@ Tabel/titik kode berikut benar-benar ada sekarang:
 
 - Payment endpoint pelanggan/admin belum dibangun; resource pembayaran masih
   dapat mengembalikan `null`.
-- Password produksi belum aman: `User::casts()` tidak memakai cast `hashed` dan
-  `AuthController::login()` membandingkan password secara plain text untuk demo.
+- Password hashing/check, bcrypt/Argon2 verification, 72-byte UTF-8 boundary,
+  and idempotent legacy backfill are implemented. Remaining security work is
+  owner provisioning, password reset/recovery, token expiry/revoke, and offboarding.
 - Timezone sekarang eksplisit: timestamp API deadline menerima offset/`Z`, disimpan
   UTC, ditampilkan web dalam `Asia/Jakarta`, dan dashboard mengubah hari WIB ke
   batas UTC; kolom DATE slot tetap difilter dengan tanggal bisnis.
 - Test coverage untuk deadline, reschedule route, role authorization, dashboard,
-  report, login, dan timezone boundary sudah ditambahkan. Payment, export backend,
-  dan mobile cross-platform test masih belum ada.
-- Provisioning pemilik belum mempunyai alur production-grade yang terdokumentasi.
+  report validation, password byte boundary, panel RBAC, login, dan timezone
+  boundary sudah ditambahkan. Payment, export backend, dan mobile cross-platform
+  test masih belum ada.
 - Push FCM/WebSocket belum tersedia; polling adalah mekanisme yang ada.
 
 ### 2.5 Status matrix permintaan dan gap audit
@@ -180,8 +186,7 @@ Tabel/titik kode berikut benar-benar ada sekarang:
 | Customer dashboard API | **IMPLEMENTED** | `/api/v1/dashboard` is customer-role scoped and covered by `DashboardTest` | Owner/admin receive `FORBIDDEN`. |
 | Owner report website/backend export | **NOT IMPLEMENTED** | No owner report website route or backend file generator | Mobile XLSX/PDF remains local device export. |
 | Booking confirmation | **IMPLEMENTED** | Mobile CTA POST `pesanan`, success acknowledgement, invalidate, open history | This is acknowledgement, not approval. |
-| Payment | **NOT IMPLEMENTED** | Tables/models exist; route/controller/mobile flow absent | Verification policy remains undecided. |
-| Security/password | **PARTIAL, critical risk** | Sanctum and role middleware exist; passwords remain plaintext and tokens have no expiration | Production hardening still required. |
+| Security/password | **PARTIAL, residual controls** | Hash/check, bcrypt/Argon verification, 72-byte boundary, and legacy backfill are implemented | Owner provisioning, reset/recovery, token expiry/revoke, and offboarding remain; no claim of full production security |
 | Timezone | **IMPLEMENTED (backend)** | Business date, UTC bounds, explicit API offset, UTC persistence, and WIB web display are covered | Mobile client must honor UTC payloads and timezone field. |
 | Tests/docs | **PARTIAL** | Backend integration contracts are tracked; payment/export/mobile cross-platform tests remain | Keep focused tests alongside future contract changes. |
 
@@ -594,24 +599,30 @@ operation harus dipisahkan dari kontrak mobile dan diaudit.
   verification setelah modul payment disetujui.
 - Pemilik: default-nya read-only report dan dashboard; hak mengubah deadline adalah
   **open decision**, bukan asumsi dari role report.
-- Mekanik: tidak punya token/akun; admin adalah actor pencatat.
+### 8.2 Password baseline dan sisa production controls
 
-Gunakan policy/gate berbasis `role` + ownership, bukan ID dari request sebagai bukti
-kepemilikan. `id_user` actor diambil dari auth context.
+Baseline password sudah diimplementasikan:
 
-### 8.2 Password production wajib
+1. `User` memakai cast `'password' => 'hashed'`; login memverifikasi bcrypt,
+   Argon2id, dan Argon2i. Tidak ada fallback login plaintext.
+2. Register/profile menerima password baru minimal 8 dan maksimal 72 byte UTF-8.
+3. Migration `2026_09_22_000001_hash_existing_user_passwords.php` idempoten;
+   plaintext legacy di atas 72 byte memakai Argon2id (fallback Argon2i).
+4. Tidak ada downgrade aman. Hash bcrypt lama yang sudah terpotong pada input di
+   atas 72 byte tidak dapat memulihkan suffix yang dibuang. Plaintext yang
+   kebetulan tampak seperti hash yang dikenali bersifat ambigu dan dipertahankan
+   migration; kasus langka itu tidak dianggap terselesaikan.
 
-Kondisi saat ini adalah demo only: password disimpan/dibandingkan plain text. Sebelum
-production:
+Sisa security production yang belum selesai:
 
-1. `User` memakai cast `'password' => 'hashed'` atau `Hash::make()` saat create/update.
-2. Login memakai `Hash::check()`/`Auth::attempt()`, bukan `===`.
-3. Backfill hash dilakukan terkontrol. Password plain text existing tidak boleh dicetak
-   ke log; bila tidak dapat dibedakan aman, paksa reset password.
-4. Seeder demo tidak boleh berjalan di production; semua credential demo harus diganti.
-5. Validasi password minimum, rate limit auth, HTTPS, secure session cookie, CSRF untuk
-   website, dan token expiration/revocation Sanctum ditetapkan via environment.
-6. Token tidak pernah masuk log/analytics; secret dan bukti transfer disimpan private.
+1. Provisioning owner yang aman, tanpa public registration/default credential.
+2. Password reset/recovery.
+3. Sanctum token expiration dan revoke policy untuk semua device/offboarding;
+   revoke current token saat logout sudah tersedia.
+4. Offboarding owner/role.
+
+PRD ini tidak menganggap security program production lengkap sebelum empat kontrol
+tersebut selesai.
 
 ### 8.3 Provisioning owner
 
@@ -754,14 +765,33 @@ dipertahankan:
 
 ### 12.3 Security/operations
 
-- [ ] Production login memakai password hash; plaintext login path dihapus.
+- [x] Production login memakai password hash; bcrypt/Argon2id/Argon2i diterima dan
+      plaintext login fallback dihapus.
+- [x] Register/profile menolak password di bawah 8 atau di atas 72 byte UTF-8;
+      legacy hash migration idempoten.
 - [ ] Owner dibuat melalui provisioning aman, bukan public registration/default password.
-- [ ] Pelanggan tidak dapat melihat deadline/order pelanggan lain.
-- [ ] Semua deadline mutation tercatat actor/time/reason/IP bila audit policy mengharuskan.
-- [ ] Scheduler terlambat tidak membuat state API salah.
-- [ ] Tidak ada secret, token, password, atau bukti transfer di log.
+- [ ] Password reset/recovery tersedia dengan policy production.
+- [x] Logout merevoke current token.
+- [ ] Sanctum token expiration dan revoke policy untuk semua device/offboarding
+      selesai.
+- [ ] Owner offboarding/role downgrade selesai.
+- [x] Pelanggan tidak dapat melihat deadline/order pelanggan lain.
+- [x] Deadline mutation tercatat actor/time/reason sesuai audit contract.
+- [x] Scheduler terlambat tidak membuat state API salah.
 
-### 12.4 Compatibility
+### 12.4 Implemented slot/report/panel baseline
+
+- [x] Slot create menolak tanggal lampau WIB dan `tanggal + jam_mulai <=` waktu
+      bisnis; form default/min memakai tanggal WIB.
+- [x] Slot elapsed tidak dapat diedit atau dipindahkan lebih akhir; owner panel
+      read-only dan hanya admin melakukan mutasi web.
+- [x] AJAX non-2xx menampilkan error dan mempertahankan form/modal; success hanya
+      dipanggil pada 2xx.
+- [x] Report memakai tanggal bisnis inklusif, default awal bulan–hari ini, dan
+      menolak future, inverted effective range, serta >366 hari.
+- [x] Admin dan pemilik dapat mengakses deadline/report API sesuai role policy.
+
+### 12.5 Compatibility
 
 - [ ] Endpoint existing booking/slot/cancel/report tetap lolos regression suite.
 - [ ] Mobile lama mengabaikan field baru tanpa crash.
@@ -783,12 +813,12 @@ dipertahankan:
 | Concurrency | dua reschedule berbeda versi bersamaan | satu menang; satu 409; tidak ada split history |
 | Idempotency | request sama + key sama diulang | response sama; satu versi |
 | Ownership | pelanggan A membaca order B; pelanggan mengubah deadline | 403/unauthenticated |
-| RBAC | pelanggan, admin, pemilik pada endpoint mutation | policy sesuai keputusan |
-| Slot | booking/cancel/reject concurrent + reschedule | quota tepat sekali; deadline tidak mengubah quota |
-| Timezone | UTC midnight vs Jakarta date, DST irrelevant for Jakarta | period/gate/countdown konsisten |
-| API compatibility | response field tambahan pada client lama | decode existing tidak rusak |
-| Reports | report existing setelah kolom deadline ditambah | aggregate lama tidak berubah |
-| Security | password migration/login, token revoke, brute-force limit | hash/check, revoke, throttle |
+| RBAC API | pelanggan, admin, pemilik pada endpoint deadline/report | policy sesuai role; owner read-only bila mutation |
+| RBAC panel | owner membaca panel; admin membuat/mengubah/memindahkan slot | owner read-only; admin mutation only |
+| Slot form | past WIB date, combined start <= business now, elapsed edit/move | validation reject; default/min WIB; elapsed immutable |
+| AJAX errors | non-2xx validation/API response; 2xx success response | preserve form/modal; error path vs success path |
+| Reports | future, inverted effective range, >366 inclusive days, default period | validation reject; inclusive business-zone aggregate |
+| Password | register/profile 8–72 UTF-8 bytes; bcrypt/Argon; legacy migration | hash/check; idempotent backfill; no plaintext fallback |
 | Scheduler | no overdue, batch overdue, scheduler delay | idempotent event; API derived state benar |
 | Migration | existing order/history/payment data | migration reversible sesuai policy, no data loss |
 
@@ -946,11 +976,12 @@ Keputusan berikut wajib ditulis sebelum implementasi dianggap siap:
 
 ### Security
 
-- [ ] Plaintext password path dihapus; hash/backfill/reset selesai.
-- [ ] Production env tidak memakai demo credentials/seeder.
-- [ ] Sanctum expiration/revoke, HTTPS, CSRF/session, rate limit, secret redaction,
-      dan upload-private policy ditetapkan.
-- [ ] Owner invite/bootstrap dan offboarding direhearsal.
+- [x] Password hash/check, bcrypt/Argon verification, 72-byte limit, and legacy
+      backfill selesai; plaintext login fallback dihapus.
+- [ ] Owner invite/bootstrap dan provisioning aman.
+- [ ] Password reset/recovery selesai.
+- [ ] Sanctum expiration/revoke selesai.
+- [ ] Owner offboarding/role downgrade selesai.
 
 ### Mobile coordination
 
@@ -985,8 +1016,9 @@ Keputusan berikut wajib ditulis sebelum implementasi dianggap siap:
   `Notifikasi.php`, `Pembayaran.php` — model dan relasi aktual.
 - `app/Http/Controllers/Api/V1/ReportController.php` + `tests/Feature/Api/V1/ReportTest.php`
   — owner report API yang sudah berjalan.
-- `app/Models/User.php` + `app/Http/Controllers/Api/V1/AuthController.php` — kondisi
-  password demo yang wajib di-hardening sebelum production.
+- `app/Models/User.php` + `app/Http/Controllers/Api/V1/AuthController.php` —
+  password hash/check and legacy migration are implemented; remaining production
+  controls are owner provisioning, reset/recovery, token expiry/revoke, and offboarding.
 - `pmmauto_mobile/HANDOFF.md` — batasan mobile: dashboard live, pesanan/notifikasi
   wiring, fake six-step tracker, dan known gotcha.
 - `pmmauto_mobile/lib/features/reports/` — owner report API client + export lokal.

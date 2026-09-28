@@ -91,6 +91,23 @@ class ProfilTest extends TestCase
         $this->assertTrue(Hash::check('rahasiaBaru123', $password));
     }
 
+    public function test_password_profile_update_rejects_more_than_72_bytes(): void
+    {
+        $originalPassword = $this->user->password;
+
+        $this->actingAs($this->user)
+            ->putJson('/api/v1/profil', [
+                'nama' => 'Budi Santoso',
+                'email' => 'budi@example.com',
+                'no_hp' => '081234567890',
+                'password' => str_repeat('密', 25),
+            ])
+            ->assertUnprocessable()
+            ->assertJsonPath('data.errors.password.0', 'Kolom password tidak boleh lebih dari 72 byte.');
+
+        $this->assertSame($originalPassword, $this->user->fresh()->password);
+    }
+
     public function test_email_milik_akun_lain_ditolak(): void
     {
         User::factory()->pelanggan()->create(['email' => 'siti@example.com']);
