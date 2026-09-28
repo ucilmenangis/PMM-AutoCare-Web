@@ -26,7 +26,17 @@ class StorePesananRequest extends FormRequest
             'keluhan' => ['required', 'string', 'max:2000'],
             'detail_layanan' => ['required', 'array', 'min:1'],
             'detail_layanan.*.id_layanan' => ['required', 'integer', 'distinct', 'exists:tb_jenis_layanan,id_layanan'],
-            'detail_layanan.*.jumlah' => ['required', 'integer', 'min:1', 'max:20'],
+            'detail_layanan.*.jumlah' => ['required', 'integer', 'min:1', 'max:1'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'detail_layanan.*.jumlah.max' => 'Setiap layanan hanya dapat dipesan satu kali per mobil.',
         ];
     }
 }

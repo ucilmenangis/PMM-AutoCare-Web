@@ -45,7 +45,7 @@ class PesananCrudTest extends TestCase
                 'id_slot' => '',
                 'keluhan' => 'Mesin kasar',
                 'detail_layanan' => [
-                    ['id_layanan' => $oli->id_layanan, 'jumlah' => 2],
+                    ['id_layanan' => $oli->id_layanan, 'jumlah' => 1],
                     ['jumlah' => 1],
                     ['id_layanan' => $tuneUp->id_layanan, 'jumlah' => 1],
                 ],
@@ -59,7 +59,7 @@ class PesananCrudTest extends TestCase
         $this->assertSame(Pesanan::STATUS_MENUNGGU, $pesanan->status);
         $this->assertSame(Pesanan::KANAL_WEB, $pesanan->kanal_pesan);
         $this->assertSame('PMM-20260928-001', $pesanan->kode_pesanan);
-        $this->assertEquals(600000, (float) $pesanan->total_biaya);
+        $this->assertEquals(450000, (float) $pesanan->total_biaya);
         $this->assertCount(2, $pesanan->detailLayanan);
         $this->assertDatabaseHas('tb_riwayat_status', [
             'id_pesanan' => $pesanan->id_pesanan,
@@ -81,6 +81,21 @@ class PesananCrudTest extends TestCase
 
         $this->assertSame(1, $slot->fresh()->terisi);
         $this->assertSame('PMM-20260929-001', Pesanan::sole()->kode_pesanan);
+    }
+
+    public function test_jumlah_layanan_lebih_dari_satu_ditolak(): void
+    {
+        $admin = User::factory()->admin()->create();
+        [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 1717 PP');
+        $payload = $this->payload($pelanggan, $mobil);
+        $payload['detail_layanan'][0]['jumlah'] = 2;
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.pesanan.store'), $payload)
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['detail_layanan.0.jumlah']);
+
+        $this->assertSame(0, Pesanan::count());
     }
 
     public function test_mobil_milik_pelanggan_lain_ditolak(): void
@@ -179,7 +194,7 @@ class PesananCrudTest extends TestCase
                 'id_slot' => $slotBaru->id_slot,
                 'keluhan' => 'Setir menarik ke kiri',
                 'detail_layanan' => [
-                    ['id_layanan' => $oli->id_layanan, 'jumlah' => 2],
+                    ['id_layanan' => $oli->id_layanan, 'jumlah' => 1],
                     ['id_layanan' => $spooring->id_layanan, 'jumlah' => 1],
                 ],
             ])
@@ -193,7 +208,7 @@ class PesananCrudTest extends TestCase
         $this->assertSame($mobilKedua->id_mobil, $pesanan->id_mobil);
         $this->assertSame('Setir menarik ke kiri', $pesanan->keluhan);
         $this->assertEquals(100000, (float) $pesanan->detailLayanan()->where('id_layanan', $oli->id_layanan)->value('harga_jasa'));
-        $this->assertEquals(400000, (float) $pesanan->total_biaya);
+        $this->assertEquals(300000, (float) $pesanan->total_biaya);
         $this->assertDatabaseHas('tb_riwayat_status', [
             'id_pesanan' => $pesanan->id_pesanan,
             'jenis_peristiwa' => RiwayatStatus::PERISTIWA_PESANAN_DIUBAH,

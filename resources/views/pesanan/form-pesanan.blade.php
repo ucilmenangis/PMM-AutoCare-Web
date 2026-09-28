@@ -121,14 +121,15 @@
                                 @endif
                             </span>
                         </label>
-                        <label class="sr-only" for="jumlah-layanan-{{ $layanan->id_layanan }}">Jumlah</label>
-                        <input type="number" id="jumlah-layanan-{{ $layanan->id_layanan }}"
-                            name="detail_layanan[{{ $i }}][jumlah]" min="1" max="20"
-                            value="{{ $jumlahLama ?? 1 }}" @disabled($jumlahLama === null)
-                            class="jumlah-layanan w-16 text-sm text-center bg-slate-50 border border-slate-300 rounded-lg p-2 font-semibold disabled:opacity-40">
+                        {{-- Jasa dikerjakan satu kali per mobil; ikut terkirim hanya saat dicentang. --}}
+                        <input type="hidden" name="detail_layanan[{{ $i }}][jumlah]" value="1"
+                            @disabled($jumlahLama === null) class="jumlah-layanan">
                     </li>
                 @endforeach
             </ul>
+            <p class="text-[11px] text-slate-400">
+                Setiap layanan dikerjakan satu kali per mobil. Barang dengan jumlah, misalnya ban atau busi, dicatat sebagai sparepart setelah pesanan diterima.
+            </p>
             @if ($modeUbah)
                 <p class="text-[11px] text-slate-400">Layanan yang sudah ada tetap memakai tarif saat dipesan.</p>
             @endif

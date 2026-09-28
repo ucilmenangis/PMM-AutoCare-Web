@@ -66,7 +66,7 @@ class StorePesananRequest extends FormRequest
                 'required', 'integer', 'distinct',
                 Rule::exists('tb_jenis_layanan', 'id_layanan')->where('aktif', true),
             ],
-            'detail_layanan.*.jumlah' => ['required', 'integer', 'min:1', 'max:20'],
+            'detail_layanan.*.jumlah' => ['required', 'integer', 'min:1', 'max:1'],
         ];
     }
 
@@ -88,7 +88,7 @@ class StorePesananRequest extends FormRequest
             'detail_layanan.*.id_layanan.distinct' => 'Layanan yang sama tidak boleh dipilih dua kali.',
             'detail_layanan.*.id_layanan.exists' => 'Layanan yang dipilih tidak ditemukan atau sudah tidak aktif.',
             'detail_layanan.*.jumlah.min' => 'Jumlah layanan minimal 1.',
-            'detail_layanan.*.jumlah.max' => 'Jumlah layanan maksimal 20.',
+            'detail_layanan.*.jumlah.max' => 'Setiap layanan hanya dapat dipesan satu kali per mobil.',
         ];
     }
 }

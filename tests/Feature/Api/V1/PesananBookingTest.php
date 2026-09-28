@@ -184,6 +184,23 @@ class PesananBookingTest extends TestCase
             ->assertJsonPath('data.kode_pesanan', 'PMM-'.$this->slot->tanggal->format('Ymd').'-002');
     }
 
+    public function test_satu_layanan_hanya_dapat_dipesan_satu_kali(): void
+    {
+        $errors = $this->actingAs($this->user)
+            ->postJson('/api/v1/pesanan', $this->payload([
+                'detail_layanan' => [['id_layanan' => $this->oli->id_layanan, 'jumlah' => 20]],
+            ]))
+            ->assertStatus(422)
+            ->json('data.errors');
+
+        $this->assertSame(
+            'Setiap layanan hanya dapat dipesan satu kali per mobil.',
+            $errors['detail_layanan.0.jumlah'][0] ?? null,
+        );
+
+        $this->assertSame(0, Pesanan::count());
+    }
+
     public function test_mobil_dengan_pesanan_aktif_tidak_dapat_dipesan_lagi(): void
     {
         $this->actingAs($this->user)
