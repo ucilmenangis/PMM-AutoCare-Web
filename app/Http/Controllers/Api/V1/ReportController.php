@@ -16,7 +16,8 @@ class ReportController extends Controller
      * GET /api/v1/reports/transactions
      *
      * Orders are dated by tb_pesanan.waktu_pesan. Amount is the stored order
-     * total, not a recalculation from mutable master-price tables.
+     * total of `selesai` orders only, not a recalculation from mutable
+     * master-price tables; order counts still cover every status.
      */
     public function transactions(ReportRequest $request): JsonResponse
     {
@@ -36,7 +37,12 @@ class ReportController extends Controller
         $totalAmount = 0.0;
         foreach ($statusRows as $row) {
             $statusTotals[(string) $row->status] = (int) $row->aggregate_count;
-            $totalAmount += (float) $row->aggregate_amount;
+
+            // Pendapatan hanya dari servis yang benar-benar selesai; pesanan
+            // menunggu, ditolak, atau dibatalkan tidak menghasilkan uang.
+            if ((string) $row->status === Pesanan::STATUS_SELESAI) {
+                $totalAmount += (float) $row->aggregate_amount;
+            }
         }
 
         $daily = $this->dailySkeleton($range['start'], $range['end'], function (): array {
@@ -52,7 +58,9 @@ class ReportController extends Controller
                 continue;
             }
             $daily[$date]['orders']++;
-            $daily[$date]['amount'] += (float) $row->total_biaya;
+            if ((string) $row->status === Pesanan::STATUS_SELESAI) {
+                $daily[$date]['amount'] += (float) $row->total_biaya;
+            }
             $daily[$date]['by_status'][(string) $row->status] = ($daily[$date]['by_status'][(string) $row->status] ?? 0) + 1;
         }
 

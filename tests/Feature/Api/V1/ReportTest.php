@@ -151,6 +151,31 @@ class ReportTest extends TestCase
     }
 
 
+    public function test_pendapatan_hanya_dari_pesanan_selesai(): void
+    {
+        [$owner, $order] = $this->reportFixtures();
+
+        foreach ([Pesanan::STATUS_DITOLAK, Pesanan::STATUS_DIBATALKAN, Pesanan::STATUS_MENUNGGU] as $i => $status) {
+            Pesanan::create([
+                'kode_pesanan' => 'PMM-20260910-00'.($i + 2),
+                'id_pelanggan' => $order->id_pelanggan,
+                'id_mobil' => $order->id_mobil,
+                'status' => $status,
+                'kanal_pesan' => Pesanan::KANAL_MOBILE,
+                'total_biaya' => 500000,
+                'keluhan' => 'Tidak jadi diservis',
+                'waktu_pesan' => '2026-09-10 11:00:00',
+            ]);
+        }
+
+        $this->actingAs($owner, 'sanctum')->getJson('/api/v1/reports/transactions?start=2026-09-10&end=2026-09-10')
+            ->assertOk()
+            ->assertJsonPath('data.summary.total_orders', 4)
+            ->assertJsonPath('data.summary.total_amount', 125000)
+            ->assertJsonPath('data.summary.cancelled_orders', 2)
+            ->assertJsonPath('data.daily.0.amount', 125000);
+    }
+
     /**
      * @return array{0: User, 1: Pesanan, 2: MetodeBayar, 3: MetodeBayar}
      */
