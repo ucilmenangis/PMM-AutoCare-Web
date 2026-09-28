@@ -33,12 +33,30 @@
                     </p>
                     <p class="text-[11px] text-slate-400 mt-1">Pelanggan tidak dapat diganti. Buat pesanan baru untuk pelanggan lain.</p>
                 @else
-                    <select id="pesanan-pelanggan" name="id_pelanggan" required class="{{ $kelasInput }}">
-                        <option value="">Pilih pelanggan terdaftar</option>
-                        @foreach ($daftarPelanggan as $pelanggan)
-                            <option value="{{ $pelanggan['id'] }}">{{ $pelanggan['nama'] }} · {{ $pelanggan['no_hp'] }}</option>
-                        @endforeach
-                    </select>
+                    {{-- Dropdown dengan pencarian; nilai terpilih disimpan di input tersembunyi --}}
+                    <input type="hidden" id="pesanan-pelanggan" name="id_pelanggan" value="">
+                    <div id="pilih-pelanggan" class="relative">
+                        <button type="button" id="pilih-pelanggan-tombol" aria-haspopup="listbox" aria-expanded="false"
+                            aria-controls="pilih-pelanggan-panel"
+                            class="{{ $kelasInput }} flex items-center justify-between gap-2 text-left cursor-pointer">
+                            <span id="pilih-pelanggan-label" class="truncate text-slate-400">Pilih pelanggan terdaftar</span>
+                            <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div id="pilih-pelanggan-panel"
+                            class="hidden absolute z-30 mt-1 w-full bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden">
+                            <div class="p-2 border-b border-slate-100">
+                                <label for="pilih-pelanggan-cari" class="sr-only">Cari pelanggan</label>
+                                <input type="search" id="pilih-pelanggan-cari" autocomplete="off"
+                                    role="combobox" aria-controls="pilih-pelanggan-daftar" aria-expanded="true"
+                                    placeholder="Cari nama, no HP, atau plat nomor"
+                                    class="w-full text-sm bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white">
+                            </div>
+                            <ul id="pilih-pelanggan-daftar" role="listbox" aria-label="Daftar pelanggan"
+                                class="max-h-64 overflow-y-auto py-1"></ul>
+                        </div>
+                    </div>
                     <p class="text-[11px] text-slate-400 mt-1">Pelanggan baru mendaftar sendiri lewat aplikasi mobile.</p>
                 @endif
             </div>

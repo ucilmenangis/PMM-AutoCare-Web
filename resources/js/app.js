@@ -1293,6 +1293,107 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         isiPilihanMobil();
 
+        // Dropdown pelanggan dengan pencarian (hanya di halaman buat pesanan).
+        const pilihPelanggan = document.getElementById('pilih-pelanggan');
+
+        if (pilihPelanggan && inputPelanggan) {
+            const tombol = document.getElementById('pilih-pelanggan-tombol');
+            const label = document.getElementById('pilih-pelanggan-label');
+            const panel = document.getElementById('pilih-pelanggan-panel');
+            const cari = document.getElementById('pilih-pelanggan-cari');
+            const daftar = document.getElementById('pilih-pelanggan-daftar');
+            let hasil = [];
+            let sorot = -1;
+
+            const teksCari = p => [p.nama, p.no_hp, ...p.mobil.map(m => m.label)].join(' ').toLowerCase();
+
+            const tandaiSorot = () => {
+                [...daftar.children].forEach((li, i) => {
+                    const aktif = i === sorot;
+                    li.classList.toggle('bg-slate-100', aktif);
+                    li.setAttribute('aria-selected', String(aktif));
+                    if (aktif) li.scrollIntoView({ block: 'nearest' });
+                });
+            };
+
+            const render = () => {
+                const kata = cari.value.trim().toLowerCase();
+                hasil = daftarPelanggan.filter(p => !kata || teksCari(p).includes(kata));
+                sorot = hasil.length ? 0 : -1;
+                daftar.replaceChildren();
+
+                if (!hasil.length) {
+                    const kosong = document.createElement('li');
+                    kosong.className = 'px-4 py-3 text-sm text-slate-400';
+                    kosong.textContent = 'Pelanggan tidak ditemukan';
+                    daftar.appendChild(kosong);
+                    return;
+                }
+
+                hasil.forEach((p, i) => {
+                    const li = document.createElement('li');
+                    li.setAttribute('role', 'option');
+                    li.className = 'px-4 py-2.5 cursor-pointer hover:bg-slate-100';
+                    const nama = document.createElement('span');
+                    nama.className = 'block text-sm font-semibold text-slate-800';
+                    nama.textContent = p.nama;
+                    const info = document.createElement('span');
+                    info.className = 'block text-xs text-slate-500';
+                    info.textContent = [p.no_hp, `${p.mobil.length} mobil`].join(' · ');
+                    li.append(nama, info);
+                    li.addEventListener('mousedown', e => e.preventDefault());
+                    li.addEventListener('click', () => pilih(i));
+                    daftar.appendChild(li);
+                });
+                tandaiSorot();
+            };
+
+            const buka = () => {
+                panel.classList.remove('hidden');
+                tombol.setAttribute('aria-expanded', 'true');
+                cari.value = '';
+                render();
+                cari.focus();
+            };
+
+            const tutup = () => {
+                panel.classList.add('hidden');
+                tombol.setAttribute('aria-expanded', 'false');
+            };
+
+            const pilih = (i) => {
+                const p = hasil[i];
+                if (!p) return;
+
+                inputPelanggan.value = p.id;
+                label.textContent = `${p.nama} · ${p.no_hp}`;
+                label.classList.remove('text-slate-400');
+                inputPelanggan.dispatchEvent(new Event('change'));
+                tutup();
+                tombol.focus();
+            };
+
+            tombol.addEventListener('click', () => (panel.classList.contains('hidden') ? buka() : tutup()));
+            cari.addEventListener('input', render);
+            cari.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    if (!hasil.length) return;
+                    sorot = (sorot + (e.key === 'ArrowDown' ? 1 : -1) + hasil.length) % hasil.length;
+                    tandaiSorot();
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    pilih(sorot);
+                } else if (e.key === 'Escape') {
+                    tutup();
+                    tombol.focus();
+                }
+            });
+            document.addEventListener('click', (e) => {
+                if (!pilihPelanggan.contains(e.target)) tutup();
+            });
+        }
+
         // Jumlah hanya aktif untuk layanan yang dicentang; input disabled
         // tidak ikut terkirim sehingga baris kosong tidak sampai ke server.
         formPesanan.querySelectorAll('.cek-layanan').forEach(cek => {
@@ -1304,6 +1405,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         formPesanan.addEventListener('submit', async (e) => {
             e.preventDefault();
+
+            if (!inputPelanggan?.value) {
+                notify.warning('Pilih pelanggan terlebih dahulu.', { title: 'Pelanggan Belum Dipilih' });
+                return;
+            }
 
             if (!formPesanan.querySelector('.cek-layanan:checked')) {
                 notify.warning('Pilih minimal satu layanan servis.', { title: 'Layanan Belum Dipilih' });
