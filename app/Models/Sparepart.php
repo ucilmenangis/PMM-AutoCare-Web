@@ -22,6 +22,18 @@ class Sparepart extends Model
         ];
     }
 
+    /**
+     * Normalkan nama untuk perbandingan duplikat.
+     *
+     * Dipakai validasi form (StoreSparepartRequest/UpdateSparepartRequest):
+     * "Oli Mesin" dan "  oli mesin " dianggap satu nama. Pencegahan duplikat
+     * dilakukan di lapisan validasi.
+     */
+    public static function normalkanNama(?string $nama): string
+    {
+        return mb_strtolower(trim((string) $nama), 'UTF-8');
+    }
+
     public function detailSparepart(): HasMany
     {
         return $this->hasMany(DetailSparepart::class, 'id_sparepart', 'id_sparepart');

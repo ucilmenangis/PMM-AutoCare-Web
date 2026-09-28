@@ -35,7 +35,7 @@
 
         <!-- Body Form -->
         {{-- action & method diisi dari JS (data-url pada tombol edit),
-             karena setiap sparepart punya URL berbeda. --}}
+        karena setiap sparepart punya URL berbeda. --}}
         <form id="form-edit-sparepart" action="#" method="post" data-method="put" class="p-6 space-y-4">
             @csrf
 
@@ -54,10 +54,22 @@
                         class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                         Satuan <span class="text-rose-500">*</span>
                     </label>
-                    <input type="text" id="edit-satuan" name="satuan" required maxlength="20"
-                        list="saran-satuan" autocomplete="off"
+                    <select id="edit-satuan" name="satuan" required
                         class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
-                    @include('sparepart.datalist-satuan')
+                        <option value="">Pilih satuan</option>
+                        <option value="pcs">pcs (Piece)</option>
+                        <option value="ltr">ltr (Liter)</option>
+                        <option value="bot">bot (Botol)</option>
+                        <option value="set">set</option>
+                        <option value="pack">pack</option>
+                        <option value="kaleng">kaleng</option>
+                        <option value="roll">roll</option>
+                        <option value="kg">kg (Kilogram)</option>
+                        <option value="strip">strip</option>
+                        <option value="other">Lainnya...</option>
+                    </select>
+                    <input type="text" name="satuan_lainnya" id="satuan_lainnya"
+                        class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm hidden mt-2">
                 </div>
 
                 <div>

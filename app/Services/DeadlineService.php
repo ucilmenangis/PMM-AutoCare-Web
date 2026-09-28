@@ -37,11 +37,11 @@ class DeadlineService
 
     public const STATE_COMPLETED = 'completed';
 
-    /** Ambang merah bawaan bila admin tidak mengisi (keputusan PO no.3). */
+    /** Ambang merah bawaan bila admin tidak mengisi. */
     public const THRESHOLD_DEFAULT = 30;
 
-    /** Batas atas ambang merah: 24 jam, mencegah salah ketik. */
-    public const THRESHOLD_MAKS = 1440;
+    /** Batas atas ambang merah */
+    public const THRESHOLD_MAKS = 120;
 
     /** Status pesanan yang masih boleh diubah deadline-nya. */
     private const STATUS_BOLEH_DEADLINE = [
@@ -59,7 +59,7 @@ class DeadlineService
      * Hitung blok countdown untuk sebuah pesanan.
      *
      * Mengembalikan null bila pesanan belum punya deadline, sehingga mobile
-     * menampilkan fallback informatif alih-alih countdown palsu (PRD § 4.2).
+     * menampilkan fallback informatif alih-alih countdown palsu.
      *
      * @return array<string, mixed>|null
      */
@@ -91,7 +91,7 @@ class DeadlineService
     }
 
     /**
-     * Tentukan state countdown dari status pesanan + sisa waktu (PRD § 3.2).
+     * Tentukan state countdown dari status pesanan + sisa waktu.
      *
      * @param  int  $selisihDetik  sisa detik; negatif berarti sudah lewat
      */
@@ -112,7 +112,6 @@ class DeadlineService
             return self::STATE_NOT_APPLICABLE;
         }
 
-        // Overdue lebih dulu daripada `pending`: PRD § 3.1 mendefinisikan
         // overrun sebagai "waktu server melewati deadline sementara pesanan
         // belum terminal" — tanpa mensyaratkan pengerjaan sudah dimulai.
         // Kalau `pending` dicek lebih dulu, pesanan yang tidak pernah mulai
@@ -134,10 +133,6 @@ class DeadlineService
 
     /**
      * Saran target selesai dari total `estimasi_menit` layanan pesanan.
-     *
-     * PRD § 2.5 menegaskan estimasi layanan BUKAN deadline order. Karena itu
-     * nilainya hanya dipakai sebagai SARAN nilai awal pada form admin — yang
-     * tetap boleh diubah — bukan disimpan otomatis tanpa koreksi.
      */
     public function saranTargetSelesai(Pesanan $pesanan, ?Carbon $mulai = null): ?Carbon
     {
@@ -158,7 +153,7 @@ class DeadlineService
     // ==================================================================
 
     /**
-     * Tetapkan deadline pertama (versi 1) — satu transaksi (PRD § 6.1).
+     * Tetapkan deadline pertama.
      *
      * @throws ApiException
      */
@@ -182,8 +177,8 @@ class DeadlineService
     }
 
     /**
-     * Jadwalkan ulang deadline — tutup versi aktif, buat versi baru
-     * (PRD § 6.2). Deadline lama tetap tersimpan di riwayat.
+     * Jadwalkan ulang deadline — tutup versi aktif, buat versi baru.
+     * Deadline lama tetap tersimpan di riwayat.
      *
      * @throws ApiException
      */
@@ -210,14 +205,6 @@ class DeadlineService
 
     /**
      * Inti penetapan & reschedule — dipakai bersama agar invariannya identik.
-     *
-     * Langkah (PRD § 6.1 & § 6.2):
-     * 1. lock baris pesanan;
-     * 2. idempotensi — key sama mengembalikan hasil lama, bukan versi ganda;
-     * 3. validasi status, target, dan versi yang diharapkan;
-     * 4. tutup versi aktif, insert versi baru;
-     * 5. update snapshot di tb_pesanan;
-     * 6. tulis riwayat + notifikasi.
      *
      * @throws ApiException
      */
@@ -321,7 +308,7 @@ class DeadlineService
      *
      * Memakai BookingService::catatRiwayat agar format riwayat tetap identik
      * dengan yang ditulis sisi lain, lalu melengkapi `jenis_peristiwa` dan
-     * `metadata` sebagai detail domain deadline (PRD § 7.2).
+     * `metadata` sebagai detail domain deadline.
      */
     private function catatRiwayatDeadline(
         Pesanan $pesanan,
@@ -367,7 +354,7 @@ class DeadlineService
      * Materialisasi peristiwa warning/overdue untuk satu pesanan.
      *
      * Idempoten lewat `dedupe_key`: satu peristiwa per versi deadline hanya
-     * menghasilkan satu notifikasi walau dipanggil berulang (PRD § 4.3).
+     * menghasilkan satu notifikasi walau dipanggil berulang.
      *
      * @return array<int, string> jenis peristiwa yang BARU dicatat
      */
@@ -473,7 +460,7 @@ class DeadlineService
     }
 
     /**
-     * Pastikan target berada di masa depan (PRD § 4.1).
+     * Pastikan target berada di masa depan.
      *
      * @throws ApiException
      */
@@ -488,7 +475,7 @@ class DeadlineService
             );
         }
 
-        // PRD § 4.1: bila pengerjaan sudah dimulai, target harus setelah
+        // bila pengerjaan sudah dimulai, target harus setelah
         // waktu mulai aktual — bukan sekadar setelah `now()`.
         $mulai = $pesanan->waktuMulaiAktual();
 

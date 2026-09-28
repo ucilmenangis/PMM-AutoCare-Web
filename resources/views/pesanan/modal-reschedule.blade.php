@@ -66,7 +66,7 @@
                             Ambang Merah (menit)
                         </label>
                         <input type="number" id="reschedule-ambang" name="red_threshold_minutes"
-                            min="0" max="1440" value="30"
+                            min="0" max="120" value="30"
                             class="w-full text-xs sm:text-sm bg-white border border-amber-300 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 font-semibold shadow-sm">
                         <p class="text-[11px] text-slate-500 mt-1">
                             Peringatan muncul saat sisa waktu mencapai angka ini.
