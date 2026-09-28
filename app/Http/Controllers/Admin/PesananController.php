@@ -5,17 +5,25 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CatatSparepartRequest;
 use App\Http\Requests\Admin\RescheduleDeadlineRequest;
+use App\Http\Requests\Admin\StorePesananRequest;
 use App\Http\Requests\Admin\TerimaPesananRequest;
 use App\Http\Requests\Admin\TolakPesananRequest;
+use App\Http\Requests\Admin\UpdatePesananRequest;
+use App\Models\JenisLayanan;
 use App\Models\Mekanik;
+use App\Models\Mobil;
+use App\Models\Pelanggan;
 use App\Models\Pesanan;
+use App\Models\SlotJadwal;
 use App\Models\Sparepart;
 use App\Services\BookingService;
 use App\Services\DeadlineService;
 use App\Services\SparepartService;
 use App\Support\WaktuBisnis;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -104,8 +112,56 @@ class PesananController extends Controller
         ]);
     }
 
-    // Admin dapat membuat pesanan sendiri
-    public function buatPesanan(Pesanan $pesanan): View {}
+    /**
+     * Form pesanan baru atas nama pelanggan terdaftar (telepon / walk-in).
+     * Pelanggan sendiri hanya dibuat lewat aplikasi mobile.
+     */
+    public function create(): View
+    {
+        return view('pesanan.create', $this->dataForm());
+    }
+
+    public function store(StorePesananRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+
+        $pesanan = $this->bookingService->buatPesananAdmin(
+            Pelanggan::findOrFail($data['id_pelanggan']),
+            $data,
+            $request->user()->id_user,
+        );
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Pesanan {$pesanan->kode_pesanan} berhasil dibuat dan menunggu diproses.",
+            'redirect' => route('admin.pesanan.show', $pesanan),
+        ], 201);
+    }
+
+    public function edit(Pesanan $pesanan): View|RedirectResponse
+    {
+        if (! $pesanan->dapatDiubah()) {
+            return redirect()->route('admin.pesanan.show', $pesanan);
+        }
+
+        $pesanan->load(['pelanggan.mobil', 'slot', 'detailLayanan']);
+
+        return view('pesanan.edit', [
+            'pesanan' => $pesanan,
+            ...$this->dataForm($pesanan),
+        ]);
+    }
+
+    public function update(UpdatePesananRequest $request, Pesanan $pesanan): JsonResponse
+    {
+        $pesanan = $this->bookingService->ubahPesanan($pesanan, $request->validated(), $request->user()->id_user);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Pesanan {$pesanan->kode_pesanan} berhasil diperbarui.",
+            'redirect' => route('admin.pesanan.show', $pesanan),
+        ]);
+    }
 
     /**
      * Catat pemakaian sparepart pada pesanan — stok berkurang di sini.
@@ -392,6 +448,38 @@ class PesananController extends Controller
             'waktu_kirim' => now(),
             'dibaca' => false,
         ]);
+    }
+
+    /**
+     * Pilihan untuk form buat/ubah pesanan.
+     *
+     * Slot hanya yang lolos gate, ditambah slot pesanan ini sendiri agar
+     * pilihan lamanya tetap tampil walaupun sudah penuh atau lewat.
+     *
+     * @return array{daftarPelanggan: Collection<int, array{id:int, nama:string, no_hp:string, mobil:array<int, array{id:int, label:string}>}>, daftarLayanan: \Illuminate\Database\Eloquent\Collection<int, JenisLayanan>, daftarSlot: \Illuminate\Database\Eloquent\Collection<int, SlotJadwal>}
+     */
+    private function dataForm(?Pesanan $pesanan = null): array
+    {
+        $pelanggan = $pesanan !== null
+            ? collect([$pesanan->pelanggan])
+            : Pelanggan::with('mobil')->orderBy('nama')->get();
+
+        return [
+            'daftarPelanggan' => $pelanggan->map(fn (Pelanggan $p) => [
+                'id' => $p->id_pelanggan,
+                'nama' => $p->nama,
+                'no_hp' => $p->no_hp,
+                'mobil' => $p->mobil->map(fn (Mobil $m) => [
+                    'id' => $m->id_mobil,
+                    'label' => trim("{$m->plat_nomor} · {$m->merk} {$m->tipe}"),
+                ])->values()->all(),
+            ])->values(),
+            'daftarLayanan' => JenisLayanan::where('aktif', true)->orderBy('nama_layanan')->get(),
+            'daftarSlot' => SlotJadwal::where(fn ($q) => $q->tersedia())
+                ->when($pesanan?->id_slot, fn ($q, $idSlot) => $q->orWhere('id_slot', $idSlot))
+                ->urut()
+                ->get(),
+        ];
     }
 
     private function tolakAksi(string $pesan): JsonResponse

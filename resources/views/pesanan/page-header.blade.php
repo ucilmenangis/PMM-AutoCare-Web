@@ -10,6 +10,17 @@
             </p>
         </div>
 
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto">
+        @if (auth()->user()?->role === \App\Models\User::ROLE_ADMIN)
+            <a href="{{ route('admin.pesanan.create') }}"
+                class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#E5A919] hover:bg-[#d49c14] text-[#1F3864] font-bold text-xs sm:text-sm rounded-xl transition-all shadow-sm whitespace-nowrap">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path>
+                </svg>
+                Buat Pesanan
+            </a>
+        @endif
+
         {{-- Pencarian: kode pesanan / nama pelanggan / plat nomor --}}
         <form action="{{ route('admin.pesanan.index') }}" method="get"
             class="flex items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200 text-xs font-medium w-full lg:w-auto">
@@ -33,6 +44,7 @@
                 </a>
             @endif
         </form>
+        </div>
     </div>
 
     {{-- Tab filter status --}}

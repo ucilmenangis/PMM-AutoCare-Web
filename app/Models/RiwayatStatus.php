@@ -20,6 +20,8 @@ class RiwayatStatus extends Model
 
     public const PERISTIWA_DEADLINE_OVERDUE = 'deadline_overdue';
 
+    public const PERISTIWA_PESANAN_DIUBAH = 'pesanan_diubah';
+
     /** Jejak audit setiap perubahan status pesanan. */
     protected $table = 'tb_riwayat_status';
 

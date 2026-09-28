@@ -1,0 +1,308 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\Models\JenisLayanan;
+use App\Models\Mobil;
+use App\Models\Pelanggan;
+use App\Models\Pesanan;
+use App\Models\RiwayatStatus;
+use App\Models\SlotJadwal;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PesananCrudTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // 10:00 WIB, sehingga slot besok selalu lolos gate.
+        Carbon::setTestNow(Carbon::parse('2026-09-28 03:00:00', 'UTC'));
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    public function test_admin_membuat_pesanan_walk_in_tanpa_menyentuh_kuota(): void
+    {
+        $admin = User::factory()->admin()->create();
+        [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 1111 AA');
+        $oli = $this->layanan('Ganti Oli', 150000);
+        $tuneUp = $this->layanan('Tune Up', 300000);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.pesanan.store'), [
+                'id_pelanggan' => $pelanggan->id_pelanggan,
+                'id_mobil' => $mobil->id_mobil,
+                'id_slot' => '',
+                'keluhan' => 'Mesin kasar',
+                'detail_layanan' => [
+                    ['id_layanan' => $oli->id_layanan, 'jumlah' => 2],
+                    ['jumlah' => 1],
+                    ['id_layanan' => $tuneUp->id_layanan, 'jumlah' => 1],
+                ],
+            ])
+            ->assertCreated()
+            ->assertJsonPath('status', 'success');
+
+        $pesanan = Pesanan::sole();
+
+        $this->assertNull($pesanan->id_slot);
+        $this->assertSame(Pesanan::STATUS_MENUNGGU, $pesanan->status);
+        $this->assertSame(Pesanan::KANAL_WEB, $pesanan->kanal_pesan);
+        $this->assertSame('PMM-20260928-001', $pesanan->kode_pesanan);
+        $this->assertEquals(600000, (float) $pesanan->total_biaya);
+        $this->assertCount(2, $pesanan->detailLayanan);
+        $this->assertDatabaseHas('tb_riwayat_status', [
+            'id_pesanan' => $pesanan->id_pesanan,
+            'status' => Pesanan::STATUS_MENUNGGU,
+            'diubah_oleh' => $admin->id_user,
+        ]);
+        $this->assertSame(1, $pesanan->notifikasi()->count());
+    }
+
+    public function test_pesanan_dengan_slot_memakai_kuota_dan_kode_tanggal_slot(): void
+    {
+        $admin = User::factory()->admin()->create();
+        [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 2222 BB');
+        $slot = $this->slot('2026-09-29', '08:00', kapasitas: 2);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.pesanan.store'), $this->payload($pelanggan, $mobil, $slot->id_slot))
+            ->assertCreated();
+
+        $this->assertSame(1, $slot->fresh()->terisi);
+        $this->assertSame('PMM-20260929-001', Pesanan::sole()->kode_pesanan);
+    }
+
+    public function test_mobil_milik_pelanggan_lain_ditolak(): void
+    {
+        $admin = User::factory()->admin()->create();
+        [$pelanggan] = $this->pelangganDenganMobil('N 3333 CC');
+        [, $mobilOrangLain] = $this->pelangganDenganMobil('N 4444 DD');
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.pesanan.store'), $this->payload($pelanggan, $mobilOrangLain))
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Mobil tidak terdaftar atas nama pelanggan ini.');
+
+        $this->assertSame(0, Pesanan::count());
+    }
+
+    public function test_slot_penuh_ditolak_tanpa_membuat_pesanan(): void
+    {
+        $admin = User::factory()->admin()->create();
+        [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 5555 EE');
+        $slot = $this->slot('2026-09-29', '08:00', kapasitas: 1, terisi: 1);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.pesanan.store'), $this->payload($pelanggan, $mobil, $slot->id_slot))
+            ->assertStatus(422);
+
+        $this->assertSame(0, Pesanan::count());
+        $this->assertSame(1, $slot->fresh()->terisi);
+    }
+
+    public function test_pemilik_hanya_membaca_dan_tidak_dapat_membuat_atau_mengubah(): void
+    {
+        $pemilik = User::factory()->pemilik()->create();
+        [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 6666 FF');
+        $pesanan = $this->pesanan($pelanggan, $mobil);
+
+        $this->actingAs($pemilik)->get(route('admin.pesanan.index'))
+            ->assertOk()
+            ->assertDontSee(route('admin.pesanan.create'));
+        $this->actingAs($pemilik)->get(route('admin.pesanan.show', $pesanan))
+            ->assertOk()
+            ->assertDontSee(route('admin.pesanan.edit', $pesanan));
+        $this->actingAs($pemilik)->get(route('admin.pesanan.create'))->assertForbidden();
+        $this->actingAs($pemilik)->get(route('admin.pesanan.edit', $pesanan))->assertForbidden();
+        $this->actingAs($pemilik)
+            ->postJson(route('admin.pesanan.store'), $this->payload($pelanggan, $mobil))
+            ->assertForbidden();
+        $this->actingAs($pemilik)
+            ->putJson(route('admin.pesanan.update', $pesanan), $this->payload($pelanggan, $mobil))
+            ->assertForbidden();
+
+        $this->assertSame(1, Pesanan::count());
+    }
+
+    public function test_admin_membuka_halaman_buat_dan_ubah(): void
+    {
+        $admin = User::factory()->admin()->create();
+        [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 7777 GG');
+        $pesanan = $this->pesanan($pelanggan, $mobil);
+
+        $this->actingAs($admin)->get(route('admin.pesanan.index'))
+            ->assertOk()
+            ->assertSee(route('admin.pesanan.create'));
+        $this->actingAs($admin)->get(route('admin.pesanan.create'))
+            ->assertOk()
+            ->assertSee('N 7777 GG');
+        $this->actingAs($admin)->get(route('admin.pesanan.show', $pesanan))
+            ->assertOk()
+            ->assertSee(route('admin.pesanan.edit', $pesanan));
+        $this->actingAs($admin)->get(route('admin.pesanan.edit', $pesanan))
+            ->assertOk()
+            ->assertSee($pesanan->kode_pesanan);
+    }
+
+    public function test_ubah_pesanan_memindahkan_kuota_dan_mempertahankan_tarif_lama(): void
+    {
+        $admin = User::factory()->admin()->create();
+        [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 8888 HH');
+        $mobilKedua = $pelanggan->mobil()->create([
+            'plat_nomor' => 'N 8889 HH', 'merk' => 'Honda', 'tipe' => 'Jazz', 'tahun' => 2019,
+        ]);
+        $oli = $this->layanan('Ganti Oli', 100000);
+        $spooring = $this->layanan('Spooring', 200000);
+        $slotLama = $this->slot('2026-09-29', '08:00', kapasitas: 2, terisi: 1);
+        $slotBaru = $this->slot('2026-09-30', '10:00', kapasitas: 2);
+        $pesanan = $this->pesanan($pelanggan, $mobil, $slotLama->id_slot);
+        $pesanan->detailLayanan()->create([
+            'id_layanan' => $oli->id_layanan, 'jumlah' => 1, 'harga_jasa' => 100000, 'subtotal' => 100000,
+        ]);
+
+        $oli->update(['harga_jasa' => 175000]);
+
+        $this->actingAs($admin)
+            ->putJson(route('admin.pesanan.update', $pesanan), [
+                'id_mobil' => $mobilKedua->id_mobil,
+                'id_slot' => $slotBaru->id_slot,
+                'keluhan' => 'Setir menarik ke kiri',
+                'detail_layanan' => [
+                    ['id_layanan' => $oli->id_layanan, 'jumlah' => 2],
+                    ['id_layanan' => $spooring->id_layanan, 'jumlah' => 1],
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('redirect', route('admin.pesanan.show', $pesanan));
+
+        $pesanan->refresh();
+
+        $this->assertSame(0, $slotLama->fresh()->terisi);
+        $this->assertSame(1, $slotBaru->fresh()->terisi);
+        $this->assertSame($mobilKedua->id_mobil, $pesanan->id_mobil);
+        $this->assertSame('Setir menarik ke kiri', $pesanan->keluhan);
+        $this->assertEquals(100000, (float) $pesanan->detailLayanan()->where('id_layanan', $oli->id_layanan)->value('harga_jasa'));
+        $this->assertEquals(400000, (float) $pesanan->total_biaya);
+        $this->assertDatabaseHas('tb_riwayat_status', [
+            'id_pesanan' => $pesanan->id_pesanan,
+            'jenis_peristiwa' => RiwayatStatus::PERISTIWA_PESANAN_DIUBAH,
+            'diubah_oleh' => $admin->id_user,
+        ]);
+    }
+
+    public function test_ubah_ke_walk_in_mengembalikan_kuota_slot(): void
+    {
+        $admin = User::factory()->admin()->create();
+        [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 9999 II');
+        $slot = $this->slot('2026-09-29', '08:00', kapasitas: 2, terisi: 1);
+        $pesanan = $this->pesanan($pelanggan, $mobil, $slot->id_slot);
+
+        $this->actingAs($admin)
+            ->putJson(route('admin.pesanan.update', $pesanan), $this->payload($pelanggan, $mobil))
+            ->assertOk();
+
+        $this->assertNull($pesanan->fresh()->id_slot);
+        $this->assertSame(0, $slot->fresh()->terisi);
+    }
+
+    public function test_pesanan_yang_sudah_dikerjakan_tidak_dapat_diubah(): void
+    {
+        $admin = User::factory()->admin()->create();
+        [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 1010 JJ');
+        $pesanan = $this->pesanan($pelanggan, $mobil, status: Pesanan::STATUS_DIKERJAKAN);
+
+        $this->actingAs($admin)
+            ->putJson(route('admin.pesanan.update', $pesanan), $this->payload($pelanggan, $mobil))
+            ->assertStatus(422);
+
+        $this->assertSame('Keluhan awal', $pesanan->fresh()->keluhan);
+        $this->actingAs($admin)
+            ->get(route('admin.pesanan.edit', $pesanan))
+            ->assertRedirect(route('admin.pesanan.show', $pesanan));
+        $this->actingAs($admin)
+            ->get(route('admin.pesanan.show', $pesanan))
+            ->assertDontSee(route('admin.pesanan.edit', $pesanan));
+    }
+
+    /**
+     * @return array{0: Pelanggan, 1: Mobil}
+     */
+    private function pelangganDenganMobil(string $plat): array
+    {
+        $pelanggan = User::factory()->pelanggan()->create()->pelanggan;
+        $mobil = $pelanggan->mobil()->create([
+            'plat_nomor' => $plat, 'merk' => 'Toyota', 'tipe' => 'Avanza', 'tahun' => 2018,
+        ]);
+
+        return [$pelanggan, $mobil];
+    }
+
+    private function layanan(string $nama, int $harga): JenisLayanan
+    {
+        return JenisLayanan::create([
+            'nama_layanan' => $nama,
+            'kategori' => 'Perawatan',
+            'harga_jasa' => $harga,
+            'estimasi_menit' => 60,
+            'aktif' => true,
+        ]);
+    }
+
+    private function slot(string $tanggal, string $jamMulai, int $kapasitas, int $terisi = 0): SlotJadwal
+    {
+        return SlotJadwal::create([
+            'tanggal' => $tanggal,
+            'jam_mulai' => $jamMulai,
+            'jam_selesai' => Carbon::parse($jamMulai)->addHours(2)->format('H:i'),
+            'kapasitas' => $kapasitas,
+            'terisi' => $terisi,
+            'status' => SlotJadwal::STATUS_DIBUKA,
+        ]);
+    }
+
+    private function pesanan(
+        Pelanggan $pelanggan,
+        Mobil $mobil,
+        ?int $idSlot = null,
+        string $status = Pesanan::STATUS_MENUNGGU,
+    ): Pesanan {
+        return Pesanan::create([
+            'kode_pesanan' => 'PMM-20260927-'.str_pad((string) (Pesanan::count() + 1), 3, '0', STR_PAD_LEFT),
+            'id_pelanggan' => $pelanggan->id_pelanggan,
+            'id_mobil' => $mobil->id_mobil,
+            'id_slot' => $idSlot,
+            'keluhan' => 'Keluhan awal',
+            'status' => $status,
+            'kanal_pesan' => Pesanan::KANAL_MOBILE,
+            'total_biaya' => 0,
+            'waktu_pesan' => now(),
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function payload(Pelanggan $pelanggan, Mobil $mobil, ?int $idSlot = null): array
+    {
+        $layanan = JenisLayanan::first() ?? $this->layanan('Servis Berkala', 250000);
+
+        return [
+            'id_pelanggan' => $pelanggan->id_pelanggan,
+            'id_mobil' => $mobil->id_mobil,
+            'id_slot' => $idSlot,
+            'keluhan' => 'Rem berdecit',
+            'detail_layanan' => [['id_layanan' => $layanan->id_layanan, 'jumlah' => 1]],
+        ];
+    }
+}

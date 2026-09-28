@@ -9,6 +9,7 @@ use App\Models\Pelanggan;
 use App\Models\Pesanan;
 use App\Models\RiwayatStatus;
 use App\Models\SlotJadwal;
+use App\Support\WaktuBisnis;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -56,32 +57,8 @@ class BookingService
                 throw ApiException::mobilTidakTersedia();
             }
 
-            // 4. Ambil layanan dari master sekali jalan, lalu susun rincian
-            //    beserta snapshot tarifnya.
-            $idLayanan = collect($data['detail_layanan'])->pluck('id_layanan')->all();
-            $master = JenisLayanan::whereIn('id_layanan', $idLayanan)->get()->keyBy('id_layanan');
-
-            $rincian = [];
-            $total = 0.0;
-
-            foreach ($data['detail_layanan'] as $item) {
-                $layanan = $master->get($item['id_layanan']);
-
-                // Terjaga oleh validasi exists, ini hanya jaring pengaman.
-                if ($layanan === null) {
-                    throw new ApiException('Layanan tidak ditemukan.', 'NOT_FOUND', 404, ['kode' => 'NOT_FOUND']);
-                }
-
-                $subtotal = (float) $layanan->harga_jasa * (int) $item['jumlah'];
-                $total += $subtotal;
-
-                $rincian[] = [
-                    'id_layanan' => $layanan->id_layanan,
-                    'jumlah' => (int) $item['jumlah'],
-                    'harga_jasa' => $layanan->harga_jasa,
-                    'subtotal' => $subtotal,
-                ];
-            }
+            // 4. Susun rincian beserta snapshot tarifnya.
+            [$rincian, $total] = $this->susunRincianLayanan($data['detail_layanan']);
 
             // 5. Insert pesanan.
             $pesanan = Pesanan::create([
@@ -115,6 +92,129 @@ class BookingService
     }
 
     /**
+     * Buat pesanan dari panel web atas nama pelanggan terdaftar.
+     *
+     * Berbeda dari booking mobile: slot boleh kosong (walk-in, kuota tidak
+     * tersentuh) dan riwayat pertama dicatat atas nama admin. Status awal
+     * tetap `menunggu` agar pesanan melewati alur terima/tolak yang sama.
+     *
+     * @param  array{id_mobil:int, id_slot:?int, keluhan:string, detail_layanan:array<int, array{id_layanan:int, jumlah:int}>}  $data
+     */
+    public function buatPesananAdmin(Pelanggan $pelanggan, array $data, int $idAdmin): Pesanan
+    {
+        return DB::transaction(function () use ($pelanggan, $data, $idAdmin) {
+            $slot = $data['id_slot'] !== null ? $this->kunciSlotTersedia((int) $data['id_slot']) : null;
+            $mobil = $this->mobilMilikPelanggan($pelanggan, (int) $data['id_mobil']);
+
+            [$rincian, $total] = $this->susunRincianLayanan($data['detail_layanan']);
+
+            $pesanan = Pesanan::create([
+                'kode_pesanan' => $this->generateKodePesanan($slot?->tanggal ?? WaktuBisnis::hariIni()),
+                'id_pelanggan' => $pelanggan->id_pelanggan,
+                'id_mobil' => $mobil->id_mobil,
+                'id_slot' => $slot?->id_slot,
+                'keluhan' => $data['keluhan'],
+                'status' => Pesanan::STATUS_MENUNGGU,
+                'kanal_pesan' => Pesanan::KANAL_WEB,
+                'total_biaya' => $total,
+                'waktu_pesan' => now(),
+            ]);
+
+            $pesanan->detailLayanan()->createMany($rincian);
+            $slot?->increment('terisi');
+
+            $this->catatRiwayat(
+                $pesanan,
+                Pesanan::STATUS_MENUNGGU,
+                $idAdmin,
+                $slot === null
+                    ? 'Pesanan walk-in dibuat admin melalui panel web.'
+                    : 'Pesanan dibuat admin melalui panel web.',
+            );
+
+            $pesanan->notifikasi()->create([
+                'judul' => 'Pesanan Dibuat oleh Bengkel',
+                'pesan' => "Bengkel membuat pesanan {$pesanan->kode_pesanan} atas nama Anda untuk mobil {$mobil->plat_nomor}.",
+                'waktu_kirim' => now(),
+                'dibaca' => false,
+            ]);
+
+            return $pesanan;
+        });
+    }
+
+    /**
+     * Ubah rincian pesanan yang belum dikerjakan.
+     *
+     * Pindah slot mengunci slot lama dan baru dengan urutan id tetap agar dua
+     * perubahan bersamaan tidak saling menunggu (deadlock). Layanan yang tetap
+     * dipilih mempertahankan snapshot tarif lamanya, sehingga perubahan harga
+     * master tidak ikut mengubah pesanan yang sudah berjalan.
+     *
+     * @param  array{id_mobil:int, id_slot:?int, keluhan:string, detail_layanan:array<int, array{id_layanan:int, jumlah:int}>}  $data
+     */
+    public function ubahPesanan(Pesanan $pesanan, array $data, int $idAdmin): Pesanan
+    {
+        return DB::transaction(function () use ($pesanan, $data, $idAdmin) {
+            $pesanan = Pesanan::whereKey($pesanan->getKey())->lockForUpdate()->firstOrFail();
+
+            if (! $pesanan->dapatDiubah()) {
+                throw new ApiException(
+                    "Pesanan {$pesanan->kode_pesanan} berstatus {$pesanan->status} dan tidak dapat diubah lagi.",
+                    'PESANAN_TIDAK_DAPAT_DIUBAH',
+                    422,
+                    ['kode' => 'PESANAN_TIDAK_DAPAT_DIUBAH'],
+                );
+            }
+
+            $mobil = $this->mobilMilikPelanggan($pesanan->pelanggan, (int) $data['id_mobil']);
+
+            $slotLama = $pesanan->id_slot !== null ? (int) $pesanan->id_slot : null;
+            $slotBaru = $data['id_slot'] !== null ? (int) $data['id_slot'] : null;
+
+            if ($slotLama !== $slotBaru) {
+                $this->pindahSlot($slotLama, $slotBaru);
+            }
+
+            $hargaLama = $pesanan->detailLayanan()->pluck('harga_jasa', 'id_layanan')->all();
+            [$rincian] = $this->susunRincianLayanan($data['detail_layanan'], $hargaLama);
+
+            $pesanan->detailLayanan()->delete();
+            $pesanan->detailLayanan()->createMany($rincian);
+
+            $pesanan->update([
+                'id_mobil' => $mobil->id_mobil,
+                'id_slot' => $slotBaru,
+                'keluhan' => $data['keluhan'],
+                'total_biaya' => (float) $pesanan->detailLayanan()->sum('subtotal')
+                    + (float) $pesanan->detailSparepart()->sum('subtotal'),
+            ]);
+
+            $pesanan->riwayatStatus()->create([
+                'status' => $pesanan->status,
+                'jenis_peristiwa' => RiwayatStatus::PERISTIWA_PESANAN_DIUBAH,
+                'keterangan' => 'Rincian pesanan diperbarui admin.',
+                'metadata' => [
+                    'id_slot_lama' => $slotLama,
+                    'id_slot_baru' => $slotBaru,
+                    'sumber' => 'admin',
+                ],
+                'diubah_oleh' => $idAdmin,
+                'waktu' => now(),
+            ]);
+
+            $pesanan->notifikasi()->create([
+                'judul' => 'Pesanan Diperbarui',
+                'pesan' => "Rincian pesanan {$pesanan->kode_pesanan} telah diperbarui oleh bengkel. Silakan cek detailnya.",
+                'waktu_kirim' => now(),
+                'dibaca' => false,
+            ]);
+
+            return $pesanan;
+        });
+    }
+
+    /**
      * Kode pesanan berformat PMM-YYYYMMDD-NNN, urut per hari.
      *
      * Nomor urut dicari dari pesanan dengan prefix tanggal yang sama.
@@ -133,6 +233,114 @@ class BookingService
         $urutan = $terakhir === null ? 1 : ((int) substr($terakhir, -3)) + 1;
 
         return $prefix.str_pad((string) $urutan, 3, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Susun rincian layanan beserta snapshot tarif dan totalnya.
+     *
+     * @param  array<int, array{id_layanan:int, jumlah:int}>  $detailLayanan
+     * @param  array<int, string>  $hargaLama  snapshot tarif yang dipertahankan, per id_layanan
+     * @return array{0: array<int, array{id_layanan:int, jumlah:int, harga_jasa:mixed, subtotal:float}>, 1: float}
+     */
+    private function susunRincianLayanan(array $detailLayanan, array $hargaLama = []): array
+    {
+        $idLayanan = collect($detailLayanan)->pluck('id_layanan')->all();
+        $master = JenisLayanan::whereIn('id_layanan', $idLayanan)->get()->keyBy('id_layanan');
+
+        $rincian = [];
+        $total = 0.0;
+
+        foreach ($detailLayanan as $item) {
+            $layanan = $master->get($item['id_layanan']);
+
+            // Terjaga oleh validasi exists, ini hanya jaring pengaman.
+            if ($layanan === null) {
+                throw new ApiException('Layanan tidak ditemukan.', 'NOT_FOUND', 404, ['kode' => 'NOT_FOUND']);
+            }
+
+            $harga = $hargaLama[$layanan->id_layanan] ?? $layanan->harga_jasa;
+            $subtotal = (float) $harga * (int) $item['jumlah'];
+            $total += $subtotal;
+
+            $rincian[] = [
+                'id_layanan' => $layanan->id_layanan,
+                'jumlah' => (int) $item['jumlah'],
+                'harga_jasa' => $harga,
+                'subtotal' => $subtotal,
+            ];
+        }
+
+        return [$rincian, $total];
+    }
+
+    private function kunciSlotTersedia(int $idSlot): SlotJadwal
+    {
+        $slot = SlotJadwal::whereKey($idSlot)->lockForUpdate()->first();
+
+        if ($slot === null) {
+            throw new ApiException('Slot tidak ditemukan.', 'NOT_FOUND', 404, ['kode' => 'NOT_FOUND']);
+        }
+
+        $alasan = $slot->alasanTidakTersedia();
+
+        if ($alasan !== null) {
+            throw ApiException::slotTidakTersedia($alasan);
+        }
+
+        return $slot;
+    }
+
+    private function mobilMilikPelanggan(Pelanggan $pelanggan, int $idMobil): Mobil
+    {
+        $mobil = Mobil::where('id_mobil', $idMobil)
+            ->where('id_pelanggan', $pelanggan->id_pelanggan)
+            ->first();
+
+        if ($mobil === null) {
+            throw ApiException::mobilTidakTersedia('Mobil tidak terdaftar atas nama pelanggan ini.');
+        }
+
+        return $mobil;
+    }
+
+    /**
+     * Kembalikan kuota slot lama dan pakai kuota slot baru.
+     *
+     * Slot baru wajib lolos gate; slot lama cukup dikunci karena boleh saja
+     * sudah lewat atau ditutup.
+     */
+    private function pindahSlot(?int $idSlotLama, ?int $idSlotBaru): void
+    {
+        $urutanKunci = array_values(array_filter([$idSlotLama, $idSlotBaru]));
+        sort($urutanKunci);
+
+        $terkunci = SlotJadwal::whereKey($urutanKunci)
+            ->orderBy('id_slot')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id_slot');
+
+        if ($idSlotBaru !== null) {
+            $slotBaru = $terkunci->get($idSlotBaru);
+
+            if ($slotBaru === null) {
+                throw new ApiException('Slot tidak ditemukan.', 'NOT_FOUND', 404, ['kode' => 'NOT_FOUND']);
+            }
+
+            $alasan = $slotBaru->alasanTidakTersedia();
+
+            if ($alasan !== null) {
+                throw ApiException::slotTidakTersedia($alasan);
+            }
+
+            $slotBaru->increment('terisi');
+        }
+
+        $slotLama = $idSlotLama !== null ? $terkunci->get($idSlotLama) : null;
+
+        if ($slotLama !== null && $slotLama->terisi > 0) {
+            $slotLama->decrement('terisi');
+        }
     }
 
     /**

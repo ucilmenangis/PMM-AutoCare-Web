@@ -287,7 +287,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const errorPertama = data.errors
                     ? Object.values(data.errors).flat()[0]
                     : null;
-                notify.error(errorPertama || data.message || 'Data slot gagal disimpan.', {
+                notify.error(errorPertama || data.message || 'Data gagal disimpan.', {
                     title: 'Gagal Menyimpan',
                 });
 
@@ -295,11 +295,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             notify.success(data.message || pesanSukses, { title: judulSukses });
-            if (onSukses) onSukses();
+            if (onSukses) onSukses(data);
 
             return true;
         } catch (err) {
-            console.error('Error mengirim form slot:', err);
+            console.error('Error mengirim form:', err);
             notify.error('Gagal terhubung ke server. Silakan coba lagi.', {
                 title: 'Koneksi Bermasalah',
             });
@@ -1234,6 +1234,105 @@ document.addEventListener('DOMContentLoaded', () => {
             tutupModal(modalEditSparepart, modalEditSparepartCard);
         }
     });
+
+    // ============================================================
+    // FORM BUAT / UBAH PESANAN (halaman pesanan.create & pesanan.edit)
+    // ============================================================
+    const formPesanan = document.getElementById('form-pesanan');
+
+    if (formPesanan) {
+        const inputPelanggan = document.getElementById('pesanan-pelanggan');
+        const selectMobil = document.getElementById('pesanan-mobil');
+        let daftarPelanggan = [];
+
+        try {
+            daftarPelanggan = JSON.parse(document.getElementById('data-pelanggan-pesanan')?.textContent || '[]');
+        } catch (err) {
+            console.error('Data pelanggan tidak terbaca:', err);
+        }
+
+        const tambahOpsi = (select, value, label) => {
+            const opsi = document.createElement('option');
+            opsi.value = value;
+            opsi.textContent = label;
+            select.appendChild(opsi);
+
+            return opsi;
+        };
+
+        // Pilihan mobil mengikuti pelanggan terpilih; label disusun lewat
+        // textContent agar nama/plat dari database tidak dieksekusi sebagai HTML.
+        const isiPilihanMobil = () => {
+            if (!selectMobil) return;
+
+            const pelanggan = daftarPelanggan.find(p => String(p.id) === String(inputPelanggan?.value));
+            const terpilih = selectMobil.dataset.terpilih || '';
+
+            selectMobil.replaceChildren();
+
+            if (!pelanggan) {
+                tambahOpsi(selectMobil, '', 'Pilih pelanggan terlebih dahulu');
+                return;
+            }
+
+            if (pelanggan.mobil.length === 0) {
+                tambahOpsi(selectMobil, '', 'Pelanggan ini belum mendaftarkan mobil');
+                return;
+            }
+
+            tambahOpsi(selectMobil, '', 'Pilih mobil');
+            pelanggan.mobil.forEach(m => {
+                const opsi = tambahOpsi(selectMobil, m.id, m.label);
+                opsi.selected = String(m.id) === terpilih || pelanggan.mobil.length === 1;
+            });
+        };
+
+        inputPelanggan?.addEventListener('change', () => {
+            selectMobil.dataset.terpilih = '';
+            isiPilihanMobil();
+        });
+        isiPilihanMobil();
+
+        // Jumlah hanya aktif untuk layanan yang dicentang; input disabled
+        // tidak ikut terkirim sehingga baris kosong tidak sampai ke server.
+        formPesanan.querySelectorAll('.cek-layanan').forEach(cek => {
+            cek.addEventListener('change', () => {
+                const jumlah = cek.closest('.baris-layanan')?.querySelector('.jumlah-layanan');
+                if (jumlah) jumlah.disabled = !cek.checked;
+            });
+        });
+
+        formPesanan.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!formPesanan.querySelector('.cek-layanan:checked')) {
+                notify.warning('Pilih minimal satu layanan servis.', { title: 'Layanan Belum Dipilih' });
+                return;
+            }
+
+            const tombol = formPesanan.querySelector('button[type="submit"]');
+            if (tombol) tombol.disabled = true;
+
+            const berhasil = await kirimForm(
+                formPesanan,
+                'Pesanan berhasil disimpan.',
+                'Pesanan Tersimpan',
+                (data) => {
+                    window.setTimeout(() => {
+                        if (data.redirect) {
+                            window.location.href = data.redirect;
+                        } else {
+                            window.location.reload();
+                        }
+                    }, 1100);
+                }
+            );
+
+            // Tombol tetap terkunci saat berhasil agar tidak terkirim dua kali
+            // sebelum halaman berpindah.
+            if (!berhasil && tombol) tombol.disabled = false;
+        });
+    }
 
     // ============================================================
     // 4. CAROUSEL INFORMASI FITUR LOGIN

@@ -1,0 +1,145 @@
+@php
+    $modeUbah = isset($pesanan);
+    $mobilTerpilih = $pesanan->id_mobil ?? '';
+    $slotTerpilih = $pesanan->id_slot ?? '';
+    $layananTerpilih = $modeUbah
+        ? $pesanan->detailLayanan->pluck('jumlah', 'id_layanan')->all()
+        : [];
+    $kelasInput = 'w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm';
+    $kelasLabel = 'block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5';
+@endphp
+
+{{-- Data pelanggan + mobilnya untuk pilihan mobil bertingkat di app.js --}}
+<script type="application/json" id="data-pelanggan-pesanan">@json($daftarPelanggan)</script>
+
+<form id="form-pesanan" action="{{ $aksiUrl }}" data-method="{{ $modeUbah ? 'put' : 'post' }}" method="post"
+    class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 space-y-6">
+    @csrf
+
+    {{-- Pelanggan & mobil --}}
+    <section class="space-y-4">
+        <h2 class="text-sm font-extrabold text-[#1F3864] uppercase tracking-wider">Pelanggan &amp; Kendaraan</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label for="pesanan-pelanggan" class="{{ $kelasLabel }}">
+                    Pelanggan <span class="text-rose-500">*</span>
+                </label>
+                @if ($modeUbah)
+                    <input type="hidden" id="pesanan-pelanggan" value="{{ $pesanan->id_pelanggan }}">
+                    <p class="{{ $kelasInput }} bg-slate-100">
+                        {{ $pesanan->pelanggan?->nama }}
+                        <span class="text-slate-400 font-medium">· {{ $pesanan->pelanggan?->no_hp }}</span>
+                    </p>
+                    <p class="text-[11px] text-slate-400 mt-1">Pelanggan tidak dapat diganti. Buat pesanan baru untuk pelanggan lain.</p>
+                @else
+                    <select id="pesanan-pelanggan" name="id_pelanggan" required class="{{ $kelasInput }}">
+                        <option value="">Pilih pelanggan terdaftar</option>
+                        @foreach ($daftarPelanggan as $pelanggan)
+                            <option value="{{ $pelanggan['id'] }}">{{ $pelanggan['nama'] }} · {{ $pelanggan['no_hp'] }}</option>
+                        @endforeach
+                    </select>
+                    <p class="text-[11px] text-slate-400 mt-1">Pelanggan baru mendaftar sendiri lewat aplikasi mobile.</p>
+                @endif
+            </div>
+
+            <div>
+                <label for="pesanan-mobil" class="{{ $kelasLabel }}">
+                    Mobil <span class="text-rose-500">*</span>
+                </label>
+                <select id="pesanan-mobil" name="id_mobil" required data-terpilih="{{ $mobilTerpilih }}"
+                    class="{{ $kelasInput }}">
+                    <option value="">Pilih pelanggan terlebih dahulu</option>
+                </select>
+            </div>
+        </div>
+    </section>
+
+    {{-- Jadwal --}}
+    <section class="space-y-4 border-t border-slate-100 pt-5">
+        <h2 class="text-sm font-extrabold text-[#1F3864] uppercase tracking-wider">Jadwal Servis</h2>
+
+        <div>
+            <label for="pesanan-slot" class="{{ $kelasLabel }}">Slot Jadwal</label>
+            <select id="pesanan-slot" name="id_slot" class="{{ $kelasInput }}">
+                <option value="">Tanpa slot (walk-in, datang langsung)</option>
+                @foreach ($daftarSlot as $slot)
+                    <option value="{{ $slot->id_slot }}" @selected((string) $slotTerpilih === (string) $slot->id_slot)>
+                        {{ $slot->tanggal->translatedFormat('D, d M Y') }}
+                        · {{ substr($slot->jam_mulai, 0, 5) }} s.d. {{ substr($slot->jam_selesai, 0, 5) }}
+                        (sisa {{ $slot->sisa_kuota }} dari {{ $slot->kapasitas }})
+                    </option>
+                @endforeach
+            </select>
+            <p class="text-[11px] text-slate-400 mt-1">
+                Hanya slot yang masih dibuka dan belum penuh. Walk-in tidak memakai kuota slot.
+            </p>
+        </div>
+    </section>
+
+    {{-- Layanan --}}
+    <section class="space-y-4 border-t border-slate-100 pt-5">
+        <h2 class="text-sm font-extrabold text-[#1F3864] uppercase tracking-wider">
+            Layanan Servis <span class="text-rose-500">*</span>
+        </h2>
+
+        @if ($daftarLayanan->isEmpty())
+            <p class="text-sm text-slate-500">Belum ada layanan aktif.</p>
+        @else
+            <ul class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+                @foreach ($daftarLayanan as $i => $layanan)
+                    @php $jumlahLama = $layananTerpilih[$layanan->id_layanan] ?? null; @endphp
+                    <li class="baris-layanan flex items-center gap-3 px-4 py-3 bg-white">
+                        <input type="checkbox" id="layanan-{{ $layanan->id_layanan }}"
+                            name="detail_layanan[{{ $i }}][id_layanan]" value="{{ $layanan->id_layanan }}"
+                            @checked($jumlahLama !== null)
+                            class="cek-layanan w-4 h-4 accent-[#1F3864] cursor-pointer">
+                        <label for="layanan-{{ $layanan->id_layanan }}" class="flex-1 min-w-0 cursor-pointer">
+                            <span class="block text-sm font-semibold text-slate-800">{{ $layanan->nama_layanan }}</span>
+                            <span class="block text-xs text-slate-500">
+                                Rp {{ number_format((float) $layanan->harga_jasa, 0, ',', '.') }}
+                                @if ($layanan->estimasi_menit)
+                                    · ± {{ $layanan->estimasi_menit }} menit
+                                @endif
+                            </span>
+                        </label>
+                        <label class="sr-only" for="jumlah-layanan-{{ $layanan->id_layanan }}">Jumlah</label>
+                        <input type="number" id="jumlah-layanan-{{ $layanan->id_layanan }}"
+                            name="detail_layanan[{{ $i }}][jumlah]" min="1" max="20"
+                            value="{{ $jumlahLama ?? 1 }}" @disabled($jumlahLama === null)
+                            class="jumlah-layanan w-16 text-sm text-center bg-slate-50 border border-slate-300 rounded-lg p-2 font-semibold disabled:opacity-40">
+                    </li>
+                @endforeach
+            </ul>
+            @if ($modeUbah)
+                <p class="text-[11px] text-slate-400">Layanan yang sudah ada tetap memakai tarif saat dipesan.</p>
+            @endif
+        @endif
+    </section>
+
+    {{-- Keluhan --}}
+    <section class="space-y-4 border-t border-slate-100 pt-5">
+        <div>
+            <label for="pesanan-keluhan" class="{{ $kelasLabel }}">
+                Keluhan Kendaraan <span class="text-rose-500">*</span>
+            </label>
+            <textarea id="pesanan-keluhan" name="keluhan" rows="4" required maxlength="2000"
+                placeholder="Contoh: mesin bergetar saat idle, AC kurang dingin"
+                class="{{ $kelasInput }} font-medium">{{ $pesanan->keluhan ?? '' }}</textarea>
+        </div>
+    </section>
+
+    <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+        <a href="{{ $modeUbah ? route('admin.pesanan.show', $pesanan) : route('admin.pesanan.index') }}"
+            class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-xs sm:text-sm font-semibold hover:bg-slate-100 transition-colors">
+            Batal
+        </a>
+        <button type="submit"
+            class="px-5 py-2.5 rounded-xl bg-[#1F3864] hover:bg-[#152747] text-white font-bold text-xs sm:text-sm transition-all shadow-md hover:shadow-lg inline-flex items-center gap-2 cursor-pointer disabled:opacity-60">
+            <svg class="w-4 h-4 text-[#E5A919]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+            {{ $modeUbah ? 'Simpan Perubahan' : 'Buat Pesanan' }}
+        </button>
+    </div>
+</form>

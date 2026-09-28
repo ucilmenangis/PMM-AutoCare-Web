@@ -42,6 +42,17 @@ class Pesanan extends Model
 
     public const KANAL_MOBILE = 'mobile';
 
+    public const KANAL_WEB = 'web';
+
+    /**
+     * Status yang rinciannya masih boleh diubah admin. Setelah dikerjakan,
+     * rincian dikunci agar nota tetap sesuai pekerjaan yang berjalan.
+     */
+    public const STATUS_BOLEH_DIUBAH = [
+        self::STATUS_MENUNGGU,
+        self::STATUS_DITERIMA,
+    ];
+
     protected $table = 'tb_pesanan';
 
     protected $primaryKey = 'id_pesanan';
@@ -192,6 +203,11 @@ class Pesanan extends Model
             self::STATUS_DITOLAK,
             self::STATUS_DIBATALKAN,
         ], true);
+    }
+
+    public function dapatDiubah(): bool
+    {
+        return in_array($this->status, self::STATUS_BOLEH_DIUBAH, true);
     }
 
     public function dapatDibatalkan(): bool

@@ -35,7 +35,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/slot', [SlotController::class, 'index'])->name('slot.index');
         Route::get('/pesanan', [PesananController::class, 'index'])->name('pesanan.index');
-        Route::get('/pesanan/{pesanan}', [PesananController::class, 'show'])->name('pesanan.show');
+        Route::get('/pesanan/{pesanan}', [PesananController::class, 'show'])
+            ->whereNumber('pesanan')
+            ->name('pesanan.show');
         Route::get('/sparepart', [SparepartController::class, 'index'])->name('sparepart.index');
         Route::get('/mekanik', [MekanikController::class, 'index'])->name('mekanik.index');
         Route::get('/profil', [ProfilController::class, 'show'])->name('profil.show');
@@ -46,6 +48,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::patch('/slot/{slot}/toggle', [SlotController::class, 'toggle'])->name('slot.toggle');
             Route::delete('/slot/{slot}', [SlotController::class, 'destroy'])->name('slot.destroy');
 
+            Route::get('/pesanan/buat', [PesananController::class, 'create'])->name('pesanan.create');
+            Route::post('/pesanan', [PesananController::class, 'store'])->name('pesanan.store');
+            Route::get('/pesanan/{pesanan}/ubah', [PesananController::class, 'edit'])->name('pesanan.edit');
+            Route::put('/pesanan/{pesanan}', [PesananController::class, 'update'])->name('pesanan.update');
             Route::post('/pesanan/{pesanan}/terima', [PesananController::class, 'terima'])->name('pesanan.terima');
             Route::post('/pesanan/{pesanan}/tolak', [PesananController::class, 'tolak'])->name('pesanan.tolak');
             Route::post('/pesanan/{pesanan}/reschedule', [PesananController::class, 'rescheduleDeadline'])
