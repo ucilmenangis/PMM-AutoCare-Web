@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Mekanik;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreMekanikRequest extends FormRequest
@@ -14,7 +15,7 @@ class StoreMekanikRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nama' => ['required', 'string', 'min:4', 'max:40'],
+            'nama' => ['required', 'string', 'min:4', 'max:40', $this->checkValidationName()],
             // Spesialis berupa teks bebas: bidang keahlian mekanik tidak
             // terbatas pada daftar tertentu di dokumen konsep.
             'spesialis' => ['required', 'string', 'min:3', 'max:20'],
@@ -44,6 +45,25 @@ class StoreMekanikRequest extends FormRequest
             'no_hp.required' => 'Field nomor hp mekanik harus diisi!',
             'no_hp.digits_between' => 'Nomor HP harus berupa angka 10–13 digit!',
         ];
+    }
+
+    /**
+     * Tolak nama yang sudah dipakai mekanik lain.
+     *
+     * Perbandingan memakai LOWER() di sisi database supaya kapitalisasi tidak
+     * berpengaruh ("Andi Wijaya" = "ANDI WIJAYA"), dan hanya mempertimbangkan
+     * mekanik yang masih aktif — nama bekas mekanik yang sudah dihapus
+     * (soft delete) boleh dipakai ulang.
+     */
+    private function checkValidationName(): callable
+    {
+        return function (string $atribut, mixed $nilai, callable $gagal) {
+            $ada = Mekanik::whereRaw('LOWER(nama) = ?', [Mekanik::normalkanNama($nilai)])->exists();
+
+            if ($ada) {
+                $gagal('Mekanik dengan nama ini sudah terdaftar. Gunakan nama lain atau edit data yang sudah ada.');
+            }
+        };
     }
 
     protected function prepareForValidation(): void

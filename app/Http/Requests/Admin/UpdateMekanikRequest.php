@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Mekanik;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateMekanikRequest extends FormRequest
@@ -14,7 +15,7 @@ class UpdateMekanikRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nama' => ['required', 'string', 'min:4', 'max:40'],
+            'nama' => ['required', 'string', 'min:4', 'max:40', $this->checkValidationName()],
             'spesialis' => ['required', 'string', 'min:3', 'max:20'],
             // `digits_between` sudah menyiratkan "hanya angka".
             'no_hp' => ['required', 'digits_between:10,13'],
@@ -40,6 +41,28 @@ class UpdateMekanikRequest extends FormRequest
             'no_hp.required' => 'Field nomor hp mekanik harus diisi!',
             'no_hp.digits_between' => 'Nomor HP harus berupa angka 10–13 digit!',
         ];
+    }
+
+    /**
+     * Tolak nama yang sudah dipakai mekanik LAIN.
+     *
+     * Perbandingan memakai LOWER() di sisi database agar kapitalisasi tidak
+     * berpengaruh. Baris yang sedang diedit dikecualikan, supaya menyimpan
+     * tanpa mengubah nama tidak dianggap bentrok dengan dirinya sendiri.
+     */
+    private function checkValidationName(): callable
+    {
+        return function (string $atribut, mixed $nilai, callable $gagal) {
+            $mekanik = $this->route('mekanik');
+
+            $ada = Mekanik::whereRaw('LOWER(nama) = ?', [Mekanik::normalkanNama($nilai)])
+                ->when($mekanik !== null, fn ($q) => $q->where('id_mekanik', '!=', $mekanik->id_mekanik))
+                ->exists();
+
+            if ($ada) {
+                $gagal('Mekanik dengan nama ini sudah terdaftar. Gunakan nama lain.');
+            }
+        };
     }
 
     protected function prepareForValidation(): void

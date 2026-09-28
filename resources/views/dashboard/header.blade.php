@@ -9,14 +9,11 @@
             <!-- Brand / Logo Bengkel -->
             <a class="brand flex items-center gap-3 group focus:outline-none focus:ring-2 focus:ring-[#E5A919] rounded-lg p-1"
                 href="/admin/dashboard" aria-label="Kembali ke Dashboard PMM AutoCare">
-                <div
-                    class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#E5A919] to-[#c48e0f] flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform duration-200">
-                    <svg class="w-6 h-6 text-[#1F3864]" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path
-                            d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z">
-                    </svg>
-                </div>
+                {{-- Logo resmi. Latar putih dibuat agar logo tetap terbaca di
+                     atas header biru tua, karena gambar aslinya berlatar putih. --}}
+                <img src="{{ asset('assets/image/logo-pmm-autocare.png') }}" alt="Logo PMM AutoCare" width="40"
+                    height="40"
+                    class="w-10 h-10 rounded-xl bg-white object-contain p-0.5 shadow-lg group-hover:scale-105 transition-transform duration-200">
                 <div class="flex flex-col">
                     <span
                         class="font-extrabold text-lg leading-tight tracking-tight text-white flex items-center gap-1.5">

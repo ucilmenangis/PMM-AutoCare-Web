@@ -31,6 +31,18 @@ class Mekanik extends Model
         ];
     }
 
+    /**
+     * Normalkan nama untuk perbandingan duplikat.
+     * Dipakai validasi form (StoreMekanikRequest/UpdateMekanikRequest):
+     *
+     * Pencegahan duplikat dilakukan di lapisan validasi, bukan lewat kolom
+     * tambahan di database.
+     */
+    public static function normalkanNama(?string $nama): string
+    {
+        return mb_strtolower(trim((string) $nama), 'UTF-8');
+    }
+
     public function pengerjaan(): HasMany
     {
         return $this->hasMany(Pengerjaan::class, 'id_mekanik', 'id_mekanik');

@@ -7,6 +7,9 @@
     <meta name="description" content="Masuk Panel Admin PMM AutoCare - Sistem Informasi Pelayanan dan Penjadwalan Servis Mobil">
     <title>Panel Admin PMM Auto Care</title>
 
+    {{-- Ikon tab browser memakai logo resmi, bukan favicon bawaan Laravel. --}}
+    <link rel="icon" type="image/png" href="{{ asset('assets/image/logo-pmm-autocare.png') }}">
+
     <!-- Google Font: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -124,22 +127,21 @@
                 <div class="space-y-6">
                      <!-- Brand Header -->
                 <div class="relative z-10 space-y-4">
-                    <a href="/" class="inline-flex items-center gap-3 group focus:outline-none">
+                    <a href="/"
+                        class="inline-flex items-center gap-3.5 group focus:outline-none rounded-2xl p-2 -m-2 transition-colors hover:bg-slate-50">
+                        {{-- Logo diletakkan dalam wadah berlatar lembut + cincin tipis,
+                             supaya tidak menyatu dengan latar putih card login. --}}
                         <div
-                            class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#E5A919] to-[#c48e0f] flex items-center justify-center shadow-lg shadow-[#E5A919]/20 group-hover:scale-105 transition-transform duration-200">
-                            <svg class="w-7 h-7 text-[#1F3864]" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                <path
-                                    d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z">
-                                </path>
-                            </svg>
+                            class="w-14 h-14 rounded-2xl bg-gradient-to-br from-white to-slate-100 ring-1 ring-slate-200/80 flex items-center justify-center shrink-0 shadow-md shadow-[#1F3864]/5 group-hover:ring-[#E5A919]/50 group-hover:scale-105 transition-all duration-200">
+                            <img src="{{ asset('assets/image/logo-pmm-autocare.png') }}" alt="Logo PMM AutoCare"
+                                width="48" height="48" class="w-12 h-12 object-contain">
                         </div>
                         <div class="flex flex-col">
                             <span
                                 class="font-extrabold text-xl leading-tight tracking-tight text-[#1F3864] flex items-center gap-1.5">
                                 PMM <span class="text-[#E5A919] font-semibold">AutoCare</span>
                             </span>
-                            <span class="text-xs text-[#1F3864]/20 font-medium tracking-wide">Portal Administrator &amp; Pemilik</span>
+                            <span class="text-xs text-[#1F3864]/40 font-medium tracking-wide">Portal Administrator &amp; Pemilik</span>
                         </div>
                     </a>
 

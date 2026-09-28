@@ -9,6 +9,8 @@
     {{-- Token CSRF untuk permintaan fetch dari resources/js/app.js --}}
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Data Mekanik</title>
+    {{-- Ikon tab browser memakai logo resmi. --}}
+    <link rel="icon" type="image/png" href="{{ asset('assets/image/logo-pmm-autocare.png') }}">
 
     <!-- Google Font: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -208,8 +210,9 @@
                                     </button>
 
                                     {{-- Aktif / nonaktif --}}
+
                                     <button type="button"
-                                        class="btn-toggle-mekanik inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl transition-all cursor-pointer {{ $m->aktif ? 'bg-slate-100 text-slate-700 hover:bg-slate-700 hover:text-white' : 'bg-emerald-600 text-white hover:bg-emerald-700' }}"
+                                        class="btn-toggle-mekanik inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl transition-all cursor-pointer {{ $m->aktif ? 'bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-600 hover:text-white' : 'bg-emerald-600 text-white hover:bg-emerald-700' }}"
                                         title="{{ $m->aktif ? 'Nonaktifkan mekanik' : 'Aktifkan mekanik' }}"
                                         data-nama="{{ $m->nama }}"
                                         data-aktif="{{ $m->aktif ? '1' : '0' }}"
