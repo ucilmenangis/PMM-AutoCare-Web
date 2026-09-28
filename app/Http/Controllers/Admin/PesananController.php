@@ -163,6 +163,17 @@ class PesananController extends Controller
         ]);
     }
 
+    public function destroy(Pesanan $pesanan): JsonResponse
+    {
+        $kode = $this->bookingService->hapusPesanan($pesanan);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Pesanan {$kode} berhasil dihapus.",
+            'redirect' => route('admin.pesanan.index'),
+        ]);
+    }
+
     /**
      * Catat pemakaian sparepart pada pesanan — stok berkurang di sini.
      */

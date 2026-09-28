@@ -52,6 +52,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('/pesanan', [PesananController::class, 'store'])->name('pesanan.store');
             Route::get('/pesanan/{pesanan}/ubah', [PesananController::class, 'edit'])->name('pesanan.edit');
             Route::put('/pesanan/{pesanan}', [PesananController::class, 'update'])->name('pesanan.update');
+            Route::delete('/pesanan/{pesanan}', [PesananController::class, 'destroy'])->name('pesanan.destroy');
             Route::post('/pesanan/{pesanan}/terima', [PesananController::class, 'terima'])->name('pesanan.terima');
             Route::post('/pesanan/{pesanan}/tolak', [PesananController::class, 'tolak'])->name('pesanan.tolak');
             Route::post('/pesanan/{pesanan}/reschedule', [PesananController::class, 'rescheduleDeadline'])

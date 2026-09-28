@@ -210,6 +210,16 @@ class Pesanan extends Model
         return in_array($this->status, self::STATUS_BOLEH_DIUBAH, true);
     }
 
+    /**
+     * Hanya pesanan buatan admin yang belum diproses. Pesanan dari mobile
+     * ditolak lewat alur tolak agar tidak hilang diam-diam dari aplikasi
+     * pelanggan.
+     */
+    public function dapatDihapus(): bool
+    {
+        return $this->status === self::STATUS_MENUNGGU && $this->kanal_pesan === self::KANAL_WEB;
+    }
+
     public function dapatDibatalkan(): bool
     {
         return $this->status === self::STATUS_MENUNGGU;

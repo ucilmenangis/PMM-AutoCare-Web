@@ -215,6 +215,35 @@ class BookingService
     }
 
     /**
+     * Hapus permanen pesanan web yang belum diproses dan kembalikan kuotanya.
+     * Rincian, riwayat, dan notifikasi ikut terhapus lewat FK cascade.
+     */
+    public function hapusPesanan(Pesanan $pesanan): string
+    {
+        return DB::transaction(function () use ($pesanan) {
+            $pesanan = Pesanan::whereKey($pesanan->getKey())->lockForUpdate()->firstOrFail();
+
+            if (! $pesanan->dapatDihapus()) {
+                throw new ApiException(
+                    "Pesanan {$pesanan->kode_pesanan} tidak dapat dihapus. Hanya pesanan buatan admin yang masih menunggu yang boleh dihapus; gunakan Tolak untuk pesanan lain.",
+                    'PESANAN_TIDAK_DAPAT_DIHAPUS',
+                    422,
+                    ['kode' => 'PESANAN_TIDAK_DAPAT_DIHAPUS'],
+                );
+            }
+
+            if ($pesanan->id_slot !== null) {
+                $this->pindahSlot((int) $pesanan->id_slot, null);
+            }
+
+            $kode = $pesanan->kode_pesanan;
+            $pesanan->delete();
+
+            return $kode;
+        });
+    }
+
+    /**
      * Kode pesanan berformat PMM-YYYYMMDD-NNN, urut per hari.
      *
      * Nomor urut dicari dari pesanan dengan prefix tanggal yang sama.

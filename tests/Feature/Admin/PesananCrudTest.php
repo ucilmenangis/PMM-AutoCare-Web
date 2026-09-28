@@ -235,6 +235,73 @@ class PesananCrudTest extends TestCase
             ->assertDontSee(route('admin.pesanan.edit', $pesanan));
     }
 
+    public function test_admin_menghapus_pesanan_web_menunggu_dan_kuota_kembali(): void
+    {
+        $admin = User::factory()->admin()->create();
+        [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 1212 KK');
+        $slot = $this->slot('2026-09-29', '08:00', kapasitas: 2);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.pesanan.store'), $this->payload($pelanggan, $mobil, $slot->id_slot))
+            ->assertCreated();
+        $pesanan = Pesanan::sole();
+        $this->assertSame(1, $slot->fresh()->terisi);
+
+        $this->actingAs($admin)
+            ->get(route('admin.pesanan.show', $pesanan))
+            ->assertSee('btn-hapus-pesanan');
+
+        $this->actingAs($admin)
+            ->deleteJson(route('admin.pesanan.destroy', $pesanan))
+            ->assertOk()
+            ->assertJsonPath('redirect', route('admin.pesanan.index'));
+
+        $this->assertSame(0, Pesanan::count());
+        $this->assertSame(0, $slot->fresh()->terisi);
+        $this->assertDatabaseMissing('tb_detail_layanan', ['id_pesanan' => $pesanan->id_pesanan]);
+        $this->assertDatabaseMissing('tb_riwayat_status', ['id_pesanan' => $pesanan->id_pesanan]);
+        $this->assertDatabaseMissing('tb_notifikasi', ['id_pesanan' => $pesanan->id_pesanan]);
+    }
+
+    public function test_pesanan_mobile_atau_yang_sudah_diproses_tidak_dapat_dihapus(): void
+    {
+        $admin = User::factory()->admin()->create();
+        [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 1313 LL');
+        $slot = $this->slot('2026-09-29', '08:00', kapasitas: 2, terisi: 1);
+        $dariMobile = $this->pesanan($pelanggan, $mobil, $slot->id_slot);
+        $webDiterima = $this->pesanan($pelanggan, $mobil, status: Pesanan::STATUS_DITERIMA);
+        $webDiterima->update(['kanal_pesan' => Pesanan::KANAL_WEB]);
+
+        foreach ([$dariMobile, $webDiterima] as $pesanan) {
+            $this->actingAs($admin)
+                ->deleteJson(route('admin.pesanan.destroy', $pesanan))
+                ->assertStatus(422);
+            $this->actingAs($admin)
+                ->get(route('admin.pesanan.show', $pesanan))
+                ->assertDontSee('btn-hapus-pesanan');
+        }
+
+        $this->assertSame(2, Pesanan::count());
+        $this->assertSame(1, $slot->fresh()->terisi);
+    }
+
+    public function test_pemilik_tidak_dapat_menghapus_pesanan(): void
+    {
+        $pemilik = User::factory()->pemilik()->create();
+        [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 1414 MM');
+        $pesanan = $this->pesanan($pelanggan, $mobil);
+        $pesanan->update(['kanal_pesan' => Pesanan::KANAL_WEB]);
+
+        $this->actingAs($pemilik)
+            ->deleteJson(route('admin.pesanan.destroy', $pesanan))
+            ->assertForbidden();
+        $this->actingAs($pemilik)
+            ->get(route('admin.pesanan.show', $pesanan))
+            ->assertDontSee('btn-hapus-pesanan');
+
+        $this->assertSame(1, Pesanan::count());
+    }
+
     /**
      * @return array{0: Pelanggan, 1: Mobil}
      */

@@ -619,7 +619,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             const respons = await fetch(tujuan, {
-                method: 'PATCH',
+                method: opsi.metode || 'PATCH',
                 headers: {
                     'X-CSRF-TOKEN': csrfToken,
                     'Accept': 'application/json'
@@ -635,7 +635,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             notify.success(data.message || opsi.pesanSukses, { title: opsi.judulSukses });
-            reloadAfter();
+
+            if (data.redirect) {
+                window.setTimeout(() => { window.location.href = data.redirect; }, 1100);
+            } else {
+                reloadAfter();
+            }
         } catch (err) {
             console.error(opsi.logGalat, err);
             notify.error('Gagal terhubung ke server. Silakan coba lagi.', {
@@ -643,6 +648,22 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
     }
+
+    // Hapus pesanan web yang belum diproses; server mengarahkan ke daftar.
+    document.querySelectorAll('.btn-hapus-pesanan').forEach(btn => {
+        btn.addEventListener('click', function () {
+            kirimAksiPesanan(this, {
+                metode: 'DELETE',
+                pesan: (kode) => `Hapus ${kode}? Pesanan dan rinciannya dihapus permanen, kuota slot dikembalikan. Tindakan ini tidak dapat dibatalkan.`,
+                judulKonfirmasi: 'Hapus Pesanan?',
+                teksKonfirmasi: 'Ya, Hapus',
+                pesanSukses: 'Pesanan berhasil dihapus.',
+                judulSukses: 'Pesanan Dihapus',
+                pesanGagal: 'Pesanan gagal dihapus.',
+                logGalat: 'Error menghapus pesanan:',
+            });
+        });
+    });
 
     // Mulai kerjakan: mekanik mulai mengerjakan kendaraan.
     document.querySelectorAll('.btn-kerjakan-pesanan').forEach(btn => {
