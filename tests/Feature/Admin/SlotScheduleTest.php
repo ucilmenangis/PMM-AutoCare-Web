@@ -18,33 +18,36 @@ class SlotScheduleTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_same_business_date_past_start_is_rejected_even_when_utc_date_differs(): void
+    public function test_slot_outside_operating_hours_is_rejected(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-09-21 18:00:00', 'UTC'));
         $admin = User::factory()->admin()->create();
 
-        $this->actingAs($admin)
+        $pesan = $this->actingAs($admin)
             ->postJson(route('admin.slot.store'), [
                 'tanggal' => '2026-09-22',
                 'jam_mulai' => '00:30',
                 'jam_selesai' => '02:00',
-                'kuota' => 2,
+                'kuota' => 1,
             ])
             ->assertStatus(422)
-            ->assertJsonPath('errors.jam_mulai.0', 'Waktu mulai slot harus lebih besar dari waktu bisnis sekarang.');
+            ->json('errors.jam_mulai.0');
+
+        $this->assertStringStartsWith('Jam operasional bengkel', $pesan);
     }
 
     public function test_start_equal_to_wib_business_now_is_rejected(): void
     {
-        Carbon::setTestNow(Carbon::parse('2026-09-21 18:00:00', 'UTC'));
+        // 03:00 UTC = 10:00 WIB.
+        Carbon::setTestNow(Carbon::parse('2026-09-22 03:00:00', 'UTC'));
         $admin = User::factory()->admin()->create();
 
         $this->actingAs($admin)
             ->postJson(route('admin.slot.store'), [
                 'tanggal' => '2026-09-22',
-                'jam_mulai' => '01:00',
-                'jam_selesai' => '02:00',
-                'kuota' => 2,
+                'jam_mulai' => '10:00',
+                'jam_selesai' => '11:00',
+                'kuota' => 1,
             ])
             ->assertStatus(422)
             ->assertJsonPath('errors.jam_mulai.0', 'Waktu mulai slot harus lebih besar dari waktu bisnis sekarang.');
@@ -76,27 +79,29 @@ class SlotScheduleTest extends TestCase
                 'tanggal' => '2026-09-22',
                 'jam_mulai' => '12:00',
                 'jam_selesai' => '13:00',
-                'kuota' => 2,
+                'kuota' => 1,
             ])
-            ->assertStatus(422);
+            ->assertStatus(422)
+            ->assertJsonPath('errors.jam_mulai.0', 'Waktu mulai slot harus lebih besar dari waktu bisnis sekarang.');
     }
 
     public function test_edit_validates_new_start_against_business_now(): void
     {
-        Carbon::setTestNow(Carbon::parse('2026-09-21 18:00:00', 'UTC'));
+        // 03:00 UTC = 10:00 WIB; slot 12:00 belum lewat, jam baru 08:00 sudah lewat.
+        Carbon::setTestNow(Carbon::parse('2026-09-22 03:00:00', 'UTC'));
         $admin = User::factory()->admin()->create();
         $slot = SlotJadwal::create([
             'tanggal' => '2026-09-22',
-            'jam_mulai' => '10:00',
-            'jam_selesai' => '11:00',
-            'kapasitas' => 2,
+            'jam_mulai' => '12:00',
+            'jam_selesai' => '13:00',
+            'kapasitas' => 1,
             'terisi' => 0,
             'status' => SlotJadwal::STATUS_DIBUKA,
         ]);
         $this->actingAs($admin)
             ->putJson(route('admin.slot.update', $slot), [
-                'jam_mulai' => '00:30',
-                'jam_selesai' => '02:00',
+                'jam_mulai' => '08:00',
+                'jam_selesai' => '09:00',
                 'kuota' => $slot->kapasitas,
                 'status' => SlotJadwal::STATUS_DIBUKA,
             ])
@@ -112,7 +117,7 @@ class SlotScheduleTest extends TestCase
             'tanggal' => '2026-09-22',
             'jam_mulai' => '10:00',
             'jam_selesai' => '11:00',
-            'kapasitas' => 2,
+            'kapasitas' => 1,
             'terisi' => 0,
             'status' => SlotJadwal::STATUS_DIBUKA,
         ]);
@@ -160,7 +165,7 @@ class SlotScheduleTest extends TestCase
                 'tanggal' => '2026-09-22',
                 'jam_mulai' => '10:00',
                 'jam_selesai' => '11:00',
-                'kuota' => 2,
+                'kuota' => 1,
             ])
             ->assertOk();
 
