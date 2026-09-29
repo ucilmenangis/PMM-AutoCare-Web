@@ -23,3 +23,12 @@ Schedule::command('deadline:pantau')->everyMinute()->withoutOverlapping();
  * tidak membuka celah.
  */
 Schedule::command('pesanan:kedaluwarsa')->everyFifteenMinutes()->withoutOverlapping();
+
+/*
+ * Slot untuk hari ke depan dibuat otomatis dari template jam operasional,
+ * sehingga admin cukup menutup atau mengedit slot bila ada pengecualian.
+ */
+Schedule::command('slot:buat-otomatis')
+    ->dailyAt('00:05')
+    ->timezone(config('app.business_timezone'))
+    ->withoutOverlapping();

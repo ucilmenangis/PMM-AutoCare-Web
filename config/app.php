@@ -93,6 +93,20 @@ return [
     'jam_tutup' => env('BENGKEL_JAM_TUTUP', '17:30:00'),
 
     /*
+     | Template slot harian untuk jadwal otomatis (command slot:buat-otomatis).
+     | Istirahat 12:30 sampai 13:30. Kuota tiap slot mengikuti jumlah mekanik
+     | aktif saat slot dibuat.
+     */
+    'template_slot' => [
+        ['08:30', '10:30'],
+        ['10:30', '12:30'],
+        ['13:30', '15:30'],
+        ['15:30', '17:30'],
+    ],
+
+    'jadwal_otomatis_hari' => (int) env('JADWAL_OTOMATIS_HARI', 7),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------
