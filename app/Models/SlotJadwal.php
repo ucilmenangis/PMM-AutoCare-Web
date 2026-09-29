@@ -92,7 +92,8 @@ class SlotJadwal extends Model
                             ->where('jam_mulai', '>', $sekarang->format('H:i:s'));
                     });
             })
-            ->whereColumn('terisi', '<', 'kapasitas');
+            ->whereColumn('terisi', '<', 'kapasitas')
+            ->where('terisi', '<', self::jumlahMekanikAktif());
     }
 
     public function scopeUrut(Builder $query): Builder
@@ -118,7 +119,7 @@ class SlotJadwal extends Model
             return self::ALASAN_LEWAT;
         }
 
-        if ($this->terisi >= $this->kapasitas) {
+        if ($this->terisi >= $this->kapasitasEfektif()) {
             return self::ALASAN_PENUH;
         }
 
@@ -138,7 +139,25 @@ class SlotJadwal extends Model
 
     public function getSisaKuotaAttribute(): int
     {
-        return max(0, $this->kapasitas - $this->terisi);
+        return max(0, $this->kapasitasEfektif() - $this->terisi);
+    }
+
+    /**
+     * Kuota yang benar-benar bisa dipakai: tidak melebihi jumlah mekanik aktif
+     * saat ini, walaupun kapasitas slot disimpan lebih besar ketika dibuat.
+     */
+    public function kapasitasEfektif(): int
+    {
+        return min((int) $this->kapasitas, self::jumlahMekanikAktif());
+    }
+
+    /**
+     * Minimal 1, sama dengan batas kuota saat slot dibuat, agar bengkel tanpa
+     * data mekanik tetap bisa menerima booking.
+     */
+    public static function jumlahMekanikAktif(): int
+    {
+        return max(1, Mekanik::where('aktif', true)->count());
     }
 
     public function pesanan(): HasMany

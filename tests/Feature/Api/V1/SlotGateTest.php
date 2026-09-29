@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\V1;
 
+use App\Models\Mekanik;
 use App\Models\SlotJadwal;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,6 +23,23 @@ class SlotGateTest extends TestCase
         parent::setUp();
 
         Carbon::setTestNow(Carbon::parse('2026-09-21 12:00:00', 'UTC'));
+
+        // Kuota efektif dibatasi jumlah mekanik aktif; 5 mekanik membuat
+        // kapasitas slot di test ini tidak terpotong.
+        foreach (range(1, 5) as $i) {
+            Mekanik::create(['nama' => "Mekanik Uji {$i}", 'spesialis' => 'Umum', 'no_hp' => '08123456789'.$i]);
+        }
+    }
+
+    public function test_kuota_efektif_turun_saat_mekanik_dinonaktifkan(): void
+    {
+        $this->buatSlot(['kapasitas' => 5, 'terisi' => 2]);
+
+        Mekanik::query()->limit(3)->get()->each->update(['aktif' => false]);
+
+        $this->getJson('/api/v1/slot?tanggal='.today()->addDay()->format('Y-m-d'))
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
     }
 
     protected function tearDown(): void
