@@ -32,6 +32,23 @@ class ValidasiNama
     /**
      * Normalisasi untuk perbandingan duplikat: rapikan spasi + huruf kecil.
      */
+    /** Plat nomor Indonesia setelah dinormalkan, contoh: N 1234 AB, B 12 C. */
+    public const POLA_PLAT = '/^[A-Z]{1,2} [0-9]{1,4}( [A-Z]{1,3})?$/';
+
+    /** No HP: hanya angka, sama dengan aturan no HP mekanik. */
+    public const ATURAN_NO_HP = 'digits_between:10,13';
+
+    /**
+     * Seragamkan plat ke huruf besar dengan satu spasi antar bagian, sehingga
+     * "n1234ab" dan "N  1234 AB" tersimpan sama: "N 1234 AB".
+     */
+    public static function normalkanPlat(?string $plat): string
+    {
+        $plat = strtoupper(preg_replace('/\s+/', '', (string) $plat));
+
+        return trim((string) preg_replace('/^([A-Z]{1,2})([0-9]{1,4})([A-Z]{0,3})$/', '$1 $2 $3', $plat));
+    }
+
     public static function normalkan(?string $nama): string
     {
         return mb_strtolower(trim(preg_replace('/\s+/u', ' ', (string) $nama)), 'UTF-8');

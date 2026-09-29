@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Support\ValidasiNama;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,12 +17,23 @@ class UpdateMobilRequest extends FormRequest
     {
         return [
             'plat_nomor' => [
-                'required', 'string', 'max:20',
+                'required', 'string', 'max:20', 'regex:'.ValidasiNama::POLA_PLAT,
                 Rule::unique('tb_mobil', 'plat_nomor')->ignore($this->route('id'), 'id_mobil'),
             ],
-            'merk' => ['required', 'string', 'max:50'],
-            'tipe' => ['required', 'string', 'max:50'],
+            'merk' => ['required', 'string', 'max:50', 'regex:'.ValidasiNama::POLA],
+            'tipe' => ['required', 'string', 'max:50', 'regex:'.ValidasiNama::POLA],
             'tahun' => ['required', 'integer', 'digits:4', 'min:1900', 'max:'.(date('Y') + 1)],
         ];
+    }
+
+    /**
+     * Plat diseragamkan dulu agar format dan cek unik tidak meleset karena
+     * beda huruf besar kecil atau spasi.
+     */
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->plat_nomor)) {
+            $this->merge(['plat_nomor' => ValidasiNama::normalkanPlat($this->plat_nomor)]);
+        }
     }
 }

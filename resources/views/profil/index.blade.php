@@ -151,7 +151,7 @@
                                     class="block text-xs font-bold uppercase tracking-wider text-slate-500">
                                     Nama Lengkap <span class="text-rose-500">*</span>
                                 </label>
-                                <input type="text" id="name" name="name" required
+                                <input type="text" id="name" name="name" required maxlength="100"
                                     value="{{ old('name', $user->name) }}"
                                     class="w-full text-sm bg-slate-50 border @error('name') border-rose-300 @else border-slate-300 @enderror rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white transition-all">
                                 @error('name')
@@ -165,7 +165,9 @@
                                     Nomor HP
                                 </label>
                                 <input type="text" id="no_hp" name="no_hp" value="{{ old('no_hp', $user->no_hp) }}"
-                                    placeholder="0812xxxxxxx"
+                                    inputmode="numeric" pattern="[0-9]{10,13}" minlength="10" maxlength="13"
+                                    title="Angka saja, 10 sampai 13 digit"
+                                    placeholder="081234567890"
                                     class="w-full text-sm bg-slate-50 border @error('no_hp') border-rose-300 @else border-slate-300 @enderror rounded-xl p-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white transition-all">
                                 @error('no_hp')
                                     <p class="text-[11px] text-rose-600">{{ $message }}</p>
