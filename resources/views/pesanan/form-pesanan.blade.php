@@ -98,8 +98,11 @@
     {{-- Layanan --}}
     <section class="space-y-4 border-t border-slate-100 pt-5">
         <h2 class="text-sm font-extrabold text-[#1F3864] uppercase tracking-wider">
-            Layanan Servis <span class="text-rose-500">*</span>
+            Layanan Servis <span class="text-slate-400 normal-case font-semibold tracking-normal">(opsional)</span>
         </h2>
+        <p class="text-[11px] text-slate-400 -mt-2">
+            Kosongkan bila pelanggan belum tahu layanan yang dibutuhkan. Layanan dan sparepart ditetapkan setelah mekanik memeriksa mobil.
+        </p>
 
         @if ($daftarLayanan->isEmpty())
             <p class="text-sm text-slate-500">Belum ada layanan aktif.</p>
@@ -128,7 +131,7 @@
                 @endforeach
             </ul>
             <p class="text-[11px] text-slate-400">
-                Setiap layanan dikerjakan satu kali per mobil. Barang dengan jumlah, misalnya ban atau busi, dicatat sebagai sparepart setelah pesanan diterima.
+                Setiap layanan dikerjakan satu kali per mobil.
             </p>
             @if ($modeUbah)
                 <p class="text-[11px] text-slate-400">Layanan yang sudah ada tetap memakai tarif saat dipesan.</p>

@@ -298,13 +298,29 @@ class PesananBookingTest extends TestCase
         $this->assertSame(0, $this->slot->fresh()->terisi);
     }
 
-    public function test_detail_layanan_wajib_berisi_minimal_satu_item(): void
+    public function test_pesanan_boleh_tanpa_layanan_cukup_keluhan(): void
+    {
+        // Pelanggan yang belum tahu kerusakannya cukup menulis keluhan;
+        // layanan dan sparepart ditetapkan bengkel setelah diagnosa.
+        $payload = $this->payload();
+        unset($payload['detail_layanan']);
+
+        $id = $this->actingAs($this->user)
+            ->postJson('/api/v1/pesanan', $payload)
+            ->assertCreated()
+            ->json('data.id_pesanan');
+
+        $pesanan = Pesanan::findOrFail($id);
+        $this->assertSame(0, $pesanan->detailLayanan()->count());
+        $this->assertEquals(0, (float) $pesanan->total_biaya);
+    }
+
+    public function test_keluhan_tetap_wajib_diisi(): void
     {
         $this->actingAs($this->user)
-            ->postJson('/api/v1/pesanan', $this->payload(['detail_layanan' => []]))
+            ->postJson('/api/v1/pesanan', $this->payload(['keluhan' => '', 'detail_layanan' => []]))
             ->assertStatus(422)
-            ->assertJsonPath('data.kode', 'UNPROCESSABLE_CONTENT')
-            ->assertJsonPath('data.errors.detail_layanan.0', 'Kolom rincian layanan wajib diisi.');
+            ->assertJsonPath('data.kode', 'UNPROCESSABLE_CONTENT');
     }
 
     public function test_kuota_tidak_terpakai_bila_transaksi_gagal(): void

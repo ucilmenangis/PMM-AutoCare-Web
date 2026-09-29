@@ -57,7 +57,7 @@ class BookingService
             );
 
             // 4. Susun rincian beserta snapshot tarifnya.
-            [$rincian, $total] = $this->susunRincianLayanan($data['detail_layanan']);
+            [$rincian, $total] = $this->susunRincianLayanan($data['detail_layanan'] ?? []);
 
             // 5. Insert pesanan.
             $pesanan = Pesanan::create([
@@ -105,7 +105,7 @@ class BookingService
             $slot = $data['id_slot'] !== null ? $this->kunciSlotTersedia((int) $data['id_slot']) : null;
             $mobil = $this->mobilMilikPelanggan($pelanggan, (int) $data['id_mobil']);
 
-            [$rincian, $total] = $this->susunRincianLayanan($data['detail_layanan']);
+            [$rincian, $total] = $this->susunRincianLayanan($data['detail_layanan'] ?? []);
 
             $pesanan = Pesanan::create([
                 'kode_pesanan' => $this->generateKodePesanan($slot?->tanggal ?? WaktuBisnis::hariIni()),
@@ -180,7 +180,7 @@ class BookingService
             }
 
             $hargaLama = $pesanan->detailLayanan()->pluck('harga_jasa', 'id_layanan')->all();
-            [$rincian] = $this->susunRincianLayanan($data['detail_layanan'], $hargaLama);
+            [$rincian] = $this->susunRincianLayanan($data['detail_layanan'] ?? [], $hargaLama);
 
             $pesanan->detailLayanan()->delete();
             $pesanan->detailLayanan()->createMany($rincian);

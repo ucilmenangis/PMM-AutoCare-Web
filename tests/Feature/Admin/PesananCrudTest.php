@@ -83,6 +83,20 @@ class PesananCrudTest extends TestCase
         $this->assertSame('PMM-20260929-001', Pesanan::sole()->kode_pesanan);
     }
 
+    public function test_admin_membuat_pesanan_tanpa_layanan(): void
+    {
+        $admin = User::factory()->admin()->create();
+        [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 1818 QQ');
+        $payload = $this->payload($pelanggan, $mobil);
+        $payload['detail_layanan'] = [['jumlah' => 1]];
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.pesanan.store'), $payload)
+            ->assertCreated();
+
+        $this->assertSame(0, Pesanan::sole()->detailLayanan()->count());
+    }
+
     public function test_jumlah_layanan_lebih_dari_satu_ditolak(): void
     {
         $admin = User::factory()->admin()->create();

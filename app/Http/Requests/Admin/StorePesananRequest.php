@@ -61,7 +61,7 @@ class StorePesananRequest extends FormRequest
             'id_mobil' => ['required', 'integer', Rule::exists('tb_mobil', 'id_mobil')],
             'id_slot' => ['nullable', 'integer', Rule::exists('tb_slot_jadwal', 'id_slot')],
             'keluhan' => ['required', 'string', 'max:2000'],
-            'detail_layanan' => ['required', 'array', 'min:1'],
+            'detail_layanan' => ['nullable', 'array'],
             'detail_layanan.*.id_layanan' => [
                 'required', 'integer', 'distinct',
                 Rule::exists('tb_jenis_layanan', 'id_layanan')->where('aktif', true),
@@ -83,8 +83,6 @@ class StorePesananRequest extends FormRequest
             'id_slot.exists' => 'Slot jadwal yang dipilih tidak ditemukan.',
             'keluhan.required' => 'Keluhan kendaraan wajib diisi.',
             'keluhan.max' => 'Keluhan maksimal :max karakter.',
-            'detail_layanan.required' => 'Pilih minimal satu layanan servis.',
-            'detail_layanan.min' => 'Pilih minimal satu layanan servis.',
             'detail_layanan.*.id_layanan.distinct' => 'Layanan yang sama tidak boleh dipilih dua kali.',
             'detail_layanan.*.id_layanan.exists' => 'Layanan yang dipilih tidak ditemukan atau sudah tidak aktif.',
             'detail_layanan.*.jumlah.min' => 'Jumlah layanan minimal 1.',

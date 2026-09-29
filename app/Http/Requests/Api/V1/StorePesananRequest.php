@@ -24,7 +24,7 @@ class StorePesananRequest extends FormRequest
             'id_mobil' => ['required', 'integer'],
             'id_slot' => ['required', 'integer', 'exists:tb_slot_jadwal,id_slot'],
             'keluhan' => ['required', 'string', 'max:2000'],
-            'detail_layanan' => ['required', 'array', 'min:1'],
+            'detail_layanan' => ['nullable', 'array'],
             'detail_layanan.*.id_layanan' => ['required', 'integer', 'distinct', 'exists:tb_jenis_layanan,id_layanan'],
             'detail_layanan.*.jumlah' => ['required', 'integer', 'min:1', 'max:1'],
         ];

@@ -1461,11 +1461,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            if (!formPesanan.querySelector('.cek-layanan:checked')) {
-                notify.warning('Pilih minimal satu layanan servis.', { title: 'Layanan Belum Dipilih' });
-                return;
-            }
-
             const tombol = formPesanan.querySelector('button[type="submit"]');
             if (tombol) tombol.disabled = true;
 
