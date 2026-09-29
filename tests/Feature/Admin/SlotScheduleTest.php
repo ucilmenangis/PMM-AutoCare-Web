@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\Pesanan;
 use App\Models\SlotJadwal;
 use App\Models\User;
 use Carbon\Carbon;
@@ -134,6 +135,59 @@ class SlotScheduleTest extends TestCase
                 'errors.jam_mulai.0',
                 'Slot ini sudah lewat (22/09/2026 10:00) dan jadwalnya tidak dapat diubah lagi.',
             );
+    }
+
+    public function test_jam_slot_yang_sudah_dipesan_tidak_dapat_diubah(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-09-21 03:00:00', 'UTC'));
+        $admin = User::factory()->admin()->create();
+        $slot = SlotJadwal::create([
+            'tanggal' => '2026-09-22',
+            'jam_mulai' => '10:30',
+            'jam_selesai' => '12:30',
+            'kapasitas' => 1,
+            'terisi' => 1,
+            'status' => SlotJadwal::STATUS_DIBUKA,
+        ]);
+        $pelanggan = User::factory()->pelanggan()->create()->pelanggan;
+        $mobil = $pelanggan->mobil()->create([
+            'plat_nomor' => 'N 3030 SL', 'merk' => 'Toyota', 'tipe' => 'Avanza', 'tahun' => 2018,
+        ]);
+        Pesanan::create([
+            'kode_pesanan' => 'PMM-20260922-001',
+            'id_pelanggan' => $pelanggan->id_pelanggan,
+            'id_mobil' => $mobil->id_mobil,
+            'id_slot' => $slot->id_slot,
+            'keluhan' => 'Rem berdecit',
+            'status' => Pesanan::STATUS_MENUNGGU,
+            'kanal_pesan' => Pesanan::KANAL_MOBILE,
+            'total_biaya' => 0,
+            'waktu_pesan' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->putJson(route('admin.slot.update', $slot), [
+                'jam_mulai' => '13:30',
+                'jam_selesai' => '15:30',
+                'kuota' => 1,
+                'status' => SlotJadwal::STATUS_DIBUKA,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['jam_mulai']);
+
+        $this->assertStringStartsWith('10:30', (string) $slot->fresh()->jam_mulai);
+
+        // Jam tetap, status diubah: tetap boleh.
+        $this->actingAs($admin)
+            ->putJson(route('admin.slot.update', $slot), [
+                'jam_mulai' => '10:30',
+                'jam_selesai' => '12:30',
+                'kuota' => 1,
+                'status' => SlotJadwal::STATUS_DITUTUP,
+            ])
+            ->assertOk();
+
+        $this->assertSame(SlotJadwal::STATUS_DITUTUP, $slot->fresh()->status);
     }
 
     public function test_owner_can_read_slots_but_cannot_write_them(): void

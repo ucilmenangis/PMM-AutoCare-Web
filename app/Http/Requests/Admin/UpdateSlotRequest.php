@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\Mekanik;
+use App\Models\Pesanan;
 use App\Models\SlotJadwal;
 use App\Support\WaktuBisnis;
 use Illuminate\Foundation\Http\FormRequest;
@@ -102,6 +103,21 @@ class UpdateSlotRequest extends FormRequest
                 // Dinormalkan ke H:i:s lebih dulu — lihat normalkanJam().
                 $jamMulai = $this->normalkanJam($this->input('jam_mulai'));
                 $jamSelesai = $this->normalkanJam($this->input('jam_selesai'));
+
+                // Jam slot yang sudah dipesan tidak boleh dipindah, karena
+                // pelanggan sudah berencana datang di jam semula (temuan BA #3).
+                // Kuota dan status buka/tutup tetap boleh diubah.
+                if ($slot instanceof SlotJadwal
+                    && ($jamMulai !== $this->normalkanJam($slot->jam_mulai) || $jamSelesai !== $this->normalkanJam($slot->jam_selesai))
+                    && $slot->pesanan()->whereIn('status', Pesanan::STATUS_AKTIF)->exists()) {
+                    $validator->errors()->add(
+                        'jam_mulai',
+                        'Jam slot ini tidak dapat diubah karena sudah ada pesanan aktif. '
+                            .'Ubah kuota atau tutup slot, lalu buat slot baru bila perlu jam lain.',
+                    );
+
+                    return;
+                }
 
                 if ($jamMulai < config('app.jam_buka') || $jamSelesai > config('app.jam_tutup')) {
                     $validator->errors()->add(
