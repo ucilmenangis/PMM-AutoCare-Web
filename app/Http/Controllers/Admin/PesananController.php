@@ -230,6 +230,13 @@ class PesananController extends Controller
             );
         }
 
+        if ($pesanan->slotSudahBerakhir()) {
+            return $this->tolakAksi(
+                "Jadwal servis pesanan {$pesanan->kode_pesanan} sudah berakhir. "
+                .'Gunakan Tolak, lalu minta pelanggan membuat pesanan baru.'
+            );
+        }
+
         DB::transaction(function () use ($request, $pesanan) {
             $pesanan->update(['status' => Pesanan::STATUS_DITERIMA]);
 

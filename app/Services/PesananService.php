@@ -61,4 +61,49 @@ class PesananService
             return $segar->load(['slot', 'detailLayanan.layanan']);
         });
     }
+
+    public const ALASAN_KEDALUWARSA = 'Kedaluwarsa: pesanan tidak diproses hingga jadwal servis berakhir.';
+
+    /**
+     * Tolak otomatis pesanan `menunggu` yang jendela slotnya sudah berakhir.
+     *
+     * Status `ditolak` dipilih (bukan `dibatalkan`) karena pembatalan berarti
+     * keputusan pelanggan, dan aplikasi mobile sudah menampilkan alasan
+     * penolakan. Riwayat dicatat tanpa aktor karena ini tindakan sistem.
+     *
+     * @return bool true bila pesanan benar-benar ditolak pada panggilan ini
+     */
+    public function tolakKedaluwarsa(Pesanan $pesanan): bool
+    {
+        return DB::transaction(function () use ($pesanan) {
+            $segar = Pesanan::whereKey($pesanan->id_pesanan)->lockForUpdate()->firstOrFail();
+
+            if ($segar->status !== Pesanan::STATUS_MENUNGGU || ! $segar->slotSudahBerakhir()) {
+                return false;
+            }
+
+            $segar->update([
+                'status' => Pesanan::STATUS_DITOLAK,
+                'alasan_tolak' => self::ALASAN_KEDALUWARSA,
+            ]);
+
+            $slot = $segar->slot()->lockForUpdate()->first();
+
+            if ($slot !== null && $slot->terisi > 0) {
+                $slot->decrement('terisi');
+            }
+
+            $this->bookingService->catatRiwayat($segar, Pesanan::STATUS_DITOLAK, null, self::ALASAN_KEDALUWARSA);
+
+            $segar->notifikasi()->create([
+                'judul' => 'Pesanan Kedaluwarsa',
+                'pesan' => "Pesanan {$segar->kode_pesanan} tidak sempat diproses hingga jadwal servis berakhir. "
+                    .'Silakan buat pesanan baru untuk jadwal lain.',
+                'waktu_kirim' => now(),
+                'dibaca' => false,
+            ]);
+
+            return true;
+        });
+    }
 }

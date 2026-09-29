@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\WaktuBisnis;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -212,6 +213,22 @@ class Pesanan extends Model
             self::STATUS_DITOLAK,
             self::STATUS_DIBATALKAN,
         ], true);
+    }
+
+    /**
+     * Jendela slot sudah berakhir menurut waktu bisnis (WIB). Pesanan walk in
+     * (tanpa slot) tidak pernah dianggap lewat.
+     */
+    public function slotSudahBerakhir(): bool
+    {
+        $slot = $this->slot;
+
+        if ($slot === null) {
+            return false;
+        }
+
+        return WaktuBisnis::gabung($slot->tanggal, $slot->jam_selesai)
+            ->lessThanOrEqualTo(WaktuBisnis::sekarang());
     }
 
     public function dapatDiubah(): bool

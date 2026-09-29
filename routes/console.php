@@ -16,3 +16,10 @@ Artisan::command('inspire', function () {
  * satu putaran memakan waktu lebih dari satu menit.
  */
 Schedule::command('deadline:pantau')->everyMinute()->withoutOverlapping();
+
+/*
+ * Pesanan menunggu yang jadwal slotnya sudah berakhir ditolak otomatis.
+ * Tombol Terima juga menolak slot yang lewat, sehingga jeda antar putaran
+ * tidak membuka celah.
+ */
+Schedule::command('pesanan:kedaluwarsa')->everyFifteenMinutes()->withoutOverlapping();

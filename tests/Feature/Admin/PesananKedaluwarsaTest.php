@@ -1,0 +1,123 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\Models\Mekanik;
+use App\Models\Mobil;
+use App\Models\Pesanan;
+use App\Models\SlotJadwal;
+use App\Models\User;
+use App\Services\PesananService;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PesananKedaluwarsaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private int $urut = 0;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // 05:00 UTC = 12:00 WIB.
+        Carbon::setTestNow(Carbon::parse('2026-09-22 05:00:00', 'UTC'));
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    public function test_command_menolak_hanya_pesanan_menunggu_yang_slotnya_berakhir(): void
+    {
+        $slotLewat = $this->slot('08:30', '10:30', terisi: 2);
+        $slotNanti = $this->slot('13:30', '15:30', terisi: 1);
+
+        $kedaluwarsa = $this->pesanan($slotLewat->id_slot);
+        $diterima = $this->pesanan($slotLewat->id_slot, Pesanan::STATUS_DITERIMA);
+        $belumLewat = $this->pesanan($slotNanti->id_slot);
+        $walkIn = $this->pesanan(null);
+
+        $this->artisan('pesanan:kedaluwarsa')->assertSuccessful();
+        $this->artisan('pesanan:kedaluwarsa')->assertSuccessful();
+
+        $kedaluwarsa->refresh();
+        $this->assertSame(Pesanan::STATUS_DITOLAK, $kedaluwarsa->status);
+        $this->assertSame(PesananService::ALASAN_KEDALUWARSA, $kedaluwarsa->alasan_tolak);
+        $this->assertSame(1, $kedaluwarsa->riwayatStatus()->where('status', Pesanan::STATUS_DITOLAK)->whereNull('diubah_oleh')->count());
+        $this->assertSame(1, $kedaluwarsa->notifikasi()->count());
+        $this->assertSame(1, $slotLewat->fresh()->terisi);
+
+        $this->assertSame(Pesanan::STATUS_DITERIMA, $diterima->fresh()->status);
+        $this->assertSame(Pesanan::STATUS_MENUNGGU, $belumLewat->fresh()->status);
+        $this->assertSame(Pesanan::STATUS_MENUNGGU, $walkIn->fresh()->status);
+    }
+
+    public function test_dry_run_tidak_mengubah_data(): void
+    {
+        $pesanan = $this->pesanan($this->slot('08:30', '10:30')->id_slot);
+
+        $this->artisan('pesanan:kedaluwarsa --dry-run')->assertSuccessful();
+
+        $this->assertSame(Pesanan::STATUS_MENUNGGU, $pesanan->fresh()->status);
+    }
+
+    public function test_admin_tidak_dapat_menerima_pesanan_yang_slotnya_berakhir(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $mekanik = Mekanik::create(['nama' => 'Andi Mekanik', 'spesialis' => 'Mesin', 'no_hp' => '081234567890']);
+        $lewat = $this->pesanan($this->slot('08:30', '10:30')->id_slot);
+        $nanti = $this->pesanan($this->slot('13:30', '15:30')->id_slot);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.pesanan.terima', $lewat), ['id_mekanik' => $mekanik->id_mekanik])
+            ->assertStatus(422);
+        $this->assertSame(Pesanan::STATUS_MENUNGGU, $lewat->fresh()->status);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.pesanan.terima', $nanti), ['id_mekanik' => $mekanik->id_mekanik])
+            ->assertOk();
+        $this->assertSame(Pesanan::STATUS_DITERIMA, $nanti->fresh()->status);
+    }
+
+    private function slot(string $mulai, string $selesai, int $terisi = 1): SlotJadwal
+    {
+        return SlotJadwal::create([
+            'tanggal' => '2026-09-22',
+            'jam_mulai' => $mulai,
+            'jam_selesai' => $selesai,
+            'kapasitas' => 4,
+            'terisi' => $terisi,
+            'status' => SlotJadwal::STATUS_DIBUKA,
+        ]);
+    }
+
+    private function pesanan(?int $idSlot, string $status = Pesanan::STATUS_MENUNGGU): Pesanan
+    {
+        $this->urut++;
+        $pelanggan = User::factory()->pelanggan()->create()->pelanggan;
+        $mobil = Mobil::create([
+            'id_pelanggan' => $pelanggan->id_pelanggan,
+            'plat_nomor' => "N {$this->urut} KD",
+            'merk' => 'Toyota',
+            'tipe' => 'Avanza',
+            'tahun' => 2018,
+        ]);
+
+        return Pesanan::create([
+            'kode_pesanan' => 'PMM-20260922-00'.$this->urut,
+            'id_pelanggan' => $pelanggan->id_pelanggan,
+            'id_mobil' => $mobil->id_mobil,
+            'id_slot' => $idSlot,
+            'keluhan' => 'Mesin kasar',
+            'status' => $status,
+            'kanal_pesan' => Pesanan::KANAL_MOBILE,
+            'total_biaya' => 0,
+            'waktu_pesan' => now(),
+        ]);
+    }
+}
