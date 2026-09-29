@@ -2,16 +2,47 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Mekanik;
 use App\Models\SlotJadwal;
 use App\Support\WaktuBisnis;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateSlotRequest extends FormRequest
 {
+    /** Jam buka bengkel — batas bawah slot. */
+    private const string BUKA = '07:00:00';
+
+    /** Jam tutup bengkel — batas atas slot. */
+    private const string TUTUP = '21:00:00';
+
     public function authorize(): bool
     {
         return true;
+    }
+
+    /**
+     * Kuota maksimal diikat ke jumlah mekanik aktif (temuan BA #6).
+     */
+    private static function kuotaMaksimal(): int
+    {
+        return max(1, Mekanik::where('aktif', true)->count());
+    }
+
+    /**
+     * Samakan panjang jam ke H:i:s agar perbandingan string setara dengan
+     * perbandingan waktu. Input `<input type="time">` berformat H:i,
+     * sedangkan konstanta memakai H:i:s — dan "07:00" < "07:00:00" bernilai
+     * BENAR secara leksikografis, sehingga batas buka ikut ditolak.
+     */
+    private function normalkanJam(?string $jam): string
+    {
+        return match (substr_count((string) $jam, ':')) {
+            1 => $jam.':00',
+            2 => (string) $jam,
+            default => (string) $jam,
+        };
     }
 
     public function rules(): array
@@ -19,7 +50,7 @@ class UpdateSlotRequest extends FormRequest
         return [
             'jam_mulai' => ['required', 'date_format:H:i'],
             'jam_selesai' => ['required', 'date_format:H:i', 'after:jam_mulai'],
-            'kuota' => ['required', 'integer', 'min:1', 'max:20'],
+            'kuota' => ['required', 'integer', 'min:1', 'max:'.self::kuotaMaksimal()],
             'status' => ['required', Rule::in([
                 SlotJadwal::STATUS_DIBUKA,
                 SlotJadwal::STATUS_DITUTUP,
@@ -36,7 +67,7 @@ class UpdateSlotRequest extends FormRequest
             'jam_selesai.after' => 'Jam selesai harus lebih besar dari jam mulai.',
             'kuota.required' => 'Kuota wajib diisi.',
             'kuota.min' => 'Kuota minimal 1.',
-            'kuota.max' => 'Kuota maksimal 20.',
+            'kuota.max' => 'Kuota maksimal :max — sesuaikan dengan jumlah mekanik aktif.',
             'kuota.gte' => 'Kuota tidak boleh lebih kecil dari jumlah mobil yang sudah terisi.',
             'status.required' => 'Status slot wajib dipilih.',
             'status.in' => 'Status slot tidak valid.',
@@ -46,12 +77,12 @@ class UpdateSlotRequest extends FormRequest
     /**
      * Aturan lintas-field yang tidak bisa dinyatakan sebagai aturan biasa.
      *
-     * Empat penjagaan:
-     * 1. Slot yang sudah lewat tidak boleh diubah jadwalnya — itu "membalik"
-     *    jadwal booking yang sudah terjadi dan tidak punya makna bisnis.
+     * Lima penjagaan:
+     * 1. Slot yang sudah lewat tidak boleh diubah jadwalnya.
      * 2. Slot future tidak boleh dipindah ke waktu yang sudah lewat.
-     * 3. Kuota tidak boleh turun di bawah `terisi` (PRD § 9 no.3).
-     * 4. Jam tidak boleh bentrok dengan slot lain di tanggal yang sama.
+     * 3. Jam harus dalam jam operasional bengkel (07:00–21:00).
+     * 4. Kuota tidak boleh turun di bawah `terisi` (PRD § 9 no.3).
+     * 5. Jam tidak boleh tumpang tindih dengan slot lain di tanggal sama.
      *
      * @return array<int, callable>
      */
@@ -73,6 +104,21 @@ class UpdateSlotRequest extends FormRequest
                     return;
                 }
 
+                // ── Jam operasional (temuan BA #9) ─────────────────────
+                // Dinormalkan ke H:i:s lebih dulu — lihat normalkanJam().
+                $jamMulai = $this->normalkanJam($this->input('jam_mulai'));
+                $jamSelesai = $this->normalkanJam($this->input('jam_selesai'));
+
+                if ($jamMulai < self::BUKA || $jamSelesai > self::TUTUP) {
+                    $validator->errors()->add(
+                        'jam_mulai',
+                        'Jam operasional bengkel: 07:00–21:00.',
+                    );
+
+                    return;
+                }
+
+                // ── Waktu mulai setelah sekarang ──────────────────────
                 if ($slot instanceof SlotJadwal) {
                     $mulai = WaktuBisnis::gabung($slot->tanggal, $this->input('jam_mulai'));
 
@@ -95,18 +141,21 @@ class UpdateSlotRequest extends FormRequest
                     return;
                 }
 
-                $this->periksaBentrok($validator);
+                $this->periksaTumpangTindih($validator);
             },
         ];
     }
 
     /**
-     * Cegah jadwal bentrok dengan slot lain pada tanggal yang sama.
+     * Cegah dua slot di tanggal sama saling menimpa rentang waktunya.
      *
-     * Tabel memakai unique index (tanggal, jam_mulai), jadi tanpa
-     * pemeriksaan ini pelanggaran database muncul sebagai error 500.
+     * Pengecekan lama hanya membandingkan `jam_mulai` persis — slot
+     * 08:00–10:00 dan 09:00–11:00 sama-sama lolos padahal rentang
+     * 09:00–10:00 bentrok (temuan BA #9).
+     *
+     * @param  Validator  $validator
      */
-    private function periksaBentrok($validator): void
+    private function periksaTumpangTindih($validator): void
     {
         $slot = $this->route('slot');
 
@@ -114,17 +163,26 @@ class UpdateSlotRequest extends FormRequest
             return;
         }
 
+        $jamMulai = $this->input('jam_mulai');
+        $jamSelesai = $this->input('jam_selesai');
+
         // Kecualikan slot yang sedang diedit, agar menyimpan tanpa
         // mengubah jam tidak dianggap bentrok dengan dirinya sendiri.
         $bentrok = SlotJadwal::whereDate('tanggal', $slot->tanggal)
             ->where('id_slot', '!=', $slot->id_slot)
-            ->get(['jam_mulai'])
-            ->contains(fn (SlotJadwal $lain) => substr($lain->jam_mulai, 0, 5) === $this->input('jam_mulai'));
+            ->get(['jam_mulai', 'jam_selesai'])
+            ->contains(function (SlotJadwal $lain) use ($jamMulai, $jamSelesai) {
+                // Tumpang tindih bila: baru.mulai < lama.selesai
+                //                    DAN lama.mulai < baru.selesai.
+                return $jamMulai < substr($lain->jam_selesai, 0, 5)
+                    && substr($lain->jam_mulai, 0, 5) < $jamSelesai;
+            });
 
         if ($bentrok) {
             $validator->errors()->add(
                 'jam_mulai',
-                'Sudah ada slot lain pada tanggal dan jam tersebut. Silakan pilih jam lain.',
+                'Jam slot tumpang tindih dengan slot lain di tanggal ini. '
+                    .'Pilih rentang yang tidak saling menimpa.',
             );
         }
     }

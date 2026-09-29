@@ -77,7 +77,8 @@
                         class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                         Harga Satuan <span class="text-rose-500">*</span>
                     </label>
-                    <input type="number" id="edit-harga" name="harga" required min="0" step="0.01"
+                    <input type="number" id="edit-harga" name="harga" required min="0" max="9999999999.99"
+                        step="0.01"
                         class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
                 </div>
             </div>
@@ -88,7 +89,7 @@
                         class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                         Stok <span class="text-rose-500">*</span>
                     </label>
-                    <input type="number" id="edit-stok" name="stok" required min="0"
+                    <input type="number" id="edit-stok" name="stok" required min="0" max="4294967295"
                         class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
                 </div>
 
@@ -98,6 +99,7 @@
                         Stok Minimal <span class="text-rose-500">*</span>
                     </label>
                     <input type="number" id="edit-stok-minimal" name="stok_minimal" required min="0"
+                        max="4294967295"
                         class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
                 </div>
             </div>

@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\Sparepart;
+use App\Support\BatasKolom;
+use App\Support\ValidasiNama;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateSparepartRequest extends FormRequest
@@ -15,11 +17,15 @@ class UpdateSparepartRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nama' => ['required', 'string', 'max:100', $this->checkValidationName()],
-            'satuan' => ['required', 'string', 'max:20'],
-            'harga' => ['required', 'numeric', 'min:0'],
-            'stok' => ['required', 'integer', 'min:0'],
-            'stok_minimal' => ['required', 'integer', 'min:0'],
+            'nama' => [
+                'required', 'string', 'min:3', 'max:100',
+                'regex:'.ValidasiNama::POLA,
+                $this->checkValidationName(),
+            ],
+            'satuan' => ['required', 'string', 'max:20', 'regex:'.ValidasiNama::POLA],
+            'harga' => ['required', 'numeric', 'min:0', 'max:'.BatasKolom::UANG_MAKS],
+            'stok' => ['required', 'integer', 'min:0', 'max:'.BatasKolom::INT_MAKS],
+            'stok_minimal' => ['required', 'integer', 'min:0', 'max:'.BatasKolom::INT_MAKS],
         ];
     }
 
@@ -27,14 +33,23 @@ class UpdateSparepartRequest extends FormRequest
     {
         return [
             'nama.required' => 'Nama sparepart wajib diisi.',
+            'nama.min' => 'Nama sparepart minimal 3 karakter.',
             'nama.max' => 'Nama sparepart maksimal 100 karakter.',
+            'nama.regex' => 'Nama sparepart tidak boleh mengandung simbol seperti #, $, %, @, atau { }.',
             'satuan.required' => 'Satuan wajib diisi.',
+            'satuan.regex' => 'Satuan tidak boleh mengandung simbol seperti #, $, %, @, atau { }.',
             'harga.required' => 'Harga wajib diisi.',
+            'harga.numeric' => 'Harga harus berupa angka.',
             'harga.min' => 'Harga tidak boleh negatif.',
+            'harga.max' => 'Harga maksimal Rp :max.',
             'stok.required' => 'Stok wajib diisi.',
+            'stok.integer' => 'Stok harus berupa angka bulat.',
             'stok.min' => 'Stok tidak boleh negatif.',
+            'stok.max' => 'Stok maksimal :max.',
             'stok_minimal.required' => 'Stok minimal wajib diisi.',
+            'stok_minimal.integer' => 'Stok minimal harus berupa angka bulat.',
             'stok_minimal.min' => 'Stok minimal tidak boleh negatif.',
+            'stok_minimal.max' => 'Stok minimal maksimal :max.',
         ];
     }
 
@@ -50,7 +65,7 @@ class UpdateSparepartRequest extends FormRequest
         return function (string $atribut, mixed $nilai, callable $gagal) {
             $sparepart = $this->route('sparepart');
 
-            $ada = Sparepart::whereRaw('LOWER(nama) = ?', [Sparepart::normalkanNama($nilai)])
+            $ada = Sparepart::whereRaw('LOWER(nama) = ?', [ValidasiNama::normalkan($nilai)])
                 ->when($sparepart !== null, fn ($q) => $q->where('id_sparepart', '!=', $sparepart->id_sparepart))
                 ->exists();
 

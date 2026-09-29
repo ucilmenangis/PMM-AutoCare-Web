@@ -68,7 +68,7 @@
                         <option value="other">Lainnya...</option>
                     </select>
                     <!-- Input tersembunyi untuk menyimpan nilai custom -->
-                    <input type="text" name="satuan_lainnya" id="satuan_lainnya" 
+                    <input type="text" name="satuan_lainnya" id="satuan_lainnya"
                         class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm hidden mt-2">
                 </div>
 
@@ -77,8 +77,10 @@
                         class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                         Harga Satuan <span class="text-rose-500">*</span>
                     </label>
-                    <input type="number" id="tambah-harga" name="harga" required min="0" step="0.01"
-                        placeholder="85000"
+                    {{-- max disamakan dengan batas kolom decimal(12,2), agar
+                         nilai di luar jangkauan tertangkap di sisi klien. --}}
+                    <input type="number" id="tambah-harga" name="harga" required min="0" max="9999999999.99"
+                        step="0.01" placeholder="85000"
                         class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
                 </div>
             </div>
@@ -89,7 +91,8 @@
                         class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                         Stok Awal <span class="text-rose-500">*</span>
                     </label>
-                    <input type="number" id="tambah-stok" name="stok" required min="0" value="0"
+                    <input type="number" id="tambah-stok" name="stok" required min="0" max="4294967295"
+                        value="0"
                         class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
                 </div>
 
@@ -99,7 +102,7 @@
                         Stok Minimal <span class="text-rose-500">*</span>
                     </label>
                     <input type="number" id="tambah-stok-minimal" name="stok_minimal" required min="0"
-                        value="0"
+                        max="4294967295" value="0"
                         class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
                 </div>
             </div>

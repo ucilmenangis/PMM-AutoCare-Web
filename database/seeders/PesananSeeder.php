@@ -114,6 +114,31 @@ class PesananSeeder extends Seeder
         $this->tambahSparepart($selesai, 'Oli Mesin 5W-30', 2);
         $this->tambahSparepart($selesai, 'Filter Oli', 1);
 
+        // 4b. Pesanan selesai kedua — supaya laporan punya lebih dari satu
+        // titik data dan rasio non-tunai (temuan BA #2) menunjukkan angka
+        // yang bermakna, bukan 0% atau 100%.
+        $selesaiKedua = $this->buatPesanan(
+            pelanggan: $siti,
+            mobil: $mobilSiti->first(),
+            tanggal: today()->subDays(5)->toDateString(),
+            jam: '14:00',
+            keluhan: 'Rem terasa kurang pakem.',
+            layanan: [['Servis Rem', 1], ['Ganti Oli Mesin', 1]],
+            status: Pesanan::STATUS_SELESAI,
+            admin: $admin,
+        );
+
+        Pengerjaan::create([
+            'id_pesanan' => $selesaiKedua->id_pesanan,
+            'id_mekanik' => Mekanik::where('spesialis', 'kaki-kaki')->value('id_mekanik'),
+            'dicatat_oleh' => $admin->id_user,
+            'waktu_mulai' => now()->subDays(5)->setTime(14, 5),
+            'waktu_selesai' => now()->subDays(5)->setTime(16, 0),
+            'catatan' => 'Kampas rem depan diganti, kendaraan siap diambil.',
+        ]);
+
+        $this->tambahSparepart($selesaiKedua, 'Kampas Rem Depan', 1);
+
         // 5. Pesanan ditolak admin.
         $this->buatPesanan(
             pelanggan: $siti,

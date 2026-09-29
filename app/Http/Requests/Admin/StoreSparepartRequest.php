@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\Sparepart;
+use App\Support\BatasKolom;
+use App\Support\ValidasiNama;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreSparepartRequest extends FormRequest
@@ -15,13 +17,20 @@ class StoreSparepartRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nama' => ['required', 'string', 'max:100', $this->checkValidationName()],
+            'nama' => [
+                'required', 'string', 'min:3', 'max:100',
+                'regex:'.ValidasiNama::POLA,
+                $this->checkValidationName(),
+            ],
             // Satuan berupa teks bebas (liter, pcs, set, unit, ...) dengan
             // saran dari nilai yang sudah pernah dipakai.
-            'satuan' => ['required', 'string', 'max:20'],
-            'harga' => ['required', 'numeric', 'min:0'],
-            'stok' => ['required', 'integer', 'min:0'],
-            'stok_minimal' => ['required', 'integer', 'min:0'],
+            'satuan' => ['required', 'string', 'max:20', 'regex:'.ValidasiNama::POLA],
+            // Batas atas WAJIB ada: kolomnya decimal(12,2), sehingga nilai
+            // lebih besar memicu SQLSTATE[22003] dan admin hanya melihat
+            // "Gagal Menyimpan" tanpa penjelasan.
+            'harga' => ['required', 'numeric', 'min:0', 'max:'.BatasKolom::UANG_MAKS],
+            'stok' => ['required', 'integer', 'min:0', 'max:'.BatasKolom::INT_MAKS],
+            'stok_minimal' => ['required', 'integer', 'min:0', 'max:'.BatasKolom::INT_MAKS],
         ];
     }
 
@@ -29,14 +38,23 @@ class StoreSparepartRequest extends FormRequest
     {
         return [
             'nama.required' => 'Nama sparepart wajib diisi.',
+            'nama.min' => 'Nama sparepart minimal 3 karakter.',
             'nama.max' => 'Nama sparepart maksimal 100 karakter.',
+            'nama.regex' => 'Nama sparepart tidak boleh mengandung simbol seperti #, $, %, @, atau { }.',
             'satuan.required' => 'Satuan wajib diisi.',
+            'satuan.regex' => 'Satuan tidak boleh mengandung simbol seperti #, $, %, @, atau { }.',
             'harga.required' => 'Harga wajib diisi.',
+            'harga.numeric' => 'Harga harus berupa angka.',
             'harga.min' => 'Harga tidak boleh negatif.',
+            'harga.max' => 'Harga maksimal Rp :max.',
             'stok.required' => 'Stok wajib diisi.',
+            'stok.integer' => 'Stok harus berupa angka bulat.',
             'stok.min' => 'Stok tidak boleh negatif.',
+            'stok.max' => 'Stok maksimal :max.',
             'stok_minimal.required' => 'Stok minimal wajib diisi.',
+            'stok_minimal.integer' => 'Stok minimal harus berupa angka bulat.',
             'stok_minimal.min' => 'Stok minimal tidak boleh negatif.',
+            'stok_minimal.max' => 'Stok minimal maksimal :max.',
         ];
     }
 
@@ -49,7 +67,7 @@ class StoreSparepartRequest extends FormRequest
     private function checkValidationName(): callable
     {
         return function (string $atribut, mixed $nilai, callable $gagal) {
-            $ada = Sparepart::whereRaw('LOWER(nama) = ?', [Sparepart::normalkanNama($nilai)])->exists();
+            $ada = Sparepart::whereRaw('LOWER(nama) = ?', [ValidasiNama::normalkan($nilai)])->exists();
 
             if ($ada) {
                 $gagal('Sparepart dengan nama ini sudah terdaftar. Gunakan nama lain atau edit data yang sudah ada.');

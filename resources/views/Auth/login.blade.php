@@ -197,9 +197,27 @@
                             <label for="password" class="block text-xs font-bold uppercase tracking-wider text-slate-600">
                                 Password
                             </label>
-                            <input type="password" id="password" name="password" required autocomplete="current-password"
-                                placeholder="••••••••"
-                                class="w-full text-sm font-semibold bg-slate-50 border border-slate-300 rounded-md p-3.5 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white transition-all shadow-sm">
+                            <div class="relative">
+                                <input type="password" id="password" name="password" required autocomplete="current-password"
+                                    placeholder="••••••••"
+                                    class="w-full text-sm font-semibold bg-slate-50 border border-slate-300 rounded-md p-3.5 pr-11 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white transition-all shadow-sm">
+                                <button type="button" id="btn-toggle-password"
+                                    class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none focus:text-[#1F3864] transition-colors p-1"
+                                    title="Tampilkan password" aria-label="Tampilkan password">
+                                    {{-- Eye Icon (Tampilkan) --}}
+                                    <svg id="icon-eye-show" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                    </svg>
+                                    {{-- Eye Off Icon (Sembunyikan) --}}
+                                    <svg id="icon-eye-hide" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M17.94 17.94A10.07 10.07 0 0112 19c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22"></path>
+                                    </svg>
+                                </button>
+                            </div>
                         </div>
 
                         <div class="flex items-center justify-between pt-1">

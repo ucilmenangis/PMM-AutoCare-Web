@@ -8,6 +8,25 @@
  * di-include di halaman, otomatis jatuh kembali ke dialog bawaan browser.
  */
 
+document.addEventListener('DOMContentLoaded', function () {
+    const toggleBtn = document.getElementById('btn-toggle-password');
+    const passwordInput = document.getElementById('password');
+    const eyeShow = document.getElementById('icon-eye-show');
+    const eyeHide = document.getElementById('icon-eye-hide');
+
+    if (toggleBtn && passwordInput) {
+        toggleBtn.addEventListener('click', function () {
+            const isPassword = passwordInput.type === 'password';
+            passwordInput.type = isPassword ? 'text' : 'password';
+            eyeShow.classList.toggle('hidden', isPassword);
+            eyeHide.classList.toggle('hidden', !isPassword);
+            const titleText = isPassword ? 'Sembunyikan password' : 'Tampilkan password';
+            toggleBtn.setAttribute('title', titleText);
+            toggleBtn.setAttribute('aria-label', titleText);
+        });
+    }
+});
+
 document.addEventListener('DOMContentLoaded', () => {
 
     /**
@@ -260,6 +279,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Kirim form apa pun dan tampilkan hasilnya lewat PMMAlert.
     async function kirimForm(form, pesanSukses, judulSukses, onSukses) {
+        // Validasi bawaan browser harus dijalankan MANUAL di sini.
+        // `fetch()` tidak memicu submit event bawaan, sehingga atribut seperti
+        // required / min / max / maxlength / pattern diabaikan begitu saja —
+        // nilai di luar batas akan lolos ke server dan berujung galat SQL.
+        // `reportValidity()` menampilkan bubble pesan bawaan browser dan
+        // mengembalikan false bila ada field yang tidak valid.
+        if (! form.reportValidity()) {
+            return false;
+        }
+
         const formData = new FormData(form);
 
         // Metode PUT/PATCH dikirim sebagai POST + _method (spoofing Laravel).

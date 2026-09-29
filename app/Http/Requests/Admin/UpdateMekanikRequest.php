@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\Mekanik;
+use App\Support\ValidasiNama;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateMekanikRequest extends FormRequest
@@ -15,8 +16,12 @@ class UpdateMekanikRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nama' => ['required', 'string', 'min:4', 'max:40', $this->checkValidationName()],
-            'spesialis' => ['required', 'string', 'min:3', 'max:20'],
+            'nama' => [
+                'required', 'string', 'min:4', 'max:40',
+                'regex:'.ValidasiNama::POLA,
+                $this->checkValidationName(),
+            ],
+            'spesialis' => ['required', 'string', 'min:3', 'max:20', 'regex:'.ValidasiNama::POLA],
             // `digits_between` sudah menyiratkan "hanya angka".
             'no_hp' => ['required', 'digits_between:10,13'],
             'aktif' => ['required', 'boolean'],
@@ -35,9 +40,11 @@ class UpdateMekanikRequest extends FormRequest
             'nama.required' => 'Field nama harus diisi!',
             'nama.min' => 'Nama mekanik minimal 4 karakter!',
             'nama.max' => 'Nama mekanik maksimal 40 karakter!',
+            'nama.regex' => 'Nama mekanik tidak boleh mengandung simbol seperti #, $, %, @, atau { }.',
             'spesialis.required' => 'Field spesialis harus diisi!',
             'spesialis.min' => 'Spesialis minimal 3 karakter!',
             'spesialis.max' => 'Spesialis maksimal 20 karakter!',
+            'spesialis.regex' => 'Spesialis tidak boleh mengandung simbol seperti #, $, %, @, atau { }.',
             'no_hp.required' => 'Field nomor hp mekanik harus diisi!',
             'no_hp.digits_between' => 'Nomor HP harus berupa angka 10–13 digit!',
         ];
@@ -55,7 +62,7 @@ class UpdateMekanikRequest extends FormRequest
         return function (string $atribut, mixed $nilai, callable $gagal) {
             $mekanik = $this->route('mekanik');
 
-            $ada = Mekanik::whereRaw('LOWER(nama) = ?', [Mekanik::normalkanNama($nilai)])
+            $ada = Mekanik::whereRaw('LOWER(nama) = ?', [ValidasiNama::normalkan($nilai)])
                 ->when($mekanik !== null, fn ($q) => $q->where('id_mekanik', '!=', $mekanik->id_mekanik))
                 ->exists();
 

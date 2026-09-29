@@ -41,7 +41,9 @@
                     <label for="tambah-jam-mulai" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                         Jam Mulai <span class="text-rose-500">*</span>
                     </label>
+                    {{-- Jam operasional bengkel: 07:00–21:00 (temuan BA #9). --}}
                     <input type="time" id="tambah-jam-mulai" name="jam_mulai" required value="08:00"
+                        min="07:00" max="21:00"
                         class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
                 </div>
                 <div>
@@ -49,18 +51,26 @@
                         Jam Selesai <span class="text-rose-500">*</span>
                     </label>
                     <input type="time" id="tambah-jam-selesai" name="jam_selesai" required value="10:00"
+                        min="07:00" max="21:00"
                         class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
                 </div>
             </div>
+            <p class="text-[11px] text-slate-400 -mt-2">Jam operasional bengkel: 07:00–21:00.</p>
 
             <div>
                 <label for="tambah-kuota" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                     Kapasitas Kuota Mobil <span class="text-rose-500">*</span>
                 </label>
-                <input type="number" id="tambah-kuota" name="kuota" min="1" max="20" required value="3"
+                {{-- max diikat ke jumlah mekanik aktif: kuota tidak boleh
+                     melampaui tenaga yang tersedia (temuan BA #6). --}}
+                <input type="number" id="tambah-kuota" name="kuota" min="1"
+                    max="{{ max(1, \App\Models\Mekanik::where('aktif', true)->count()) }}" required value="3"
                     placeholder="Contoh: 3"
                     class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
-                <p class="text-[11px] text-slate-400 mt-1">Maximum kuota yang dapat ditampung bengkel pada jam tersebut.</p>
+                <p class="text-[11px] text-slate-400 mt-1">
+                    Maksimal {{ max(1, \App\Models\Mekanik::where('aktif', true)->count()) }} —
+                    disesuaikan dengan jumlah mekanik aktif.
+                </p>
             </div>
 
             <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">

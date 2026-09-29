@@ -9,6 +9,7 @@ class DatabaseSeeder extends Seeder
     /**
      * Urutan penting: data master dulu (user → pelanggan → mobil → slot →
      * layanan → sparepart), baru pesanan yang merujuk ke semuanya.
+     * PembayaranSeeder paling akhir karena butuh pesanan berstatus selesai.
      */
     public function run(): void
     {
@@ -21,6 +22,7 @@ class DatabaseSeeder extends Seeder
             SlotJadwalSeeder::class,
             MetodeBayarSeeder::class,
             PesananSeeder::class,
+            PembayaranSeeder::class,
         ]);
     }
 }

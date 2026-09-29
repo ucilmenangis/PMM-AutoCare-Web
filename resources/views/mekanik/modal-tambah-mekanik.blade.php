@@ -65,9 +65,9 @@
                     class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                     Nomor HP <span class="text-rose-500">*</span>
                 </label>
-                {{-- 10–13 digit angka, sesuai aturan digits_between di backend.
-                     `maxlength` + `pattern` menjaga masukan salah tertangkap di
-                     sisi klien sebelum request dikirim. --}}
+                {{-- `type="text"` + inputmode numeric, BUKAN type="number":
+                     maxlength dan pattern diabaikan browser pada type="number",
+                     sehingga batas 10–13 digit tidak akan ditegakkan. --}}
                 <input type="text" id="tambah-no-hp-mekanik" name="no_hp" required
                     inputmode="numeric" pattern="[0-9]{10,13}" minlength="10" maxlength="13"
                     placeholder="081234567890"

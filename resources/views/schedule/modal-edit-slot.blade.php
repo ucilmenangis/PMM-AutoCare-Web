@@ -33,7 +33,9 @@
                     <label for="tambah-jam-mulai" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                         Jam Mulai <span class="text-rose-500">*</span>
                     </label>
+                    {{-- Jam operasional bengkel: 07:00–21:00 (temuan BA #9). --}}
                     <input type="time" id="jam_mulai" name="jam_mulai" required value="08:00"
+                        min="07:00" max="21:00"
                         class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
                 </div>
                 <div>
@@ -41,18 +43,24 @@
                         Jam Selesai <span class="text-rose-500">*</span>
                     </label>
                     <input type="time" id="jam_selesai" name="jam_selesai" required value="10:00"
+                        min="07:00" max="21:00"
                         class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
                 </div>
             </div>
+            <p class="text-[11px] text-slate-400 -mt-2">Jam operasional bengkel: 07:00–21:00.</p>
 
             <div>
                 <label for="edit-kuota" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                     Kapasitas Kuota Mobil <span class="text-rose-500">*</span>
                 </label>
-                <input type="number" id="edit-kuota" name="kuota" min="1" max="20" required value="1"
+                {{-- max diikat ke jumlah mekanik aktif (temuan BA #6). --}}
+                <input type="number" id="edit-kuota" name="kuota" min="1"
+                    max="{{ max(1, \App\Models\Mekanik::where('aktif', true)->count()) }}" required value="1"
                     class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
                 <p class="text-[11px] text-slate-500 mt-1">
                     Terisi saat ini: <strong id="edit-terisi-info" class="text-[#1F3864]">0 Mobil</strong>.
+                    Maksimal {{ max(1, \App\Models\Mekanik::where('aktif', true)->count()) }} —
+                    disesuaikan dengan jumlah mekanik aktif.
                 </p>
             </div>
 

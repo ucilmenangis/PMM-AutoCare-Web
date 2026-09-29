@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\Mekanik;
+use App\Support\ValidasiNama;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreMekanikRequest extends FormRequest
@@ -15,10 +16,16 @@ class StoreMekanikRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nama' => ['required', 'string', 'min:4', 'max:40', $this->checkValidationName()],
+            // Nama hanya huruf/angka/tanda baca wajar — `#`, `$`, `%`, `@`
+            // ditolak karena hampir selalu salah ketik.
+            'nama' => [
+                'required', 'string', 'min:4', 'max:40',
+                'regex:'.ValidasiNama::POLA,
+                $this->checkValidationName(),
+            ],
             // Spesialis berupa teks bebas: bidang keahlian mekanik tidak
             // terbatas pada daftar tertentu di dokumen konsep.
-            'spesialis' => ['required', 'string', 'min:3', 'max:20'],
+            'spesialis' => ['required', 'string', 'min:3', 'max:20', 'regex:'.ValidasiNama::POLA],
             // `digits_between` sudah menyiratkan "hanya angka", sehingga tidak
             // perlu regex terpisah.
             'no_hp' => ['required', 'digits_between:10,13'],
@@ -39,9 +46,11 @@ class StoreMekanikRequest extends FormRequest
             'nama.required' => 'Field nama harus diisi!',
             'nama.min' => 'Nama mekanik minimal 4 karakter!',
             'nama.max' => 'Nama mekanik maksimal 40 karakter!',
+            'nama.regex' => 'Nama mekanik tidak boleh mengandung simbol seperti #, $, %, @, atau { }.',
             'spesialis.required' => 'Field spesialis harus diisi!',
             'spesialis.min' => 'Spesialis minimal 3 karakter!',
             'spesialis.max' => 'Spesialis maksimal 20 karakter!',
+            'spesialis.regex' => 'Spesialis tidak boleh mengandung simbol seperti #, $, %, @, atau { }.',
             'no_hp.required' => 'Field nomor hp mekanik harus diisi!',
             'no_hp.digits_between' => 'Nomor HP harus berupa angka 10–13 digit!',
         ];
@@ -58,7 +67,7 @@ class StoreMekanikRequest extends FormRequest
     private function checkValidationName(): callable
     {
         return function (string $atribut, mixed $nilai, callable $gagal) {
-            $ada = Mekanik::whereRaw('LOWER(nama) = ?', [Mekanik::normalkanNama($nilai)])->exists();
+            $ada = Mekanik::whereRaw('LOWER(nama) = ?', [ValidasiNama::normalkan($nilai)])->exists();
 
             if ($ada) {
                 $gagal('Mekanik dengan nama ini sudah terdaftar. Gunakan nama lain atau edit data yang sudah ada.');
