@@ -33,9 +33,9 @@
                     <label for="tambah-jam-mulai" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                         Jam Mulai <span class="text-rose-500">*</span>
                     </label>
-                    {{-- Jam operasional bengkel: 07:00–21:00 (temuan BA #9). --}}
+                    {{-- Jam operasional bengkel dari config app.jam_buka dan app.jam_tutup (temuan BA #9). --}}
                     <input type="time" id="jam_mulai" name="jam_mulai" required value="08:00"
-                        min="07:00" max="21:00"
+                        min="{{ substr(config('app.jam_buka'), 0, 5) }}" max="{{ substr(config('app.jam_tutup'), 0, 5) }}"
                         class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
                 </div>
                 <div>
@@ -43,11 +43,11 @@
                         Jam Selesai <span class="text-rose-500">*</span>
                     </label>
                     <input type="time" id="jam_selesai" name="jam_selesai" required value="10:00"
-                        min="07:00" max="21:00"
+                        min="{{ substr(config('app.jam_buka'), 0, 5) }}" max="{{ substr(config('app.jam_tutup'), 0, 5) }}"
                         class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
                 </div>
             </div>
-            <p class="text-[11px] text-slate-400 -mt-2">Jam operasional bengkel: 07:00–21:00.</p>
+            <p class="text-[11px] text-slate-400 -mt-2">Jam operasional bengkel: {{ substr(config('app.jam_buka'), 0, 5) }} s.d. {{ substr(config('app.jam_tutup'), 0, 5) }}.</p>
 
             <div>
                 <label for="edit-kuota" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">

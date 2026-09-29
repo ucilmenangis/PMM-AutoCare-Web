@@ -87,7 +87,7 @@ class SlotScheduleTest extends TestCase
 
     public function test_edit_validates_new_start_against_business_now(): void
     {
-        // 03:00 UTC = 10:00 WIB; slot 12:00 belum lewat, jam baru 08:00 sudah lewat.
+        // 03:00 UTC = 10:00 WIB; slot 12:00 belum lewat, jam baru 09:00 sudah lewat.
         Carbon::setTestNow(Carbon::parse('2026-09-22 03:00:00', 'UTC'));
         $admin = User::factory()->admin()->create();
         $slot = SlotJadwal::create([
@@ -100,8 +100,8 @@ class SlotScheduleTest extends TestCase
         ]);
         $this->actingAs($admin)
             ->putJson(route('admin.slot.update', $slot), [
-                'jam_mulai' => '08:00',
-                'jam_selesai' => '09:00',
+                'jam_mulai' => '09:00',
+                'jam_selesai' => '10:00',
                 'kuota' => $slot->kapasitas,
                 'status' => SlotJadwal::STATUS_DIBUKA,
             ])

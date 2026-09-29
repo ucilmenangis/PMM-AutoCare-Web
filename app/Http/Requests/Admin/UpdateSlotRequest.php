@@ -11,12 +11,6 @@ use Illuminate\Validation\Validator;
 
 class UpdateSlotRequest extends FormRequest
 {
-    /** Jam buka bengkel — batas bawah slot. */
-    private const string BUKA = '07:00:00';
-
-    /** Jam tutup bengkel — batas atas slot. */
-    private const string TUTUP = '21:00:00';
-
     public function authorize(): bool
     {
         return true;
@@ -80,7 +74,7 @@ class UpdateSlotRequest extends FormRequest
      * Lima penjagaan:
      * 1. Slot yang sudah lewat tidak boleh diubah jadwalnya.
      * 2. Slot future tidak boleh dipindah ke waktu yang sudah lewat.
-     * 3. Jam harus dalam jam operasional bengkel (07:00–21:00).
+     * 3. Jam harus dalam jam operasional bengkel (lihat config app.jam_buka dan app.jam_tutup).
      * 4. Kuota tidak boleh turun di bawah `terisi` (PRD § 9 no.3).
      * 5. Jam tidak boleh tumpang tindih dengan slot lain di tanggal sama.
      *
@@ -109,10 +103,10 @@ class UpdateSlotRequest extends FormRequest
                 $jamMulai = $this->normalkanJam($this->input('jam_mulai'));
                 $jamSelesai = $this->normalkanJam($this->input('jam_selesai'));
 
-                if ($jamMulai < self::BUKA || $jamSelesai > self::TUTUP) {
+                if ($jamMulai < config('app.jam_buka') || $jamSelesai > config('app.jam_tutup')) {
                     $validator->errors()->add(
                         'jam_mulai',
-                        'Jam operasional bengkel: 07:00–21:00.',
+                        'Jam operasional bengkel: '.substr(config('app.jam_buka'), 0, 5).' s.d. '.substr(config('app.jam_tutup'), 0, 5).'.',
                     );
 
                     return;

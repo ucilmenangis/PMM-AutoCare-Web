@@ -84,6 +84,15 @@ return [
     'business_timezone' => env('BUSINESS_TIMEZONE', 'Asia/Jakarta'),
 
     /*
+     | Jam operasional bengkel (WIB, format H:i:s), sesuai jam buka resmi PMM
+     | AutoCare. Slot jadwal tidak boleh dimulai sebelum jam buka atau
+     | berakhir setelah jam tutup.
+     */
+    'jam_buka' => env('BENGKEL_JAM_BUKA', '08:30:00'),
+
+    'jam_tutup' => env('BENGKEL_JAM_TUTUP', '17:30:00'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------

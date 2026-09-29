@@ -9,12 +9,6 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreSlotRequest extends FormRequest
 {
-    /** Jam buka bengkel — batas bawah slot. */
-    private const string BUKA = '07:00:00';
-
-    /** Jam tutup bengkel — batas atas slot. */
-    private const string TUTUP = '21:00:00';
-
     public function authorize(): bool
     {
         return true;
@@ -76,7 +70,7 @@ class StoreSlotRequest extends FormRequest
      *
      * Empat penjagaan:
      * 1. Waktu mulai harus setelah waktu bisnis sekarang.
-     * 2. Jam mulai & selesai dalam jam operasional bengkel (07:00–21:00).
+     * 2. Jam mulai & selesai dalam jam operasional bengkel (lihat config app.jam_buka dan app.jam_tutup).
      * 3. Slot tidak boleh tumpang tindih dengan slot lain di tanggal sama.
      * 4. Kuota maksimal = jumlah mekanik aktif (bukan angka tetap).
      *
@@ -99,11 +93,10 @@ class StoreSlotRequest extends FormRequest
                 // string TIDAK setara dengan perbandingan waktu. "07:00" <
                 // "07:00:00" bernilai BENAR secara leksikografis, sehingga jam
                 // yang tepat berada di batas buka ikut ditolak.
-                if ($jamMulai < self::BUKA || $jamSelesai > self::TUTUP) {
+                if ($jamMulai < config('app.jam_buka') || $jamSelesai > config('app.jam_tutup')) {
                     $validator->errors()->add(
                         'jam_mulai',
-                        'Jam operasional bengkel: '.substr(self::BUKA, 0, 5)
-                            .'–'.substr(self::TUTUP, 0, 5).'.',
+                        'Jam operasional bengkel: '.substr(config('app.jam_buka'), 0, 5).' s.d. '.substr(config('app.jam_tutup'), 0, 5).'.',
                     );
 
                     return;

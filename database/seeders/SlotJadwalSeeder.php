@@ -15,10 +15,10 @@ class SlotJadwalSeeder extends Seeder
     public function run(): void
     {
         $jamKerja = [
-            ['08:00', '10:00'],
-            ['10:00', '12:00'],
-            ['13:00', '15:00'],
-            ['15:00', '17:00'],
+            ['08:30', '10:30'],
+            ['10:30', '12:30'],
+            ['13:30', '15:30'],
+            ['15:30', '17:30'],
         ];
 
         // Slot normal untuk 7 hari ke depan.
@@ -39,19 +39,19 @@ class SlotJadwalSeeder extends Seeder
 
         // Contoh slot yang sudah penuh.
         SlotJadwal::whereDate('tanggal', today()->addDays(1))
-            ->where('jam_mulai', '10:00')
+            ->where('jam_mulai', '10:30')
             ->update(['terisi' => 3]);
 
         // Contoh slot yang ditutup admin.
         SlotJadwal::whereDate('tanggal', today()->addDays(2))
-            ->where('jam_mulai', '13:00')
+            ->where('jam_mulai', '13:30')
             ->update(['status' => SlotJadwal::STATUS_DITUTUP]);
 
         // Contoh slot di masa lalu (tidak akan muncul karena gate tanggal).
         SlotJadwal::create([
             'tanggal' => today()->subDay()->toDateString(),
-            'jam_mulai' => '08:00',
-            'jam_selesai' => '10:00',
+            'jam_mulai' => '08:30',
+            'jam_selesai' => '10:30',
             'kapasitas' => 3,
             'terisi' => 1,
             'status' => SlotJadwal::STATUS_DIBUKA,
