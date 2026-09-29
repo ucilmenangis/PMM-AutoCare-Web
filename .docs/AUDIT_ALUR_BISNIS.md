@@ -13,10 +13,14 @@ Cakupan audit: backend Laravel (route, controller, service, form request). Aplik
 | 5 | Satu mobil bisa dibooking berkali kali sekaligus | Sudah diperbaiki: mobil dengan pesanan aktif ditolak (mobile dan web) | `38cf08e` |
 | 8 | Jumlah layanan bisa 20 per jenis (ganti oli 20 kali untuk 1 mobil) | Sudah diperbaiki: tiap layanan maksimal 1 per pesanan | `f26a881` |
 | 15 | Mekanik yang masih bertugas bisa dinonaktifkan | Sudah diperbaiki, tetapi belum ada test khusus | `d1c7b94` |
-| 3 | Jam slot yang sudah ada booking bisa diubah tanpa notifikasi ke pelanggan | Belum | |
-| 4 | Pesanan menunggu tidak pernah kedaluwarsa; janji yang sudah lewat masih bisa diterima | Belum | |
+| 2 | Kuota slot lama tidak ikut turun saat mekanik dinonaktifkan | Sudah diperbaiki: kuota efektif saat booking maksimal jumlah mekanik aktif | `bcc56fc` |
+| 3 | Jam slot yang sudah ada booking bisa diubah tanpa notifikasi ke pelanggan | Sudah diperbaiki: jam slot dengan pesanan aktif dikunci | `68ea3b2` |
+| 4 | Pesanan menunggu tidak pernah kedaluwarsa; janji yang sudah lewat masih bisa diterima | Sudah diperbaiki: ditolak otomatis tiap 15 menit, tombol Terima menolak slot lewat | `e2fc932` |
+| 6 | Kuota slot sampai 20 padahal mekanik aktif 4 | Sudah diperbaiki (Alif): kuota maksimal sama dengan jumlah mekanik aktif | `cf6ebdd` |
+| 9 | Jam slot bebas dan boleh tumpang tindih | Sudah diperbaiki: jam 08:30 sampai 17:30 sesuai Instagram PMM, tumpang tindih ditolak | `c7cbea6`, `cf6ebdd` |
+| Baru | Admin harus membuat slot manual setiap hari | Sudah dibuat: jadwal otomatis 7 hari ke depan dari template (efisiensi, SDG 8 target 8.2) | `357680b` |
 
-Seluruh test lulus: 129 test.
+Seluruh test lulus: 136 test. Sisa pekerjaan ada di `.docs/TUGAS_LANJUTAN.md`.
 
 ## Temuan lengkap
 
