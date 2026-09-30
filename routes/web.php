@@ -41,6 +41,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/sparepart', [SparepartController::class, 'index'])->name('sparepart.index');
         Route::get('/mekanik', [MekanikController::class, 'index'])->name('mekanik.index');
         Route::get('/profil', [ProfilController::class, 'show'])->name('profil.show');
+        // Profil milik sendiri: pemilik juga boleh mengubah data dan password-nya.
+        Route::put('/profil', [ProfilController::class, 'update'])->name('profil.update');
 
         Route::middleware('admin.only')->group(function () {
             Route::post('/slot', [SlotController::class, 'store'])->name('slot.store');
@@ -70,8 +72,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::put('/mekanik/{mekanik}', [MekanikController::class, 'update'])->name('mekanik.update');
             Route::patch('/mekanik/{mekanik}/toggle', [MekanikController::class, 'toggle'])->name('mekanik.toggle');
             Route::delete('/mekanik/{mekanik}', [MekanikController::class, 'destroy'])->name('mekanik.destroy');
-
-            Route::put('/profil', [ProfilController::class, 'update'])->name('profil.update');
         });
     });
 });

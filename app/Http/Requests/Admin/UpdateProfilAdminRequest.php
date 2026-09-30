@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Rules\MaxPasswordBytes;
+use App\Support\PasswordVerifier;
 use App\Support\ValidasiNama;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -24,7 +25,53 @@ class UpdateProfilAdminRequest extends FormRequest
                 Rule::unique('tb_user', 'email')->ignore($this->user()->id_user, 'id_user'),
             ],
             'no_hp' => ['nullable', ValidasiNama::ATURAN_NO_HP],
-            'password' => ['nullable', 'string', Password::min(8), new MaxPasswordBytes],
+            'password' => ['nullable', 'string', 'confirmed', Password::min(8), new MaxPasswordBytes],
+            'current_password' => ['nullable', 'string'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'password.confirmed' => 'Ulangi password baru tidak sama.',
+        ];
+    }
+
+    /**
+     * Mengganti email atau password wajib membuktikan password saat ini,
+     * agar sesi yang tertinggal terbuka tidak bisa dipakai mengambil alih akun.
+     * Verifikasi memakai PasswordVerifier karena akun lama bisa ber-hash Argon.
+     *
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [
+            function ($validator): void {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $user = $this->user();
+                $gantiPassword = filled($this->input('password'));
+                $gantiEmail = $this->input('email') !== $user->email;
+
+                if (! $gantiPassword && ! $gantiEmail) {
+                    return;
+                }
+
+                $lama = (string) $this->input('current_password');
+
+                if ($lama === '' || ! PasswordVerifier::check($lama, $user->password)) {
+                    $validator->errors()->add(
+                        'current_password',
+                        'Password saat ini salah atau belum diisi. Wajib diisi untuk mengganti email atau password.',
+                    );
+                }
+            },
         ];
     }
 

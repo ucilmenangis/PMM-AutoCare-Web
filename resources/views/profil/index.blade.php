@@ -204,6 +204,29 @@
                             @enderror
                         </div>
 
+                        <div class="space-y-1.5">
+                            <label for="password_confirmation"
+                                class="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                                Ulangi Password Baru
+                            </label>
+                            <input type="password" id="password_confirmation" name="password_confirmation"
+                                autocomplete="new-password" placeholder="Ketik ulang password baru"
+                                class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white transition-all">
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label for="current_password"
+                                class="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                                Password Saat Ini
+                            </label>
+                            <input type="password" id="current_password" name="current_password"
+                                autocomplete="current-password" placeholder="Wajib bila mengganti email atau password"
+                                class="w-full text-sm bg-slate-50 border @error('current_password') border-rose-300 @else border-slate-300 @enderror rounded-xl p-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white transition-all">
+                            @error('current_password')
+                                <p class="text-[11px] text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
                         <div class="flex justify-end pt-2">
                             <button type="submit"
                                 class="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1F3864] text-white font-bold text-xs sm:text-sm rounded-xl hover:bg-[#152747] transition-all shadow-md hover:shadow-lg cursor-pointer">
