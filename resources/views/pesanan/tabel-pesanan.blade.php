@@ -163,6 +163,7 @@
                                     <span>Detail</span>
                                 </a>
 
+                                @can('kelola-panel')
                                 {{-- Menunggu → Terima / Tolak --}}
                                 @if ($p->status === 'menunggu')
                                     <button type="button"
@@ -217,6 +218,7 @@
                                         <span>Selesaikan</span>
                                     </button>
                                 @endif
+                                @endcan
                             </div>
                         </td>
                     </tr>

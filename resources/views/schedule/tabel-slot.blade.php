@@ -91,6 +91,7 @@
                         </td>
                         <td class="py-4 px-6 text-right whitespace-nowrap">
                             <div class="inline-flex items-center justify-end gap-1.5">
+                                @can('kelola-panel')
                                 <button type="button"
                                     class="btn-edit-slot inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-[#1F3864] hover:text-white transition-all shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1F3864]"
                                     title="Edit Kuota Slot" aria-label="Edit Kuota Slot"
@@ -107,8 +108,10 @@
                                     </svg>
                                     <span>Edit</span>
                                 </button>
+                                @endcan
                                 {{-- Hapus jadwal. Untuk membuka kembali slot yang ditutup,
                                      gunakan tombol Edit (kolom status di modal). --}}
+                                @can('kelola-panel')
                                 @if ($punyaPesananAktif)
                                     <button type="button" disabled
                                         class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-400 cursor-not-allowed"
@@ -136,6 +139,7 @@
                                         <span>Hapus</span>
                                     </button>
                                 @endif
+                                @endcan
                             </div>
                         </td>
                     </tr>

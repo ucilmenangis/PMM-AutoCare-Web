@@ -54,6 +54,7 @@
                     </p>
                 </div>
 
+                @can('kelola-panel')
                 <button type="button" id="btn-open-tambah-sparepart"
                     class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#E5A919] text-[#1F3864] text-xs sm:text-sm font-bold rounded-xl hover:bg-[#c48e0f] transition-all shadow-md hover:shadow-lg cursor-pointer shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -62,6 +63,7 @@
                     </svg>
                     <span>Tambah Sparepart</span>
                 </button>
+                @endcan
             </header>
 
             {{-- Ringkasan --}}

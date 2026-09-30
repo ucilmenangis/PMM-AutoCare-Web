@@ -176,6 +176,7 @@
                     </dl>
 
                     <div class="w-full pt-2">
+                        @can('kelola-panel')
                         <button type="button"
                             class="btn-open-modal bg-[#1F3864] hover:bg-[#152747] text-white font-semibold text-xs sm:text-sm rounded-xl transition-all duration-200 shadow-sm hover:shadow inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 cursor-pointer"
                             data-id="{{ $pesanan->id_pesanan }}"
@@ -192,6 +193,7 @@
                             </svg>
                             <span>Proses Pesanan (Terima / Tolak)</span>
                         </button>
+                        @endcan
                     </div>
 
                 </article>

@@ -45,7 +45,8 @@
 
         {{-- Aksi sesuai status --}}
         <div class="flex flex-wrap items-center gap-2">
-            @if ($pesanan->dapatDiubah() && auth()->user()?->role === \App\Models\User::ROLE_ADMIN)
+            @can('kelola-panel')
+            @if ($pesanan->dapatDiubah())
                 <a href="{{ route('admin.pesanan.edit', $pesanan) }}"
                     class="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-100 text-[#1F3864] border border-slate-300 font-semibold text-xs sm:text-sm rounded-xl transition-all shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -57,7 +58,7 @@
                 </a>
             @endif
 
-            @if ($pesanan->dapatDihapus() && auth()->user()?->role === \App\Models\User::ROLE_ADMIN)
+            @if ($pesanan->dapatDihapus())
                 <button type="button"
                     class="btn-hapus-pesanan inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs sm:text-sm rounded-xl transition-all shadow-sm cursor-pointer"
                     data-url="{{ route('admin.pesanan.destroy', $pesanan) }}"
@@ -138,6 +139,7 @@
                     <span>Jadwalkan Ulang</span>
                 </button>
             @endif
+            @endcan
         </div>
     </div>
 

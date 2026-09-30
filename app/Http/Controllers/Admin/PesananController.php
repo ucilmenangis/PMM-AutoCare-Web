@@ -25,6 +25,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 /**
@@ -108,7 +109,8 @@ class PesananController extends Controller
             'daftarMekanik' => Mekanik::where('aktif', true)->orderBy('nama')->get(),
             // Hanya sparepart yang stoknya tersedia yang bisa dipakai.
             'daftarSparepart' => Sparepart::where('stok', '>', 0)->orderBy('nama')->get(),
-            'bolehUbahSparepart' => in_array($pesanan->status, self::STATUS_BOLEH_SPAREPART, true),
+            'bolehUbahSparepart' => in_array($pesanan->status, self::STATUS_BOLEH_SPAREPART, true)
+                && Gate::allows('kelola-panel'),
         ]);
     }
 

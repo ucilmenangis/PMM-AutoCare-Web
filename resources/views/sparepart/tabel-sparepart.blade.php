@@ -22,6 +22,7 @@
             <p class="text-xs text-slate-500 mt-1">
                 Tambahkan sparepart agar dapat dicatat pemakaiannya pada pesanan servis.
             </p>
+            @can('kelola-panel')
             <button type="button"
                 class="btn-open-tambah-sparepart inline-flex items-center gap-2 mt-4 px-4 py-2.5 bg-[#E5A919] text-[#1F3864] text-xs sm:text-sm font-bold rounded-xl hover:bg-[#c48e0f] transition-all shadow-md cursor-pointer">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -29,6 +30,7 @@
                 </svg>
                 <span>Tambah Sparepart Pertama</span>
             </button>
+            @endcan
         </div>
     @else
         <div class="overflow-x-auto">
@@ -91,6 +93,7 @@
                             <td class="py-4 px-6">
                                 <div class="flex items-center justify-end gap-1.5">
                                     {{-- Edit --}}
+                                    @can('kelola-panel')
                                     <button type="button"
                                         class="btn-edit-sparepart inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-[#1F3864] hover:text-white transition-all cursor-pointer"
                                         title="Edit data sparepart"
@@ -108,9 +111,11 @@
                                         </svg>
                                         <span>Edit</span>
                                     </button>
+                                    @endcan
 
                                     {{-- Hapus: dinonaktifkan bila sudah pernah dipakai agar
                                          riwayat nota pelanggan tetap utuh. --}}
+                                    @can('kelola-panel')
                                     @if ($dipakai)
                                         <button type="button" disabled
                                             class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-400 cursor-not-allowed"
@@ -138,6 +143,7 @@
                                             <span>Hapus</span>
                                         </button>
                                     @endif
+                                    @endcan
                                 </div>
                             </td>
                         </tr>

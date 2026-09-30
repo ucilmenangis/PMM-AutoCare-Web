@@ -11,7 +11,7 @@
         </div>
 
         <div class="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto">
-        @if (auth()->user()?->role === \App\Models\User::ROLE_ADMIN)
+        @can('kelola-panel')
             <a href="{{ route('admin.pesanan.create') }}"
                 class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#E5A919] hover:bg-[#d49c14] text-[#1F3864] font-bold text-xs sm:text-sm rounded-xl transition-all shadow-sm whitespace-nowrap">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -19,7 +19,7 @@
                 </svg>
                 Buat Pesanan
             </a>
-        @endif
+        @endcan
 
         {{-- Pencarian: kode pesanan / nama pelanggan / plat nomor --}}
         <form action="{{ route('admin.pesanan.index') }}" method="get"

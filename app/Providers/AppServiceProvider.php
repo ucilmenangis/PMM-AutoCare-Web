@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Mekanik;
 use App\Models\Pesanan;
+use App\Models\User;
 use App\Policies\PesananDeadlinePolicy;
 use Carbon\Carbon;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -44,6 +45,11 @@ class AppServiceProvider extends ServiceProvider
     private function configurePolicyDeadline(): void
     {
         Gate::policy(Pesanan::class, PesananDeadlinePolicy::class);
+
+        // Panel web: pemilik hanya membaca, admin yang mengubah data. Dipakai
+        // view untuk menyembunyikan tombol yang pasti ditolak middleware
+        // admin.only, sehingga pemilik tidak melihat aksi yang gagal.
+        Gate::define('kelola-panel', fn (User $user): bool => $user->role === User::ROLE_ADMIN);
     }
 
     /**

@@ -54,6 +54,7 @@
                 </div>
 
                 {{-- Tombol Tambah Mekanik --}}
+                @can('kelola-panel')
                 <button type="button" id="btn-open-tambah-mekanik"
                     class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#E5A919] text-[#1F3864] text-xs sm:text-sm font-bold rounded-xl hover:bg-[#c48e0f] transition-all shadow-md hover:shadow-lg cursor-pointer shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -62,6 +63,7 @@
                     </svg>
                     <span>Tambah Mekanik</span>
                 </button>
+                @endcan
             </header>
 
             {{-- Ringkasan --}}
@@ -116,6 +118,7 @@
                         <p class="text-xs text-slate-500 mt-1">
                             Tambahkan identitas mekanik agar pesanan dari aplikasi mobile dapat ditugaskan.
                         </p>
+                        @can('kelola-panel')
                         <button type="button"
                             class="btn-open-tambah-mekanik inline-flex items-center gap-2 mt-4 px-4 py-2.5 bg-[#E5A919] text-[#1F3864] text-xs sm:text-sm font-bold rounded-xl hover:bg-[#c48e0f] transition-all shadow-md cursor-pointer">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -124,6 +127,7 @@
                             </svg>
                             <span>Tambah Mekanik Pertama</span>
                         </button>
+                        @endcan
                     </div>
                 @else
                     <ul class="divide-y divide-slate-100 list-none p-0 m-0">
@@ -192,6 +196,7 @@
                                 {{-- Aksi CRUD --}}
                                 <div class="flex flex-wrap items-center justify-end gap-1.5 mt-4 pt-4 border-t border-slate-100">
                                     {{-- Edit identitas --}}
+                                    @can('kelola-panel')
                                     <button type="button"
                                         class="btn-edit-mekanik inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-[#1F3864] hover:text-white transition-all cursor-pointer"
                                         title="Edit identitas mekanik"
@@ -208,9 +213,11 @@
                                         </svg>
                                         <span>Edit</span>
                                     </button>
+                                    @endcan
 
                                     {{-- Aktif / nonaktif --}}
 
+                                    @can('kelola-panel')
                                     <button type="button"
                                         class="btn-toggle-mekanik inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl transition-all cursor-pointer {{ $m->aktif ? 'bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-600 hover:text-white' : 'bg-emerald-600 text-white hover:bg-emerald-700' }}"
                                         title="{{ $m->aktif ? 'Nonaktifkan mekanik' : 'Aktifkan mekanik' }}"
@@ -234,9 +241,11 @@
                                             <span>Aktifkan</span>
                                         @endif
                                     </button>
+                                    @endcan
 
                                     {{-- Hapus (soft delete). Dinonaktifkan selama masih bertugas
                                          agar aturan server juga terlihat di antarmuka. --}}
+                                    @can('kelola-panel')
                                     @if ($bertugas)
                                         <button type="button" disabled
                                             class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-400 cursor-not-allowed"
@@ -265,6 +274,7 @@
                                             <span>Hapus</span>
                                         </button>
                                     @endif
+                                    @endcan
                                 </div>
                             </li>
                         @endforeach
