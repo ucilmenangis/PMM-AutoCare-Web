@@ -368,6 +368,13 @@ class PesananController extends Controller
             );
         }
 
+        if (! $pesanan->detailLayanan()->exists()) {
+            return $this->tolakAksi(
+                "Pesanan {$pesanan->kode_pesanan} belum memiliki layanan servis. "
+                .'Tetapkan layanan lewat Ubah Pesanan setelah mobil diperiksa, lalu mulai kerjakan.'
+            );
+        }
+
         DB::transaction(function () use ($request, $pesanan) {
             $pesanan->update(['status' => Pesanan::STATUS_DIKERJAKAN]);
 
@@ -408,6 +415,13 @@ class PesananController extends Controller
             return $this->tolakAksi(
                 "Pesanan {$pesanan->kode_pesanan} belum mulai dikerjakan. "
                 .'Tandai "Mulai Kerjakan" terlebih dahulu sebelum menyelesaikan.'
+            );
+        }
+
+        // Pengaman: pesanan tidak boleh selesai tanpa tagihan jasa sama sekali.
+        if (! $pesanan->detailLayanan()->exists()) {
+            return $this->tolakAksi(
+                "Pesanan {$pesanan->kode_pesanan} belum memiliki layanan servis sehingga tagihannya kosong."
             );
         }
 

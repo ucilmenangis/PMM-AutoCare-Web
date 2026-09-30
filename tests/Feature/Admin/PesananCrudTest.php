@@ -97,6 +97,39 @@ class PesananCrudTest extends TestCase
         $this->assertSame(0, Pesanan::sole()->detailLayanan()->count());
     }
 
+    public function test_pesanan_tanpa_layanan_tidak_dapat_dikerjakan_atau_diselesaikan(): void
+    {
+        $admin = User::factory()->admin()->create();
+        [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 1919 RR');
+        [, $mobilLain] = $this->pelangganDenganMobil('N 2020 SS');
+        $diterima = $this->pesanan($pelanggan, $mobil, status: Pesanan::STATUS_DITERIMA);
+        $dikerjakan = $this->pesanan($pelanggan, $mobilLain, status: Pesanan::STATUS_DIKERJAKAN);
+
+        $this->actingAs($admin)
+            ->patchJson(route('admin.pesanan.kerjakan', $diterima))
+            ->assertStatus(422);
+        $this->actingAs($admin)
+            ->patchJson(route('admin.pesanan.selesai', $dikerjakan))
+            ->assertStatus(422);
+
+        $this->assertSame(Pesanan::STATUS_DITERIMA, $diterima->fresh()->status);
+        $this->assertSame(Pesanan::STATUS_DIKERJAKAN, $dikerjakan->fresh()->status);
+
+        $oli = $this->layanan('Ganti Oli', 150000);
+        $diterima->detailLayanan()->create([
+            'id_layanan' => $oli->id_layanan, 'jumlah' => 1, 'harga_jasa' => 150000, 'subtotal' => 150000,
+        ]);
+
+        $this->actingAs($admin)
+            ->patchJson(route('admin.pesanan.kerjakan', $diterima))
+            ->assertOk();
+        $this->actingAs($admin)
+            ->patchJson(route('admin.pesanan.selesai', $diterima))
+            ->assertOk();
+
+        $this->assertSame(Pesanan::STATUS_SELESAI, $diterima->fresh()->status);
+    }
+
     public function test_jumlah_layanan_lebih_dari_satu_ditolak(): void
     {
         $admin = User::factory()->admin()->create();
