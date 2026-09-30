@@ -9,6 +9,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['nama', 'satuan', 'harga', 'stok', 'stok_minimal'])]
 class Sparepart extends Model
 {
+    /** Batas masuk akal untuk bengkel, bukan batas tipe kolom database. */
+    public const HARGA_MIN = 1;
+
+    public const HARGA_MAKS = 100000000;
+
+    public const STOK_MAKS = 10000;
+
     protected $table = 'tb_sparepart';
 
     protected $primaryKey = 'id_sparepart';

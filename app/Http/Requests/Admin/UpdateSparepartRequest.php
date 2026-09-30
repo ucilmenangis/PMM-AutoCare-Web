@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\Sparepart;
-use App\Support\BatasKolom;
 use App\Support\ValidasiNama;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -23,9 +22,9 @@ class UpdateSparepartRequest extends FormRequest
                 $this->checkValidationName(),
             ],
             'satuan' => ['required', 'string', 'max:20', 'regex:'.ValidasiNama::POLA],
-            'harga' => ['required', 'numeric', 'min:0', 'max:'.BatasKolom::UANG_MAKS],
-            'stok' => ['required', 'integer', 'min:0', 'max:'.BatasKolom::INT_MAKS],
-            'stok_minimal' => ['required', 'integer', 'min:0', 'max:'.BatasKolom::INT_MAKS],
+            'harga' => ['required', 'numeric', 'min:'.Sparepart::HARGA_MIN, 'max:'.Sparepart::HARGA_MAKS],
+            'stok' => ['required', 'integer', 'min:0', 'max:'.Sparepart::STOK_MAKS],
+            'stok_minimal' => ['required', 'integer', 'min:0', 'max:'.Sparepart::STOK_MAKS],
         ];
     }
 
@@ -40,7 +39,7 @@ class UpdateSparepartRequest extends FormRequest
             'satuan.regex' => 'Satuan tidak boleh mengandung simbol seperti #, $, %, @, atau { }.',
             'harga.required' => 'Harga wajib diisi.',
             'harga.numeric' => 'Harga harus berupa angka.',
-            'harga.min' => 'Harga tidak boleh negatif.',
+            'harga.min' => 'Harga sparepart harus lebih dari Rp0.',
             'harga.max' => 'Harga maksimal Rp :max.',
             'stok.required' => 'Stok wajib diisi.',
             'stok.integer' => 'Stok harus berupa angka bulat.',

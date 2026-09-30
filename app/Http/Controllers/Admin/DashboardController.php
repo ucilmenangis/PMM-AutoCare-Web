@@ -55,9 +55,13 @@ class DashboardController extends Controller
                 ->count(),
             'menunggu_antrean' => Pesanan::where('status', Pesanan::STATUS_MENUNGGU)->count(),
             'sedang_dikerjakan' => Pesanan::where('status', Pesanan::STATUS_DIKERJAKAN)->count(),
+            // Diambil dari waktu pesanan ditandai selesai di riwayat, bukan
+            // updated_at yang ikut berubah setiap pesanan disentuh.
             'selesai_hari_ini' => Pesanan::where('status', Pesanan::STATUS_SELESAI)
-                ->where('updated_at', '>=', $mulaiUtc)
-                ->where('updated_at', '<', $berikutnyaUtc)
+                ->whereHas('riwayatStatus', fn ($q) => $q
+                    ->where('status', Pesanan::STATUS_SELESAI)
+                    ->where('waktu', '>=', $mulaiUtc)
+                    ->where('waktu', '<', $berikutnyaUtc))
                 ->count(),
             // PRD § 4.4: pesanan aktif yang deadline-nya terlewat — angka ini
             // yang memicu tindakan reschedule, bukan sekadar statistik.

@@ -20,12 +20,12 @@ class StoreMekanikRequest extends FormRequest
             // ditolak karena hampir selalu salah ketik.
             'nama' => [
                 'required', 'string', 'min:4', 'max:40',
-                'regex:'.ValidasiNama::POLA,
+                'regex:'.ValidasiNama::POLA, 'regex:/\p{L}/u',
                 $this->checkValidationName(),
             ],
             // Spesialis berupa teks bebas: bidang keahlian mekanik tidak
             // terbatas pada daftar tertentu di dokumen konsep.
-            'spesialis' => ['required', 'string', 'min:3', 'max:20', 'regex:'.ValidasiNama::POLA],
+            'spesialis' => ['required', 'string', 'min:3', 'max:20', 'regex:'.ValidasiNama::POLA, 'regex:/\p{L}/u'],
             // `digits_between` sudah menyiratkan "hanya angka", sehingga tidak
             // perlu regex terpisah.
             'no_hp' => ['required', 'digits_between:10,13'],
@@ -46,11 +46,11 @@ class StoreMekanikRequest extends FormRequest
             'nama.required' => 'Field nama harus diisi!',
             'nama.min' => 'Nama mekanik minimal 4 karakter!',
             'nama.max' => 'Nama mekanik maksimal 40 karakter!',
-            'nama.regex' => 'Nama mekanik tidak boleh mengandung simbol seperti #, $, %, @, atau { }.',
+            'nama.regex' => 'Nama mekanik harus mengandung huruf dan tidak boleh memakai simbol seperti #, $, %, @, atau { }.',
             'spesialis.required' => 'Field spesialis harus diisi!',
             'spesialis.min' => 'Spesialis minimal 3 karakter!',
             'spesialis.max' => 'Spesialis maksimal 20 karakter!',
-            'spesialis.regex' => 'Spesialis tidak boleh mengandung simbol seperti #, $, %, @, atau { }.',
+            'spesialis.regex' => 'Spesialis harus mengandung huruf dan tidak boleh memakai simbol seperti #, $, %, @, atau { }.',
             'no_hp.required' => 'Field nomor hp mekanik harus diisi!',
             'no_hp.digits_between' => 'Nomor HP harus berupa angka 10–13 digit!',
         ];
