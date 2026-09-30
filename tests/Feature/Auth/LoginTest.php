@@ -48,6 +48,29 @@ class LoginTest extends TestCase
 
         $this->assertGuest();
     }
+
+    public function test_login_diblokir_setelah_lima_percobaan_salah(): void
+    {
+        $this->freezeTime();
+        User::factory()->admin()->create(['email' => 'admin@example.com', 'password' => 'rahasia123']);
+
+        foreach (range(1, 5) as $i) {
+            $this->post(route('auth.login.panel'), ['email' => 'admin@example.com', 'password' => "salah{$i}"])
+                ->assertSessionHasErrors('email');
+        }
+
+        // Password benar pun ditolak selama masih diblokir.
+        $this->post(route('auth.login.panel'), ['email' => 'admin@example.com', 'password' => 'rahasia123'])
+            ->assertSessionHasErrors(['email' => 'Terlalu banyak percobaan login. Coba lagi dalam 60 detik.']);
+        $this->assertGuest();
+
+        $this->travel(61)->seconds();
+
+        $this->post(route('auth.login.panel'), ['email' => 'admin@example.com', 'password' => 'rahasia123'])
+            ->assertRedirect(route('admin.dashboard'));
+        $this->assertAuthenticated();
+    }
+
     public function test_bcrypt_login_works_with_argon2id_default_hash_driver(): void
     {
         $admin = User::factory()->admin()->create([
@@ -124,7 +147,6 @@ class LoginTest extends TestCase
         $migration->up();
         $longHashAfterSecondRun = DB::table('tb_user')->where('id_user', $longId)->value('password');
         $this->assertSame($longHash, $longHashAfterSecondRun);
-
 
         $migratedPassword = DB::table('tb_user')->where('id_user', $legacyId)->value('password');
         $this->assertNotSame($legacyPassword, $migratedPassword);

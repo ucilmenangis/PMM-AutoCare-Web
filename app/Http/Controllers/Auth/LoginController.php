@@ -9,6 +9,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -19,6 +21,10 @@ use Illuminate\View\View;
  */
 class LoginController extends Controller
 {
+    private const MAKS_PERCOBAAN = 5;
+
+    private const JEDA_DETIK = 60;
+
     public function showLoginForm(): View
     {
         return view('auth.login');
@@ -33,6 +39,20 @@ class LoginController extends Controller
             'email' => 'email',
             'password' => 'password',
         ]);
+
+        // Batasi tebakan password: dihitung per email + IP agar satu
+        // penyerang tidak bisa mencoba terus, tanpa mengunci pengguna lain.
+        $kunciPercobaan = Str::lower($kredensial['email']).'|'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($kunciPercobaan, self::MAKS_PERCOBAAN)) {
+            $detik = RateLimiter::availableIn($kunciPercobaan);
+
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors(['email' => "Terlalu banyak percobaan login. Coba lagi dalam {$detik} detik."]);
+        }
+
+        RateLimiter::hit($kunciPercobaan, self::JEDA_DETIK);
 
         $user = User::where('email', $kredensial['email'])->first();
 
@@ -70,6 +90,7 @@ class LoginController extends Controller
                 ->withErrors(['email' => 'Email atau password salah.']);
         }
 
+        RateLimiter::clear($kunciPercobaan);
         $request->session()->regenerate();
 
         return redirect()->intended(route('admin.dashboard'));
