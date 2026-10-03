@@ -28,7 +28,8 @@ dan cara yang mudah dibaca, pilih yang mudah dibaca.
 - Nama domain bahasa Indonesia yang sama dengan database: `Pesanan`, `Mobil`,
   `Layanan`, `SlotJadwal`, `Mekanik`, `Sparepart`.
 - Pesan untuk pengguna selalu bahasa Indonesia dan menjelaskan alasannya.
-- Komentar menjelaskan **alasan** bisnis, singkat, bahasa Indonesia.
+- Komentar maksimal 2 baris, bahasa Indonesia, langsung menjelaskan fungsi kode
+  atau alasan bisnisnya.
 - Setiap aturan bisnis baru disertai feature test.
 
 ## Cara kerja tim agen
