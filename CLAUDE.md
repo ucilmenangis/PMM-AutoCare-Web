@@ -1,3 +1,48 @@
+# PMM AutoCare Web: aturan tim (ditulis di luar blok Laravel Boost agar tidak tertimpa)
+
+## Kenapa aturan ini paling penting
+
+Tim berisi 5 orang. Yang bisa ngoding hanya 2 orang (ucil dan Alif). Tiga orang
+lainnya pemula yang harus bisa membaca kode, menemukan file yang mau diubah, dan
+melakukan perubahan kecil sendiri. Semua kode, baik dari manusia maupun AI, wajib
+mudah dibaca pemula dan mudah dirawat. Kalau ada pilihan antara cara yang pintar
+dan cara yang mudah dibaca, pilih yang mudah dibaca.
+
+## Struktur
+
+- Backend (`app/`) tetap memakai struktur standar Laravel: `Controllers/Admin`
+  untuk panel web, `Controllers/Api/V1` untuk mobile, `Requests`, `Models`,
+  `Services`, `Console/Commands`. Jangan membuat folder baru di luar pola ini,
+  karena pemula belajar dari dokumentasi Laravel yang memakai susunan yang sama.
+- Nama folder view sama dengan nama route dan nama modulnya. Bagian yang dipakai
+  banyak halaman (header, footer, sidebar, popup) dikumpulkan di satu tempat,
+  bukan di folder milik modul lain.
+- Satu file sebaiknya di bawah sekitar 400 baris. Controller yang mulai gemuk
+  dipindah logikanya ke `Services`.
+- Aturan bisnis yang punya angka (jam buka, batas stok, batas harga) disimpan
+  sekali di `config/app.php` atau konstanta model, lalu dipakai ulang. Jangan
+  menulis angka yang sama di banyak tempat.
+
+## Gaya kode
+
+- Nama domain bahasa Indonesia yang sama dengan database: `Pesanan`, `Mobil`,
+  `Layanan`, `SlotJadwal`, `Mekanik`, `Sparepart`.
+- Pesan untuk pengguna selalu bahasa Indonesia dan menjelaskan alasannya.
+- Komentar menjelaskan **alasan** bisnis, singkat, bahasa Indonesia.
+- Setiap aturan bisnis baru disertai feature test.
+
+## Cara kerja tim agen
+
+Berurutan, satu agen pada satu waktu: perencana, ba-riset, ACC dari ucil,
+implementer, ba-reviewer, qa-reviewer. Tahap implementasi sampai QA diulang per
+fitur. Definisi agen ada di repo `pmmauto_mobile/.claude/agents/`.
+
+## Git
+
+- Gaya pesan commit: `feat: ...`, `fix: ...`, `test: ...`, `docs: ...`. Singkat.
+- Tidak ada baris `Co-Authored-By` atau atribusi AI dalam bentuk apa pun.
+- Push dilakukan oleh ucil sendiri.
+
 <laravel-boost-guidelines>
 === foundation rules ===
 
