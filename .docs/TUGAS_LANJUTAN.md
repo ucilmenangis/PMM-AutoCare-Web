@@ -17,11 +17,11 @@ Konteks lengkap: `.docs/AUDIT_ALUR_BISNIS.md` (20 temuan dan contoh pertanyaan d
 | 8 | Tiap layanan maksimal 1 per pesanan | `f26a881` |
 | 9 | Jam operasional 08:30 sampai 17:30 sesuai Instagram resmi PMM, slot tidak boleh tumpang tindih (aturan tumpang tindih dari Alif) | `c7cbea6`, `cf6ebdd` |
 | 15 | Mekanik yang masih bertugas tidak bisa dinonaktifkan | `d1c7b94` |
-| Baru | Jadwal otomatis: 4 slot per hari (08:30, 10:30, 13:30, 15:30) untuk 7 hari ke depan, tiap malam 00:05 WIB (command `slot:buat-otomatis`) | `357680b` |
+| Baru | Jadwal otomatis: slot harian dibuka dari template (jumlah + durasi di env), tiap 00:00 WIB (command `slot:buat-otomatis`) | `357680b` |
 
 Seluruh test lulus: 136 test.
 
-Pengaturan ada di `config/app.php`: `jam_buka`, `jam_tutup`, `template_slot`, `jadwal_otomatis_hari`.
+Pengaturan ada di `config/app.php`: `jam_buka`, `jam_tutup`, `template_slot_harian`, `template_slot_durasi`.
 
 Penolakan otomatis dan jadwal otomatis hanya berjalan kalau scheduler aktif. Di server: cron menjalankan `php artisan schedule:run` tiap menit. Di laptop: `php artisan schedule:work`.
 

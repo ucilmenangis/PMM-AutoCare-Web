@@ -24,7 +24,7 @@ class TampilanPerRoleTest extends TestCase
      * @var array<string, array<int, string>>
      */
     private const TOMBOL_MUTASI = [
-        'admin.slot.index' => ['btn-open-tambah-slot', 'btn-edit-slot', 'btn-hapus-slot'],
+        'admin.slot.index' => ['btn-edit-slot'],
         'admin.mekanik.index' => ['btn-open-tambah-mekanik', 'btn-edit-mekanik', 'btn-toggle-mekanik', 'btn-hapus-mekanik'],
         'admin.sparepart.index' => ['btn-open-tambah-sparepart', 'btn-edit-sparepart', 'btn-hapus-sparepart'],
         'admin.dashboard' => ['btn-open-modal'],

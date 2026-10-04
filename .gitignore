@@ -15,6 +15,7 @@
 /.phpunit.cache
 /.vscode
 /.zed
+/test
 /auth.json
 /node_modules
 /public/build

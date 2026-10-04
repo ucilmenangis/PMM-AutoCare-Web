@@ -108,6 +108,7 @@
                                     </svg>
                                     <span>Edit</span>
                                 </button>
+                                @endcan
                                 {{-- Slot tidak bisa dihapus: jadwal digenerate
                                      otomatis system. Buka/tutup lewat tombol Edit. --}}
                             </div>

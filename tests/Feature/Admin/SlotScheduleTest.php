@@ -19,17 +19,33 @@ class SlotScheduleTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Slot mentah buatan command slot:buat-otomatis.
+     */
+    private function slot(string $tanggal, string $mulai = '10:00', string $selesai = '11:00', array $ganti = []): SlotJadwal
+    {
+        return SlotJadwal::create(array_merge([
+            'tanggal' => $tanggal,
+            'jam_mulai' => $mulai,
+            'jam_selesai' => $selesai,
+            'kapasitas' => 1,
+            'terisi' => 0,
+            'status' => SlotJadwal::STATUS_DIBUKA,
+        ], $ganti));
+    }
+
     public function test_slot_outside_operating_hours_is_rejected(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-09-21 18:00:00', 'UTC'));
         $admin = User::factory()->admin()->create();
+        $slot = $this->slot('2026-09-22');
 
         $pesan = $this->actingAs($admin)
-            ->postJson(route('admin.slot.store'), [
-                'tanggal' => '2026-09-22',
+            ->putJson(route('admin.slot.update', $slot), [
                 'jam_mulai' => '00:30',
                 'jam_selesai' => '02:00',
                 'kuota' => 1,
+                'status' => SlotJadwal::STATUS_DIBUKA,
             ])
             ->assertStatus(422)
             ->json('errors.jam_mulai.0');
@@ -42,45 +58,50 @@ class SlotScheduleTest extends TestCase
         // 03:00 UTC = 10:00 WIB.
         Carbon::setTestNow(Carbon::parse('2026-09-22 03:00:00', 'UTC'));
         $admin = User::factory()->admin()->create();
+        $slot = $this->slot('2026-09-22', '12:00', '13:00');
 
         $this->actingAs($admin)
-            ->postJson(route('admin.slot.store'), [
-                'tanggal' => '2026-09-22',
+            ->putJson(route('admin.slot.update', $slot), [
                 'jam_mulai' => '10:00',
                 'jam_selesai' => '11:00',
                 'kuota' => 1,
+                'status' => SlotJadwal::STATUS_DIBUKA,
             ])
             ->assertStatus(422)
             ->assertJsonPath('errors.jam_mulai.0', 'Waktu mulai slot harus lebih besar dari waktu bisnis sekarang.');
     }
 
-    public function test_calendar_date_before_wib_today_is_rejected(): void
+    public function test_slot_hari_lampau_tidak_dapat_diubah(): void
     {
-        Carbon::setTestNow(Carbon::parse('2026-09-21 18:00:00', 'UTC'));
+        Carbon::setTestNow(Carbon::parse('2026-09-22 03:00:00', 'UTC'));
         $admin = User::factory()->admin()->create();
+        $slot = $this->slot('2026-09-21');
 
         $this->actingAs($admin)
-            ->postJson(route('admin.slot.store'), [
-                'tanggal' => '2026-09-21',
+            ->putJson(route('admin.slot.update', $slot), [
                 'jam_mulai' => '10:00',
                 'jam_selesai' => '11:00',
-                'kuota' => 2,
+                'kuota' => 1,
+                'status' => SlotJadwal::STATUS_DIBUKA,
             ])
             ->assertStatus(422)
-            ->assertJsonPath('errors.tanggal.0', 'Tanggal slot tidak boleh di masa lampau. Pilih hari ini atau setelahnya.');
+            ->assertJsonPath('errors.jam_mulai.0', fn ($p) => str_contains($p, 'sudah lewat'));
     }
 
     public function test_same_day_past_hour_is_rejected(): void
     {
+        // 06:00 UTC = 13:00 WIB. Slot 15:00 masih di depan, tapi digeser
+        // ke 12:00 yang sudah lewat → harus ditolak.
         Carbon::setTestNow(Carbon::parse('2026-09-22 06:00:00', 'UTC'));
         $admin = User::factory()->admin()->create();
+        $slot = $this->slot('2026-09-22', '15:00', '16:00');
 
         $this->actingAs($admin)
-            ->postJson(route('admin.slot.store'), [
-                'tanggal' => '2026-09-22',
+            ->putJson(route('admin.slot.update', $slot), [
                 'jam_mulai' => '12:00',
                 'jam_selesai' => '13:00',
                 'kuota' => 1,
+                'status' => SlotJadwal::STATUS_DIBUKA,
             ])
             ->assertStatus(422)
             ->assertJsonPath('errors.jam_mulai.0', 'Waktu mulai slot harus lebih besar dari waktu bisnis sekarang.');
@@ -194,38 +215,44 @@ class SlotScheduleTest extends TestCase
     {
         Carbon::setTestNow(Carbon::parse('2026-09-21 00:00:00', 'UTC'));
         $owner = User::factory()->pemilik()->create();
+        $slot = $this->slot('2026-09-22');
 
         $this->actingAs($owner)
             ->get(route('admin.slot.index'))
             ->assertOk();
 
         $this->actingAs($owner)
-            ->postJson(route('admin.slot.store'), [
-                'tanggal' => '2026-09-22',
+            ->putJson(route('admin.slot.update', $slot), [
                 'jam_mulai' => '10:00',
                 'jam_selesai' => '11:00',
-                'kuota' => 2,
+                'kuota' => 1,
+                'status' => SlotJadwal::STATUS_DIBUKA,
             ])
             ->assertForbidden();
     }
 
-    public function test_admin_can_create_future_slot(): void
+    public function test_admin_can_edit_future_slot_but_can_no_longer_delete_it(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-09-21 00:00:00', 'UTC'));
         $admin = User::factory()->admin()->create();
+        $slot = $this->slot('2026-09-22');
 
+        // Edit masih boleh.
         $this->actingAs($admin)
-            ->postJson(route('admin.slot.store'), [
-                'tanggal' => '2026-09-22',
+            ->putJson(route('admin.slot.update', $slot), [
                 'jam_mulai' => '10:00',
                 'jam_selesai' => '11:00',
                 'kuota' => 1,
+                'status' => SlotJadwal::STATUS_DIBUKA,
             ])
             ->assertOk();
 
-        $this->assertDatabaseHas('tb_slot_jadwal', [
-            'tanggal' => '2026-09-22 00:00:00',
-            'jam_mulai' => '10:00',
-        ]);
+        // Hapus manual tidak tersedia — route DELETE-nya tidak ada lagi,
+        // jadi Laravel menolak metodenya (405) pada path yang sama.
+        $this->actingAs($admin)
+            ->deleteJson("/admin/slot/{$slot->id_slot}")
+            ->assertStatus(405);
+
+        $this->assertNotNull($slot->fresh());
     }
 }

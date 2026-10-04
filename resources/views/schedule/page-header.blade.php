@@ -8,9 +8,9 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-3">
-<!-- Filter rentang waktu & status slot (dropdown ikon).
-     Ditempatkan di header halaman, bukan di dalam kartu tabel,
-     agar panel dropdown tidak terpotong oleh overflow kartu. -->
-@include('schedule.filter-slot')
+        <!-- Filter rentang waktu & status slot (dropdown ikon).
+             Ditempatkan di header halaman, bukan di dalam kartu tabel,
+             agar panel dropdown tidak terpotong oleh overflow kartu. -->
+        @include('schedule.filter-slot')
     </div>
 </header>
