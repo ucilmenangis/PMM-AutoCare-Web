@@ -32,6 +32,10 @@
 @source '../../storage/framework/views/*.php';
 @source '../views/**/*.blade.php';
 
+* {
+    border-radius: 5px !important;
+}
+
 body {
     font-family: var(--font-sans);
     background-color: var(--background);

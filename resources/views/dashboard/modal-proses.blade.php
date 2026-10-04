@@ -2,7 +2,7 @@
 <div id="modal-proses-pesanan" class="fixed inset-0 m-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-all duration-200 hidden opacity-0" aria-labelledby="modal-title" role="dialog" aria-modal="true">
     <!-- Outer Modal Card -->
     <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden transform transition-all duration-200 scale-95" id="modal-card">
-        
+
         <!-- Modal Header -->
         <div class="bg-[#1F3864] text-white px-6 py-4 flex items-center justify-between">
             <div class="flex items-center gap-3">
@@ -79,8 +79,10 @@
                 </div>
 
                 {{-- Penetapan deadline servis (PRD fitur deadline § 7.3).
-                     Nilai awal diisi otomatis dari total estimasi layanan
-                     sebagai SARAN, dan boleh diubah atau dikosongkan. --}}
+                     Admin mengisi DURASI menit, bukan tanggal: bengkel tidak
+                     menetapkan selesai di hari lain. Nilai awalnya saran dari
+                     total estimasi layanan dan sekaligus jadi batas maksimal,
+                     lalu boleh dikosongkan untuk menerima tanpa deadline. --}}
                 <div class="bg-[#1F3864]/5 p-4 rounded-xl border border-[#1F3864]/15 space-y-3">
                     <div class="flex items-center gap-2 text-[#1F3864] font-bold text-xs uppercase tracking-wider">
                         <svg class="w-4 h-4 text-[#E5A919]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -92,14 +94,19 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label for="terima-target-selesai" class="block text-xs text-slate-600 font-medium mb-1">
-                                Target Selesai
+                            <label for="terima-durasi-menit" class="block text-xs text-slate-600 font-medium mb-1">
+                                Perkiraan Selesai
                             </label>
-                            <input type="datetime-local" id="terima-target-selesai" name="target_selesai_at"
+                            <input type="number" id="terima-durasi-menit" name="durasi_target_menit"
+                                min="1" max="{{ \App\Services\DeadlineService::THRESHOLD_MAKS }}"
+                                value="45" inputmode="numeric"
                                 data-business-timezone="{{ config('app.business_timezone') }}"
                                 class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-semibold shadow-sm">
                             <p class="text-[11px] text-slate-500 mt-1" id="terima-saran-info">
                                 Saran dari estimasi layanan akan muncul di sini.
+                            </p>
+                            <p class="text-[11px] font-semibold text-[#1F3864] mt-1" id="terima-selesai-preview">
+                                Perkiraan selesai: —
                             </p>
                         </div>
 
@@ -108,10 +115,12 @@
                                 Ambang Merah (menit)
                             </label>
                             <input type="number" id="terima-ambang-merah" name="red_threshold_minutes"
-                                min="0" max="1440" value="30"
+                                min="1" max="{{ \App\Services\DeadlineService::THRESHOLD_MAKS }}" value="30"
+                                inputmode="numeric"
                                 class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-semibold shadow-sm">
                             <p class="text-[11px] text-slate-500 mt-1">
                                 Peringatan muncul saat sisa waktu mencapai angka ini.
+                                Tidak boleh melebihi perkiraan selesai.
                             </p>
                         </div>
                     </div>

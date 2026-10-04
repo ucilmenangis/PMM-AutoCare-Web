@@ -45,10 +45,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::put('/profil', [ProfilController::class, 'update'])->name('profil.update');
 
         Route::middleware('admin.only')->group(function () {
-            Route::post('/slot', [SlotController::class, 'store'])->name('slot.store');
+            // Slot TIDAK dibuat/dihapus manual: jadwal harian digenerate
+            // command `slot:buat-otomatis` tiap 00:00 WIB. Admin hanya
+            // mengedit kuota/waktu dan membuka-menutup slot.
             Route::put('/slot/{slot}', [SlotController::class, 'update'])->name('slot.update');
             Route::patch('/slot/{slot}/toggle', [SlotController::class, 'toggle'])->name('slot.toggle');
-            Route::delete('/slot/{slot}', [SlotController::class, 'destroy'])->name('slot.destroy');
 
             Route::get('/pesanan/buat', [PesananController::class, 'create'])->name('pesanan.create');
             Route::post('/pesanan', [PesananController::class, 'store'])->name('pesanan.store');

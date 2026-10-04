@@ -28,7 +28,7 @@
                         <th scope="col" class="py-3 px-4 text-center">Jumlah</th>
                         <th scope="col" class="py-3 px-4 text-right">Harga</th>
                         <th scope="col" class="py-3 px-4 text-right">Subtotal</th>
-                        @if ($bolehUbahSparepart)
+                        @if ($bolehUbahRincian)
                             <th scope="col" class="py-3 px-4 text-right">Aksi</th>
                         @endif
                     </tr>
@@ -47,7 +47,7 @@
                             <td class="py-3 px-4 text-right font-bold text-slate-800 whitespace-nowrap">
                                 Rp {{ number_format((float) $detail->subtotal, 0, ',', '.') }}
                             </td>
-                            @if ($bolehUbahSparepart)
+                            @if ($bolehUbahRincian)
                                 <td class="py-3 px-4 text-right">
                                     <button type="button"
                                         class="btn-hapus-pemakaian inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-600 hover:text-white transition-all cursor-pointer"
@@ -71,7 +71,7 @@
                 </tbody>
                 <tfoot>
                     <tr class="bg-slate-50/75 border-t border-slate-200">
-                        <td colspan="{{ $bolehUbahSparepart ? 5 : 4 }}"
+                        <td colspan="{{ $bolehUbahRincian ? 5 : 4 }}"
                             class="py-3 px-4 text-right text-xs font-bold text-slate-500 uppercase">
                             Total Sparepart
                         </td>
@@ -85,7 +85,7 @@
     @endif
 
     {{-- Form catat pemakaian, atau keterangan bila status tidak mengizinkan --}}
-    @if ($bolehUbahSparepart)
+    @if ($bolehUbahRincian)
         @if ($daftarSparepart->isEmpty())
             <div class="rounded-xl border border-amber-200 bg-amber-50 p-4">
                 <p class="text-xs text-amber-900 leading-relaxed">

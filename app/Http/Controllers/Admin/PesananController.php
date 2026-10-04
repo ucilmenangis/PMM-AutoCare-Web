@@ -39,9 +39,14 @@ use Illuminate\View\View;
 class PesananController extends Controller
 {
     /**
-     * Status pesanan yang masih boleh diubah rincian sparepartnya.
+     * Status pesanan yang masih boleh diubah rinciannya (layanan & sparepart).
+     *
+     * `menunggu` ikut diizinkan supaya admin dapat menyiapkan estimasi biaya
+     * sebelum memutuskan terima/tolak. Ini TIDAK memengaruhi kuota slot — slot
+     * hanya berkurang saat booking dan dikembalikan saat tolak/batal.
      */
-    private const STATUS_BOLEH_SPAREPART = [
+    private const STATUS_BOLEH_RINCIAN = [
+        Pesanan::STATUS_MENUNGGU,
         Pesanan::STATUS_DITERIMA,
         Pesanan::STATUS_DIKERJAKAN,
     ];
@@ -107,9 +112,8 @@ class PesananController extends Controller
         return view('pesanan.show', [
             'pesanan' => $pesanan,
             'daftarMekanik' => Mekanik::where('aktif', true)->orderBy('nama')->get(),
-            // Hanya sparepart yang stoknya tersedia yang bisa dipakai.
             'daftarSparepart' => Sparepart::where('stok', '>', 0)->orderBy('nama')->get(),
-            'bolehUbahSparepart' => in_array($pesanan->status, self::STATUS_BOLEH_SPAREPART, true)
+            'bolehUbahRincian' => in_array($pesanan->status, self::STATUS_BOLEH_RINCIAN, true)
                 && Gate::allows('kelola-panel'),
         ]);
     }
@@ -181,9 +185,9 @@ class PesananController extends Controller
      */
     public function catatSparepart(CatatSparepartRequest $request, Pesanan $pesanan): JsonResponse
     {
-        if (! in_array($pesanan->status, self::STATUS_BOLEH_SPAREPART, true)) {
+        if (! in_array($pesanan->status, self::STATUS_BOLEH_RINCIAN, true)) {
             return $this->tolakAksi(
-                'Rincian sparepart hanya dapat diubah saat pesanan sedang diterima atau dikerjakan. '
+                'Rincian hanya dapat diubah saat pesanan menunggu, diterima, atau dikerjakan. '
                 ."Pesanan {$pesanan->kode_pesanan} berstatus {$pesanan->status}."
             );
         }
@@ -206,9 +210,9 @@ class PesananController extends Controller
      */
     public function hapusSparepart(Request $request, Pesanan $pesanan, int $detail): JsonResponse
     {
-        if (! in_array($pesanan->status, self::STATUS_BOLEH_SPAREPART, true)) {
+        if (! in_array($pesanan->status, self::STATUS_BOLEH_RINCIAN, true)) {
             return $this->tolakAksi(
-                'Rincian sparepart hanya dapat diubah saat pesanan sedang diterima atau dikerjakan. '
+                'Rincian hanya dapat diubah saat pesanan menunggu, diterima, atau dikerjakan. '
                 ."Pesanan {$pesanan->kode_pesanan} berstatus {$pesanan->status}."
             );
         }
@@ -263,14 +267,17 @@ class PesananController extends Controller
             );
 
             // Deadline ditetapkan saat pesanan diterima (keputusan PO no.1).
-            // Bersifat opsional: bila admin mengosongkan, pesanan tetap
-            // diterima dan mengembalikan `deadline: null` ke mobile.
-            $target = $request->validated('target_selesai_at');
+            // Form mengirim DURASI menit; target dihitung dari waktu bisnis
+            // sekarang agar tanpa komponen tanggal — bengkel tidak menetapkan
+            // selesai di tanggal lain. Bersifat opsional: bila admin
+            // mengosongkan, pesanan tetap diterima dan mengembalikan
+            // `deadline: null` ke mobile.
+            $durasi = $request->validated('durasi_target_menit');
 
-            if ($target !== null) {
+            if ($durasi !== null) {
                 $this->deadlineService->setDeadline(
                     pesanan: $pesanan,
-                    target: WaktuBisnis::parseWebDateTime($target),
+                    target: WaktuBisnis::sekarang()->addMinutes((int) $durasi)->utc(),
                     threshold: $request->validated('red_threshold_minutes'),
                     idUser: $request->user()->id_user,
                 );
@@ -279,7 +286,7 @@ class PesananController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => $request->validated('target_selesai_at') !== null
+            'message' => $request->validated('durasi_target_menit') !== null
                 ? 'Pesanan berhasil diterima, mekanik ditugaskan, dan deadline servis ditetapkan.'
                 : 'Pesanan berhasil diterima dan mekanik telah ditugaskan.',
         ]);

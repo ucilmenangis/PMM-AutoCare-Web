@@ -25,10 +25,14 @@ Schedule::command('deadline:pantau')->everyMinute()->withoutOverlapping();
 Schedule::command('pesanan:kedaluwarsa')->everyFifteenMinutes()->withoutOverlapping();
 
 /*
- * Slot untuk hari ke depan dibuat otomatis dari template jam operasional,
- * sehingga admin cukup menutup atau mengedit slot bila ada pengecualian.
+ * Slot HARI INI dibuka otomatis tiap tengah malam waktu bisnis (00:00 WIB):
+ * jam dibuat dari jumlah + durasi template (config app.template_slot_harian /
+ * app.template_slot_durasi), dirunut dari jam_buka sampai jam_tutup dengan
+ * kuota penuh. Hanya hari yang sedang berjalan yang digenerate — jadwal
+ * tidak menumpuk ke depan. Admin tidak membuat slot manual, hanya mengedit
+ * kuota/waktu & menutup slot bila ada pengecualian.
  */
 Schedule::command('slot:buat-otomatis')
-    ->dailyAt('00:05')
+    ->dailyAt('00:00')
     ->timezone(config('app.business_timezone'))
     ->withoutOverlapping();

@@ -6,8 +6,8 @@
             <p class="text-xs text-slate-500 mt-0.5">Daftar kuota dan ketersediaan slot per hari operasional bengkel</p>
         </div>
         <div class="flex items-center gap-2">
-            <span class="text-xs text-slate-500 font-medium">Catatan:</span>
-            <span class="text-xs text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 font-mono">
+            <span class="text-xs text-slate-500 font-medium hidden sm:inline">Catatan:</span>
+            <span class="text-xs text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200 font-mono hidden sm:inline">
                 Menutup slot ≠ menghapus data
             </span>
         </div>
@@ -108,38 +108,8 @@
                                     </svg>
                                     <span>Edit</span>
                                 </button>
-                                @endcan
-                                {{-- Hapus jadwal. Untuk membuka kembali slot yang ditutup,
-                                     gunakan tombol Edit (kolom status di modal). --}}
-                                @can('kelola-panel')
-                                @if ($punyaPesananAktif)
-                                    <button type="button" disabled
-                                        class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-400 cursor-not-allowed"
-                                        title="Tidak dapat dihapus: slot ini masih memiliki pesanan aktif. Tutup saja slotnya agar tidak menerima booking baru.">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
-                                            </path>
-                                        </svg>
-                                        <span>Hapus</span>
-                                    </button>
-                                @else
-                                    <button type="button"
-                                        class="btn-hapus-slot inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-600 hover:text-white transition-all shadow-sm cursor-pointer focus:outline-none focus:ring-2 focus:ring-rose-500"
-                                        title="Hapus slot dari jadwal" aria-label="Hapus slot"
-                                        data-tanggal="{{ $s->tanggal->format('d/m/Y') }}"
-                                        data-jam="{{ substr($s->jam_mulai, 0, 5) }}–{{ substr($s->jam_selesai, 0, 5) }}"
-                                        data-terisi="{{ $s->terisi }}"
-                                        data-url="{{ route('admin.slot.destroy', $s) }}">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
-                                            </path>
-                                        </svg>
-                                        <span>Hapus</span>
-                                    </button>
-                                @endif
-                                @endcan
+                                {{-- Slot tidak bisa dihapus: jadwal digenerate
+                                     otomatis system. Buka/tutup lewat tombol Edit. --}}
                             </div>
                         </td>
                     </tr>
@@ -148,7 +118,7 @@
                         <td colspan="7" class="py-12 px-6 text-center">
                             <p class="text-sm font-semibold text-slate-600">Belum ada slot pada periode ini</p>
                             <p class="text-xs text-slate-500 mt-1">
-                                Buat slot baru agar pelanggan dapat memesan servis dari aplikasi mobile.
+                                Jadwal digenerate otomatis system tiap 00:00 WIB. Ubah jumlah & durasi slot pada env (TEMPLATE_JADWAL_HARIAN, TEMPLATE_DURASI_MENIT), lalu jalankan <code class="font-mono">php artisan slot:buat-otomatis</code>.
                             </p>
                         </td>
                     </tr>

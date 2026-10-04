@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Pesanan;
 use App\Services\DeadlineService;
-use App\Support\WaktuBisnis;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -24,11 +24,17 @@ class TerimaPesananRequest extends FormRequest
             ],
             // Deadline bersifat OPSIONAL: admin boleh menerima pesanan tanpa
             // menetapkannya, dan pesanan itu mengembalikan `deadline: null`.
-            // Nilai awalnya disarankan dari total estimasi layanan, tetapi
-            // admin tetap bebas mengubah atau mengosongkannya (keputusan PO no.9).
-            'target_selesai_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
+            // Yang dikirim form adalah DURASI dalam menit (bukan tanggal):
+            // bengkel tidak menetapkan selesai di tanggal lain, jadi target
+            // dihitung server dari waktu bisnis sekarang + durasi ini.
+            // Plafon THRESHOLD_MAKS adalah pengaman bila pesanan belum punya
+            // layanan sehingga tidak ada saran estimasi (keputusan PO no.9).
+            'durasi_target_menit' => [
+                'nullable', 'integer', 'min:1',
+                'max:'.DeadlineService::THRESHOLD_MAKS,
+            ],
             'red_threshold_minutes' => [
-                'nullable', 'integer', 'min:0',
+                'nullable', 'integer', 'min:1',
                 'max:'.DeadlineService::THRESHOLD_MAKS,
             ],
         ];
@@ -39,7 +45,11 @@ class TerimaPesananRequest extends FormRequest
         return [
             'id_mekanik.required' => 'Harap pilih mekanik bertugas terlebih dahulu.',
             'id_mekanik.exists' => 'Mekanik yang dipilih tidak ditemukan atau sudah tidak aktif.',
-            'target_selesai_at.after' => 'Target selesai harus berada di waktu yang akan datang.',
+            'durasi_target_menit.integer' => 'Perkiraan selesai harus berupa angka menit.',
+            'durasi_target_menit.min' => 'Perkiraan selesai minimal 1 menit.',
+            'durasi_target_menit.max' => 'Perkiraan selesai maksimal :max menit.',
+            'red_threshold_minutes.integer' => 'Ambang merah harus berupa angka menit.',
+            'red_threshold_minutes.min' => 'Ambang merah minimal 1 menit.',
             'red_threshold_minutes.max' => 'Ambang merah maksimal :max menit.',
         ];
     }
@@ -47,19 +57,46 @@ class TerimaPesananRequest extends FormRequest
     protected function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
-            $value = $this->input('target_selesai_at');
+            $durasi = $this->input('durasi_target_menit');
+            $ambang = $this->input('red_threshold_minutes');
 
-            if (! is_string($value) || $value === ''
-                || ! preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/D', $value)) {
+            if (! is_numeric($durasi) || (int) $durasi < 1) {
                 return;
             }
 
-            if (! WaktuBisnis::parseWebDateTime($value)->isAfter(now())) {
+            $durasi = (int) $durasi;
+
+            // Saran dari total estimasi layanan menjadi PLAFON, bukan sekadar
+            // nilai awal — admin tidak boleh menetapkan selesai lebih lama
+            // dari perkiraan pengerjaan seluruh layanannya.
+            $saran = $this->saranEstimasiMenit();
+
+            if ($saran > 0 && $durasi > $saran) {
                 $validator->errors()->add(
-                    'target_selesai_at',
-                    'Target selesai harus berada di waktu yang akan datang.',
+                    'durasi_target_menit',
+                    "Perkiraan selesai maksimal {$saran} menit sesuai estimasi layanan.",
+                );
+            }
+
+            // Sanitasi penting: ambang merah adalah sisa waktu kapan peringatan
+            // menyala. Bila ambang lebih besar dari perkiraan selesai, warning
+            // sudah menyala begitu pesanan diterima — nilai itu tidak bermakna.
+            if (is_numeric($ambang) && (int) $ambang > $durasi) {
+                $validator->errors()->add(
+                    'red_threshold_minutes',
+                    "Ambang merah maksimal {$durasi} menit, tidak boleh melebihi perkiraan selesai.",
                 );
             }
         });
+    }
+
+    /**
+     * Saran perkiraan selesai dari total estimasi layanan pesanan.
+     */
+    private function saranEstimasiMenit(): int
+    {
+        $pesanan = $this->route('pesanan');
+
+        return $pesanan instanceof Pesanan ? $pesanan->totalEstimasiMenit() : 0;
     }
 }

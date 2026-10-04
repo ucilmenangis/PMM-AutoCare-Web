@@ -8,15 +8,9 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-3">
-        <!-- Tombol Tambah Slot Baru -->
-        @can('kelola-panel')
-        <button type="button" id="btn-open-tambah-slot"
-            class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#E5A919] text-[#1F3864] text-xs sm:text-sm font-bold rounded-xl hover:bg-[#c48e0f] transition-all shadow-md hover:shadow-lg cursor-pointer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path>
-            </svg>
-            <span>Buat Slot Baru</span>
-        </button>
-        @endcan
+<!-- Filter rentang waktu & status slot (dropdown ikon).
+     Ditempatkan di header halaman, bukan di dalam kartu tabel,
+     agar panel dropdown tidak terpotong oleh overflow kartu. -->
+@include('schedule.filter-slot')
     </div>
 </header>

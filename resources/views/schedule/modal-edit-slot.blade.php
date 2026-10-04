@@ -28,26 +28,89 @@
         <form id="form-edit-slot" action="#" method="post" data-method="put" class="p-6 space-y-4">
             @csrf
 
-            <div class="grid grid-cols-2 gap-4">
-                <div>
-                    <label for="tambah-jam-mulai" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
-                        Jam Mulai <span class="text-rose-500">*</span>
-                    </label>
-                    {{-- Jam operasional bengkel dari config app.jam_buka dan app.jam_tutup (temuan BA #9). --}}
-                    <input type="time" id="jam_mulai" name="jam_mulai" required value="08:00"
-                        min="{{ substr(config('app.jam_buka'), 0, 5) }}" max="{{ substr(config('app.jam_tutup'), 0, 5) }}"
-                        class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
+            {{-- ── Jam operasional: jam + menit terpisah ───────────────
+                 (JJ : MM) + hidden HH:MM yang dikirim ke controller. --}}
+            @php
+                $bukaParts = explode(':', config('app.jam_buka'));
+                $tutupParts = explode(':', config('app.jam_tutup'));
+                $jamMin = (int) $bukaParts[0];
+                $menitBuka = (int) ($bukaParts[1] ?? 0);
+                $jamMax = (int) $tutupParts[0];
+                $menitTutup = (int) ($tutupParts[1] ?? 0);
+                $jamBuka = substr(config('app.jam_buka'), 0, 5);
+                $jamTutup = substr(config('app.jam_tutup'), 0, 5);
+            @endphp
+
+            <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-600 uppercase tracking-wider">Jam Operasional</span>
+                    <span class="text-[11px] text-slate-400">
+                        {{ $jamBuka }}–{{ $jamTutup }}
+                    </span>
                 </div>
-                <div>
-                    <label for="tambah-jam-selesai" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
-                        Jam Selesai <span class="text-rose-500">*</span>
-                    </label>
-                    <input type="time" id="jam_selesai" name="jam_selesai" required value="10:00"
-                        min="{{ substr(config('app.jam_buka'), 0, 5) }}" max="{{ substr(config('app.jam_tutup'), 0, 5) }}"
-                        class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
+
+                {{-- Satu-satunya sumber batas jam ada di wrapper ini (data-*).
+                     JS membaca dari sini, bukan dari tiap input. --}}
+                <div class="flex items-end gap-2" id="edit-jam-wrap" data-jam-min="{{ $jamMin }}"
+                    data-jam-max="{{ $jamMax }}" data-menit-buka="{{ $menitBuka }}"
+                    data-menit-tutup="{{ $menitTutup }}">
+                    <div class="flex-1 min-w-0">
+                        <label for="edit-jam-mulai-jam"
+                            class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                            Mulai <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="flex items-center gap-1.5">
+                            <input type="number" id="edit-jam-mulai-jam" min="{{ $jamMin }}"
+                                max="{{ $jamMax }}" placeholder="JJ" required inputmode="numeric"
+                                class="w-full text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-bold tabular-nums shadow-sm text-center">
+                            <span class="font-bold text-slate-400 shrink-0" aria-hidden="true">:</span>
+                            <input type="number" id="edit-jam-mulai-menit" min="0" max="59"
+                                placeholder="MM" required inputmode="numeric"
+                                class="w-full text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-bold tabular-nums shadow-sm text-center">
+                        </div>
+                        <input type="hidden" id="jam_mulai" name="jam_mulai" required>
+                    </div>
+
+                    {{-- Pemutus visual antara jam mulai & selesai --}}
+                    <div class="pb-3 text-slate-300 shrink-0" aria-hidden="true">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
+                        </svg>
+                    </div>
+
+                    <div class="flex-1 min-w-0">
+                        <label for="edit-jam-selesai-jam"
+                            class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+                            Selesai <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="flex items-center gap-1.5">
+                            <input type="number" id="edit-jam-selesai-jam" min="{{ $jamMin }}"
+                                max="{{ $jamMax }}" placeholder="JJ" required inputmode="numeric"
+                                class="w-full text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-bold tabular-nums shadow-sm text-center">
+                            <span class="font-bold text-slate-400 shrink-0" aria-hidden="true">:</span>
+                            <input type="number" id="edit-jam-selesai-menit" min="0" max="59"
+                                placeholder="MM" required inputmode="numeric"
+                                class="w-full text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-bold tabular-nums shadow-sm text-center">
+                        </div>
+                        <input type="hidden" id="jam_selesai" name="jam_selesai" required>
+                    </div>
                 </div>
+
+                {{-- Durasi dihitung otomatis, jadi admin langsung tahu rentangnya --}}
+                <div class="flex items-center justify-between text-[11px] pt-1 border-t border-slate-200">
+                    <span class="text-slate-500">Durasi slot</span>
+                    <span id="edit-durasi-slot"
+                        class="font-bold text-[#1F3864] bg-[#1F3864]/10 px-2 py-0.5 rounded-full tabular-nums">
+                        —
+                    </span>
+                </div>
+
+                <p id="edit-jam-peringatan" hidden
+                    class="text-[11px] text-amber-700 font-medium bg-amber-50 p-2 rounded-lg border border-amber-200">
+                    Jam selesai harus lebih besar dari jam mulai.
+                </p>
             </div>
-            <p class="text-[11px] text-slate-400 -mt-2">Jam operasional bengkel: {{ substr(config('app.jam_buka'), 0, 5) }} s.d. {{ substr(config('app.jam_tutup'), 0, 5) }}.</p>
 
             <div>
                 <label for="edit-kuota" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">

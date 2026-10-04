@@ -94,17 +94,20 @@ return [
 
     /*
      | Template slot harian untuk jadwal otomatis (command slot:buat-otomatis).
-     | Istirahat 12:30 sampai 13:30. Kuota tiap slot mengikuti jumlah mekanik
-     | aktif saat slot dibuat.
+     |
+     | Jam tiap slot TIDAK lagi ditulis manual: sistem membagi rentang
+     | jam_buka s.d. jam_tutup menjadi `template_slot_harian` slot, masing-masing
+     | berdurasi `template_slot_durasi` menit, berurutan mulai jam buka.
+     | Slot terakhir dipangkas tepat di jam tutup.
+     |
+     | Contoh bawaan (08:30–17:30, 5 slot × 120 menit):
+     |   08:30–10:30, 10:30–12:30, 12:30–14:30, 14:30–16:30, 16:30–17:30
+     |
+     | Kuota tiap slot mengikuti jumlah mekanik aktif saat slot dibuat.
      */
-    'template_slot' => [
-        ['08:30', '10:30'],
-        ['10:30', '12:30'],
-        ['13:30', '15:30'],
-        ['15:30', '17:30'],
-    ],
+    'template_slot_harian' => (int) env('TEMPLATE_JADWAL_HARIAN', 5),
 
-    'jadwal_otomatis_hari' => (int) env('JADWAL_OTOMATIS_HARI', 7),
+    'template_slot_durasi' => (int) env('TEMPLATE_DURASI_MENIT', 120),
 
     /*
     |--------------------------------------------------------------------------

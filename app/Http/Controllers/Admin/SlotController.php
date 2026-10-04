@@ -3,9 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Admin\StoreSlotRequest;
 use App\Http\Requests\Admin\UpdateSlotRequest;
-use App\Models\Pesanan;
 use App\Models\SlotJadwal;
 use App\Support\WaktuBisnis;
 use Carbon\Carbon;
@@ -16,26 +14,61 @@ use Illuminate\View\View;
 /**
  * Manajemen slot & jadwal servis.
  *
- * Slot yang dibuka di sini adalah prasyarat booking dari aplikasi mobile —
+ * Slot TIDAK dibuat atau dihapus dari halaman ini. Jadwal harian digenerate
+ * otomatis oleh command `slot:buat-otomatis` (00:00 WIB) dari jumlah + durasi
+ * template di config, sehingga owner tidak pernah menambah slot manual.
+ * Admin hanya:
+ *   1. mengedit kuota / jam slot, dan
+ *   2. membuka atau menutup slot.
+ *
+ * Slot yang dibuka adalah prasyarat booking dari aplikasi mobile —
  * pelanggan hanya bisa memesan slot yang lolos gate (konsep_api.md § 1.4).
  */
 class SlotController extends Controller
 {
+    /**
+     * Rentang waktu siap pakai pada filter tabel slot.
+     *
+     * Preset didefinisikan sekali di sini supaya UI dan controller memakai
+     * definisi yang sama — tidak ada duplikasi logika tanggal.
+     */
+    private const PRESET = [
+        'hari-ini' => ['label' => 'Hari Ini', 'dari' => 0, 'sampai' => 0],
+        'besok' => ['label' => 'Besok', 'dari' => 1, 'sampai' => 1],
+        '7-hari' => ['label' => '7 Hari', 'dari' => 0, 'sampai' => 6],
+        'bulan-ini' => ['label' => 'Bulan Ini', 'dari' => 'awal-bulan', 'sampai' => 'akhir-bulan'],
+    ];
+
     public function index(Request $request): View
     {
         // Rentang default memakai kalender bisnis (WIB), bukan `today()` yang
         // berbasis UTC — antara 00:00–07:00 WIB keduanya berbeda hari.
         $hariIni = WaktuBisnis::hariIni();
 
-        $dari = $request->filled('dari') ? Carbon::parse($request->date('dari')) : $hariIni->copy();
-        $sampai = $request->filled('sampai') ? Carbon::parse($request->date('sampai')) : $hariIni->copy()->addDays(6);
+        $presetAktif = $request->query('preset');
+        $status = $request->query('status');
+
+        [$dari, $sampai] = $this->tentukanRentang($request, $hariIni, $presetAktif);
 
         // Rentang terbalik ditukar agar tabel tidak kosong tanpa penjelasan.
         if ($sampai->lt($dari)) {
             [$dari, $sampai] = [$sampai, $dari];
         }
 
-        $slot = SlotJadwal::whereBetween('tanggal', [$dari->toDateString(), $sampai->toDateString()])
+        // Penuh = kondisi turunan (terisi >= kapasitas), bukan status
+        // tersimpan — disaring lewat perbandingan kolom.
+        //
+        // whereDate() dipakai, BUKAN whereBetween('tanggal', [...]): driver
+        // menyimpan kolom DATE dengan cara berbeda — MySQL `2026-09-29`,
+        // SQLite `2026-09-29 00:00:00`. Perbandingan antara pada SQLite akan
+        // membuang slot di batas akhir rentang, sehingga tabel tampak kosong
+        // walau datanya ada.
+        $slot = SlotJadwal::query()
+            ->whereDate('tanggal', '>=', $dari->toDateString())
+            ->whereDate('tanggal', '<=', $sampai->toDateString())
+            ->when($status === SlotJadwal::STATUS_DIBUKA, fn ($q) => $q->where('status', SlotJadwal::STATUS_DIBUKA))
+            ->when($status === SlotJadwal::STATUS_DITUTUP, fn ($q) => $q->where('status', SlotJadwal::STATUS_DITUTUP))
+            ->when($status === 'penuh', fn ($q) => $q->whereColumn('terisi', '>=', 'kapasitas'))
             ->orderBy('tanggal')
             ->orderBy('jam_mulai')
             ->get();
@@ -57,26 +90,52 @@ class SlotController extends Controller
                 'sampai' => $sampai->format('Y-m-d'),
                 'label' => $dari->translatedFormat('d M Y').' – '.$sampai->translatedFormat('d M Y'),
             ],
+            'preset' => $presetAktif,
+            'presetTersedia' => collect(self::PRESET)->map(fn ($p) => $p['label'])->all(),
+            'statusFilter' => $status,
         ]);
     }
 
-    public function store(StoreSlotRequest $request): JsonResponse
+    /**
+     * Hitung tanggal awal & akhir dari preset atau input rentang manual.
+     *
+     * Urutan prioritas: preset → rentang manual (`dari`/`sampai`) → default.
+     * Rentang manual sengaja mengalahkan preset kosong, tapi preset menang
+     * bila keduanya dikirim (admin baru saja mengklik tombol preset).
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    private function tentukanRentang(Request $request, Carbon $hariIni, ?string $presetAktif): array
     {
-        $data = $request->validated();
+        if ($presetAktif !== null && isset(self::PRESET[$presetAktif])) {
+            $aturan = self::PRESET[$presetAktif];
 
-        $slot = SlotJadwal::create([
-            'tanggal' => $data['tanggal'],
-            'jam_mulai' => $data['jam_mulai'],
-            'jam_selesai' => $data['jam_selesai'],
-            'kapasitas' => $data['kuota'],
-            'terisi' => 0,
-            'status' => SlotJadwal::STATUS_DIBUKA,
-        ]);
+            $dari = $aturan['dari'] === 'awal-bulan'
+                ? $hariIni->copy()->startOfMonth()
+                : $hariIni->copy()->addDays($aturan['dari']);
 
-        return response()->json([
-            'status' => 'success',
-            'message' => "Slot {$slot->jam_mulai}–{$slot->jam_selesai} pada {$slot->tanggal->format('d/m/Y')} berhasil dibuat.",
-        ]);
+            $sampai = $aturan['sampai'] === 'akhir-bulan'
+                ? $hariIni->copy()->endOfMonth()
+                : $hariIni->copy()->addDays($aturan['sampai']);
+
+            return [$dari, $sampai];
+        }
+
+        $manual = $request->filled('dari') || $request->filled('sampai');
+
+        if ($manual) {
+            $dari = $request->filled('dari')
+                ? Carbon::parse($request->date('dari'))
+                : $hariIni->copy();
+            $sampai = $request->filled('sampai')
+                ? Carbon::parse($request->date('sampai'))
+                : $hariIni->copy()->addDays(6);
+
+            return [$dari, $sampai];
+        }
+
+        // Default: hari ini sampai 6 hari ke depan.
+        return [$hariIni->copy(), $hariIni->copy()->addDays(6)];
     }
 
     public function update(UpdateSlotRequest $request, SlotJadwal $slot): JsonResponse
@@ -122,46 +181,6 @@ class SlotController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Status slot berhasil diperbarui menjadi '.strtoupper($label).'.',
-        ]);
-    }
-
-    /**
-     * Hapus jadwal slot.
-     *
-     * Ditolak bila slot sudah punya booking berjalan, karena FK
-     * tb_pesanan.id_slot memakai nullOnDelete — artinya pesanan lama akan
-     * kehilangan informasi jadwal servisnya. Untuk slot seperti itu, gunakan
-     * status "ditutup" agar kuotanya berhenti menerima booking baru tanpa
-     * merusak riwayat.
-     *
-     * Membuka kembali slot dilakukan lewat modal edit (kolom status).
-     */
-    public function destroy(SlotJadwal $slot): JsonResponse
-    {
-        $jumlahPesananAktif = $slot->pesanan()
-            ->whereIn('status', [
-                Pesanan::STATUS_MENUNGGU,
-                Pesanan::STATUS_DITERIMA,
-                Pesanan::STATUS_DIKERJAKAN,
-            ])
-            ->count();
-
-        if ($jumlahPesananAktif > 0) {
-            return response()->json([
-                'status' => 'error',
-                'message' => "Slot {$slot->jam_mulai}–{$slot->jam_selesai} pada "
-                    ."{$slot->tanggal->format('d/m/Y')} masih memiliki {$jumlahPesananAktif} pesanan aktif "
-                    .'dan tidak dapat dihapus. Tutup saja slot ini agar tidak menerima booking baru.',
-            ], 422);
-        }
-
-        $keterangan = "Slot {$slot->jam_mulai}–{$slot->jam_selesai} pada {$slot->tanggal->format('d/m/Y')}";
-
-        $slot->delete();
-
-        return response()->json([
-            'status' => 'success',
-            'message' => "{$keterangan} berhasil dihapus dari jadwal.",
         ]);
     }
 }

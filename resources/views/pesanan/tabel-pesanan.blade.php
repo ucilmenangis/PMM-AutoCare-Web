@@ -1,4 +1,11 @@
-<!-- ================== TABEL DAFTAR PESANAN ================== -->
+<!-- ================== TABEL DAFTAR PESANAN ==================
+     Satu sumber data, dua presentasi:
+       - < md  : setiap baris dirender sebagai kartu bertumpuk
+                 (label kiri, nilai kanan) — tidak perlu geser horizontal.
+       - >= md : tabel penuh seperti sebelumnya.
+     Kelas `max-md:*` mengubah elemen tabel menjadi blok tanpa
+     menduplikasi perulangan data.
+============================================================ -->
 <section id="tabel-pesanan" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden"
     aria-labelledby="judul-tabel-pesanan">
     <header class="section-header p-5 sm:p-6 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
@@ -18,10 +25,10 @@
         </div>
     </header>
 
-    <div class="overflow-x-auto">
-        <table class="tabel-pesanan w-full min-w-[1050px] text-left border-collapse text-sm">
+    <div class="md:overflow-x-auto max-md:bg-slate-50/60 max-md:p-4">
+        <table class="tabel-pesanan w-full text-left border-collapse text-sm md:min-w-[1050px] max-md:block">
             <caption class="sr-only">Daftar pesanan servis beserta status dan aksi yang tersedia</caption>
-            <thead>
+            <thead class="max-md:hidden">
                 <tr
                     class="bg-slate-50/75 text-slate-500 text-xs font-bold uppercase tracking-wider border-b border-slate-200/80">
                     <th scope="col" class="py-3.5 px-5 w-[15%] min-w-[140px]">Kode &amp; Waktu</th>
@@ -33,7 +40,7 @@
                     <th scope="col" class="py-3.5 px-5 w-[12%] min-w-[150px] text-right">Aksi</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody class="divide-y divide-slate-100 max-md:block max-md:divide-y-0 max-md:space-y-3">
                 @forelse ($pesanan as $p)
                     @php
                         $mobil = $p->mobil;
@@ -52,12 +59,16 @@
                             && ! in_array($p->status, ['selesai', 'ditolak', 'dibatalkan'], true)
                             && $p->target_selesai_at->isPast();
                     @endphp
-                    <tr class="hover:bg-slate-50/60 transition-colors">
+                    <tr
+                        class="hover:bg-slate-50/60 transition-colors max-md:block max-md:bg-white max-md:rounded-2xl max-md:border max-md:border-slate-200/80 max-md:shadow-sm max-md:p-4 max-md:hover:bg-white">
                         {{-- Kode & waktu --}}
-                        <td class="py-3.5 px-5 align-middle">
-                            <div class="flex flex-col gap-0.5">
+                        <td
+                            class="py-3.5 px-5 align-middle max-md:flex max-md:items-start max-md:justify-between max-md:gap-3 max-md:px-0 max-md:py-0 max-md:pb-3 max-md:border-b max-md:border-slate-100">
+                            <span
+                                class="hidden max-md:inline text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0 pt-1">Pesanan</span>
+                            <div class="flex flex-col gap-0.5 max-md:items-end max-md:text-right max-md:min-w-0">
                                 <a href="{{ route('admin.pesanan.show', $p) }}"
-                                    class="font-bold text-[#1F3864] hover:text-[#E5A919] transition-colors whitespace-nowrap">
+                                    class="font-bold text-[#1F3864] hover:text-[#E5A919] transition-colors whitespace-nowrap max-md:text-base">
                                     {{ $p->kode_pesanan }}
                                 </a>
                                 <span class="text-xs text-slate-500 whitespace-nowrap">
@@ -70,8 +81,11 @@
                         </td>
 
                         {{-- Pelanggan & mobil --}}
-                        <td class="py-3.5 px-5 align-middle">
-                            <div class="flex flex-col gap-0.5">
+                        <td
+                            class="py-3.5 px-5 align-middle max-md:flex max-md:items-start max-md:justify-between max-md:gap-3 max-md:px-0 max-md:py-2">
+                            <span
+                                class="hidden max-md:inline text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0 pt-0.5">Pelanggan</span>
+                            <div class="flex flex-col gap-0.5 max-md:items-end max-md:text-right max-md:min-w-0">
                                 <span class="font-semibold text-slate-800">
                                     {{ $p->pelanggan?->nama ?? '—' }}
                                 </span>
@@ -87,9 +101,12 @@
                         </td>
 
                         {{-- Slot servis --}}
-                        <td class="py-3.5 px-5 align-middle">
+                        <td
+                            class="py-3.5 px-5 align-middle max-md:flex max-md:items-start max-md:justify-between max-md:gap-3 max-md:px-0 max-md:py-2">
+                            <span
+                                class="hidden max-md:inline text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0 pt-0.5">Slot</span>
                             @if ($slot)
-                                <div class="flex flex-col gap-0.5">
+                                <div class="flex flex-col gap-0.5 max-md:items-end max-md:text-right">
                                     <span class="font-medium text-slate-800 whitespace-nowrap">
                                         {{ $slot->tanggal->translatedFormat('d M Y') }}
                                     </span>
@@ -103,21 +120,28 @@
                         </td>
 
                         {{-- Total biaya --}}
-                        <td class="py-3.5 px-5 align-middle font-bold text-[#1F3864] whitespace-nowrap">
-                            Rp {{ number_format((float) $p->total_biaya, 0, ',', '.') }}
+                        <td
+                            class="py-3.5 px-5 align-middle font-bold text-[#1F3864] whitespace-nowrap max-md:flex max-md:items-center max-md:justify-between max-md:gap-3 max-md:px-0 max-md:py-2">
+                            <span
+                                class="hidden max-md:inline text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0">Total Biaya</span>
+                            <span>Rp {{ number_format((float) $p->total_biaya, 0, ',', '.') }}</span>
                         </td>
 
                         {{-- Target selesai / deadline (PRD § 4.4) --}}
-                        <td class="py-3.5 px-5 align-middle">
+                        <td
+                            class="py-3.5 px-5 align-middle max-md:flex max-md:items-start max-md:justify-between max-md:gap-3 max-md:px-0 max-md:py-2">
+                            <span
+                                class="hidden max-md:inline text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0 pt-0.5">Target Selesai</span>
                             @if ($p->target_selesai_at)
-                                <div class="flex flex-col gap-0.5">
+                                <div class="flex flex-col gap-0.5 max-md:items-end max-md:text-right">
                                     <span class="text-xs font-medium text-slate-700 whitespace-nowrap">
                                         {{ \App\Support\WaktuBisnis::tampil($p->target_selesai_at)->translatedFormat('d M Y, H:i') }}
                                     </span>
                                     @if ($terlambat)
                                         <span
                                             class="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-full px-1.5 py-0.5 w-fit whitespace-nowrap">
-                                            <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor"
+                                                viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                             </svg>
@@ -131,27 +155,34 @@
                         </td>
 
                         {{-- Status --}}
-                        <td class="py-3.5 px-5 align-middle">
+                        <td
+                            class="py-3.5 px-5 align-middle max-md:flex max-md:items-start max-md:justify-between max-md:gap-3 max-md:px-0 max-md:py-2">
                             <span
-                                class="badge inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border whitespace-nowrap {{ $badge[0] }}"
-                                data-status-pesanan="{{ $p->status }}">
-                                <span class="w-1.5 h-1.5 rounded-full {{ $badge[1] }}"></span>
-                                {{ ucfirst($p->status) }}
-                            </span>
-                            @if ($p->status === 'ditolak' && $p->alasan_tolak)
-                                <p class="text-[11px] text-slate-500 mt-1 max-w-48 leading-snug"
-                                    title="{{ $p->alasan_tolak }}">
-                                    {{ Str::limit($p->alasan_tolak, 60) }}
-                                </p>
-                            @endif
+                                class="hidden max-md:inline text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0 pt-0.5">Status</span>
+                            <div class="max-md:flex max-md:flex-col max-md:items-end max-md:text-right">
+                                <span
+                                    class="badge inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border whitespace-nowrap {{ $badge[0] }}"
+                                    data-status-pesanan="{{ $p->status }}">
+                                    <span class="w-1.5 h-1.5 rounded-full {{ $badge[1] }}"></span>
+                                    {{ ucfirst($p->status) }}
+                                </span>
+                                @if ($p->status === 'ditolak' && $p->alasan_tolak)
+                                    <p class="text-[11px] text-slate-500 mt-1 max-w-48 leading-snug"
+                                        title="{{ $p->alasan_tolak }}">
+                                        {{ Str::limit($p->alasan_tolak, 60) }}
+                                    </p>
+                                @endif
+                            </div>
                         </td>
 
                         {{-- Aksi sesuai alur status --}}
-                        <td class="py-3.5 px-5 align-middle text-right">
-                            <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                        <td
+                            class="py-3.5 px-5 align-middle text-right max-md:block max-md:px-0 max-md:pt-3 max-md:text-left max-md:border-t max-md:border-slate-100">
+                            <div
+                                class="flex items-center justify-end gap-1.5 whitespace-nowrap max-md:flex-col max-md:items-stretch max-md:gap-2 max-md:whitespace-normal">
                                 {{-- Detail selalu tersedia --}}
                                 <a href="{{ route('admin.pesanan.show', $p) }}"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-[#1F3864] hover:text-white transition-all"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-[#1F3864] hover:text-white transition-all max-md:justify-center max-md:min-h-11 max-md:text-sm"
                                     title="Lihat detail pesanan">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -167,7 +198,7 @@
                                 {{-- Menunggu → Terima / Tolak --}}
                                 @if ($p->status === 'menunggu')
                                     <button type="button"
-                                        class="btn-open-modal inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-[#1F3864] text-white hover:bg-[#152747] transition-all cursor-pointer"
+                                        class="btn-open-modal inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-[#1F3864] text-white hover:bg-[#152747] transition-all cursor-pointer max-md:justify-center max-md:min-h-11 max-md:text-sm"
                                         title="Proses pesanan (terima / tolak)"
                                         data-id="{{ $p->id_pesanan }}"
                                         data-kode="{{ $p->kode_pesanan }}"
@@ -189,7 +220,7 @@
                                 {{-- Diterima → Mulai Kerjakan (mekanik mulai) --}}
                                 @if ($p->status === 'diterima')
                                     <button type="button"
-                                        class="btn-kerjakan-pesanan inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 transition-all cursor-pointer"
+                                        class="btn-kerjakan-pesanan inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 transition-all cursor-pointer max-md:justify-center max-md:min-h-11 max-md:text-sm"
                                         title="Tandai mekanik mulai mengerjakan kendaraan"
                                         data-url="{{ route('admin.pesanan.kerjakan', $p) }}"
                                         data-kode="{{ $p->kode_pesanan }}">
@@ -207,7 +238,7 @@
                                 {{-- Dikerjakan → Selesaikan (pengerjaan tuntas) --}}
                                 @if ($p->status === 'dikerjakan')
                                     <button type="button"
-                                        class="btn-selesai-pesanan inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition-all cursor-pointer"
+                                        class="btn-selesai-pesanan inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition-all cursor-pointer max-md:justify-center max-md:min-h-11 max-md:text-sm"
                                         title="Tandai pengerjaan selesai dan kendaraan siap diambil"
                                         data-url="{{ route('admin.pesanan.selesai', $p) }}"
                                         data-kode="{{ $p->kode_pesanan }}">
@@ -223,8 +254,8 @@
                         </td>
                     </tr>
                 @empty
-                    <tr>
-                        <td colspan="7" class="py-14 px-6 text-center">
+                    <tr class="max-md:block">
+                        <td colspan="7" class="py-14 px-6 text-center max-md:block max-md:bg-white max-md:rounded-2xl max-md:border max-md:border-slate-200/80 max-md:px-4">
                             <div
                                 class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
                                 <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -281,7 +312,7 @@
                 dari <strong>{{ $pesanan->total() }}</strong> pesanan
             </p>
 
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
                 @if ($pesanan->onFirstPage())
                     <span
                         class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 text-slate-400 cursor-not-allowed"

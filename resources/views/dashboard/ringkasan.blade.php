@@ -8,7 +8,7 @@
     </div>
 
     <!-- Baris 1: 3 Kartu Utama -->
-    <ul class="kartu-statistik grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 list-none p-0 m-0">
+    <ul class="kartu-statistik grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 list-none p-0 m-0">
 
         <!-- Total Booking -->
         <li
@@ -80,11 +80,6 @@
             </div>
         </li>
 
-    </ul>
-
-    <!-- Baris 2: Mekanik Tersedia & Lewat Deadline (1 block di bawahnya) -->
-    <ul class="kartu-statistik mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 list-none p-0 m-0">
-
         <!-- Mekanik Tersedia -->
         <li
             class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-emerald-500/30 transition-all duration-200 flex flex-col justify-between group">
@@ -135,6 +130,13 @@
                 </span>
             </div>
         </li>
+
+    </ul>
+
+    <!-- Baris 2: Mekanik Tersedia & Lewat Deadline (1 block di bawahnya) -->
+    <ul class="kartu-statistik mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 list-none p-0 m-0">
+
+
 
     </ul>
 </section>

@@ -105,10 +105,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (formTerima && terimaUrl) formTerima.action = terimaUrl;
         if (formTolak && tolakUrl) formTolak.action = tolakUrl;
 
-        // Isi SARAN target selesai dari total estimasi layanan. Nilainya
-        // tetap boleh diubah admin — PRD § 2.5 melarang menyimpan estimasi
-        // layanan sebagai deadline tanpa koreksi.
-        isiSaranDeadline(parseInt(estimasiMenit || '0', 10));
+        // Isi kolom durasi dari total estimasi layanan: jadi nilai awal
+        // sekaligus batas maksimal. Admin tetap boleh mengubah atau
+        // mengosongkannya — PRD § 2.5 melarang menyimpan estimasi layanan
+        // sebagai deadline tanpa koreksi.
+        isiDurasiTarget(parseInt(estimasiMenit || '0', 10));
 
         if (selectAksi) {
             selectAksi.value = 'terima';
@@ -127,50 +128,83 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
-     * Isi input target selesai dengan saran dari estimasi layanan.
+     * Isi kolom DURASI menit dari saran estimasi layanan, atur batas
+     * maksimalnya, dan hitung preview jam selesai.
      *
-     * `datetime-local` hanya menerima format `YYYY-MM-DDTHH:mm`, sehingga
-     * nilai Date perlu diformat manual (toISOString memakai UTC).
+     * Input durasi (bukan datetime) — target selesai dihitung server dari
+     * waktu bisnis sekarang + menit, jadi tanpa komponen tanggal.
      *
-     * @param {number} estimasiMenit total estimasi layanan; 0 = tanpa saran
+     * @param {number} estimasiMenit total estimasi layanan; 0 = belum ada saran
      */
-    function isiSaranDeadline(estimasiMenit) {
-        const elTarget = document.getElementById('terima-target-selesai');
+    function isiDurasiTarget(estimasiMenit) {
+        const elDurasi = document.getElementById('terima-durasi-menit');
+        const elAmbang = document.getElementById('terima-ambang-merah');
         const elInfo = document.getElementById('terima-saran-info');
 
-        if (!elTarget) return;
+        if (!elDurasi) return;
 
-        if (!estimasiMenit || estimasiMenit <= 0) {
-            elTarget.value = '';
-            if (elInfo) {
-                elInfo.textContent = 'Belum ada estimasi layanan. Isi manual bila perlu, atau biarkan kosong.';
+        if (estimasiMenit && estimasiMenit > 0) {
+            elDurasi.disabled = false;
+            elDurasi.max = String(estimasiMenit);
+            elDurasi.value = String(estimasiMenit);
+
+            if (elAmbang) {
+                elAmbang.max = String(estimasiMenit);
+                // Ambang merah tidak boleh lebih besar dari perkiraan selesai.
+                if (parseInt(elAmbang.value || '0', 10) > estimasiMenit) {
+                    elAmbang.value = String(estimasiMenit);
+                }
             }
+
+            if (elInfo) {
+                elInfo.textContent = `Saran dari estimasi layanan: ${estimasiMenit} menit `;
+                elInfo.textContent += '(dipakai sebagai nilai awal dan batas maksimal).';
+            }
+        } else {
+            // Belum ada layanan: tetap bisa diisi manual (plafon 120 menit),
+            // dikosongkan bila ingin menerima tanpa deadline.
+            elDurasi.disabled = false;
+            elDurasi.value = '45';
+
+            if (elInfo) {
+                elInfo.textContent = 'Belum ada estimasi layanan. Batas maksimal 120 menit; '
+                    + 'kosongkan untuk menerima tanpa deadline.';
+            }
+        }
+
+        perbaruiPreviewSelesai();
+    }
+
+    /**
+     * Preview jam selesai = waktu bisnis sekarang + durasi yang diketik.
+     */
+    function perbaruiPreviewSelesai() {
+        const elDurasi = document.getElementById('terima-durasi-menit');
+        const elPreview = document.getElementById('terima-selesai-preview');
+
+        if (!elDurasi || !elPreview) return;
+
+        const menit = parseInt(elDurasi.value || '0', 10);
+
+        if (!menit || menit < 1) {
+            elPreview.textContent = 'Perkiraan selesai: —';
 
             return;
         }
 
-        const target = new Date(Date.now() + estimasiMenit * 60 * 1000);
-        const parts = new Intl.DateTimeFormat('en-CA', {
-            timeZone: elTarget.dataset.businessTimezone || 'Asia/Jakarta',
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
+        const selesai = new Date(Date.now() + menit * 60 * 1000);
+        const jam = new Intl.DateTimeFormat('en-GB', {
+            timeZone: elDurasi.dataset.businessTimezone || 'Asia/Jakarta',
             hour: '2-digit',
             minute: '2-digit',
             hour12: false,
-        }).formatToParts(target).reduce((result, part) => {
-            result[part.type] = part.value;
-            return result;
-        }, {});
-        const lokal = `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+        }).format(selesai);
 
-        elTarget.value = lokal;
-
-        if (elInfo) {
-            elInfo.textContent = `Saran dari estimasi layanan: ${estimasiMenit} menit `
-                + '(boleh diubah sesuai kondisi bengkel).';
-        }
+        elPreview.textContent = `Perkiraan selesai: ${jam} WIB`;
     }
+
+    document.getElementById('terima-durasi-menit')
+        ?.addEventListener('input', perbaruiPreviewSelesai);
 
     function closeModalPesanan() {
         if (!modalPesanan) return;
@@ -228,53 +262,173 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ============================================================
-    // 2. MODAL MANAJEMEN SLOT (TAMBAH & EDIT SLOT)
+    // 2. MODAL SLOT (EDIT SLOT)
     // ============================================================
-    const modalTambahSlot = document.getElementById('modal-tambah-slot');
-    const modalTambahCard = document.getElementById('modal-tambah-card');
-    const btnOpenTambahSlot = document.getElementById('btn-open-tambah-slot');
-    const btnsCloseTambahSlot = document.querySelectorAll('.btn-close-tambah-slot');
-    const formTambahSlot = document.getElementById('form-tambah-slot');
+    // Slot tidak dibuat/dihapus manual: jadwal digenerate otomatis oleh
+    // command `slot:buat-otomatis` (00:00 WIB). Admin hanya mengedit kuota,
+    // jam & status lewat modal ini.
 
     const modalEditSlot = document.getElementById('modal-edit-slot');
     const modalEditCard = document.getElementById('modal-edit-card');
     const btnsCloseEditSlot = document.querySelectorAll('.btn-close-edit-slot');
     const formEditSlot = document.getElementById('form-edit-slot');
 
-    // Buka Modal Tambah Slot
-    function openModalTambahSlot() {
-        if (!modalTambahSlot) return;
-        modalTambahSlot.classList.remove('hidden');
-        setTimeout(() => {
-            modalTambahSlot.classList.remove('opacity-0');
-            modalTambahSlot.classList.add('opacity-100');
-            if (modalTambahCard) {
-                modalTambahCard.classList.remove('scale-95');
-                modalTambahCard.classList.add('scale-100');
-            }
-        }, 10);
+    // ── Pemilih jam operasional (jam : menit terpisah) ───────────────
+    // Batas jam HANYA dibaca dari wrapper #edit-jam-wrap (data-*), bukan
+    // dari tiap input — satu sumber kebenaran, diisi Blade dari config.
+    const editJamWrap = document.getElementById('edit-jam-wrap');
+    const BATAS_JAM = {
+        jamMin: parseInt(editJamWrap?.dataset.jamMin || '8', 10),
+        jamMax: parseInt(editJamWrap?.dataset.jamMax || '17', 10),
+        menitBuka: parseInt(editJamWrap?.dataset.menitBuka || '0', 10),
+        menitTutup: parseInt(editJamWrap?.dataset.menitTutup || '0', 10),
+    };
+    const TIMES = {
+        mulai: {
+            jam: document.getElementById('edit-jam-mulai-jam'),
+            menit: document.getElementById('edit-jam-mulai-menit'),
+            hidden: document.getElementById('jam_mulai'),
+        },
+        selesai: {
+            jam: document.getElementById('edit-jam-selesai-jam'),
+            menit: document.getElementById('edit-jam-selesai-menit'),
+            hidden: document.getElementById('jam_selesai'),
+        },
+    };
+    const elDurasiSlot = document.getElementById('edit-durasi-slot');
+    const elJamPeringatan = document.getElementById('edit-jam-peringatan');
+
+    /**
+     * Ubah "HH:MM" menjadi jumlah menit sejak tengah malam.
+     * Dipakai untuk membandingkan jam tanpa membandingkan string.
+     */
+    function jamKeMenit(jam) {
+        const [h, m] = String(jam || '').split(':').map(Number);
+
+        return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
     }
 
-    function closeModalTambahSlot() {
-        if (!modalTambahSlot) return;
-        modalTambahSlot.classList.remove('opacity-100');
-        modalTambahSlot.classList.add('opacity-0');
-        if (modalTambahCard) {
-            modalTambahCard.classList.remove('scale-100');
-            modalTambahCard.classList.add('scale-95');
+    /**
+     * Susun "HH:MM" dari pasangan jam & menit yang terisi benar.
+     *
+     * Mengembalikan null bila belum lengkap, sehingga hidden input tidak
+     * pernah terisi setengah (mis. "8:" ) dan lolos validasi H:i server.
+     */
+    function gabungHhmm(tampu) {
+        const h = tampu.jam?.value;
+        const m = tampu.menit?.value;
+
+        if (h === undefined || h === '' || m === undefined || m === '') {
+            return null;
         }
-        setTimeout(() => {
-            modalTambahSlot.classList.add('hidden');
-        }, 200);
+
+        return `${String(parseInt(h, 10)).padStart(2, '0')}:${String(parseInt(m, 10)).padStart(2, '0')}`;
     }
 
-    if (btnOpenTambahSlot) btnOpenTambahSlot.addEventListener('click', openModalTambahSlot);
-    btnsCloseTambahSlot.forEach(btn => btn.addEventListener('click', closeModalTambahSlot));
+    /**
+     * Terapkan batas jam-menit + pangkah angka yang diketik bebas.
+     *
+     * `max` pada <input type="number"> hanya menahan tombol panah dan
+     * validasi submit — pengguna tetap bisa mengetik 99. Angka di luar
+     * batas dipangkas di sini, bukan ditunggu server.
+     */
+    function pasangBatasJamField(tampu) {
+        const { jam, menit } = tampu;
+        if (!jam || !menit) return;
 
-    if (modalTambahSlot) {
-        modalTambahSlot.addEventListener('click', (e) => {
-            if (e.target === modalTambahSlot) closeModalTambahSlot();
+        const clampJam = () => {
+            const nilai = parseInt(jam.value, 10);
+            if (Number.isNaN(nilai)) return;
+
+            const dibatasi = Math.min(BATAS_JAM.jamMax, Math.max(BATAS_JAM.jamMin, nilai));
+            if (dibatasi !== nilai) jam.value = String(dibatasi);
+        };
+
+        const clampMenit = () => {
+            const nilai = parseInt(menit.value, 10);
+            if (Number.isNaN(nilai)) return;
+
+            // Batas menit tergantung jam yang sedang dipilih:
+            // jam tutup → maksimal menit jam tutup; jam buka → minimal menit jam buka.
+            const jamAngka = parseInt(tampu.jam.value, 10);
+            const max = jamAngka === BATAS_JAM.jamMax ? BATAS_JAM.menitTutup : 59;
+            const min = jamAngka === BATAS_JAM.jamMin ? BATAS_JAM.menitBuka : 0;
+
+            if (nilai > max) menit.value = String(max);
+            if (nilai < min) menit.value = String(min);
+        };
+
+        jam.addEventListener('input', () => {
+            clampJam();
+
+            // Jam berubah → batas menit ikut berubah; nilai yang sudah
+            // terisi (mis. 45) harus dicek ulang agar tidak meloloskan
+            // 17:45 setelah admin menggeser jam ke 17.
+            if (menit.value !== '') clampMenit();
         });
+        menit.addEventListener('input', () => {
+            clampJam();
+            clampMenit();
+        });
+        jam.addEventListener('blur', clampJam);
+        menit.addEventListener('blur', clampMenit);
+    }
+
+    Object.values(TIMES).forEach(pasangBatasJamField);
+
+    /**
+     * Salin nilai gabungan JJ:MM ke hidden input yang benar-benar
+     * dikirim ke controller. Field angka hanya pemandu di layar.
+     * Kosongkan hidden bila pasangan belum lengkap, agar tidak
+     * mengirim nilai basi dari bukaan modal sebelumnya.
+     */
+    function segarkanHiddenJam() {
+        Object.values(TIMES).forEach((tampu) => {
+            if (!tampu.hidden) return;
+            tampu.hidden.value = gabungHhmm(tampu) ?? '';
+        });
+    }
+
+    Object.values(TIMES).forEach((tampu) => {
+        tampu.jam?.addEventListener('input', perbaruiDurasiSlot);
+        tampu.menit?.addEventListener('input', perbaruiDurasiSlot);
+    });
+
+    /**
+     * Perbarui durasi & peringatan dari hidden input (bukan field angka),
+     * supaya berlaku juga saat modal dibuka dengan nilai dataset.
+     * Sinkronisasi angka→hidden selalu di sini, jadi caller cukup
+     * panggil satu fungsi ini — tidak perlu dua panggilan berurutan.
+     */
+    function perbaruiDurasiSlot() {
+        if (!elDurasiSlot) return;
+
+        segarkanHiddenJam();
+
+        const menitMulai = jamKeMenit(TIMES.mulai.hidden?.value);
+        const menitSelesai = jamKeMenit(TIMES.selesai.hidden?.value);
+
+        if (menitMulai === null || menitSelesai === null) {
+            elDurasiSlot.textContent = '—';
+            return;
+        }
+
+        const selisih = menitSelesai - menitMulai;
+        const tidakValid = selisih <= 0;
+
+        if (elJamPeringatan) elJamPeringatan.hidden = !tidakValid;
+
+        const jam = Math.floor(selisih / 60);
+        const sisaMenit = selisih % 60;
+
+        elDurasiSlot.textContent = tidakValid
+            ? 'Tidak valid'
+            : (selisih >= 60
+                ? `${jam} jam${sisaMenit ? ` ${sisaMenit} menit` : ''}`
+                : `${selisih} menit`);
+
+        elDurasiSlot.classList.toggle('text-rose-700', tidakValid);
+        elDurasiSlot.classList.toggle('bg-rose-50', tidakValid);
     }
 
     // Kirim form apa pun dan tampilkan hasilnya lewat PMMAlert.
@@ -337,30 +491,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Submit Form Tambah Slot
-    if (formTambahSlot) {
-        formTambahSlot.addEventListener('submit', async function (e) {
-            e.preventDefault();
-
-            const berhasil = await kirimForm(
-                formTambahSlot,
-                'Slot jadwal baru berhasil dibuat dan dibuka.',
-                'Slot Tersimpan',
-                () => {
-                    closeModalTambahSlot();
-                    reloadAfter();
-                }
-            );
-
-            if (berhasil) {
-                formTambahSlot.reset();
-            }
-        });
-    }
-
     // Buka Modal Edit Slot
     function openModalEditSlot(data) {
-        console.log(data)
         if (!modalEditSlot) return;
 
         const { jamMulai, jamSelesai, tanggal, kuota, terisi, status, url } = data;
@@ -371,15 +503,20 @@ document.addEventListener('DOMContentLoaded', () => {
         const infoTerisi = document.getElementById('edit-terisi-info');
         const selectStatus = document.getElementById('edit-status');
 
-        // Kedua input jam pada modal edit. Elemen <input> diisi lewat
-        // .value, bukan .textContent (input tidak punya isi teks).
-        const inputJamMulai = document.getElementById('jam_mulai');
-        const inputJamSelesai = document.getElementById('jam_selesai');
+        // Pecah "HH:MM" dari dataset ke pasangan JJ : MM. Hidden input
+        // diisi ulang lewat `segarkanHiddenJam` di perbaruiDurasiSlot.
+        const pecahHhmm = (jam) => String(jam || '').split(':');
+        const [mulaiJam, mulaiMenit] = pecahHhmm(jamMulai);
+        const [selesaiJam, selesaiMenit] = pecahHhmm(jamSelesai);
 
-        if (inputJamMulai) inputJamMulai.value = jamMulai || '';
-        if (inputJamSelesai) inputJamSelesai.value = jamSelesai || '';
+        if (TIMES.mulai.jam) TIMES.mulai.jam.value = mulaiJam || '';
+        if (TIMES.mulai.menit) TIMES.mulai.menit.value = mulaiMenit || '';
+        if (TIMES.selesai.jam) TIMES.selesai.jam.value = selesaiJam || '';
+        if (TIMES.selesai.menit) TIMES.selesai.menit.value = selesaiMenit || '';
 
-        if (infoJamEl) infoJamEl.textContent = (jamMulai && jamSelesai) ? `${jamMulai} - ${jamSelesai}` : '08:00 - 10:00';
+        perbaruiDurasiSlot();
+
+        if (infoJamEl) infoJamEl.textContent = (jamMulai && jamSelesai) ? `${jamMulai} - ${jamSelesai}` : '—';
         if (infoTanggalEl) infoTanggalEl.textContent = tanggal || '-';
         if (inputKuota) inputKuota.value = kuota || 1;
         if (infoTerisi) infoTerisi.textContent = `${terisi || 0} Mobil`;
@@ -461,79 +598,10 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Toggle Fast Status Buka/Tutup Slot
-    // Hapus jadwal slot.
-    // Untuk membuka kembali slot yang ditutup, gunakan tombol Edit
-    // (kolom status di modal edit slot).
-    document.querySelectorAll('.btn-hapus-slot').forEach(btn => {
-        btn.addEventListener('click', async function () {
-            const tujuan = this.dataset.url;
-            const tanggal = this.dataset.tanggal || '';
-            const jam = this.dataset.jam || '';
-            const terisi = parseInt(this.dataset.terisi || '0', 10);
-
-            if (!tujuan) {
-                notify.error('Tautan aksi slot tidak ditemukan. Muat ulang halaman.', {
-                    title: 'Gagal',
-                });
-
-                return;
-            }
-
-            // Sebutkan bila slot sudah pernah terisi, supaya admin sadar
-            // ada riwayat booking yang terpengaruh.
-            const pesan = terisi > 0
-                ? `Slot ${jam} tanggal ${tanggal} akan dihapus dari jadwal. Slot ini pernah terisi ${terisi} booking, sehingga informasi jadwal pada pesanan lama akan kosong.`
-                : `Slot ${jam} tanggal ${tanggal} akan dihapus dari jadwal secara permanen.`;
-
-            const disetujui = await notify.confirm(pesan, {
-                title: 'Hapus Jadwal Slot?',
-                confirmText: 'Ya, Hapus',
-                cancelText: 'Batal',
-                danger: true,
-            });
-
-            if (!disetujui) {
-                return;
-            }
-
-            try {
-                const respons = await fetch(tujuan, {
-                    method: 'DELETE',
-                    headers: {
-                        'X-CSRF-TOKEN': csrfToken,
-                        'Accept': 'application/json'
-                    }
-                });
-
-                const data = await respons.json().catch(() => ({}));
-
-                if (!respons.ok) {
-                    notify.error(data.message || 'Slot gagal dihapus.', {
-                        title: 'Gagal',
-                    });
-
-                    return;
-                }
-
-                notify.success(data.message || 'Slot berhasil dihapus dari jadwal.', {
-                    title: 'Slot Dihapus'
-                });
-                reloadAfter();
-            } catch (err) {
-                console.error('Error menghapus slot:', err);
-                notify.error('Gagal terhubung ke server. Silakan coba lagi.', {
-                    title: 'Koneksi Bermasalah',
-                });
-            }
-        });
-    });
-
     // Global Keydown ESC untuk menutup semua modal yang aktif
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             if (modalPesanan && !modalPesanan.classList.contains('hidden')) closeModalPesanan();
-            if (modalTambahSlot && !modalTambahSlot.classList.contains('hidden')) closeModalTambahSlot();
             if (modalEditSlot && !modalEditSlot.classList.contains('hidden')) closeModalEditSlot();
         }
     });
@@ -1484,6 +1552,186 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!berhasil && tombol) tombol.disabled = false;
         });
     }
+
+    // ============================================================
+    // 4. FILTER PANEL (DROPDOWN IKON PADA TABEL)
+    // ============================================================
+    /**
+     * Buka/tutup panel filter. Hanya satu panel terbuka pada satu waktu,
+     * dan panel menutup saat klik di luar atau menekan Esc — mengikuti
+     * perilaku modal yang sudah ada agar konsisten.
+     */
+    const panelFilter = document.querySelectorAll('[data-filter-panel]');
+
+    function tutupSemuaFilter(kecuali) {
+        panelFilter.forEach(panel => {
+            if (panel === kecuali) return;
+
+            const menu = panel.querySelector('[data-filter-menu]');
+            const tombol = panel.querySelector('[data-filter-toggle]');
+            const chevron = panel.querySelector('[data-filter-chevron]');
+
+            if (menu) menu.hidden = true;
+            if (tombol) tombol.setAttribute('aria-expanded', 'false');
+            if (chevron) chevron.classList.remove('rotate-180');
+        });
+    }
+
+    panelFilter.forEach(panel => {
+        const tombol = panel.querySelector('[data-filter-toggle]');
+        const menu = panel.querySelector('[data-filter-menu]');
+        const chevron = panel.querySelector('[data-filter-chevron]');
+
+        if (!tombol || !menu) return;
+
+        tombol.addEventListener('click', function (e) {
+            e.stopPropagation();
+
+            const akanTerbuka = menu.hidden;
+
+            tutupSemuaFilter(panel);
+
+            menu.hidden = !akanTerbuka;
+            tombol.setAttribute('aria-expanded', akanTerbuka ? 'true' : 'false');
+            if (chevron) chevron.classList.toggle('rotate-180', akanTerbuka);
+        });
+
+        // Klik di dalam panel tidak boleh menutupnya.
+        menu.addEventListener('click', (e) => e.stopPropagation());
+    });
+
+    if (panelFilter.length > 0) {
+        document.addEventListener('click', () => tutupSemuaFilter(null));
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') tutupSemuaFilter(null);
+        });
+    }
+
+    // ============================================================
+    // 5. KONTROL HEADER MOBILE
+    //    Drawer sidebar · bar pencarian · menu akun (dropdown)
+    //    Semua memakai atribut data-* agar markup jadi satu-satunya
+    //    sumber kebenaran; tidak ada id yang di-hardcode di JS.
+    // ============================================================
+    const sidebar = document.getElementById('sidebar');
+    const sidebarOverlay = document.getElementById('sidebar-overlay');
+    const tombolSidebar = document.getElementById('btn-buka-sidebar');
+
+    /** Kelas Tailwind yang menggeser drawer keluar layar (hanya < lg). */
+    const KELAS_DRAWER_TERTUTUP = 'max-lg:-translate-x-full';
+
+    /** Apakah viewport sedang memakai tata letak drawer (< lg = 1024px). */
+    function modeDrawer() {
+        return window.matchMedia('(max-width: 1023.98px)').matches;
+    }
+
+    function tutupSidebar() {
+        if (!sidebar) return;
+
+        sidebar.classList.add(KELAS_DRAWER_TERTUTUP);
+        if (sidebarOverlay) sidebarOverlay.hidden = true;
+        if (tombolSidebar) tombolSidebar.setAttribute('aria-expanded', 'false');
+        document.body.classList.remove('max-lg:overflow-hidden');
+    }
+
+    function bukaSidebar() {
+        if (!sidebar) return;
+
+        sidebar.classList.remove(KELAS_DRAWER_TERTUTUP);
+        if (sidebarOverlay) sidebarOverlay.hidden = false;
+        if (tombolSidebar) tombolSidebar.setAttribute('aria-expanded', 'true');
+        document.body.classList.add('max-lg:overflow-hidden');
+    }
+
+    if (sidebar && tombolSidebar) {
+        tombolSidebar.addEventListener('click', function () {
+            if (sidebar.classList.contains(KELAS_DRAWER_TERTUTUP)) {
+                bukaSidebar();
+            } else {
+                tutupSidebar();
+            }
+        });
+
+        // Ketuk latar gelap = tutup drawer.
+        sidebarOverlay?.addEventListener('click', tutupSidebar);
+
+        // Memilih menu langsung menutup drawer agar konten segera terlihat.
+        sidebar.addEventListener('click', function (e) {
+            if (modeDrawer() && e.target.closest('a[href]')) {
+                tutupSidebar();
+            }
+        });
+
+        // Kembali ke tata letak desktop: pastikan drawer tidak tertinggal
+        // dalam keadaan tergeser atau mengunci scroll halaman.
+        window.addEventListener('resize', function () {
+            if (!modeDrawer()) {
+                sidebar.classList.remove(KELAS_DRAWER_TERTUTUP);
+                if (sidebarOverlay) sidebarOverlay.hidden = true;
+                document.body.classList.remove('max-lg:overflow-hidden');
+            }
+        });
+    }
+
+    // ---- Bar pencarian mobile: tombol ikon membuka/menutup panel ----
+    const tombolCari = document.getElementById('btn-buka-cari');
+    const panelCari = document.getElementById('pencarian-global-mobile');
+
+    if (tombolCari && panelCari) {
+        tombolCari.addEventListener('click', function () {
+            const akanTerbuka = panelCari.hidden;
+
+            panelCari.hidden = !akanTerbuka;
+            tombolCari.setAttribute('aria-expanded', akanTerbuka ? 'true' : 'false');
+
+            if (akanTerbuka) {
+                panelCari.querySelector('input[type="search"]')?.focus();
+            }
+        });
+    }
+
+    // ---- Menu akun: dropdown Profil + Keluar ----
+    const menuAkun = document.querySelector('[data-akun-menu]');
+
+    if (menuAkun) {
+        const tombolAkun = menuAkun.querySelector('[data-akun-toggle]');
+        const panelAkun = menuAkun.querySelector('[data-akun-panel]');
+        const chevronAkun = menuAkun.querySelector('[data-akun-chevron]');
+
+        function tutupMenuAkun() {
+            if (!panelAkun) return;
+
+            panelAkun.hidden = true;
+            tombolAkun?.setAttribute('aria-expanded', 'false');
+            chevronAkun?.classList.remove('rotate-180');
+        }
+
+        tombolAkun?.addEventListener('click', function (e) {
+            e.stopPropagation();
+
+            const akanTerbuka = panelAkun.hidden;
+
+            panelAkun.hidden = !akanTerbuka;
+            tombolAkun.setAttribute('aria-expanded', akanTerbuka ? 'true' : 'false');
+            chevronAkun?.classList.toggle('rotate-180', akanTerbuka);
+        });
+
+        // Klik di dalam panel tidak menutupnya (mis. form logout).
+        panelAkun?.addEventListener('click', (e) => e.stopPropagation());
+
+        document.addEventListener('click', tutupMenuAkun);
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') tutupMenuAkun();
+        });
+    }
+
+    // Esc menutup drawer sidebar (setara menekan latar gelap).
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && sidebar && !sidebar.classList.contains(KELAS_DRAWER_TERTUTUP)) {
+            tutupSidebar();
+        }
+    });
 
     // ============================================================
     // 4. CAROUSEL INFORMASI FITUR LOGIN

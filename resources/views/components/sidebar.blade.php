@@ -49,8 +49,13 @@
     ];
 @endphp
 
-<aside id="sidebar" aria-label="Navigasi panel admin" class="w-full lg:w-64 shrink-0">
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sticky top-24">
+<aside id="sidebar" aria-label="Navigasi panel admin"
+    class="w-full lg:w-64 shrink-0 max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:w-72 max-lg:overflow-y-auto max-lg:bg-white max-lg:shadow-2xl max-lg:transition-transform max-lg:duration-300 max-lg:ease-out max-lg:-translate-x-full" style="box-shadow: 0 5px 10px rgba(0, 0, 0, 0.5);">
+    {{-- Full-left: menempel tepi kiri viewport tanpa margin, sudut kiri siku.
+         Hanya sudut kanan yang membulat agar terpisah dari konten.
+         Di bawah lg: berubah menjadi drawer yang digeser tombol menu header. --}}
+    <div
+        class="bg-white border-y lg:border-y-0 lg:border-r border-slate-200/80 p-4 lg:rounded-r-2xl lg:sticky lg:top-16 lg:max-h-[calc(100vh-4rem)] lg:overflow-y-auto h-full lg:h-auto">
         <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-3 mb-2">
             Menu Utama
         </div>
