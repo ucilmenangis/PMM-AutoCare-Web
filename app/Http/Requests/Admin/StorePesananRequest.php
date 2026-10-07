@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Support\ValidasiNama;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,7 +22,8 @@ class StorePesananRequest extends FormRequest
 
     /**
      * Baris layanan yang tidak dicentang tetap mengirim jumlah tanpa
-     * id_layanan; baris seperti itu dibuang sebelum validasi.
+     * id_layanan; baris seperti itu dibuang sebelum validasi. Keluhan
+     * dirapikan agar spasi ganda tidak menghitung panjang teks.
      */
     protected function prepareForValidation(): void
     {
@@ -39,6 +41,8 @@ class StorePesananRequest extends FormRequest
         if ($this->input('id_slot') === '') {
             $this->merge(['id_slot' => null]);
         }
+
+        $this->merge(['keluhan' => ValidasiNama::rapikan($this->input('keluhan'))]);
     }
 
     /**
@@ -47,7 +51,7 @@ class StorePesananRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'id_pelanggan' => ['required', 'integer', Rule::exists('tb_pelanggan', 'id_pelanggan')],
+            'id_pelanggan' => ['required', 'integer', 'min:1', Rule::exists('tb_pelanggan', 'id_pelanggan')],
             ...$this->aturanRincian(),
         ];
     }
@@ -58,12 +62,19 @@ class StorePesananRequest extends FormRequest
     protected function aturanRincian(): array
     {
         return [
-            'id_mobil' => ['required', 'integer', Rule::exists('tb_mobil', 'id_mobil')],
-            'id_slot' => ['nullable', 'integer', Rule::exists('tb_slot_jadwal', 'id_slot')],
-            'keluhan' => ['required', 'string', 'max:2000'],
-            'detail_layanan' => ['nullable', 'array'],
+            'id_mobil' => ['required', 'integer', 'min:1', Rule::exists('tb_mobil', 'id_mobil')],
+            'id_slot' => ['nullable', 'integer', 'min:1', Rule::exists('tb_slot_jadwal', 'id_slot')],
+            // Keluhan hanya boleh huruf, angka, spasi, dan tanda baca wajar —
+            // simbol seperti < > # $ % @ ditolak agar data tetap bersih.
+            'keluhan' => [
+                'required', 'string', 'min:10', 'max:2000',
+                'regex:'.ValidasiNama::POLA,
+            ],
+            // 20 baris plafon wajar daftar layanan; melebihi itu hampir pasti
+            // salah kirim data, dan tiap baris memicu query exists.
+            'detail_layanan' => ['nullable', 'array', 'max:20'],
             'detail_layanan.*.id_layanan' => [
-                'required', 'integer', 'distinct',
+                'required', 'integer', 'min:1', 'distinct',
                 Rule::exists('tb_jenis_layanan', 'id_layanan')->where('aktif', true),
             ],
             'detail_layanan.*.jumlah' => ['required', 'integer', 'min:1', 'max:1'],
@@ -82,7 +93,10 @@ class StorePesananRequest extends FormRequest
             'id_mobil.exists' => 'Mobil yang dipilih tidak ditemukan.',
             'id_slot.exists' => 'Slot jadwal yang dipilih tidak ditemukan.',
             'keluhan.required' => 'Keluhan kendaraan wajib diisi.',
+            'keluhan.min' => 'Keluhan minimal :min karakter.',
             'keluhan.max' => 'Keluhan maksimal :max karakter.',
+            'keluhan.regex' => 'Keluhan hanya boleh berisi huruf, angka, spasi, dan tanda baca wajar.',
+            'detail_layanan.max' => 'Daftar layanan maksimal :max baris.',
             'detail_layanan.*.id_layanan.distinct' => 'Layanan yang sama tidak boleh dipilih dua kali.',
             'detail_layanan.*.id_layanan.exists' => 'Layanan yang dipilih tidak ditemukan atau sudah tidak aktif.',
             'detail_layanan.*.jumlah.min' => 'Jumlah layanan minimal 1.',

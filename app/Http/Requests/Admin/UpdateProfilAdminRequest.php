@@ -19,14 +19,14 @@ class UpdateProfilAdminRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:100', 'regex:'.ValidasiNama::POLA],
+            'name' => ['required', 'string', 'min:4', 'max:100', 'regex:'.ValidasiNama::POLA],
             'email' => [
                 'required', 'string', 'email', 'max:150',
                 Rule::unique('tb_user', 'email')->ignore($this->user()->id_user, 'id_user'),
             ],
             'no_hp' => ['nullable', ValidasiNama::ATURAN_NO_HP],
             'password' => ['nullable', 'string', 'confirmed', Password::min(8), new MaxPasswordBytes],
-            'current_password' => ['nullable', 'string'],
+            'current_password' => ['nullable', 'string', 'max:255'],
         ];
     }
 
@@ -37,6 +37,7 @@ class UpdateProfilAdminRequest extends FormRequest
     {
         return [
             'password.confirmed' => 'Ulangi password baru tidak sama.',
+            'name.min' => 'Nama minimal :min karakter.',
         ];
     }
 
@@ -76,13 +77,20 @@ class UpdateProfilAdminRequest extends FormRequest
     }
 
     /**
-     * Spasi dan tanda hubung pada no HP dibuang, jadi "0812 3456 7890"
-     * tetap diterima sebagai angka.
+     * Nama/email dirapikan spasi tepinya; spasi & tanda hubung no HP dibuang
+     * sehingga "0812 3456 7890" tetap diterima sebagai angka.
      */
     protected function prepareForValidation(): void
     {
+        $data = [
+            'name' => ValidasiNama::rapikan($this->input('name')),
+            'email' => trim((string) $this->input('email')),
+        ];
+
         if (is_string($this->no_hp)) {
-            $this->merge(['no_hp' => preg_replace('/[\\s-]+/', '', $this->no_hp)]);
+            $data['no_hp'] = preg_replace('/[\\s-]+/', '', $this->no_hp);
         }
+
+        $this->merge($data);
     }
 }

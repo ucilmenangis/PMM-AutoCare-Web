@@ -40,11 +40,11 @@ class UpdateMekanikRequest extends FormRequest
             'nama.required' => 'Field nama harus diisi!',
             'nama.min' => 'Nama mekanik minimal 4 karakter!',
             'nama.max' => 'Nama mekanik maksimal 40 karakter!',
-            'nama.regex' => 'Nama mekanik harus mengandung huruf dan tidak boleh memakai simbol seperti #, $, %, @, atau { }.',
+            'nama.regex' => 'Nama mekanik harus menggunakan huruf dan tidak boleh memakai simbol seperti #, $, %, @, atau { }.',
             'spesialis.required' => 'Field spesialis harus diisi!',
             'spesialis.min' => 'Spesialis minimal 3 karakter!',
             'spesialis.max' => 'Spesialis maksimal 20 karakter!',
-            'spesialis.regex' => 'Spesialis harus mengandung huruf dan tidak boleh memakai simbol seperti #, $, %, @, atau { }.',
+            'spesialis.regex' => 'Spesialis harus menggunakan huruf dan tidak boleh memakai simbol seperti #, $, %, @, atau { }.',
             'no_hp.required' => 'Field nomor hp mekanik harus diisi!',
             'no_hp.digits_between' => 'Nomor HP harus berupa angka 10–13 digit!',
         ];

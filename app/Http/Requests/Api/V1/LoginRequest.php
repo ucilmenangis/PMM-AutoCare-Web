@@ -15,7 +15,8 @@ class LoginRequest extends FormRequest
     {
         return [
             'email' => ['required', 'string', 'email'],
-            'password' => ['required', 'string'],
+            // Batas 255 mencegah body raksasa di-hash sebelum kredensial dicek.
+            'password' => ['required', 'string', 'max:255'],
         ];
     }
 }

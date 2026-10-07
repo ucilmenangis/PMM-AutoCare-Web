@@ -7,12 +7,6 @@ use Illuminate\Http\JsonResponse;
 
 /**
  * Pembungkus respons seragam untuk seluruh endpoint API.
- *
- * Setiap respons berbentuk:
- *   { "success": bool, "message": string, "data": mixed }
- * dan daftar berhalaman menambahkan "meta".
- *
- * Lihat .docs/backend/konsep_api.md § 1.2.
  */
 class ApiResponse
 {

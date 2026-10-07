@@ -55,12 +55,25 @@ class Pesanan extends Model
     ];
 
     /**
-     * Status yang rinciannya masih boleh diubah admin. Setelah dikerjakan,
-     * rincian dikunci agar nota tetap sesuai pekerjaan yang berjalan.
+     * Status yang data pesanannya masih boleh diubah admin. Setelah
+     * dikerjakan, identitas pesanan dikunci; rincian layanan/sparepart
+     * tetap boleh ditambah lewat STATUS_BOLEH_RINCIAN.
      */
     public const STATUS_BOLEH_DIUBAH = [
         self::STATUS_MENUNGGU,
         self::STATUS_DITERIMA,
+    ];
+
+    /**
+     * Status yang masih boleh diubah RINCIANNYA (layanan & sparepart).
+     * Berbeda dari STATUS_BOLEH_DIUBAH: saat dikerjakan, sparepart yang
+     * benar-benar terpakai baru dicatat — praktik wajar di bengkel —
+     * tapi status pesanannya sendiri tidak lagi bisa diganti bebas.
+     */
+    public const STATUS_BOLEH_RINCIAN = [
+        self::STATUS_MENUNGGU,
+        self::STATUS_DITERIMA,
+        self::STATUS_DIKERJAKAN,
     ];
 
     protected $table = 'tb_pesanan';

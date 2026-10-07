@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Services\DeadlineService;
+use App\Support\ValidasiNama;
 use App\Support\WaktuBisnis;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -22,15 +23,23 @@ class RescheduleDeadlineRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge(['alasan' => ValidasiNama::rapikan($this->input('alasan'))]);
+    }
+
     public function rules(): array
     {
         return [
             'target_selesai_at' => ['required', 'date_format:Y-m-d\TH:i'],
             'red_threshold_minutes' => [
-                'nullable', 'integer', 'min:0',
+                'nullable', 'integer', 'min:1',
                 'max:'.DeadlineService::THRESHOLD_MAKS,
             ],
-            'alasan' => ['required', 'string', 'max:500'],
+            'alasan' => [
+                'required', 'string', 'min:10', 'max:500',
+                'regex:'.ValidasiNama::POLA,
+            ],
             'expected_deadline_version' => ['required', 'integer', 'min:1'],
         ];
     }
@@ -40,9 +49,12 @@ class RescheduleDeadlineRequest extends FormRequest
         return [
             'target_selesai_at.date_format' => 'Target selesai harus berformat YYYY-MM-DDTHH:MM.',
             'target_selesai_at.required' => 'Target selesai baru wajib diisi.',
+            'red_threshold_minutes.min' => 'Ambang merah minimal :min menit.',
             'red_threshold_minutes.max' => 'Ambang merah maksimal :max menit.',
             'alasan.required' => 'Alasan penjadwalan ulang wajib diisi agar pelanggan memahami konteksnya.',
+            'alasan.min' => 'Alasan penjadwalan ulang minimal :min karakter.',
             'alasan.max' => 'Alasan maksimal :max karakter.',
+            'alasan.regex' => 'Alasan hanya boleh berisi huruf, angka, spasi, dan tanda baca wajar.',
             'expected_deadline_version.required' => 'Versi deadline tidak terbaca — muat ulang halaman.',
         ];
     }

@@ -38,19 +38,6 @@ use Illuminate\View\View;
  */
 class PesananController extends Controller
 {
-    /**
-     * Status pesanan yang masih boleh diubah rinciannya (layanan & sparepart).
-     *
-     * `menunggu` ikut diizinkan supaya admin dapat menyiapkan estimasi biaya
-     * sebelum memutuskan terima/tolak. Ini TIDAK memengaruhi kuota slot — slot
-     * hanya berkurang saat booking dan dikembalikan saat tolak/batal.
-     */
-    private const STATUS_BOLEH_RINCIAN = [
-        Pesanan::STATUS_MENUNGGU,
-        Pesanan::STATUS_DITERIMA,
-        Pesanan::STATUS_DIKERJAKAN,
-    ];
-
     public function __construct(
         private BookingService $bookingService,
         private SparepartService $sparepartService,
@@ -60,8 +47,16 @@ class PesananController extends Controller
     public function index(Request $request): View
     {
         $status = $request->query('status');
-        $pencarian = $request->query('q');
+        $pencarian = mb_substr(trim((string) $request->query('q')), 0, 100);
         $lewatDeadline = $request->boolean('overdue');
+
+        $daftarStatus = [
+            Pesanan::STATUS_MENUNGGU, Pesanan::STATUS_DITERIMA, Pesanan::STATUS_DITOLAK,
+            Pesanan::STATUS_DIKERJAKAN, Pesanan::STATUS_SELESAI, Pesanan::STATUS_DIBATALKAN,
+        ];
+        if ($status !== null && ! in_array($status, $daftarStatus, true)) {
+            abort(422, 'Status tidak dikenali.');
+        }
 
         $pesanan = Pesanan::with(['pelanggan', 'mobil', 'slot'])
             ->when($status, fn ($q) => $q->where('status', $status))
@@ -113,7 +108,7 @@ class PesananController extends Controller
             'pesanan' => $pesanan,
             'daftarMekanik' => Mekanik::where('aktif', true)->orderBy('nama')->get(),
             'daftarSparepart' => Sparepart::where('stok', '>', 0)->orderBy('nama')->get(),
-            'bolehUbahRincian' => in_array($pesanan->status, self::STATUS_BOLEH_RINCIAN, true)
+            'bolehUbahRincian' => in_array($pesanan->status, Pesanan::STATUS_BOLEH_RINCIAN, true)
                 && Gate::allows('kelola-panel'),
         ]);
     }
@@ -185,7 +180,7 @@ class PesananController extends Controller
      */
     public function catatSparepart(CatatSparepartRequest $request, Pesanan $pesanan): JsonResponse
     {
-        if (! in_array($pesanan->status, self::STATUS_BOLEH_RINCIAN, true)) {
+        if (! in_array($pesanan->status, Pesanan::STATUS_BOLEH_RINCIAN, true)) {
             return $this->tolakAksi(
                 'Rincian hanya dapat diubah saat pesanan menunggu, diterima, atau dikerjakan. '
                 ."Pesanan {$pesanan->kode_pesanan} berstatus {$pesanan->status}."
@@ -210,7 +205,7 @@ class PesananController extends Controller
      */
     public function hapusSparepart(Request $request, Pesanan $pesanan, int $detail): JsonResponse
     {
-        if (! in_array($pesanan->status, self::STATUS_BOLEH_RINCIAN, true)) {
+        if (! in_array($pesanan->status, Pesanan::STATUS_BOLEH_RINCIAN, true)) {
             return $this->tolakAksi(
                 'Rincian hanya dapat diubah saat pesanan menunggu, diterima, atau dikerjakan. '
                 ."Pesanan {$pesanan->kode_pesanan} berstatus {$pesanan->status}."

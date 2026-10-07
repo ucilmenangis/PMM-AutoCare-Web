@@ -48,6 +48,16 @@ class SlotController extends Controller
         $presetAktif = $request->query('preset');
         $status = $request->query('status');
 
+        // Filter berasal dari link/URL yang bisa diketik manual, jadi nilai asing
+        // diabaikan (bukan error) — tabel kembali ke rentang default.
+        if (! is_string($presetAktif) || ! isset(self::PRESET[$presetAktif])) {
+            $presetAktif = null;
+        }
+
+        if (! in_array($status, [SlotJadwal::STATUS_DIBUKA, SlotJadwal::STATUS_DITUTUP, 'penuh'], true)) {
+            $status = null;
+        }
+
         [$dari, $sampai] = $this->tentukanRentang($request, $hariIni, $presetAktif);
 
         // Rentang terbalik ditukar agar tabel tidak kosong tanpa penjelasan.
@@ -124,11 +134,13 @@ class SlotController extends Controller
         $manual = $request->filled('dari') || $request->filled('sampai');
 
         if ($manual) {
-            $dari = $request->filled('dari')
-                ? Carbon::parse($request->date('dari'))
+            // Tanggal dari URL bisa salah ketik; nilai tak berformat Y-m-d
+            // diabaikan agar Carbon::parse tidak melempar error 500.
+            $dari = $this->tanggalValid($request->query('dari'))
+                ? Carbon::createFromFormat('Y-m-d', (string) $request->query('dari'))->startOfDay()
                 : $hariIni->copy();
-            $sampai = $request->filled('sampai')
-                ? Carbon::parse($request->date('sampai'))
+            $sampai = $this->tanggalValid($request->query('sampai'))
+                ? Carbon::createFromFormat('Y-m-d', (string) $request->query('sampai'))->startOfDay()
                 : $hariIni->copy()->addDays(6);
 
             return [$dari, $sampai];
@@ -136,6 +148,14 @@ class SlotController extends Controller
 
         // Default: hari ini sampai 6 hari ke depan.
         return [$hariIni->copy(), $hariIni->copy()->addDays(6)];
+    }
+
+    /** Apakah nilai berupa tanggal berformat Y-m-d yang sah. */
+    private function tanggalValid(mixed $nilai): bool
+    {
+        return is_string($nilai)
+            && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $nilai) === 1
+            && Carbon::hasFormat($nilai, 'Y-m-d');
     }
 
     public function update(UpdateSlotRequest $request, SlotJadwal $slot): JsonResponse

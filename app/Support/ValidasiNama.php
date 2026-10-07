@@ -29,9 +29,6 @@ class ValidasiNama
      */
     public const POLA = "/^[\p{L}\p{N}\s.,\-\_\/()&'\"°]+$/u";
 
-    /**
-     * Normalisasi untuk perbandingan duplikat: rapikan spasi + huruf kecil.
-     */
     /** Plat nomor Indonesia setelah dinormalkan, contoh: N 1234 AB, B 12 C. */
     public const POLA_PLAT = '/^[A-Z]{1,2} [0-9]{1,4}( [A-Z]{1,3})?$/';
 
@@ -52,6 +49,17 @@ class ValidasiNama
     public static function normalkan(?string $nama): string
     {
         return mb_strtolower(trim(preg_replace('/\s+/u', ' ', (string) $nama)), 'UTF-8');
+    }
+
+    /**
+     * Rapikan teks bebas sebelum divalidasi: buang spasi tepi dan spasi ganda.
+     *
+     * Dipakai `prepareForValidation()` agar " minta   ganti oli " tersimpan
+     * sebagai "minta ganti oli" dan cek panjang tidak dihitung dari spasi.
+     */
+    public static function rapikan(?string $teks): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', (string) $teks));
     }
 
     /**

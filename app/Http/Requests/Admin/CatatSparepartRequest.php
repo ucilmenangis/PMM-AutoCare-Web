@@ -26,6 +26,7 @@ class CatatSparepartRequest extends FormRequest
             'id_sparepart.exists' => 'Sparepart yang dipilih tidak ditemukan.',
             'jumlah.required' => 'Harap isi jumlah pemakaian.',
             'jumlah.min' => 'Jumlah pemakaian minimal :min.',
+            'jumlah.max' => 'Jumlah pemakaian maksimal :max per pencatatan.',
         ];
     }
 }
