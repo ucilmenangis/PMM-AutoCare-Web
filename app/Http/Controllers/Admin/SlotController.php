@@ -31,12 +31,21 @@ class SlotController extends Controller
      *
      * Preset didefinisikan sekali di sini supaya UI dan controller memakai
      * definisi yang sama — tidak ada duplikasi logika tanggal.
+     *
+     * Urutannya sengaja dari masa lalu ke masa kini. Preset ke depan
+     * (besok, 7 hari, bulan ini) sengaja TIDAK disediakan: command
+     * `slot:buat-otomatis` hanya mengisi hari yang sedang berjalan, jadi
+     * rentang mendatang selalu kosong dan hanya membingungkan admin.
+     *
+     * `dari`/`sampai` berisi offset hari (boleh negatif) atau nama batas
+     * khusus yang diterjemahkan `batasRentang()`.
      */
     private const PRESET = [
+        'semua-riwayat' => ['label' => 'Semua Riwayat', 'dari' => 'awal-data', 'sampai' => 'akhir-data'],
+        'bulan-lalu' => ['label' => 'Bulan Lalu', 'dari' => 'awal-bulan-lalu', 'sampai' => 'akhir-bulan-lalu'],
+        '7-hari-terakhir' => ['label' => '7 Hari Terakhir', 'dari' => -6, 'sampai' => 0],
+        'kemarin' => ['label' => 'Kemarin', 'dari' => -1, 'sampai' => -1],
         'hari-ini' => ['label' => 'Hari Ini', 'dari' => 0, 'sampai' => 0],
-        'besok' => ['label' => 'Besok', 'dari' => 1, 'sampai' => 1],
-        '7-hari' => ['label' => '7 Hari', 'dari' => 0, 'sampai' => 6],
-        'bulan-ini' => ['label' => 'Bulan Ini', 'dari' => 'awal-bulan', 'sampai' => 'akhir-bulan'],
     ];
 
     public function index(Request $request): View
@@ -120,15 +129,10 @@ class SlotController extends Controller
         if ($presetAktif !== null && isset(self::PRESET[$presetAktif])) {
             $aturan = self::PRESET[$presetAktif];
 
-            $dari = $aturan['dari'] === 'awal-bulan'
-                ? $hariIni->copy()->startOfMonth()
-                : $hariIni->copy()->addDays($aturan['dari']);
-
-            $sampai = $aturan['sampai'] === 'akhir-bulan'
-                ? $hariIni->copy()->endOfMonth()
-                : $hariIni->copy()->addDays($aturan['sampai']);
-
-            return [$dari, $sampai];
+            return [
+                $this->batasRentang($aturan['dari'], $hariIni),
+                $this->batasRentang($aturan['sampai'], $hariIni),
+            ];
         }
 
         $manual = $request->filled('dari') || $request->filled('sampai');
@@ -156,6 +160,42 @@ class SlotController extends Controller
         return is_string($nilai)
             && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $nilai) === 1
             && Carbon::hasFormat($nilai, 'Y-m-d');
+    }
+
+    /**
+     * Ubah penanda preset (offset hari atau nama batas) menjadi tanggal.
+     *
+     * Satu-satunya tempat penanda tanggal diterjemahkan, supaya penambah
+     * preset baru cukup menambah satu baris di `match`, bukan mengubah
+     * percabangan di `tentukanRentang()`.
+     */
+    private function batasRentang(string|int $nilai, Carbon $hariIni): Carbon
+    {
+        return match ($nilai) {
+            'awal-data' => $this->tanggalDataPertama(),
+            'akhir-data' => $this->tanggalDataTerakhir(),
+            // NoOverflow: 31 Maret dikurangi sebulan harus jatuh di 28/29
+            // Februari, bukan melompat ke 3 Maret.
+            'awal-bulan-lalu' => $hariIni->copy()->subMonthNoOverflow()->startOfMonth(),
+            'akhir-bulan-lalu' => $hariIni->copy()->subMonthNoOverflow()->endOfMonth(),
+            default => $hariIni->copy()->addDays((int) $nilai),
+        };
+    }
+
+    /** Tanggal slot paling awal yang tersimpan; hari ini bila tabel kosong. */
+    private function tanggalDataPertama(): Carbon
+    {
+        $tanggal = SlotJadwal::query()->min('tanggal');
+
+        return $tanggal ? Carbon::parse($tanggal) : WaktuBisnis::hariIni();
+    }
+
+    /** Tanggal slot paling akhir yang tersimpan; hari ini bila tabel kosong. */
+    private function tanggalDataTerakhir(): Carbon
+    {
+        $tanggal = SlotJadwal::query()->max('tanggal');
+
+        return $tanggal ? Carbon::parse($tanggal) : WaktuBisnis::hariIni();
     }
 
     public function update(UpdateSlotRequest $request, SlotJadwal $slot): JsonResponse

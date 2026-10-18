@@ -6,6 +6,7 @@ use App\Models\Mekanik;
 use App\Models\SlotJadwal;
 use App\Models\User;
 use App\Support\WaktuBisnis;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -13,7 +14,8 @@ use Tests\TestCase;
  * Filter rentang waktu & status pada tabel slot (halaman /admin/slot).
  *
  * Dua kelompok filter yang diuji:
- *   1. Preset waktu: hari-ini, besok, 7-hari, bulan-ini + rentang manual.
+ *   1. Preset waktu: semua-riwayat, bulan-lalu, 7-hari-terakhir, kemarin,
+ *      hari-ini, besok, 7-hari, bulan-ini + rentang manual.
  *   2. Status: dibuka, ditutup, penuh (turunan: terisi >= kapasitas).
  */
 class SlotFilterTest extends TestCase
@@ -29,6 +31,13 @@ class SlotFilterTest extends TestCase
         // Kuota maksimal diikat ke jumlah mekanik aktif (temuan BA #6).
         Mekanik::create(['nama' => 'Andi Wijaya', 'spesialis' => 'mesin', 'aktif' => true]);
         Mekanik::create(['nama' => 'Joko Susilo', 'spesialis' => 'kaki-kaki', 'aktif' => true]);
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
     }
 
     /**
@@ -96,41 +105,129 @@ class SlotFilterTest extends TestCase
             ->assertDontSee($this->penanda($besok));
     }
 
-    public function test_preset_besok_hanya_menampilkan_slot_besok(): void
+    /**
+     * Preset ke depan (besok, 7 hari, bulan ini) sengaja tidak disediakan:
+     * `slot:buat-otomatis` hanya mengisi hari berjalan, jadi rentang itu
+     * selalu kosong. Nilai preset lama harus jatuh ke rentang default.
+     */
+    public function test_preset_ke_depan_tidak_lagi_dikenal(): void
     {
         $hariIni = $this->buatSlot(0);
         $besok = $this->buatSlot(1, '13:30');
 
-        $this->get('/admin/slot?preset=besok')
+        foreach (['besok', '7-hari', 'bulan-ini'] as $presetLama) {
+            $this->get('/admin/slot?preset='.$presetLama)
+                ->assertOk()
+                // Default = hari ini s/d +6 hari, jadi keduanya tetap tampil.
+                ->assertSee($this->penanda($hariIni))
+                ->assertSee($this->penanda($besok));
+        }
+    }
+
+    public function test_preset_kemarin_hanya_menampilkan_slot_kemarin(): void
+    {
+        $hariIni = $this->buatSlot(0);
+        $kemarin = $this->buatSlot(-1, '13:30');
+
+        $this->get('/admin/slot?preset=kemarin')
             ->assertOk()
-            ->assertSee($this->penanda($besok))
-            // Slot hari ini tidak boleh ikut tampil.
+            ->assertSee($this->penanda($kemarin))
             ->assertDontSee($this->penanda($hariIni));
     }
 
-    public function test_preset_7_hari_menampilkan_tujuh_hari_ke_depan(): void
+    public function test_preset_7_hari_terakhir_mencakup_hari_ini_dan_enam_hari_ke_belakang(): void
     {
         $hariIni = $this->buatSlot(0);
-        $hariKeenam = $this->buatSlot(6);
-        $diLuarJendela = $this->buatSlot(7);
+        $hariKeenam = $this->buatSlot(-6, '13:30');
+        $diLuarJendela = $this->buatSlot(-7, '15:30');
 
-        $this->get('/admin/slot?preset=7-hari')
+        $this->get('/admin/slot?preset=7-hari-terakhir')
             ->assertOk()
             ->assertSee($this->penanda($hariIni))
             ->assertSee($this->penanda($hariKeenam))
             ->assertDontSee($this->penanda($diLuarJendela));
     }
 
-    public function test_preset_bulan_ini_mencakup_seluruh_bulan(): void
+    public function test_preset_7_hari_terakhir_tidak_menampilkan_hari_besok(): void
     {
-        $hariIni = WaktuBisnis::hariIni();
-        $this->buatSlot(0);
-        $this->buatSlot(20);
+        $besok = $this->buatSlot(1);
 
-        $this->get('/admin/slot?preset=bulan-ini')
+        $this->get('/admin/slot?preset=7-hari-terakhir')
             ->assertOk()
-            ->assertSeeText($hariIni->copy()->startOfMonth()->translatedFormat('d M Y'))
-            ->assertSeeText($hariIni->copy()->endOfMonth()->translatedFormat('d M Y'));
+            ->assertDontSee($this->penanda($besok));
+    }
+
+    public function test_preset_bulan_lalu_mencakup_seluruh_bulan_lalu(): void
+    {
+        // Tanggal dipatok di tengah bulan agar "sebulan ke belakang" tidak
+        // bergantung pada tanggal sekian berjalan.
+        Carbon::setTestNow(Carbon::parse('2026-10-15 03:00:00', 'UTC'));
+
+        $bulanLalu = WaktuBisnis::hariIni()->subMonthNoOverflow();
+        $slotBulanLalu = $this->buatSlot(-20);
+
+        $this->get('/admin/slot?preset=bulan-lalu')
+            ->assertOk()
+            ->assertSeeText($bulanLalu->copy()->startOfMonth()->translatedFormat('d M Y'))
+            ->assertSeeText($bulanLalu->copy()->endOfMonth()->translatedFormat('d M Y'))
+            ->assertSee($this->penanda($slotBulanLalu));
+    }
+
+    public function test_preset_bulan_lalu_tidak_bocor_ke_bulan_ini(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-10-15 03:00:00', 'UTC'));
+
+        $slotBulanIni = $this->buatSlot(0);
+
+        $this->get('/admin/slot?preset=bulan-lalu')
+            ->assertOk()
+            ->assertDontSee($this->penanda($slotBulanIni));
+    }
+
+    /**
+     * 31 Maret dikurangi sebulan harus mendarat di akhir Februari, bukan
+     * melompat ke 3 Maret — penjaga `subMonthNoOverflow()`.
+     */
+    public function test_bulan_lalu_dari_31_maret_mendarat_di_februari(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-03-31 03:00:00', 'UTC'));
+
+        $this->get('/admin/slot?preset=bulan-lalu')
+            ->assertOk()
+            ->assertSeeText('01 Feb 2026')
+            ->assertSeeText('28 Feb 2026');
+    }
+
+    public function test_preset_semua_riwayat_menampilkan_slot_terlama_dan_terbaru(): void
+    {
+        $terlama = $this->buatSlot(-30);
+        $terbaru = $this->buatSlot(30, '13:30');
+
+        $this->get('/admin/slot?preset=semua-riwayat')
+            ->assertOk()
+            ->assertSee($this->penanda($terlama))
+            ->assertSee($this->penanda($terbaru))
+            ->assertSeeText($this->rentangLabel($terlama, $terbaru));
+    }
+
+    public function test_preset_semua_riwayat_saat_tabel_kosong_tidak_error(): void
+    {
+        $this->get('/admin/slot?preset=semua-riwayat')
+            ->assertOk()
+            ->assertSeeText('Belum ada slot pada periode ini');
+    }
+
+    public function test_preset_semua_riwayat_mempertahankan_status(): void
+    {
+        $this->get('/admin/slot?status=dibuka')
+            ->assertOk()
+            ->assertSee('preset=semua-riwayat&amp;status=dibuka', false);
+    }
+
+    /** Label rentang seperti yang dirender footer filter: "d M Y – d M Y". */
+    private function rentangLabel(SlotJadwal $awal, SlotJadwal $akhir): string
+    {
+        return $awal->tanggal->translatedFormat('d M Y').' – '.$akhir->tanggal->translatedFormat('d M Y');
     }
 
     // ==================================================================
@@ -169,10 +266,10 @@ class SlotFilterTest extends TestCase
 
     public function test_filter_status_dibuka(): void
     {
-        $dibuka = $this->buatSlot(1, '08:30', ['status' => SlotJadwal::STATUS_DIBUKA]);
-        $ditutup = $this->buatSlot(1, '10:30', ['status' => SlotJadwal::STATUS_DITUTUP]);
+        $dibuka = $this->buatSlot(-1, '08:30', ['status' => SlotJadwal::STATUS_DIBUKA]);
+        $ditutup = $this->buatSlot(-1, '10:30', ['status' => SlotJadwal::STATUS_DITUTUP]);
 
-        $this->get('/admin/slot?preset=besok&status=dibuka')
+        $this->get('/admin/slot?preset=kemarin&status=dibuka')
             ->assertOk()
             ->assertSee($this->penanda($dibuka))
             ->assertDontSee($this->penanda($ditutup));
@@ -180,10 +277,10 @@ class SlotFilterTest extends TestCase
 
     public function test_filter_status_ditutup(): void
     {
-        $dibuka = $this->buatSlot(1, '08:30', ['status' => SlotJadwal::STATUS_DIBUKA]);
-        $ditutup = $this->buatSlot(1, '10:30', ['status' => SlotJadwal::STATUS_DITUTUP]);
+        $dibuka = $this->buatSlot(-1, '08:30', ['status' => SlotJadwal::STATUS_DIBUKA]);
+        $ditutup = $this->buatSlot(-1, '10:30', ['status' => SlotJadwal::STATUS_DITUTUP]);
 
-        $this->get('/admin/slot?preset=besok&status=ditutup')
+        $this->get('/admin/slot?preset=kemarin&status=ditutup')
             ->assertOk()
             ->assertSee($this->penanda($ditutup))
             ->assertDontSee($this->penanda($dibuka));
@@ -195,10 +292,10 @@ class SlotFilterTest extends TestCase
      */
     public function test_filter_status_penuh(): void
     {
-        $kosong = $this->buatSlot(1, '08:30', ['kapasitas' => 2, 'terisi' => 0]);
-        $penuh = $this->buatSlot(1, '10:30', ['kapasitas' => 2, 'terisi' => 2]);
+        $kosong = $this->buatSlot(-1, '08:30', ['kapasitas' => 2, 'terisi' => 0]);
+        $penuh = $this->buatSlot(-1, '10:30', ['kapasitas' => 2, 'terisi' => 2]);
 
-        $this->get('/admin/slot?preset=besok&status=penuh')
+        $this->get('/admin/slot?preset=kemarin&status=penuh')
             ->assertOk()
             ->assertSee($this->penanda($penuh))
             ->assertDontSee($this->penanda($kosong));
@@ -210,7 +307,8 @@ class SlotFilterTest extends TestCase
         $b = $this->buatSlot(1, '10:30', ['status' => SlotJadwal::STATUS_DITUTUP]);
         $c = $this->buatSlot(1, '13:30', ['kapasitas' => 2, 'terisi' => 2]);
 
-        $this->get('/admin/slot?preset=besok')
+        // Tanpa preset → rentang default (hari ini s/d +6) memuat ketiganya.
+        $this->get('/admin/slot')
             ->assertOk()
             ->assertSee($this->penanda($a))
             ->assertSee($this->penanda($b))
@@ -223,12 +321,12 @@ class SlotFilterTest extends TestCase
 
     public function test_preset_dan_status_dapat_digabung(): void
     {
-        $cocok = $this->buatSlot(1, '08:30', ['status' => SlotJadwal::STATUS_DIBUKA]);
-        $tanggalBeda = $this->buatSlot(3, '08:30', ['status' => SlotJadwal::STATUS_DIBUKA]);
-        $statusDitutup = $this->buatSlot(1, '10:30', ['status' => SlotJadwal::STATUS_DITUTUP]);
+        $cocok = $this->buatSlot(-1, '08:30', ['status' => SlotJadwal::STATUS_DIBUKA]);
+        $tanggalBeda = $this->buatSlot(-3, '08:30', ['status' => SlotJadwal::STATUS_DIBUKA]);
+        $statusDitutup = $this->buatSlot(-1, '10:30', ['status' => SlotJadwal::STATUS_DITUTUP]);
 
-        // Preset "besok" + status "dibuka" → hanya slot pertama yang cocok.
-        $this->get('/admin/slot?preset=besok&status=dibuka')
+        // Preset "kemarin" + status "dibuka" → hanya slot pertama yang cocok.
+        $this->get('/admin/slot?preset=kemarin&status=dibuka')
             ->assertOk()
             ->assertSee($this->penanda($cocok))
             ->assertDontSee($this->penanda($tanggalBeda))
@@ -240,11 +338,12 @@ class SlotFilterTest extends TestCase
         $this->get('/admin/slot')
             ->assertOk()
             ->assertSeeText('Rentang Waktu')
-            ->assertSeeText('Status Slot')
+            ->assertSeeText('Semua Riwayat')
+            ->assertSeeText('Bulan Lalu')
+            ->assertSeeText('7 Hari Terakhir')
+            ->assertSeeText('Kemarin')
             ->assertSeeText('Hari Ini')
-            ->assertSeeText('Besok')
-            ->assertSeeText('7 Hari')
-            ->assertSeeText('Bulan Ini')
+            ->assertSeeText('Status Slot')
             ->assertSeeText('Semua')
             ->assertSeeText('Dibuka')
             ->assertSeeText('Penuh')
@@ -280,8 +379,8 @@ class SlotFilterTest extends TestCase
     {
         $this->get('/admin/slot?status=dibuka')
             ->assertOk()
-            ->assertSee('preset=hari-ini&amp;status=dibuka', false)
-            ->assertSee('preset=besok&amp;status=dibuka', false);
+            ->assertSee('preset=semua-riwayat&amp;status=dibuka', false)
+            ->assertSee('preset=hari-ini&amp;status=dibuka', false);
     }
 
     public function test_preset_tidak_dikenal_diabaikan(): void
