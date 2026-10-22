@@ -3,20 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Admin\StoreMekanikRequest;
-use App\Http\Requests\Admin\UpdateMekanikRequest;
 use App\Models\Mekanik;
 use App\Models\Pesanan;
+use App\Support\ValidasiNama;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /**
- * Master data mekanik bengkel.
- *
- * Mekanik tidak punya akun login — seluruh datanya dikelola admin, dan
- * progresnya dicatat atas nama admin. Karena itu halaman ini murni CRUD
- * data master, bukan manajemen pengguna.
+ * Master data mekanik bengkel. Mekanik tidak punya akun login,
+ * sehingga seluruh data dan progresnya dicatat oleh admin.
  */
 class MekanikController extends Controller
 {
@@ -40,25 +37,24 @@ class MekanikController extends Controller
                 'aktif' => $mekanik->where('aktif', true)->count(),
                 'bertugas' => $mekanik->where('tugas_berjalan', '>', 0)->count(),
             ],
-            // Saran bidang keahlian untuk <datalist>: tetap teks bebas,
-            // tetapi memudahkan admin memilih nilai yang sudah pernah dipakai.
             'saranSpesialis' => $this->saranSpesialis(),
         ]);
     }
 
-    public function store(StoreMekanikRequest $request): JsonResponse
+    public function store(Request $request): JsonResponse
     {
-        // Aturan & pesan validasi tinggal di StoreMekanikRequest — memanggil
-        // validate() lagi di sini tidak akan pernah dieksekusi, karena
-        // FormRequest sudah menyelesaikan validasinya lebih dulu.
-        $data = $request->validated();
+        $request->merge($this->rapikanInput($request));
 
-        $mekanik = Mekanik::create([
-            'nama' => $data['nama'],
-            'spesialis' => $data['spesialis'],
-            'no_hp' => $data['no_hp'],
-            'aktif' => true,
-        ]);
+        $data = $request->validate(
+            [
+                'nama' => ['required', 'string', 'min:4', 'max:40', 'regex:'.ValidasiNama::POLA, 'regex:/\p{L}/u', ValidasiNama::aturanUnik(Mekanik::class)],
+                'spesialis' => ['required', 'string', 'min:3', 'max:20', 'regex:'.ValidasiNama::POLA, 'regex:/\p{L}/u'],
+                'no_hp' => ['required', ValidasiNama::ATURAN_NO_HP],
+            ],
+            $this->pesanValidasi(),
+        );
+
+        $mekanik = Mekanik::create([...$data, 'aktif' => true]);
 
         return response()->json([
             'status' => 'success',
@@ -66,21 +62,25 @@ class MekanikController extends Controller
         ]);
     }
 
-    public function update(UpdateMekanikRequest $request, Mekanik $mekanik): JsonResponse
+    public function update(Request $request, Mekanik $mekanik): JsonResponse
     {
-        // Aturan & pesan validasi tinggal di UpdateMekanikRequest.
-        $data = $request->validated();
+        $request->merge([...$this->rapikanInput($request), 'aktif' => $request->boolean('aktif')]);
+
+        $data = $request->validate(
+            [
+                'nama' => ['required', 'string', 'min:4', 'max:40', 'regex:'.ValidasiNama::POLA, 'regex:/\p{L}/u', ValidasiNama::aturanUnik(Mekanik::class, 'nama', $mekanik->id_mekanik)],
+                'spesialis' => ['required', 'string', 'min:3', 'max:20', 'regex:'.ValidasiNama::POLA, 'regex:/\p{L}/u'],
+                'no_hp' => ['required', ValidasiNama::ATURAN_NO_HP],
+                'aktif' => ['required', 'boolean'],
+            ],
+            $this->pesanValidasi(),
+        );
 
         if ($mekanik->aktif && ! $data['aktif'] && ($tolak = $this->tolakNonaktifSaatBertugas($mekanik))) {
             return $tolak;
         }
 
-        $mekanik->update([
-            'nama' => $data['nama'],
-            'spesialis' => $data['spesialis'],
-            'no_hp' => $data['no_hp'],
-            'aktif' => $data['aktif'],
-        ]);
+        $mekanik->update($data);
 
         return response()->json([
             'status' => 'success',
@@ -88,12 +88,7 @@ class MekanikController extends Controller
         ]);
     }
 
-    /**
-     * Aktifkan / nonaktifkan mekanik tanpa menghapusnya.
-     *
-     * Mekanik nonaktif tidak muncul pada pilihan penugasan, tetapi seluruh
-     * riwayat pengerjaannya tetap utuh.
-     */
+    /** Aktifkan/nonaktifkan mekanik tanpa menghapus riwayat pengerjaannya. */
     public function toggle(Mekanik $mekanik): JsonResponse
     {
         if ($mekanik->aktif && ($tolak = $this->tolakNonaktifSaatBertugas($mekanik))) {
@@ -110,15 +105,7 @@ class MekanikController extends Controller
         ]);
     }
 
-    /**
-     * Hapus mekanik (soft delete).
-     *
-     * Ditolak selama mekanik masih mengerjakan pesanan aktif, karena
-     * memindahkan pekerjaan yang sedang berjalan harus jadi keputusan sadar.
-     *
-     * Menggunakan soft delete supaya nama mekanik tetap terbaca pada riwayat
-     * pengerjaan dan nota pelanggan lama setelah ia resign.
-     */
+    /** Soft delete agar nama mekanik tetap terbaca pada nota pelanggan lama. */
     public function destroy(Mekanik $mekanik): JsonResponse
     {
         $tugasBerjalan = $mekanik->jumlahTugasBerjalan();
@@ -143,11 +130,33 @@ class MekanikController extends Controller
         return response()->json(['status' => 'success', 'message' => $pesan]);
     }
 
-    /**
-     * Daftar bidang keahlian yang sudah pernah dipakai, untuk saran input.
-     *
-     * @return Collection<int, string>
-     */
+    /** Buang spasi tepi nama & spesialis, tanpa memaksa kapitalisasi. */
+    private function rapikanInput(Request $request): array
+    {
+        return [
+            'nama' => is_string($request->nama) ? trim($request->nama) : $request->nama,
+            'spesialis' => is_string($request->spesialis) ? trim($request->spesialis) : $request->spesialis,
+        ];
+    }
+
+    /** @return array<string, string> */
+    private function pesanValidasi(): array
+    {
+        return [
+            'nama.required' => 'Field nama harus diisi!',
+            'nama.min' => 'Nama mekanik minimal 4 karakter!',
+            'nama.max' => 'Nama mekanik maksimal 40 karakter!',
+            'nama.regex' => 'Nama mekanik harus mengandung huruf dan tidak boleh memakai simbol seperti #, $, %, @, atau { }.',
+            'spesialis.required' => 'Field spesialis harus diisi!',
+            'spesialis.min' => 'Spesialis minimal 3 karakter!',
+            'spesialis.max' => 'Spesialis maksimal 20 karakter!',
+            'spesialis.regex' => 'Spesialis harus mengandung huruf dan tidak boleh memakai simbol seperti #, $, %, @, atau { }.',
+            'no_hp.required' => 'Field nomor hp mekanik harus diisi!',
+            'no_hp.digits_between' => 'Nomor HP harus berupa angka 10–13 digit!',
+        ];
+    }
+
+    /** Tolak penonaktifan selama mekanik masih memegang pesanan aktif. */
     private function tolakNonaktifSaatBertugas(Mekanik $mekanik): ?JsonResponse
     {
         $tugasBerjalan = $mekanik->jumlahTugasBerjalan();
@@ -163,7 +172,12 @@ class MekanikController extends Controller
         ], 422);
     }
 
-    private function saranSpesialis()
+    /**
+     * Bidang keahlian yang pernah dipakai, untuk saran input.
+     *
+     * @return Collection<int, string>
+     */
+    private function saranSpesialis(): Collection
     {
         return Mekanik::withTrashed()
             ->select('spesialis')

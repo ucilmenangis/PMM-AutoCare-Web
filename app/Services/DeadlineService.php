@@ -44,6 +44,9 @@ class DeadlineService
     /** Batas atas ambang merah */
     public const THRESHOLD_MAKS = 120;
 
+    /** Batas atas perkiraan selesai: 2 hari (48 jam). */
+    public const DURASI_MAKS = 2880;
+
     /** Status pesanan yang masih boleh diubah deadline-nya. */
     private const STATUS_BOLEH_DEADLINE = [
         Pesanan::STATUS_DITERIMA,

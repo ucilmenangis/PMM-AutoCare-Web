@@ -3,42 +3,27 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Admin\UpdateSlotRequest;
+use App\Models\Mekanik;
+use App\Models\Pesanan;
 use App\Models\SlotJadwal;
 use App\Support\WaktuBisnis;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator as ValidatorFacade;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 use Illuminate\View\View;
 
 /**
- * Manajemen slot & jadwal servis.
- *
- * Slot TIDAK dibuat atau dihapus dari halaman ini. Jadwal harian digenerate
- * otomatis oleh command `slot:buat-otomatis` (00:00 WIB) dari jumlah + durasi
- * template di config, sehingga owner tidak pernah menambah slot manual.
- * Admin hanya:
- *   1. mengedit kuota / jam slot, dan
- *   2. membuka atau menutup slot.
- *
- * Slot yang dibuka adalah prasyarat booking dari aplikasi mobile —
- * pelanggan hanya bisa memesan slot yang lolos gate (konsep_api.md § 1.4).
+ * Manajemen slot & jadwal servis. Slot tidak dibuat/dihapus di sini —
+ * command `slot:buat-otomatis` yang menggenerate jadwal harian.
  */
 class SlotController extends Controller
 {
     /**
-     * Rentang waktu siap pakai pada filter tabel slot.
-     *
-     * Preset didefinisikan sekali di sini supaya UI dan controller memakai
-     * definisi yang sama — tidak ada duplikasi logika tanggal.
-     *
-     * Urutannya sengaja dari masa lalu ke masa kini. Preset ke depan
-     * (besok, 7 hari, bulan ini) sengaja TIDAK disediakan: command
-     * `slot:buat-otomatis` hanya mengisi hari yang sedang berjalan, jadi
-     * rentang mendatang selalu kosong dan hanya membingungkan admin.
-     *
-     * `dari`/`sampai` berisi offset hari (boleh negatif) atau nama batas
-     * khusus yang diterjemahkan `batasRentang()`.
+     * Preset filter tabel slot, urut dari masa lalu ke masa kini.
+     * `dari`/`sampai` berisi offset hari (boleh negatif) atau nama batas khusus.
      */
     private const PRESET = [
         'semua-riwayat' => ['label' => 'Semua Riwayat', 'dari' => 'awal-data', 'sampai' => 'akhir-data'],
@@ -74,14 +59,9 @@ class SlotController extends Controller
             [$dari, $sampai] = [$sampai, $dari];
         }
 
-        // Penuh = kondisi turunan (terisi >= kapasitas), bukan status
-        // tersimpan — disaring lewat perbandingan kolom.
-        //
-        // whereDate() dipakai, BUKAN whereBetween('tanggal', [...]): driver
-        // menyimpan kolom DATE dengan cara berbeda — MySQL `2026-09-29`,
-        // SQLite `2026-09-29 00:00:00`. Perbandingan antara pada SQLite akan
-        // membuang slot di batas akhir rentang, sehingga tabel tampak kosong
-        // walau datanya ada.
+        // Penuh = kondisi turunan (terisi >= kapasitas), bukan status tersimpan.
+        // whereDate() wajib: SQLite menyimpan DATE dengan jam 00:00:00, sehingga
+        // whereBetween membuang slot di batas akhir rentang.
         $slot = SlotJadwal::query()
             ->whereDate('tanggal', '>=', $dari->toDateString())
             ->whereDate('tanggal', '<=', $sampai->toDateString())
@@ -116,11 +96,8 @@ class SlotController extends Controller
     }
 
     /**
-     * Hitung tanggal awal & akhir dari preset atau input rentang manual.
-     *
-     * Urutan prioritas: preset → rentang manual (`dari`/`sampai`) → default.
-     * Rentang manual sengaja mengalahkan preset kosong, tapi preset menang
-     * bila keduanya dikirim (admin baru saja mengklik tombol preset).
+     * Hitung rentang dari preset, lalu rentang manual, lalu default.
+     * Preset menang bila dikirim, karena admin baru saja mengklik tombolnya.
      *
      * @return array{0: Carbon, 1: Carbon}
      */
@@ -164,10 +141,7 @@ class SlotController extends Controller
 
     /**
      * Ubah penanda preset (offset hari atau nama batas) menjadi tanggal.
-     *
-     * Satu-satunya tempat penanda tanggal diterjemahkan, supaya penambah
-     * preset baru cukup menambah satu baris di `match`, bukan mengubah
-     * percabangan di `tentukanRentang()`.
+     * Satu-satunya tempat penanda tanggal diterjemahkan.
      */
     private function batasRentang(string|int $nilai, Carbon $hariIni): Carbon
     {
@@ -198,17 +172,38 @@ class SlotController extends Controller
         return $tanggal ? Carbon::parse($tanggal) : WaktuBisnis::hariIni();
     }
 
-    public function update(UpdateSlotRequest $request, SlotJadwal $slot): JsonResponse
+    public function update(Request $request, SlotJadwal $slot): JsonResponse
     {
-        $data = $request->validated();
+        $validator = ValidatorFacade::make($request->all(), [
+            'jam_mulai' => ['required', 'date_format:H:i'],
+            'jam_selesai' => ['required', 'date_format:H:i', 'after:jam_mulai'],
+            'kuota' => ['required', 'integer', 'min:1', 'max:'.$this->kuotaMaksimal()],
+            'status' => ['required', Rule::in([SlotJadwal::STATUS_DIBUKA, SlotJadwal::STATUS_DITUTUP])],
+        ], [
+            'jam_mulai.required' => 'Jam mulai wajib diisi.',
+            'jam_mulai.date_format' => 'Format jam mulai tidak valid (contoh: 08:00).',
+            'jam_selesai.required' => 'Jam selesai wajib diisi.',
+            'jam_selesai.after' => 'Jam selesai harus lebih besar dari jam mulai.',
+            'kuota.required' => 'Kuota wajib diisi.',
+            'kuota.min' => 'Kuota minimal 1.',
+            'kuota.max' => 'Kuota maksimal :max — sesuaikan dengan jumlah mekanik aktif.',
+            'status.required' => 'Status slot wajib dipilih.',
+            'status.in' => 'Status slot tidak valid.',
+        ]);
 
-        // Kuota tidak boleh dikecilkan di bawah jumlah yang sudah terpakai.
-        if ($data['kuota'] < $slot->terisi) {
-            return response()->json([
-                'status' => 'error',
-                'message' => "Kuota tidak boleh kurang dari {$slot->terisi} slot yang sudah terisi.",
-            ], 422);
-        }
+        $validator->after(function (Validator $v) use ($request, $slot): void {
+            if ($v->errors()->isNotEmpty()) {
+                return;
+            }
+
+            $masalah = $this->periksaPerubahanSlot($request, $slot);
+
+            if ($masalah !== null) {
+                $v->errors()->add($masalah['field'], $masalah['pesan']);
+            }
+        });
+
+        $data = $validator->validate();
 
         $slot->update([
             'jam_mulai' => $data['jam_mulai'],
@@ -242,5 +237,131 @@ class SlotController extends Controller
             'status' => 'success',
             'message' => 'Status slot berhasil diperbarui menjadi '.strtoupper($label).'.',
         ]);
+    }
+
+    /** Kuota maksimal diikat ke jumlah mekanik aktif (temuan BA #6). */
+    private function kuotaMaksimal(): int
+    {
+        return max(1, Mekanik::where('aktif', true)->count());
+    }
+
+    /**
+     * Samakan jam ke H:i:s agar perbandingan string setara dengan jam.
+     * Input `<input type="time">` berformat H:i, sedangkan config memakai H:i:s.
+     */
+    private function normalkanJam(?string $jam): string
+    {
+        return substr_count((string) $jam, ':') === 1 ? $jam.':00' : (string) $jam;
+    }
+
+    /**
+     * Jalankan lima penjagaan berurutan; yang pertama gagal langsung dipakai.
+     *
+     * @return array{field: string, pesan: string}|null
+     */
+    private function periksaPerubahanSlot(Request $request, SlotJadwal $slot): ?array
+    {
+        $jamMulai = $this->normalkanJam($request->input('jam_mulai'));
+        $jamSelesai = $this->normalkanJam($request->input('jam_selesai'));
+
+        return $this->masalahSlotLewat($slot)
+            ?? $this->masalahJamSudahDipesan($slot, $jamMulai, $jamSelesai)
+            ?? $this->masalahJamOperasional($jamMulai, $jamSelesai)
+            ?? $this->masalahWaktuMulaiLampau($request, $slot)
+            ?? $this->masalahKuotaTerisi($request, $slot)
+            ?? $this->masalahTumpangTindih($jamMulai, $jamSelesai, $slot);
+    }
+
+    /** Slot yang waktunya sudah lewat tidak boleh diubah lagi. */
+    private function masalahSlotLewat(SlotJadwal $slot): ?array
+    {
+        if ($slot->waktuMulai()->isAfter(WaktuBisnis::sekarang())) {
+            return null;
+        }
+
+        return [
+            'field' => 'jam_mulai',
+            'pesan' => "Slot ini sudah lewat ({$slot->tanggal->format('d/m/Y')} "
+                .substr($slot->jam_mulai, 0, 5).') dan jadwalnya tidak dapat diubah lagi.',
+        ];
+    }
+
+    /** Jam slot yang sudah dipesan tidak boleh dipindah (temuan BA #3). */
+    private function masalahJamSudahDipesan(SlotJadwal $slot, string $jamMulai, string $jamSelesai): ?array
+    {
+        $jamBerubah = $jamMulai !== $this->normalkanJam($slot->jam_mulai)
+            || $jamSelesai !== $this->normalkanJam($slot->jam_selesai);
+
+        if (! $jamBerubah || ! $slot->pesanan()->whereIn('status', Pesanan::STATUS_AKTIF)->exists()) {
+            return null;
+        }
+
+        return [
+            'field' => 'jam_mulai',
+            'pesan' => 'Jam slot ini tidak dapat diubah karena sudah ada pesanan aktif. '
+                .'Ubah kuota atau tutup slot, lalu buat slot baru bila perlu jam lain.',
+        ];
+    }
+
+    /** Jam harus di dalam jam operasional bengkel (config app.jam_buka/jam_tutup). */
+    private function masalahJamOperasional(string $jamMulai, string $jamSelesai): ?array
+    {
+        if ($jamMulai >= config('app.jam_buka') && $jamSelesai <= config('app.jam_tutup')) {
+            return null;
+        }
+
+        return [
+            'field' => 'jam_mulai',
+            'pesan' => 'Jam operasional bengkel: '.substr(config('app.jam_buka'), 0, 5)
+                .' s.d. '.substr(config('app.jam_tutup'), 0, 5).'.',
+        ];
+    }
+
+    /** Waktu mulai slot harus masih di depan waktu bisnis sekarang. */
+    private function masalahWaktuMulaiLampau(Request $request, SlotJadwal $slot): ?array
+    {
+        $mulai = WaktuBisnis::gabung($slot->tanggal, $request->input('jam_mulai'));
+
+        if ($mulai->isAfter(WaktuBisnis::sekarang())) {
+            return null;
+        }
+
+        return ['field' => 'jam_mulai', 'pesan' => 'Waktu mulai slot harus lebih besar dari waktu bisnis sekarang.'];
+    }
+
+    /** Kuota tidak boleh dikecilkan di bawah jumlah yang sudah terisi. */
+    private function masalahKuotaTerisi(Request $request, SlotJadwal $slot): ?array
+    {
+        if ((int) $request->input('kuota') >= (int) $slot->terisi) {
+            return null;
+        }
+
+        return [
+            'field' => 'kuota',
+            'pesan' => "Kuota tidak boleh lebih kecil dari jumlah yang sudah terisi ({$slot->terisi} mobil).",
+        ];
+    }
+
+    /**
+     * Cegah dua slot di tanggal sama saling menimpa rentang waktunya.
+     * Perbandingan `jam_mulai` saja tidak cukup: 08–10 dan 09–11 juga bentrok.
+     */
+    private function masalahTumpangTindih(string $jamMulai, string $jamSelesai, SlotJadwal $slot): ?array
+    {
+        $bentrok = SlotJadwal::whereDate('tanggal', $slot->tanggal)
+            ->where('id_slot', '!=', $slot->id_slot)
+            ->get(['jam_mulai', 'jam_selesai'])
+            ->contains(fn (SlotJadwal $lain) => $jamMulai < substr($lain->jam_selesai, 0, 5)
+                && substr($lain->jam_mulai, 0, 5) < $jamSelesai);
+
+        if (! $bentrok) {
+            return null;
+        }
+
+        return [
+            'field' => 'jam_mulai',
+            'pesan' => 'Jam slot tumpang tindih dengan slot lain di tanggal ini. '
+                .'Pilih rentang yang tidak saling menimpa.',
+        ];
     }
 }

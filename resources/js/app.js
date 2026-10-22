@@ -128,48 +128,131 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
-     * Isi kolom DURASI menit dari saran estimasi layanan, atur batas
+     * Batas kolom deadline dibaca dari wrapper (data-*), bukan dari tiap
+     * input — satu sumber kebenaran, diisi Blade dari DeadlineService.
+     */
+    const terimaDurasiWrap = document.getElementById('terima-durasi-wrap');
+    const elDurasiJam = document.getElementById('terima-durasi-jam');
+    const elDurasiMenit = document.getElementById('terima-durasi-menit');
+    const elDurasiTotal = document.getElementById('terima-durasi-total');
+    const elAmbangMerah = document.getElementById('terima-ambang-merah');
+
+    const BATAS_DURASI = parseInt(terimaDurasiWrap?.dataset.durasiMax || '2880', 10);
+    // 2880 menit → 48 jam; batas jam & menit diturunkan dari plafon yang sama.
+    const BATAS_JAM_DURASI = parseInt(terimaDurasiWrap?.dataset.jamMax || '48', 10);
+    // Batas asli ambang dibaca sekali, sebelum JS menimpa atribut `max`.
+    const BATAS_AMBANG = parseInt(elAmbangMerah?.getAttribute('max') || '120', 10);
+
+    /**
+     * Pangkas angka yang diketik bebas pada pasangan jam : menit.
+     *
+     * `max` pada <input type="number"> hanya menahan tombol panah dan
+     * validasi submit — pengguna tetap bisa mengetik 999999. Angka di luar
+     * batas dipangkas di sini, sama seperti pemilih Jam Operasional slot.
+     */
+    function pangkasDurasi() {
+        if (elDurasiJam) {
+            const nilai = parseInt(elDurasiJam.value, 10);
+
+            if (!Number.isNaN(nilai)) {
+                const dibatasi = Math.min(BATAS_JAM_DURASI, Math.max(0, nilai));
+                if (dibatasi !== nilai) elDurasiJam.value = String(dibatasi);
+            }
+        }
+
+        if (elDurasiMenit) {
+            // Jam 48 sudah mentok plafon 2 hari → menit wajib 0.
+            const menitMaks = parseInt(elDurasiJam?.value, 10) === BATAS_JAM_DURASI ? 0 : 60;
+            const nilai = parseInt(elDurasiMenit.value, 10);
+
+            if (!Number.isNaN(nilai)) {
+                const dibatasi = Math.min(menitMaks, Math.max(0, nilai));
+                if (dibatasi !== nilai) elDurasiMenit.value = String(dibatasi);
+            }
+        }
+
+        perbaruiTotalDurasi();
+    }
+
+    /** Total menit dari pasangan jam : menit; null bila keduanya kosong. */
+    function totalDurasi() {
+        const jamKosong = !elDurasiJam || elDurasiJam.value === '';
+        const menitKosong = !elDurasiMenit || elDurasiMenit.value === '';
+
+        if (jamKosong && menitKosong) return null;
+
+        const jam = parseInt(elDurasiJam?.value || '0', 10) || 0;
+        const menit = parseInt(elDurasiMenit?.value || '0', 10) || 0;
+
+        return Math.min(BATAS_DURASI, jam * 60 + menit);
+    }
+
+    /** Tampilkan menit sebagai "X jam Y menit" — kolom menit sendiri maks 60. */
+    function formatDurasi(menit) {
+        const jam = Math.floor(menit / 60);
+        const sisa = menit % 60;
+
+        if (jam === 0) return `${sisa} menit`;
+        if (sisa === 0) return `${jam} jam`;
+
+        return `${jam} jam ${sisa} menit`;
+    }
+
+    /**
+     * Salin total menit ke hidden input yang benar-benar dikirim ke server.
+     * Field jam & menit hanya pemandu di layar; kosong → tanpa deadline.
+     */
+    function perbaruiTotalDurasi() {
+        const total = totalDurasi();
+
+        if (elDurasiTotal) {
+            elDurasiTotal.value = total === null ? '' : String(total);
+        }
+
+        perbaruiBatasAmbang();
+    }
+
+    /** Ambang merah tidak boleh melebihi perkiraan selesai yang sedang diisi. */
+    function perbaruiBatasAmbang() {
+        if (!elAmbangMerah) return;
+
+        const total = totalDurasi();
+        const batas = total === null || total < 1
+            ? BATAS_AMBANG
+            : Math.min(total, BATAS_AMBANG);
+
+        elAmbangMerah.max = String(batas);
+    }
+
+    /**
+     * Isi kolom DURASI dari saran estimasi layanan, atur batas
      * maksimalnya, dan hitung preview jam selesai.
      *
-     * Input durasi (bukan datetime) — target selesai dihitung server dari
-     * waktu bisnis sekarang + menit, jadi tanpa komponen tanggal.
+     * Input berupa pasangan jam : menit (bukan datetime) — target selesai
+     * dihitung server dari waktu bisnis sekarang + total menit.
      *
      * @param {number} estimasiMenit total estimasi layanan; 0 = belum ada saran
      */
     function isiDurasiTarget(estimasiMenit) {
-        const elDurasi = document.getElementById('terima-durasi-menit');
-        const elAmbang = document.getElementById('terima-ambang-merah');
         const elInfo = document.getElementById('terima-saran-info');
 
-        if (!elDurasi) return;
+        if (!elDurasiJam || !elDurasiMenit) return;
 
-        if (estimasiMenit && estimasiMenit > 0) {
-            elDurasi.disabled = false;
-            elDurasi.max = String(estimasiMenit);
-            elDurasi.value = String(estimasiMenit);
+        // Plafon tetap 2 hari walau saran estimasi layanan lebih besar.
+        const adaSaran = estimasiMenit && estimasiMenit > 0;
+        const total = Math.min(adaSaran ? estimasiMenit : 45, BATAS_DURASI);
 
-            if (elAmbang) {
-                elAmbang.max = String(estimasiMenit);
-                // Ambang merah tidak boleh lebih besar dari perkiraan selesai.
-                if (parseInt(elAmbang.value || '0', 10) > estimasiMenit) {
-                    elAmbang.value = String(estimasiMenit);
-                }
-            }
+        elDurasiJam.value = String(Math.floor(total / 60));
+        elDurasiMenit.value = String(total % 60);
 
-            if (elInfo) {
-                elInfo.textContent = `Saran dari estimasi layanan: ${estimasiMenit} menit `;
-                elInfo.textContent += '(dipakai sebagai nilai awal dan batas maksimal).';
-            }
-        } else {
-            // Belum ada layanan: tetap bisa diisi manual (plafon 120 menit),
-            // dikosongkan bila ingin menerima tanpa deadline.
-            elDurasi.disabled = false;
-            elDurasi.value = '45';
+        perbaruiTotalDurasi();
 
-            if (elInfo) {
-                elInfo.textContent = 'Belum ada estimasi layanan. Batas maksimal 120 menit; '
+        if (elInfo) {
+            elInfo.textContent = adaSaran
+                ? `Saran dari estimasi layanan: ${formatDurasi(total)} `
+                    + '(dipakai sebagai nilai awal dan batas maksimal).'
+                : `Belum ada estimasi layanan. Batas maksimal ${BATAS_JAM_DURASI} jam; `
                     + 'kosongkan untuk menerima tanpa deadline.';
-            }
         }
 
         perbaruiPreviewSelesai();
@@ -179,12 +262,11 @@ document.addEventListener('DOMContentLoaded', () => {
      * Preview jam selesai = waktu bisnis sekarang + durasi yang diketik.
      */
     function perbaruiPreviewSelesai() {
-        const elDurasi = document.getElementById('terima-durasi-menit');
         const elPreview = document.getElementById('terima-selesai-preview');
 
-        if (!elDurasi || !elPreview) return;
+        if (!elPreview) return;
 
-        const menit = parseInt(elDurasi.value || '0', 10);
+        const menit = totalDurasi();
 
         if (!menit || menit < 1) {
             elPreview.textContent = 'Perkiraan selesai: —';
@@ -194,7 +276,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const selesai = new Date(Date.now() + menit * 60 * 1000);
         const jam = new Intl.DateTimeFormat('en-GB', {
-            timeZone: elDurasi.dataset.businessTimezone || 'Asia/Jakarta',
+            timeZone: terimaDurasiWrap?.dataset.businessTimezone || 'Asia/Jakarta',
             hour: '2-digit',
             minute: '2-digit',
             hour12: false,
@@ -203,8 +285,32 @@ document.addEventListener('DOMContentLoaded', () => {
         elPreview.textContent = `Perkiraan selesai: ${jam} WIB`;
     }
 
-    document.getElementById('terima-durasi-menit')
-        ?.addEventListener('input', perbaruiPreviewSelesai);
+    // Angka di luar batas dipangkas saat diketik & saat fokus lepas,
+    // lalu preview jam selesai dihitung ulang.
+    [elDurasiJam, elDurasiMenit].forEach((el) => {
+        if (!el) return;
+
+        el.addEventListener('input', () => {
+            pangkasDurasi();
+            perbaruiPreviewSelesai();
+        });
+        el.addEventListener('blur', pangkasDurasi);
+    });
+
+    if (elAmbangMerah) {
+        const pangkasAmbang = () => {
+            const batas = parseInt(elAmbangMerah.max || String(BATAS_AMBANG), 10) || BATAS_AMBANG;
+            const nilai = parseInt(elAmbangMerah.value, 10);
+
+            if (!Number.isNaN(nilai)) {
+                const dibatasi = Math.min(batas, Math.max(1, nilai));
+                if (dibatasi !== nilai) elAmbangMerah.value = String(dibatasi);
+            }
+        };
+
+        elAmbangMerah.addEventListener('input', pangkasAmbang);
+        elAmbangMerah.addEventListener('blur', pangkasAmbang);
+    }
 
     function closeModalPesanan() {
         if (!modalPesanan) return;
