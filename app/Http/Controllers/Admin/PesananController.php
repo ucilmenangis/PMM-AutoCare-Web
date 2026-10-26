@@ -178,7 +178,7 @@ class PesananController extends Controller
 
         $data = $request->validate([
             'id_sparepart' => ['required', 'integer', 'exists:tb_sparepart,id_sparepart'],
-            'jumlah' => ['required', 'integer', 'min:1', 'max:999'],
+            'jumlah' => ['required', 'integer', 'min:1', 'max:'.Sparepart::JUMLAH_PAKAI_MAKS],
         ], [
             'id_sparepart.required' => 'Harap pilih sparepart yang dipakai.',
             'id_sparepart.exists' => 'Sparepart yang dipilih tidak ditemukan.',
