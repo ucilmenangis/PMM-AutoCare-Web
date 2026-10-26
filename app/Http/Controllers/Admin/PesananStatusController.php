@@ -74,6 +74,9 @@ class PesananStatusController extends Controller
      */
     private function simpanPenerimaan(Request $request, Pesanan $pesanan, array $data): void
     {
+        // Satu mekanik hanya boleh memegang satu mobil yang masih dikerjakan.
+        $this->pastikanMekanikBelumBertugas($data['id_mekanik']);
+
         $pesanan->update(['status' => Pesanan::STATUS_DITERIMA]);
 
         // Mekanik tidak punya akun, jadi penugasan dicatat atas nama admin.
@@ -354,6 +357,30 @@ class PesananStatusController extends Controller
                 'red_threshold_minutes' => "Ambang merah maksimal {$durasi} menit, tidak boleh melebihi perkiraan selesai.",
             ]);
         }
+    }
+
+    /**
+     * Tolak penerimaan bila mekanik masih memegang pesanan lain.
+     * Baris mekanik dikunci agar dua admin tidak menugaskan bersamaan.
+     */
+    private function pastikanMekanikBelumBertugas(int $idMekanik): void
+    {
+        $mekanik = Mekanik::lockForUpdate()->find($idMekanik);
+
+        if ($mekanik === null) {
+            return;
+        }
+
+        $jumlah = $mekanik->jumlahTugasBerjalan();
+
+        if ($jumlah === 0) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'id_mekanik' => "Mekanik {$mekanik->nama} masih mengerjakan {$jumlah} pesanan. "
+                .'Pilih mekanik lain atau selesaikan tugasnya terlebih dahulu.',
+        ]);
     }
 
     /** Kembalikan kuota slot bila pesanan memakai slot; terisi tak boleh negatif. */

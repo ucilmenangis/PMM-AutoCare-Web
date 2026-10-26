@@ -9,6 +9,7 @@ use App\Http\Requests\Api\V1\UpdateMobilRequest;
 use App\Http\Resources\Api\V1\MobilResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Mobil;
+use App\Models\Pesanan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -49,9 +50,39 @@ class MobilController extends Controller
     public function update(UpdateMobilRequest $request, int $id): JsonResponse
     {
         $mobil = $this->temukanMilikPelanggan($request, $id);
+
+        $this->pastikanPlatBolehDiubah($mobil, (string) $request->input('plat_nomor'));
+
         $mobil->update($request->validated());
 
         return ApiResponse::success(new MobilResource($mobil), 'Mobil berhasil diperbarui');
+    }
+
+    /**
+     * Plat dipakai pada nota pesanan yang masih berjalan, jadi tidak boleh
+     * diganti selama ada pesanan aktif. Kolom lain tetap boleh diubah.
+     */
+    private function pastikanPlatBolehDiubah(Mobil $mobil, string $platBaru): void
+    {
+        if ($platBaru === $mobil->plat_nomor) {
+            return;
+        }
+
+        $kodePesanan = Pesanan::where('id_mobil', $mobil->id_mobil)
+            ->whereIn('status', Pesanan::STATUS_AKTIF)
+            ->value('kode_pesanan');
+
+        if ($kodePesanan === null) {
+            return;
+        }
+
+        throw new ApiException(
+            "Plat nomor tidak dapat diubah karena mobil ini masih memiliki pesanan aktif ({$kodePesanan}). "
+                .'Selesaikan atau batalkan pesanan tersebut terlebih dahulu.',
+            'MOBIL_SEDANG_DIPESAN',
+            422,
+            ['kode' => 'MOBIL_SEDANG_DIPESAN', 'kode_pesanan' => $kodePesanan],
+        );
     }
 
     /**
