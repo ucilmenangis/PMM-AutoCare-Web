@@ -12,7 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Aksi perubahan status pesanan: terima, tolak, mulai kerjakan, selesai,
@@ -160,7 +160,7 @@ class PesananStatusController extends Controller
     {
         $request->merge(['alasan' => ValidasiNama::rapikan($request->input('alasan'))]);
 
-        $validator = validator($request->all(), [
+        $data = $request->validate([
             'target_selesai_at' => ['required', 'date_format:Y-m-d\TH:i'],
             'red_threshold_minutes' => ['nullable', 'integer', 'min:1', 'max:'.DeadlineService::THRESHOLD_MAKS],
             'alasan' => ['required', 'string', 'min:10', 'max:500', 'regex:'.ValidasiNama::POLA],
@@ -177,9 +177,12 @@ class PesananStatusController extends Controller
             'expected_deadline_version.required' => 'Versi deadline tidak terbaca — muat ulang halaman.',
         ]);
 
-        $validator->after(fn (Validator $v) => $this->periksaWaktuReschedule($v, $request));
-
-        $data = $validator->validate();
+        // Target baru harus di masa depan (pengecekan lintas-field).
+        if (! WaktuBisnis::parseWebDateTime($data['target_selesai_at'])->isAfter(now())) {
+            throw ValidationException::withMessages([
+                'target_selesai_at' => 'Target selesai baru harus berada di waktu yang akan datang.',
+            ]);
+        }
 
         $jadwal = $this->deadlineService->reschedule(
             pesanan: $pesanan,
@@ -299,7 +302,7 @@ class PesananStatusController extends Controller
      */
     private function validasiTerima(Request $request, Pesanan $pesanan): array
     {
-        $validator = validator($request->all(), [
+        $data = $request->validate([
             'id_mekanik' => ['required', 'integer', Rule::exists('tb_mekanik', 'id_mekanik')->where('aktif', true)],
             // Deadline opsional; plafon DURASI_MAKS berlaku bila tidak ada saran estimasi.
             'durasi_target_menit' => ['nullable', 'integer', 'min:1', 'max:'.DeadlineService::DURASI_MAKS],
@@ -315,14 +318,15 @@ class PesananStatusController extends Controller
             'red_threshold_minutes.max' => 'Ambang merah maksimal :max menit.',
         ]);
 
-        $validator->after(fn (Validator $v) => $this->periksaDeadlineTerima($v, $request, $pesanan));
+        $durasi = isset($data['durasi_target_menit']) ? (int) $data['durasi_target_menit'] : null;
+        $ambang = isset($data['red_threshold_minutes']) ? (int) $data['red_threshold_minutes'] : null;
 
-        $data = $validator->validate();
+        $this->periksaBatasDeadline($pesanan, $durasi, $ambang);
 
         return [
             'id_mekanik' => (int) $data['id_mekanik'],
-            'durasi_target_menit' => isset($data['durasi_target_menit']) ? (int) $data['durasi_target_menit'] : null,
-            'red_threshold_minutes' => isset($data['red_threshold_minutes']) ? (int) $data['red_threshold_minutes'] : null,
+            'durasi_target_menit' => $durasi,
+            'red_threshold_minutes' => $ambang,
         ];
     }
 
@@ -330,47 +334,24 @@ class PesananStatusController extends Controller
      * Durasi tidak boleh melebihi saran estimasi layanan, dan ambang merah
      * tidak boleh melebihi durasi (kalau tidak, warning menyala sejak awal).
      */
-    private function periksaDeadlineTerima(Validator $validator, Request $request, Pesanan $pesanan): void
+    private function periksaBatasDeadline(Pesanan $pesanan, ?int $durasi, ?int $ambang): void
     {
-        $durasi = $request->input('durasi_target_menit');
-        $ambang = $request->input('red_threshold_minutes');
-
-        if (! is_numeric($durasi) || (int) $durasi < 1) {
+        if ($durasi === null || $durasi < 1) {
             return;
         }
 
-        $durasi = (int) $durasi;
         $saran = $pesanan->totalEstimasiMenit();
 
         if ($saran > 0 && $durasi > $saran) {
-            $validator->errors()->add(
-                'durasi_target_menit',
-                "Perkiraan selesai maksimal {$saran} menit sesuai estimasi layanan.",
-            );
+            throw ValidationException::withMessages([
+                'durasi_target_menit' => "Perkiraan selesai maksimal {$saran} menit sesuai estimasi layanan.",
+            ]);
         }
 
-        if (is_numeric($ambang) && (int) $ambang > $durasi) {
-            $validator->errors()->add(
-                'red_threshold_minutes',
-                "Ambang merah maksimal {$durasi} menit, tidak boleh melebihi perkiraan selesai.",
-            );
-        }
-    }
-
-    /** Target deadline baru harus berada di waktu yang akan datang. */
-    private function periksaWaktuReschedule(Validator $validator, Request $request): void
-    {
-        $value = $request->input('target_selesai_at');
-
-        if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/D', $value)) {
-            return;
-        }
-
-        if (! WaktuBisnis::parseWebDateTime($value)->isAfter(now())) {
-            $validator->errors()->add(
-                'target_selesai_at',
-                'Target selesai baru harus berada di waktu yang akan datang.',
-            );
+        if ($ambang !== null && $ambang > $durasi) {
+            throw ValidationException::withMessages([
+                'red_threshold_minutes' => "Ambang merah maksimal {$durasi} menit, tidak boleh melebihi perkiraan selesai.",
+            ]);
         }
     }
 

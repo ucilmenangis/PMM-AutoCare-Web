@@ -10,9 +10,8 @@ use App\Support\WaktuBisnis;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator as ValidatorFacade;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -174,7 +173,7 @@ class SlotController extends Controller
 
     public function update(Request $request, SlotJadwal $slot): JsonResponse
     {
-        $validator = ValidatorFacade::make($request->all(), [
+        $data = $request->validate([
             'jam_mulai' => ['required', 'date_format:H:i'],
             'jam_selesai' => ['required', 'date_format:H:i', 'after:jam_mulai'],
             'kuota' => ['required', 'integer', 'min:1', 'max:'.$this->kuotaMaksimal()],
@@ -191,19 +190,12 @@ class SlotController extends Controller
             'status.in' => 'Status slot tidak valid.',
         ]);
 
-        $validator->after(function (Validator $v) use ($request, $slot): void {
-            if ($v->errors()->isNotEmpty()) {
-                return;
-            }
+        // Penjagaan lintas-field dijalankan setelah aturan dasar lolos.
+        $masalah = $this->periksaPerubahanSlot($request, $slot);
 
-            $masalah = $this->periksaPerubahanSlot($request, $slot);
-
-            if ($masalah !== null) {
-                $v->errors()->add($masalah['field'], $masalah['pesan']);
-            }
-        });
-
-        $data = $validator->validate();
+        if ($masalah !== null) {
+            throw ValidationException::withMessages([$masalah['field'] => $masalah['pesan']]);
+        }
 
         $slot->update([
             'jam_mulai' => $data['jam_mulai'],

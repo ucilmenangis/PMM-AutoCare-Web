@@ -9,10 +9,9 @@ use App\Support\PasswordVerifier;
 use App\Support\ValidasiNama;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator as ValidatorFacade;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
-use Illuminate\Validation\Validator;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /** Profil admin/pemilik yang sedang login. */
@@ -31,7 +30,7 @@ class ProfilController extends Controller
 
         $request->merge($this->rapikanInput($request));
 
-        $validator = ValidatorFacade::make($request->all(), [
+        $data = $request->validate([
             'name' => ['required', 'string', 'min:4', 'max:100', 'regex:'.ValidasiNama::POLA],
             'email' => [
                 'required', 'string', 'email', 'max:150',
@@ -45,11 +44,7 @@ class ProfilController extends Controller
             'name.min' => 'Nama minimal :min karakter.',
         ]);
 
-        $validator->after(function ($validator) use ($request, $user): void {
-            $this->periksaPasswordSaatIni($validator, $request, $user);
-        });
-
-        $data = $validator->validate();
+        $this->periksaPasswordSaatIni($request, $user);
 
         $user->fill([
             'name' => $data['name'],
@@ -73,12 +68,8 @@ class ProfilController extends Controller
      * Ganti email atau password wajib membuktikan password saat ini.
      * Verifikasi lewat PasswordVerifier karena akun lama bisa ber-hash Argon.
      */
-    private function periksaPasswordSaatIni(Validator $validator, Request $request, User $user): void
+    private function periksaPasswordSaatIni(Request $request, User $user): void
     {
-        if ($validator->errors()->isNotEmpty()) {
-            return;
-        }
-
         $gantiPassword = filled($request->input('password'));
         $gantiEmail = $request->input('email') !== $user->email;
 
@@ -89,10 +80,9 @@ class ProfilController extends Controller
         $lama = (string) $request->input('current_password');
 
         if ($lama === '' || ! PasswordVerifier::check($lama, $user->password)) {
-            $validator->errors()->add(
-                'current_password',
-                'Password saat ini salah atau belum diisi. Wajib diisi untuk mengganti email atau password.',
-            );
+            throw ValidationException::withMessages([
+                'current_password' => 'Password saat ini salah atau belum diisi. Wajib diisi untuk mengganti email atau password.',
+            ]);
         }
     }
 
