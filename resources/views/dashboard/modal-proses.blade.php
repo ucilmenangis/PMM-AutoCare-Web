@@ -73,9 +73,6 @@
                             <option value="" disabled>Belum ada mekanik aktif — tambahkan dulu di menu Mekanik</option>
                         @endforelse
                     </select>
-                    <p class="text-[11px] text-emerald-700 leading-tight">
-                        * Mekanik yang dipilih akan dicatat pada <code class="bg-emerald-100 px-1 py-0.5 rounded text-emerald-900 font-mono">tb_pengerjaan</code> dan status pesanan diubah menjadi <strong>Diterima</strong>.
-                    </p>
                 </div>
 
                 {{-- Penetapan deadline servis (PRD fitur deadline § 7.3).

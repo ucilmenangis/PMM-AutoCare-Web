@@ -1,7 +1,9 @@
 <?php
 
 namespace App\Http\Requests\Api\V1\Admin;
+
 use App\Services\DeadlineService;
+use App\Support\ValidasiNama;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -18,6 +20,12 @@ class RescheduleDeadlineRequest extends FormRequest
         return true;
     }
 
+    /** Alasan dirapikan dulu agar spasi ganda tidak menghitung panjang teks. */
+    protected function prepareForValidation(): void
+    {
+        $this->merge(['alasan' => ValidasiNama::rapikan($this->input('alasan'))]);
+    }
+
     public function rules(): array
     {
         return [
@@ -26,7 +34,11 @@ class RescheduleDeadlineRequest extends FormRequest
                 'nullable', 'integer', 'min:0',
                 'max:'.DeadlineService::THRESHOLD_MAKS,
             ],
-            'alasan' => ['required', 'string', 'min:10', 'max:1000'],
+            // Simbol seperti < > # $ % @ ditolak, sama dengan panel web.
+            'alasan' => [
+                'required', 'string', 'min:10', 'max:1000',
+                'regex:'.ValidasiNama::POLA,
+            ],
             'expected_deadline_version' => ['required', 'integer', 'min:1'],
             'idempotency_key' => ['nullable', 'string', 'max:100'],
         ];
@@ -38,6 +50,7 @@ class RescheduleDeadlineRequest extends FormRequest
             'target_selesai_at.required' => 'Kolom target selesai wajib diisi.',
             'alasan.required' => 'Alasan reschedule wajib diisi agar dapat diaudit.',
             'alasan.min' => 'Alasan reschedule minimal :min karakter agar jelas bagi pelanggan.',
+            'alasan.regex' => 'Alasan hanya boleh berisi huruf, angka, spasi, dan tanda baca wajar.',
             'expected_deadline_version.required' => 'Kolom versi deadline wajib dikirim untuk mencegah perubahan tertimpa.',
         ];
     }
