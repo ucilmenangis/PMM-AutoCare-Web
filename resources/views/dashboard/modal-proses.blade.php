@@ -180,9 +180,6 @@
                     <textarea id="alasan-penolakan-modal" name="keterangan" rows="3" required
                         placeholder="Contoh: Slot kuota jam ini sudah penuh / Bengkel sedang dalam pemeliharaan suku cadang..."
                         class="w-full text-xs sm:text-sm bg-white border border-rose-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500 shadow-sm resize-none"></textarea>
-                    <p class="text-[11px] text-rose-700 leading-tight">
-                        * Status pesanan akan diperbarui menjadi <strong>Ditolak</strong> pada <code class="bg-rose-100 px-1 py-0.5 rounded text-rose-900 font-mono">tb_pesanan</code> dan dicatat di riwayat status.
-                    </p>
                 </div>
 
                 <div class="flex items-center justify-end gap-3 pt-2">
