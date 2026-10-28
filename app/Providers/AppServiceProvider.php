@@ -74,6 +74,7 @@ class AppServiceProvider extends ServiceProvider
         // footer, dan alert tidak ikut menjalankan query berulang.
         ViewFacade::composer([
             'index',
+            'laporan.index',
             'schedule.index',
             'pesanan.index',
             'pesanan.show',

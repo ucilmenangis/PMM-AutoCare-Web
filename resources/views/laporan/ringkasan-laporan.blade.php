@@ -1,0 +1,66 @@
+<!-- ================== RINGKASAN LAPORAN ================== -->
+<section id="ringkasan-laporan" class="space-y-4">
+    <ul class="kartu-statistik grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 list-none p-0 m-0">
+
+        <!-- Total Pesanan -->
+        <li class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-[#1F3864]/30 transition-all duration-200">
+            <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Pesanan</h3>
+            <p class="angka text-2xl font-extrabold text-[#1F3864] tracking-tight mt-2">
+                {{ $transaksi['ringkasan']['total_pesanan'] }} Pesanan
+            </p>
+            <span class="text-xs text-slate-500 mt-1 block">
+                {{ $transaksi['ringkasan']['pesanan_selesai'] }} selesai,
+                {{ $transaksi['ringkasan']['pesanan_batal'] }} ditolak/dibatalkan
+            </span>
+        </li>
+
+        <!-- Pendapatan -->
+        <li class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-emerald-500/30 transition-all duration-200">
+            <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pendapatan Servis</h3>
+            <p class="angka text-2xl font-extrabold text-emerald-600 tracking-tight mt-2">
+                Rp {{ number_format($transaksi['ringkasan']['total_pendapatan'], 0, ',', '.') }}
+            </p>
+            <span class="text-xs text-emerald-700 font-medium mt-1 block">
+                Hanya dari pesanan selesai
+            </span>
+        </li>
+
+        <!-- Produktivitas -->
+        <li class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-indigo-500/30 transition-all duration-200">
+            <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pengerjaan Mekanik</h3>
+            <p class="angka text-2xl font-extrabold text-indigo-600 tracking-tight mt-2">
+                {{ $produktivitas['ringkasan']['total_pengerjaan'] }} Pengerjaan
+            </p>
+            <span class="text-xs text-slate-500 mt-1 block">
+                {{ $produktivitas['ringkasan']['pengerjaan_selesai'] }} sudah selesai
+            </span>
+        </li>
+
+        <!-- Rasio Non-Tunai -->
+        <li class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-[#E5A919]/50 transition-all duration-200">
+            <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Rasio Non-Tunai</h3>
+            <p class="angka text-2xl font-extrabold text-[#E5A919] tracking-tight mt-2">
+                {{ $rasioNonTunai['ringkasan']['rasio_non_tunai'] }}%
+            </p>
+            <span class="text-xs text-amber-700 font-medium mt-1 block">
+                {{ $rasioNonTunai['ringkasan']['transaksi_non_tunai'] }} dari
+                {{ $rasioNonTunai['ringkasan']['total_transaksi'] }} transaksi lunas
+            </span>
+        </li>
+    </ul>
+
+    {{-- Rincian jumlah pesanan per status --}}
+    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+        <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">
+            Pesanan per Status
+        </h3>
+        <div class="flex flex-wrap gap-2">
+            @foreach ($transaksi['ringkasan']['pesanan_per_status'] as $status => $jumlah)
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border bg-slate-50 text-slate-700 border-slate-200">
+                    {{ ucfirst($status) }}
+                    <strong class="text-[#1F3864]">{{ $jumlah }}</strong>
+                </span>
+            @endforeach
+        </div>
+    </div>
+</section>
