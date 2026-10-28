@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Services\ReportService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -35,14 +36,12 @@ class ReportRequest extends FormRequest
 
                 $timezone = (string) config('app.business_timezone', 'Asia/Jakarta');
                 $today = CarbonImmutable::now($timezone)->startOfDay();
-                $start = CarbonImmutable::parse(
-                    (string) ($this->input('start') ?: $today->startOfMonth()->format('Y-m-d')),
-                    $timezone,
-                )->startOfDay();
-                $end = CarbonImmutable::parse(
-                    (string) ($this->input('end') ?: $today->format('Y-m-d')),
-                    $timezone,
-                )->startOfDay();
+                $rentang = app(ReportService::class)->rentang(
+                    $this->input('start'),
+                    $this->input('end'),
+                );
+                $start = $rentang['start'];
+                $end = $rentang['end']->startOfDay();
 
                 if ($start->isAfter($today)) {
                     $validator->errors()->add('start', 'Tanggal mulai laporan tidak boleh di masa depan.');
@@ -72,17 +71,9 @@ class ReportRequest extends FormRequest
      */
     public function range(): array
     {
-        $timezone = (string) config('app.business_timezone', 'Asia/Jakarta');
-        $today = CarbonImmutable::now($timezone)->startOfDay();
-        $start = CarbonImmutable::parse((string) ($this->input('start') ?: $today->startOfMonth()->format('Y-m-d')), $timezone)->startOfDay();
-        $end = CarbonImmutable::parse((string) ($this->input('end') ?: $today->format('Y-m-d')), $timezone)->endOfDay();
-
-        return [
-            'start' => $start,
-            'end' => $end,
-            'start_utc' => $start->utc(),
-            'end_utc' => $end->utc(),
-            'timezone' => $timezone,
-        ];
+        return app(ReportService::class)->rentang(
+            $this->input('start'),
+            $this->input('end'),
+        );
     }
 }
