@@ -38,6 +38,23 @@ Berurutan, satu agen pada satu waktu: perencana, ba-riset, ACC dari ucil,
 implementer, ba-reviewer, qa-reviewer. Tahap implementasi sampai QA diulang per
 fitur. Definisi agen ada di repo `pmmauto_mobile/.claude/agents/`.
 
+## Cek exception flow dan skala UI (wajib per fitur)
+
+Dosen menguji sebagai QA alur dan QA UI/UX. Laporan akhir setiap fitur memuat
+dua tabel, dan fitur belum selesai tanpa keduanya:
+
+1. **Exception flow**: skenario | perilaku sistem | status (`ditangani`, `belum`,
+   `ditunda: alasan`). Wajib dicek: menunggu manusia yang tidak merespons (batas
+   waktu, aksi bawaan, pengingat, jalan manual admin, ikuti pola
+   `pesanan:kedaluwarsa`), stok/slot/mekanik habis atau berubah, klik ganda dan
+   aksi bersamaan, peran salah, status terminal, dan koreksi salah input admin.
+2. **Skala UI**: komponen | jumlah data realistis | pilihan UI | alasan untuk
+   dosen. Data yang bisa tumbuh (pelanggan, sparepart, pesanan, slot) memakai
+   combobox yang bisa dicari atau daftar dengan cari dan pagination, bukan
+   `<select>` biasa. Setiap daftar punya keadaan kosong, error, dan memuat.
+
+Status `belum` ditanyakan ke ucil dengan pilihan konkret, tidak dibiarkan diam.
+
 ## Git
 
 - Gaya pesan commit: `feat: ...`, `fix: ...`, `test: ...`, `docs: ...`. Singkat.

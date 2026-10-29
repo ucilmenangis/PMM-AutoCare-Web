@@ -157,3 +157,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Run `vendor/bin/phpunit` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
 
 </laravel-boost-guidelines>
+
+# PMM AutoCare: cek exception flow dan skala UI (wajib per fitur)
+
+Laporan akhir setiap fitur memuat tabel exception flow (skenario, perilaku sistem, status) dan tabel skala UI (komponen, jumlah data realistis, pilihan UI, alasan untuk dosen). Rincian lengkap ada di bagian yang sama di `CLAUDE.md`. Data yang bisa tumbuh tidak memakai `<select>` biasa; alur yang menunggu manusia wajib punya batas waktu dan aksi bawaan.
