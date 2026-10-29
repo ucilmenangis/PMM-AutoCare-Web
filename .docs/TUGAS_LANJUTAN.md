@@ -18,7 +18,7 @@ Konteks lengkap: `.docs/AUDIT_ALUR_BISNIS.md` (20 temuan dan contoh pertanyaan d
 | 9 | Jam operasional 08:30 sampai 17:30 sesuai Instagram resmi PMM, slot tidak boleh tumpang tindih (aturan tumpang tindih dari Alif) | `c7cbea6`, `cf6ebdd` |
 | 15 | Mekanik yang masih bertugas tidak bisa dinonaktifkan | `d1c7b94` |
 | Baru | Jadwal otomatis: slot harian dibuka dari template (jumlah + durasi di env), tiap 00:00 WIB (command `slot:buat-otomatis`) | `357680b` |
-| 7 | Mekanik yang masih memegang pesanan aktif tidak bisa ditugaskan ke pesanan lain (dikerjakan Alif) | `dda28c5` |
+| 7 | Tim mekanik per mobil (1 sampai 3, satu penanggung jawab); mekanik tidak bentrok di slot yang sama atau saat sedang mengerjakan mobil lain. Menggantikan aturan awal Alif `dda28c5` atas keputusan ucil 29 Okt | `PenugasanMekanikService` |
 | 10 | Pemakaian sparepart maksimal 50 per pencatatan (dikerjakan Alif) | `115c40b` |
 | 11 | Target deadline maksimal 30 hari ke depan (dikerjakan Alif) | `115c40b` |
 | 12 | Pembayaran dicatat admin (lunas, pilih metode) dan tampil di nota; sparepart tambahan saat dikerjakan menunggu persetujuan pelanggan | `408bc9c` |

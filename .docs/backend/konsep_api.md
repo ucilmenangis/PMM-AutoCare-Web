@@ -758,6 +758,18 @@ Detail pesanan + data terkait (mobil, slot, layanan, sparepart, pembayaran, penu
         "id_penugasan": 7,
         "nama_mekanik": "Andi Wijaya",
         "spesialis": "mesin",
+        "peran": "penanggung_jawab",
+        "dilepas": false,
+        "waktu_mulai": null,
+        "waktu_selesai": null,
+        "catatan": null
+      },
+      {
+        "id_penugasan": 8,
+        "nama_mekanik": "Hendra Gunawan",
+        "spesialis": "kaki-kaki",
+        "peran": "pembantu",
+        "dilepas": false,
         "waktu_mulai": null,
         "waktu_selesai": null,
         "catatan": null
@@ -766,6 +778,8 @@ Detail pesanan + data terkait (mobil, slot, layanan, sparepart, pembayaran, penu
   }
 }
 ```
+
+Satu mobil dikerjakan 1 sampai 3 mekanik: satu `penanggung_jawab` (selalu urutan pertama) dan maksimal dua `pembantu`. Pembantu yang ditarik admin di tengah pengerjaan tetap tercantum dengan `dilepas: true`; aplikasi tidak menampilkannya sebagai tim aktif. Entri `mekanik` di riwayat status berisi nama tim, dipisah koma.
 
 Error: `NOT_FOUND` (404), `FORBIDDEN` (403) jika bukan pesanan pelanggan tersebut.
 
@@ -978,3 +992,4 @@ Berikut hal yang belum terkunci dan perlu keputusan (mungkin dari dosen/tim). Ja
 | 2026-09-16 | Versi awal. Pecahan dari `konsep_pemrograman.md`: seluruh endpoint mobile dirinci (request/response/error). Menambah aturan ketersediaan slot (gate booking, § 1.4), tabel kode error (§ 1.5), modul slot sebagai bacaan publik yang disediakan admin (§ 5), perilaku app dikala daftar slot kosong, langkah atomik `POST /pesanan` (§ 6.1), dan daftar pertanyaan terbuka (§ 10) |
 | 2026-09-24 | Memperbarui gate slot menjadi strict `tanggal + jam_mulai` WIB; mendokumentasikan login API role pelanggan/admin/pemilik dengan `token` + `user` + `pelanggan` opsional; menambahkan batas password 8–72 byte UTF-8 dan hash storage untuk register/profile. |
 | 2026-10-29 | `status` riwayat pesanan boleh beberapa nilai dipisah koma; `DELETE /mobil/{id}` untuk mobil tanpa riwayat; plat terkunci saat pesanan aktif; persetujuan sparepart tambahan (§ 8.2); pembayaran dicatat admin (§ 8.3) menggantikan rancangan konfirmasi bayar oleh pelanggan. |
+| 2026-10-29 | Penugasan berisi `peran` (`penanggung_jawab`/`pembantu`) dan `dilepas`; satu mobil 1 sampai 3 mekanik (§ 6.3). |
