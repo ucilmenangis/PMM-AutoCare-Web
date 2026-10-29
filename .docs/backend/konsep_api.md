@@ -861,7 +861,7 @@ Error: `NOT_FOUND` (404), `FORBIDDEN` (403).
 | Akses | Pelanggan (token) — hanya pesanan milik sendiri |
 |---|---|
 
-Rincian nota digital (jasa + sparepart + total).
+Rincian nota digital (jasa + sparepart yang disetujui + total + status pembayaran). Sparepart yang ditolak pelanggan tidak masuk nota.
 
 ```json
 // HTTP 200
@@ -878,12 +878,20 @@ Rincian nota digital (jasa + sparepart + total).
       { "nama_layanan": "Ganti Oli Mesin", "jumlah": 1, "harga_jasa": 150000.00, "subtotal": 150000.00 }
     ],
     "detail_sparepart": [
-      { "nama": "Oli Mesin 5W-30", "satuan": "liter", "jumlah": 2, "harga": 85000.00, "subtotal": 170000.00 },
-      { "nama": "Filter Oli", "satuan": "pcs", "jumlah": 1, "harga": 45000.00, "subtotal": 45000.00 }
+      { "id_detail": 7, "nama": "Oli Mesin 5W-30", "satuan": "liter", "jumlah": 2, "harga": 85000.00, "subtotal": 170000.00, "status_persetujuan": "disetujui" },
+      { "id_detail": 8, "nama": "Filter Oli", "satuan": "pcs", "jumlah": 1, "harga": 45000.00, "subtotal": 45000.00, "status_persetujuan": "disetujui" }
     ],
     "subtotal_jasa": 150000.00,
     "subtotal_sparepart": 215000.00,
-    "total_biaya": 365000.00
+    "total_biaya": 365000.00,
+    "pembayaran": {
+      "id_pembayaran": 1,
+      "status_bayar": "lunas",
+      "jumlah": 365000.00,
+      "metode": "Tunai di Bengkel",
+      "jenis_metode": "tunai",
+      "waktu_bayar": "2026-09-18T07:10:29Z"
+    }
   }
 }
 ```
@@ -892,60 +900,32 @@ Error: `NOT_FOUND` (404), `FORBIDDEN` (403).
 
 > **Aturan database:** `total_biaya` tidak dihitung ulang di sini — dibaca dari `pesanan.total_biaya`. Nilai itu dijaga konsisten oleh server setiap kali detail layanan/sparepart berubah (lihat `konsep_database.md` § 5).
 
-### 8.2 `GET /api/v1/pembayaran/{id}`
+`pembayaran` bernilai `null` selama belum dibayar. Bentuk yang sama juga ada di `GET /api/v1/pesanan/{id}`.
 
-| Akses | Pelanggan (token) — hanya milik pesanan sendiri |
+### 8.2 Persetujuan sparepart tambahan
+
+`POST /api/v1/pesanan/{id}/sparepart/{id_detail}/setujui` dan `POST /api/v1/pesanan/{id}/sparepart/{id_detail}/tolak`
+
+| Akses | Pelanggan (token) — hanya pesanan milik sendiri |
 |---|---|
-| Query | — |
+| Body | — |
+
+Sparepart yang dicatat admin saat pesanan `dikerjakan` muncul di `detail_sparepart` dengan `status_persetujuan: "menunggu"` dan belum masuk `total_biaya`. Pelanggan juga menerima notifikasi `jenis: "persetujuan_sparepart"`. Setujui mengurangi stok dan menambah total; tolak tidak mengubah keduanya. Admin tidak dapat menandai pesanan selesai selama masih ada yang menunggu.
 
 ```json
 // HTTP 200
 {
   "success": true,
-  "message": "Detail pembayaran",
-  "data": {
-    "id_pembayaran": 90,
-    "id_pesanan": 54,
-    "kode_pesanan": "PMM-20260920-001",
-    "jumlah": 150000.00,
-    "status_bayar": "menunggu",
-    "metode": null,
-    "order_id": null,
-    "waktu_bayar": null
-  }
+  "message": "Sparepart tambahan disetujui",
+  "data": { "id_detail": 9, "nama": "Busi Iridium", "satuan": "pcs", "jumlah": 1, "harga": 75000.00, "subtotal": 75000.00, "status_persetujuan": "disetujui" }
 }
 ```
 
-Error: `NOT_FOUND` (404), `FORBIDDEN` (403).
+Error: `NOT_FOUND` (404), `FORBIDDEN` (403), `PERSETUJUAN_SUDAH_DIPUTUSKAN` (422, sudah disetujui atau ditolak), `STOK_TIDAK_CUKUP` (422, stok habis sebelum disetujui).
 
-### 8.3 `POST /api/v1/pembayaran/{id}/konfirmasi`
+### 8.3 Pembayaran
 
-| Akses | Pelanggan (token) — hanya data sendiri |
-|---|---|
-| Body | `id_metode` opsional (akibat pemakaian payment gateway internal); untuk tahap manual cukup tanpa body |
-
-Mengubah `status_bayar` dari `menunggu` → `lunas` (atau memicu callback payment gateway).
-
-```json
-// kosong, atau:
-{ "id_metode": 1 }
-```
-
-```json
-// HTTP 200
-{
-  "success": true,
-  "message": "Pembayaran dikonfirmasi",
-  "data": {
-    "id_pembayaran": 90,
-    "jumlah": 150000.00,
-    "status_bayar": "lunas",
-    "waktu_bayar": "2026-09-16 11:12:03"
-  }
-}
-```
-
-Error: `NOT_FOUND` (404), `FORBIDDEN` (403), `PEMBAYARAN_LUNAS` (409) bila sudah lunas.
+Pembayaran dicatat admin di panel web (`POST /admin/pesanan/{id}/pembayaran`, pilih metode aktif) setelah pesanan `selesai`. Jumlahnya selalu `total_biaya`, status langsung `lunas`, dan pelanggan menerima notifikasi `jenis: "pembayaran_lunas"`. Tidak ada endpoint pembayaran untuk pelanggan dan tidak ada payment gateway.
 
 ---
 
@@ -973,9 +953,9 @@ Error: `NOT_FOUND` (404), `FORBIDDEN` (403), `PEMBAYARAN_LUNAS` (409) bila sudah
 | GET | `/api/v1/pesanan/{id}/riwayat-status` | Token | Histori status |
 | GET | `/api/v1/notifikasi` | Token | Daftar notifikasi |
 | PATCH | `/api/v1/notifikasi/{id}/baca` | Token | Tandai dibaca |
-| GET | `/api/v1/pesanan/{id}/nota` | Token | Rincian nota |
-| GET | `/api/v1/pembayaran/{id}` | Token | Status pembayaran |
-| POST | `/api/v1/pembayaran/{id}/konfirmasi` | Token | Konfirmasi bayar |
+| GET | `/api/v1/pesanan/{id}/nota` | Token | Rincian nota dan status pembayaran |
+| POST | `/api/v1/pesanan/{id}/sparepart/{id_detail}/setujui` | Token | Setujui sparepart tambahan |
+| POST | `/api/v1/pesanan/{id}/sparepart/{id_detail}/tolak` | Token | Tolak sparepart tambahan |
 
 ---
 
@@ -984,7 +964,7 @@ Error: `NOT_FOUND` (404), `FORBIDDEN` (403), `PEMBAYARAN_LUNAS` (409) bila sudah
 Berikut hal yang belum terkunci dan perlu keputusan (mungkin dari dosen/tim). Jawaban yang dipilih akan meng-update dokumen ini:
 
 1. **Nota sebelum bayar atau sesudah?** Nota (8.1) tersedia untuk status `selesai` di contoh. Apakah pelanggan boleh melihat nota saat `dikerjakan` (pra-penagihan)? — *perlu keputusan.*
-2. **Konfirmasi bayar tanpa payment gateway** — tahap awal cukup flag `lunas` manual di app? Atau langsung skema `order_id` (gateway) dari awal?
+2. **Konfirmasi bayar tanpa payment gateway** — *diputuskan 2026-10-29:* admin mencatat pembayaran lunas di panel web, pelanggan hanya melihat statusnya (§ 8.3).
 3. **Pembatalan dari sisi pelanggan** — apakah sarankan endpoint `PATCH /api/v1/pesanan/{id}/batal` (batalkan sebelum diterima, mengembalikan `terisi` ke semula)? Konsep saat ini belum punya status `dibatalkan`.
 4. **Keluhan vs layanan** — di 6.1 pelanggan memilih layanan dari master. Apakah diizinkan menambah "layanan bebas/tidak standar"? Kalau ya, perlu kolom teks bebas.
 5. **Detail sparepart saat booking** — `detail_sparepart` hanya diisi oleh mekanik/admin setelah pengerjaan; saat booking tidak diisi. Perlu konfirmasi bahwa alur ini benar.
@@ -997,3 +977,4 @@ Berikut hal yang belum terkunci dan perlu keputusan (mungkin dari dosen/tim). Ja
 |---|---|
 | 2026-09-16 | Versi awal. Pecahan dari `konsep_pemrograman.md`: seluruh endpoint mobile dirinci (request/response/error). Menambah aturan ketersediaan slot (gate booking, § 1.4), tabel kode error (§ 1.5), modul slot sebagai bacaan publik yang disediakan admin (§ 5), perilaku app dikala daftar slot kosong, langkah atomik `POST /pesanan` (§ 6.1), dan daftar pertanyaan terbuka (§ 10) |
 | 2026-09-24 | Memperbarui gate slot menjadi strict `tanggal + jam_mulai` WIB; mendokumentasikan login API role pelanggan/admin/pemilik dengan `token` + `user` + `pelanggan` opsional; menambahkan batas password 8–72 byte UTF-8 dan hash storage untuk register/profile. |
+| 2026-10-29 | `status` riwayat pesanan boleh beberapa nilai dipisah koma; `DELETE /mobil/{id}` untuk mobil tanpa riwayat; plat terkunci saat pesanan aktif; persetujuan sparepart tambahan (§ 8.2); pembayaran dicatat admin (§ 8.3) menggantikan rancangan konfirmasi bayar oleh pelanggan. |

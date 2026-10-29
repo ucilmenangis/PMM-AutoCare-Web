@@ -102,7 +102,9 @@ operasional deadline dan laporan. Endpoint API mobile tetap role pelanggan.
 | GET | `/api/v1/pesanan/{id}` | Detail pesanan |
 | GET | `/api/v1/pesanan/{id}/riwayat-status` | Pelacakan status |
 | PATCH | `/api/v1/pesanan/{id}/batal` | Batalkan (hanya saat `menunggu`, idempoten) |
-| GET | `/api/v1/pesanan/{id}/nota` | Nota digital (jasa + sparepart) |
+| GET | `/api/v1/pesanan/{id}/nota` | Nota digital (jasa + sparepart disetujui + status pembayaran) |
+| POST | `/api/v1/pesanan/{id}/sparepart/{id_detail}/setujui` | Setujui sparepart tambahan |
+| POST | `/api/v1/pesanan/{id}/sparepart/{id_detail}/tolak` | Tolak sparepart tambahan |
 | GET | `/api/v1/notifikasi` | Notifikasi (`?belum_baca=1`) |
 | PATCH | `/api/v1/notifikasi/{id}/baca` | Tandai dibaca (idempoten) |
 
