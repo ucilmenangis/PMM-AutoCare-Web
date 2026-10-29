@@ -3,15 +3,27 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['id_pesanan', 'id_sparepart', 'jumlah', 'harga', 'subtotal'])]
+#[Fillable(['id_pesanan', 'id_sparepart', 'jumlah', 'harga', 'subtotal', 'status_persetujuan', 'diputuskan_at'])]
 class DetailSparepart extends Model
 {
+    public const PERSETUJUAN_DISETUJUI = 'disetujui';
+
+    public const PERSETUJUAN_MENUNGGU = 'menunggu';
+
+    public const PERSETUJUAN_DITOLAK = 'ditolak';
+
     protected $table = 'tb_detail_sparepart';
 
     protected $primaryKey = 'id_detail';
+
+    /** @var array<string, mixed> */
+    protected $attributes = [
+        'status_persetujuan' => self::PERSETUJUAN_DISETUJUI,
+    ];
 
     protected function casts(): array
     {
@@ -19,7 +31,19 @@ class DetailSparepart extends Model
             'jumlah' => 'integer',
             'harga' => 'decimal:2',
             'subtotal' => 'decimal:2',
+            'diputuskan_at' => 'datetime',
         ];
+    }
+
+    /** Hanya baris yang masuk tagihan dan sudah mengurangi stok. */
+    public function scopeDisetujui(Builder $query): Builder
+    {
+        return $query->where('status_persetujuan', self::PERSETUJUAN_DISETUJUI);
+    }
+
+    public function menungguPersetujuan(): bool
+    {
+        return $this->status_persetujuan === self::PERSETUJUAN_MENUNGGU;
     }
 
     public function pesanan(): BelongsTo

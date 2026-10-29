@@ -6,6 +6,7 @@ use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\DetailLayananResource;
 use App\Http\Resources\Api\V1\DetailSparepartResource;
+use App\Http\Resources\Api\V1\PembayaranResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Pesanan;
 use Illuminate\Http\JsonResponse;
@@ -14,8 +15,8 @@ use Illuminate\Http\Request;
 /**
  * Nota digital pesanan (konsep_api.md § 8.1).
  *
- * Murni rincian tagihan: jasa + sparepart + total. Tidak menyentuh alur
- * pembayaran, sehingga aman dibangun walau modul pembayaran masih ditunda.
+ * Rincian tagihan: jasa, sparepart yang disetujui, total, dan status pembayaran.
+ * Pembayaran dicatat admin di bengkel, tidak ada payment gateway.
  */
 class NotaController extends Controller
 {
@@ -25,7 +26,8 @@ class NotaController extends Controller
     public function show(Request $request, int $id): JsonResponse
     {
         $pesanan = Pesanan::with([
-            'mobil', 'slot', 'detailLayanan.layanan', 'detailSparepart.sparepart',
+            'mobil', 'slot', 'detailLayanan.layanan', 'pembayaran.metode',
+            'detailSparepart' => fn ($q) => $q->disetujui()->with('sparepart'),
         ])->find($id);
 
         if ($pesanan === null) {
@@ -61,6 +63,7 @@ class NotaController extends Controller
             'subtotal_jasa' => $subtotalJasa,
             'subtotal_sparepart' => $subtotalSparepart,
             'total_biaya' => (float) $pesanan->total_biaya,
+            'pembayaran' => $pesanan->pembayaran ? new PembayaranResource($pesanan->pembayaran) : null,
         ], 'Nota pesanan');
     }
 }

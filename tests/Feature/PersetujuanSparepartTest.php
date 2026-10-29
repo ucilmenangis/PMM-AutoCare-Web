@@ -1,0 +1,218 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\DetailSparepart;
+use App\Models\JenisLayanan;
+use App\Models\Mobil;
+use App\Models\Notifikasi;
+use App\Models\Pesanan;
+use App\Models\Sparepart;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+/**
+ * Sparepart yang ditambah saat pesanan dikerjakan menunggu persetujuan pelanggan.
+ */
+class PersetujuanSparepartTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    private User $pelanggan;
+
+    private Pesanan $pesanan;
+
+    private Sparepart $oli;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->admin = User::factory()->admin()->create();
+        $this->pelanggan = User::factory()->pelanggan()->create();
+        $idPelanggan = $this->pelanggan->pelanggan->id_pelanggan;
+
+        $mobil = Mobil::create([
+            'id_pelanggan' => $idPelanggan,
+            'plat_nomor' => 'N 1234 AB',
+            'merk' => 'Toyota',
+            'tipe' => 'Avanza',
+            'tahun' => 2018,
+        ]);
+
+        $this->pesanan = Pesanan::create([
+            'kode_pesanan' => 'PMM-20261101-001',
+            'id_pelanggan' => $idPelanggan,
+            'id_mobil' => $mobil->id_mobil,
+            'keluhan' => 'Mesin bergetar saat idling.',
+            'status' => Pesanan::STATUS_DIKERJAKAN,
+            'total_biaya' => 150000,
+            'waktu_pesan' => now()->subHour(),
+        ]);
+
+        $layanan = JenisLayanan::create(['nama_layanan' => 'Ganti Oli Mesin', 'harga_jasa' => 150000, 'estimasi_menit' => 45]);
+        $this->pesanan->detailLayanan()->create([
+            'id_layanan' => $layanan->id_layanan, 'jumlah' => 1, 'harga_jasa' => 150000, 'subtotal' => 150000,
+        ]);
+
+        $this->oli = Sparepart::create([
+            'nama' => 'Oli Mesin 5W-30', 'satuan' => 'liter', 'harga' => 85000, 'stok' => 10, 'stok_minimal' => 2,
+        ]);
+    }
+
+    private function catat(int $jumlah = 2): TestResponse
+    {
+        return $this->actingAs($this->admin)->postJson("/admin/pesanan/{$this->pesanan->id_pesanan}/sparepart", [
+            'id_sparepart' => $this->oli->id_sparepart,
+            'jumlah' => $jumlah,
+        ]);
+    }
+
+    private function putuskan(DetailSparepart $detail, string $aksi, ?User $sebagai = null): TestResponse
+    {
+        return $this->actingAs($sebagai ?? $this->pelanggan)
+            ->postJson("/api/v1/pesanan/{$this->pesanan->id_pesanan}/sparepart/{$detail->id_detail}/{$aksi}");
+    }
+
+    private function detail(): DetailSparepart
+    {
+        return DetailSparepart::firstOrFail();
+    }
+
+    public function test_sparepart_sebelum_dikerjakan_langsung_masuk_tagihan(): void
+    {
+        $this->pesanan->update(['status' => Pesanan::STATUS_DITERIMA]);
+
+        $this->catat()->assertOk();
+
+        $this->assertSame(DetailSparepart::PERSETUJUAN_DISETUJUI, $this->detail()->status_persetujuan);
+        $this->assertSame(8, $this->oli->fresh()->stok);
+        $this->assertEquals(320000, $this->pesanan->fresh()->total_biaya);
+    }
+
+    public function test_sparepart_saat_dikerjakan_menunggu_persetujuan_tanpa_mengubah_stok_dan_total(): void
+    {
+        $this->catat()->assertOk()->assertJsonPath('message', fn (string $pesan) => str_contains($pesan, 'persetujuan'));
+
+        $this->assertSame(DetailSparepart::PERSETUJUAN_MENUNGGU, $this->detail()->status_persetujuan);
+        $this->assertSame(10, $this->oli->fresh()->stok);
+        $this->assertEquals(150000, $this->pesanan->fresh()->total_biaya);
+        $this->assertDatabaseHas('tb_notifikasi', [
+            'id_pesanan' => $this->pesanan->id_pesanan,
+            'jenis' => Notifikasi::JENIS_PERSETUJUAN_SPAREPART,
+        ]);
+    }
+
+    public function test_pelanggan_menyetujui_sparepart_tambahan(): void
+    {
+        $this->catat();
+
+        $this->putuskan($this->detail(), 'setujui')
+            ->assertOk()
+            ->assertJsonPath('data.status_persetujuan', DetailSparepart::PERSETUJUAN_DISETUJUI);
+
+        $this->assertNotNull($this->detail()->diputuskan_at);
+        $this->assertSame(8, $this->oli->fresh()->stok);
+        $this->assertEquals(320000, $this->pesanan->fresh()->total_biaya);
+    }
+
+    public function test_pelanggan_menolak_sparepart_tambahan(): void
+    {
+        $this->catat();
+
+        $this->putuskan($this->detail(), 'tolak')
+            ->assertOk()
+            ->assertJsonPath('data.status_persetujuan', DetailSparepart::PERSETUJUAN_DITOLAK);
+
+        $this->assertSame(10, $this->oli->fresh()->stok);
+        $this->assertEquals(150000, $this->pesanan->fresh()->total_biaya);
+    }
+
+    public function test_persetujuan_ditolak_bila_stok_sudah_habis(): void
+    {
+        $this->catat(5);
+        $this->oli->update(['stok' => 3]);
+
+        $this->putuskan($this->detail(), 'setujui')
+            ->assertStatus(422)
+            ->assertJsonPath('data.kode', 'STOK_TIDAK_CUKUP');
+
+        $this->assertTrue($this->detail()->menungguPersetujuan());
+        $this->assertSame(3, $this->oli->fresh()->stok);
+    }
+
+    public function test_keputusan_tidak_dapat_diubah(): void
+    {
+        $this->catat();
+        $this->putuskan($this->detail(), 'tolak')->assertOk();
+
+        $this->putuskan($this->detail(), 'setujui')
+            ->assertStatus(422)
+            ->assertJsonPath('data.kode', 'PERSETUJUAN_SUDAH_DIPUTUSKAN');
+
+        $this->assertSame(10, $this->oli->fresh()->stok);
+    }
+
+    public function test_pelanggan_lain_tidak_dapat_memutuskan(): void
+    {
+        $this->catat();
+
+        $this->putuskan($this->detail(), 'setujui', User::factory()->pelanggan()->create())->assertStatus(403);
+
+        $this->assertTrue($this->detail()->menungguPersetujuan());
+    }
+
+    public function test_pesanan_tidak_dapat_selesai_selama_ada_sparepart_menunggu(): void
+    {
+        $this->catat();
+
+        $this->actingAs($this->admin)
+            ->patchJson(route('admin.pesanan.selesai', $this->pesanan))
+            ->assertStatus(422)
+            ->assertJsonPath('message', fn (string $pesan) => str_contains($pesan, 'persetujuan'));
+
+        $this->putuskan($this->detail(), 'tolak');
+
+        $this->actingAs($this->admin)->patchJson(route('admin.pesanan.selesai', $this->pesanan))->assertOk();
+    }
+
+    public function test_batal_catat_sparepart_menunggu_tidak_menambah_stok(): void
+    {
+        $this->catat();
+
+        $this->actingAs($this->admin)
+            ->deleteJson(route('admin.pesanan.sparepart.destroy', [$this->pesanan, $this->detail()->id_detail]))
+            ->assertOk();
+
+        $this->assertSame(10, $this->oli->fresh()->stok);
+        $this->assertDatabaseCount('tb_detail_sparepart', 0);
+    }
+
+    public function test_detail_pesanan_api_menampilkan_status_persetujuan(): void
+    {
+        $this->catat();
+
+        $this->actingAs($this->pelanggan)
+            ->getJson("/api/v1/pesanan/{$this->pesanan->id_pesanan}")
+            ->assertOk()
+            ->assertJsonPath('data.detail_sparepart.0.id_detail', $this->detail()->id_detail)
+            ->assertJsonPath('data.detail_sparepart.0.status_persetujuan', DetailSparepart::PERSETUJUAN_MENUNGGU);
+    }
+
+    public function test_nota_hanya_berisi_sparepart_yang_disetujui(): void
+    {
+        $this->catat();
+        $this->putuskan($this->detail(), 'tolak');
+        $this->pesanan->update(['status' => Pesanan::STATUS_SELESAI]);
+
+        $this->actingAs($this->pelanggan)
+            ->getJson("/api/v1/pesanan/{$this->pesanan->id_pesanan}/nota")
+            ->assertOk()
+            ->assertJsonCount(0, 'data.detail_sparepart')
+            ->assertJsonPath('data.subtotal_sparepart', 0);
+    }
+}

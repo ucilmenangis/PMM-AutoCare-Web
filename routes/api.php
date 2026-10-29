@@ -70,6 +70,10 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
             Route::get('pesanan/{id}/riwayat-status', [PesananController::class, 'riwayatStatus'])->whereNumber('id');
             Route::patch('pesanan/{id}/batal', [PesananController::class, 'batal'])->whereNumber('id');
             Route::get('pesanan/{id}/nota', [NotaController::class, 'show'])->whereNumber('id');
+            Route::post('pesanan/{id}/sparepart/{detail}/setujui', [PesananController::class, 'setujuiSparepart'])
+                ->whereNumber(['id', 'detail']);
+            Route::post('pesanan/{id}/sparepart/{detail}/tolak', [PesananController::class, 'tolakSparepart'])
+                ->whereNumber(['id', 'detail']);
 
             Route::get('notifikasi', [NotifikasiController::class, 'index']);
             Route::patch('notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])->whereNumber('id');

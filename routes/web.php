@@ -65,6 +65,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::patch('/pesanan/{pesanan}/selesai', [PesananController::class, 'selesai'])->name('pesanan.selesai');
             Route::post('/pesanan/{pesanan}/sparepart', [PesananController::class, 'catatSparepart'])->name('pesanan.sparepart.store');
             Route::delete('/pesanan/{pesanan}/sparepart/{detail}', [PesananController::class, 'hapusSparepart'])->name('pesanan.sparepart.destroy');
+            Route::post('/pesanan/{pesanan}/pembayaran', [PesananController::class, 'catatPembayaran'])->name('pesanan.pembayaran.store');
 
             Route::post('/sparepart', [SparepartController::class, 'store'])->name('sparepart.store');
             Route::put('/sparepart/{sparepart}', [SparepartController::class, 'update'])->name('sparepart.update');

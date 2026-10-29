@@ -1,6 +1,8 @@
 @php
+    $sparepartTagihan = $pesanan->detailSparepart
+        ->where('status_persetujuan', \App\Models\DetailSparepart::PERSETUJUAN_DISETUJUI);
     $subtotalJasa = (float) $pesanan->detailLayanan->sum('subtotal');
-    $subtotalSparepart = (float) $pesanan->detailSparepart->sum('subtotal');
+    $subtotalSparepart = (float) $sparepartTagihan->sum('subtotal');
 @endphp
 
 <!-- ================== RINCIAN BIAYA (JASA & SPAREPART) ================== -->
@@ -64,7 +66,7 @@
     <div class="p-5 sm:p-6 pt-0 space-y-3">
         <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Sparepart</h3>
 
-        @if ($pesanan->detailSparepart->isEmpty())
+        @if ($sparepartTagihan->isEmpty())
             <p class="text-sm text-slate-500 italic">
                 Tidak ada sparepart yang dicatat pada pesanan ini.
             </p>
@@ -82,7 +84,7 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                        @foreach ($pesanan->detailSparepart as $detail)
+                        @foreach ($sparepartTagihan as $detail)
                             <tr class="hover:bg-slate-50/60 transition-colors">
                                 <td class="py-3 px-4 font-semibold text-[#1F3864]">
                                     {{ $detail->sparepart?->nama ?? '—' }}
@@ -126,19 +128,60 @@
         </p>
     </div>
 
-    {{-- Status pembayaran: modul pembayaran belum dibangun --}}
-    <div class="px-5 sm:px-6 py-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Status Pembayaran</p>
-        @if ($pesanan->pembayaran)
-            <span
-                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border bg-slate-100 text-slate-600 border-slate-200">
-                {{ ucfirst(str_replace('_', ' ', $pesanan->pembayaran->status_bayar)) }}
-                · Rp {{ number_format((float) $pesanan->pembayaran->jumlah, 0, ',', '.') }}
-            </span>
-        @else
-            <span class="text-xs text-slate-400 italic">
-                Belum ada data pembayaran (modul pembayaran belum aktif)
-            </span>
+    {{-- Status pembayaran: dicatat admin saat pelanggan membayar di bengkel --}}
+    <div class="px-5 sm:px-6 py-4 border-t border-slate-100 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Status Pembayaran</p>
+            @if ($pesanan->pembayaran?->sudahLunas())
+                <span
+                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200">
+                    Lunas · {{ $pesanan->pembayaran->metode?->nama_metode ?? 'Metode tidak diketahui' }}
+                    · Rp {{ number_format((float) $pesanan->pembayaran->jumlah, 0, ',', '.') }}
+                    @if ($pesanan->pembayaran->waktu_bayar)
+                        · {{ \App\Support\WaktuBisnis::tampil($pesanan->pembayaran->waktu_bayar)->translatedFormat('d M Y, H:i') }}
+                    @endif
+                </span>
+            @elseif ($pesanan->status === \App\Models\Pesanan::STATUS_SELESAI)
+                <span
+                    class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border bg-amber-50 text-amber-800 border-amber-200">
+                    Belum dibayar
+                </span>
+            @else
+                <span class="text-xs text-slate-400 italic">Pembayaran dicatat setelah servis selesai.</span>
+            @endif
+        </div>
+
+        @if ($bolehCatatBayar)
+            <form id="form-catat-pembayaran" action="{{ route('admin.pesanan.pembayaran.store', $pesanan) }}"
+                method="post" class="bg-slate-50/75 border border-slate-200 rounded-xl p-4 space-y-3">
+                @csrf
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label for="bayar-id-metode" class="block text-xs font-semibold text-slate-600 mb-1.5">Metode</label>
+                        <select id="bayar-id-metode" name="id_metode" required
+                            class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-semibold shadow-sm">
+                            <option value="">— Pilih Metode —</option>
+                            @foreach ($daftarMetodeBayar as $metode)
+                                <option value="{{ $metode->id_metode }}">{{ $metode->nama_metode }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="bayar-catatan" class="block text-xs font-semibold text-slate-600 mb-1.5">Catatan (opsional)</label>
+                        <input type="text" id="bayar-catatan" name="catatan" maxlength="255"
+                            class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] shadow-sm">
+                    </div>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                    <p class="text-[11px] text-slate-500 leading-relaxed">
+                        Dicatat lunas sebesar total biaya Rp {{ number_format((float) $pesanan->total_biaya, 0, ',', '.') }}.
+                    </p>
+                    <button type="submit"
+                        class="px-4 py-2.5 rounded-xl bg-[#1F3864] hover:bg-[#152747] text-white font-bold text-xs sm:text-sm transition-all shadow-md hover:shadow-lg cursor-pointer shrink-0">
+                        Catat Pembayaran
+                    </button>
+                </div>
+            </form>
         @endif
     </div>
 </section>

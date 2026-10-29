@@ -6,6 +6,7 @@ use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\IndexPesananRequest;
 use App\Http\Requests\Api\V1\StorePesananRequest;
+use App\Http\Resources\Api\V1\DetailSparepartResource;
 use App\Http\Resources\Api\V1\PesananDetailResource;
 use App\Http\Resources\Api\V1\PesananDibuatResource;
 use App\Http\Resources\Api\V1\PesananRingkasResource;
@@ -14,6 +15,7 @@ use App\Http\Responses\ApiResponse;
 use App\Models\Pesanan;
 use App\Services\BookingService;
 use App\Services\PesananService;
+use App\Services\SparepartService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -28,6 +30,7 @@ class PesananController extends Controller
     public function __construct(
         private BookingService $bookingService,
         private PesananService $pesananService,
+        private SparepartService $sparepartService,
     ) {}
 
     /**
@@ -127,6 +130,33 @@ class PesananController extends Controller
             'kode_pesanan' => $pesanan->kode_pesanan,
             'status' => $pesanan->status,
         ], 'Pesanan berhasil dibatalkan');
+    }
+
+    /**
+     * POST /api/v1/pesanan/{id}/sparepart/{detail}/setujui
+     */
+    public function setujuiSparepart(Request $request, int $id, int $detail): JsonResponse
+    {
+        return $this->putuskanSparepart($request, $id, $detail, true);
+    }
+
+    /**
+     * POST /api/v1/pesanan/{id}/sparepart/{detail}/tolak
+     */
+    public function tolakSparepart(Request $request, int $id, int $detail): JsonResponse
+    {
+        return $this->putuskanSparepart($request, $id, $detail, false);
+    }
+
+    private function putuskanSparepart(Request $request, int $id, int $idDetail, bool $setuju): JsonResponse
+    {
+        $pesanan = $this->temukanMilikPelanggan($request, $id);
+        $detail = $this->sparepartService->putuskanPersetujuan($pesanan, $idDetail, $setuju);
+
+        return ApiResponse::success(
+            new DetailSparepartResource($detail),
+            $setuju ? 'Sparepart tambahan disetujui' : 'Sparepart tambahan ditolak',
+        );
     }
 
     private function queryPelanggan(Request $request)

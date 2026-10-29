@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Exceptions\ApiException;
+use App\Models\DetailSparepart;
+use App\Models\Notifikasi;
 use App\Models\Pesanan;
 use App\Models\Sparepart;
 use Illuminate\Support\Facades\DB;
@@ -19,11 +21,12 @@ class SparepartService
     /**
      * Catat pemakaian sparepart pada pesanan.
      *
-     * Stok berkurang dan total_biaya pesanan ikut dihitung ulang.
+     * Sebelum dikerjakan, sparepart langsung masuk tagihan dan stok berkurang.
+     * Saat dikerjakan, baris menunggu persetujuan pelanggan dan stok baru berkurang setelah disetujui.
      *
      * @throws ApiException bila sparepart tidak ada atau stok tidak cukup
      */
-    public function catatPemakaian(Pesanan $pesanan, int $idSparepart, int $jumlah): Sparepart
+    public function catatPemakaian(Pesanan $pesanan, int $idSparepart, int $jumlah): DetailSparepart
     {
         return DB::transaction(function () use ($pesanan, $idSparepart, $jumlah) {
             $sparepart = Sparepart::whereKey($idSparepart)->lockForUpdate()->first();
@@ -32,40 +35,98 @@ class SparepartService
                 throw new ApiException('Sparepart tidak ditemukan.', 'NOT_FOUND', 404, ['kode' => 'NOT_FOUND']);
             }
 
-            if ($sparepart->stok < $jumlah) {
-                throw new ApiException(
-                    "Stok {$sparepart->nama} tidak cukup. Tersedia {$sparepart->stok} {$sparepart->satuan}.",
-                    'STOK_TIDAK_CUKUP',
-                    422,
-                    ['kode' => 'STOK_TIDAK_CUKUP'],
-                );
-            }
+            $this->pastikanStokCukup($sparepart, $jumlah);
 
-            $pesanan->detailSparepart()->create([
+            $perluPersetujuan = $pesanan->status === Pesanan::STATUS_DIKERJAKAN;
+
+            $detail = $pesanan->detailSparepart()->create([
                 'id_sparepart' => $sparepart->id_sparepart,
                 'jumlah' => $jumlah,
                 // Snapshot harga saat dipakai, agar perubahan harga master
                 // tidak mengubah nota pesanan yang sudah berjalan.
                 'harga' => $sparepart->harga,
                 'subtotal' => (float) $sparepart->harga * $jumlah,
+                'status_persetujuan' => $perluPersetujuan
+                    ? DetailSparepart::PERSETUJUAN_MENUNGGU
+                    : DetailSparepart::PERSETUJUAN_DISETUJUI,
             ]);
 
-            $sparepart->decrement('stok', $jumlah);
+            if ($perluPersetujuan) {
+                $pesanan->notifikasi()->create([
+                    'judul' => 'Persetujuan Sparepart Tambahan',
+                    'jenis' => Notifikasi::JENIS_PERSETUJUAN_SPAREPART,
+                    'pesan' => "Bengkel menambahkan {$sparepart->nama} {$jumlah} {$sparepart->satuan} "
+                        .'senilai Rp '.number_format((float) $detail->subtotal, 0, ',', '.')." pada pesanan {$pesanan->kode_pesanan}. "
+                        .'Buka pesanan untuk menyetujui atau menolak.',
+                    'waktu_kirim' => now(),
+                    'dibaca' => false,
+                ]);
+            } else {
+                $sparepart->decrement('stok', $jumlah);
+                $this->hitungUlangTotal($pesanan);
+            }
 
-            $this->hitungUlangTotal($pesanan);
-
-            return $sparepart;
+            return $detail->setRelation('sparepart', $sparepart);
         });
     }
 
     /**
-     * Batalkan pemakaian sparepart — stok dikembalikan ke persediaan.
+     * Keputusan pelanggan atas sparepart tambahan yang menunggu persetujuan.
+     *
+     * @throws ApiException bila baris tidak ada, sudah diputuskan, atau stok tidak cukup
+     */
+    public function putuskanPersetujuan(Pesanan $pesanan, int $idDetail, bool $setuju): DetailSparepart
+    {
+        return DB::transaction(function () use ($pesanan, $idDetail, $setuju) {
+            $detail = $pesanan->detailSparepart()->whereKey($idDetail)->lockForUpdate()->first();
+
+            if ($detail === null) {
+                throw new ApiException(
+                    'Sparepart tidak ditemukan pada pesanan ini.',
+                    'NOT_FOUND',
+                    404,
+                    ['kode' => 'NOT_FOUND'],
+                );
+            }
+
+            if (! $detail->menungguPersetujuan()) {
+                throw new ApiException(
+                    'Sparepart ini sudah '.$detail->status_persetujuan.' dan tidak dapat diubah lagi.',
+                    'PERSETUJUAN_SUDAH_DIPUTUSKAN',
+                    422,
+                    ['kode' => 'PERSETUJUAN_SUDAH_DIPUTUSKAN', 'status_persetujuan' => $detail->status_persetujuan],
+                );
+            }
+
+            if ($setuju) {
+                $sparepart = Sparepart::whereKey($detail->id_sparepart)->lockForUpdate()->firstOrFail();
+                $this->pastikanStokCukup($sparepart, $detail->jumlah);
+                $sparepart->decrement('stok', $detail->jumlah);
+            }
+
+            $detail->update([
+                'status_persetujuan' => $setuju
+                    ? DetailSparepart::PERSETUJUAN_DISETUJUI
+                    : DetailSparepart::PERSETUJUAN_DITOLAK,
+                'diputuskan_at' => now(),
+            ]);
+
+            $this->hitungUlangTotal($pesanan);
+
+            return $detail->load('sparepart');
+        });
+    }
+
+    /**
+     * Batalkan pemakaian sparepart, stok dikembalikan bila sudah sempat berkurang.
+     *
+     * @return bool true bila stok dikembalikan ke persediaan
      *
      * @throws ApiException bila baris pemakaian tidak ditemukan
      */
-    public function hapusPemakaian(Pesanan $pesanan, int $idDetail): void
+    public function hapusPemakaian(Pesanan $pesanan, int $idDetail): bool
     {
-        DB::transaction(function () use ($pesanan, $idDetail) {
+        return DB::transaction(function () use ($pesanan, $idDetail) {
             $detail = $pesanan->detailSparepart()
                 ->whereKey($idDetail)
                 ->lockForUpdate()
@@ -80,15 +141,18 @@ class SparepartService
                 );
             }
 
-            $sparepart = Sparepart::whereKey($detail->id_sparepart)->lockForUpdate()->first();
+            // Stok hanya pernah berkurang untuk baris yang sudah disetujui.
+            $stokKembali = $detail->status_persetujuan === DetailSparepart::PERSETUJUAN_DISETUJUI;
 
-            if ($sparepart !== null) {
-                $sparepart->increment('stok', $detail->jumlah);
+            if ($stokKembali) {
+                Sparepart::whereKey($detail->id_sparepart)->lockForUpdate()->first()?->increment('stok', $detail->jumlah);
             }
 
             $detail->delete();
 
             $this->hitungUlangTotal($pesanan);
+
+            return $stokKembali;
         });
     }
 
@@ -102,8 +166,21 @@ class SparepartService
     public function hitungUlangTotal(Pesanan $pesanan): void
     {
         $total = (float) $pesanan->detailLayanan()->sum('subtotal')
-            + (float) $pesanan->detailSparepart()->sum('subtotal');
+            + (float) $pesanan->detailSparepart()->disetujui()->sum('subtotal');
 
         $pesanan->update(['total_biaya' => $total]);
+    }
+
+    /** @throws ApiException */
+    private function pastikanStokCukup(Sparepart $sparepart, int $jumlah): void
+    {
+        if ($sparepart->stok < $jumlah) {
+            throw new ApiException(
+                "Stok {$sparepart->nama} tidak cukup. Tersedia {$sparepart->stok} {$sparepart->satuan}.",
+                'STOK_TIDAK_CUKUP',
+                422,
+                ['kode' => 'STOK_TIDAK_CUKUP'],
+            );
+        }
     }
 }

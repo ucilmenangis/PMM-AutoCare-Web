@@ -1287,6 +1287,21 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // --- Catat pembayaran lunas pada pesanan selesai ---
+    const formCatatPembayaran = document.getElementById('form-catat-pembayaran');
+    if (formCatatPembayaran) {
+        formCatatPembayaran.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            await kirimForm(
+                formCatatPembayaran,
+                'Pembayaran berhasil dicatat.',
+                'Pembayaran Dicatat',
+                reloadAfter
+            );
+        });
+    }
+
     // --- Batalkan pemakaian (stok dikembalikan) ---
     document.querySelectorAll('.btn-hapus-pemakaian').forEach(btn => {
         btn.addEventListener('click', async function () {
@@ -1302,7 +1317,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const disetujui = await notify.confirm(
-                `Pemakaian ${nama} sebanyak ${jumlah} ${satuan} akan dibatalkan. Stok akan dikembalikan ke persediaan dan total biaya pesanan menyesuaikan.`,
+                `Pemakaian ${nama} sebanyak ${jumlah} ${satuan} akan dibatalkan. Stok dikembalikan bila sparepart sudah dipakai, dan total biaya pesanan menyesuaikan.`,
                 {
                     title: 'Batalkan Pemakaian?',
                     confirmText: 'Ya, Batalkan',

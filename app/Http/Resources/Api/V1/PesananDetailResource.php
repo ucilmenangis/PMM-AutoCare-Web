@@ -13,8 +13,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * bernilai null bila pesanan belum diberi deadline — app harus menampilkan
  * fallback informatif, bukan countdown palsu.
  *
- * `pembayaran` menyertakan data bila sudah ada barisnya, dan bernilai null
- * bila belum — modul pembayaran belum dibangun.
+ * `pembayaran` berisi data bila admin sudah mencatat pembayaran, dan null bila belum dibayar.
+ * `detail_sparepart` memuat semua baris beserta `status_persetujuan`; total hanya dari yang disetujui.
  */
 class PesananDetailResource extends JsonResource
 {
@@ -34,12 +34,7 @@ class PesananDetailResource extends JsonResource
             'total_biaya' => (float) $this->total_biaya,
             // Countdown dihitung server agar jam perangkat tidak jadi acuan.
             'deadline' => app(DeadlineService::class)->hitungCountdown($this->resource),
-            'pembayaran' => $this->pembayaran ? [
-                'id_pembayaran' => $this->pembayaran->id_pembayaran,
-                'status_bayar' => $this->pembayaran->status_bayar,
-                'jumlah' => (float) $this->pembayaran->jumlah,
-                'metode' => $this->pembayaran->metode?->nama_metode,
-            ] : null,
+            'pembayaran' => $this->pembayaran ? new PembayaranResource($this->pembayaran) : null,
             'penugasan' => PengerjaanResource::collection($this->pengerjaan),
             'dapat_dibatalkan' => $this->dapatDibatalkan(),
         ];

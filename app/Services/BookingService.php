@@ -190,7 +190,7 @@ class BookingService
                 'id_slot' => $slotBaru,
                 'keluhan' => $data['keluhan'],
                 'total_biaya' => (float) $pesanan->detailLayanan()->sum('subtotal')
-                    + (float) $pesanan->detailSparepart()->sum('subtotal'),
+                    + (float) $pesanan->detailSparepart()->disetujui()->sum('subtotal'),
             ]);
 
             $pesanan->riwayatStatus()->create([

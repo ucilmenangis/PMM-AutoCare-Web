@@ -3,16 +3,21 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\CatatPembayaranRequest;
 use App\Http\Requests\Admin\CatatSparepartRequest;
 use App\Http\Requests\Admin\RescheduleDeadlineRequest;
 use App\Http\Requests\Admin\StorePesananRequest;
 use App\Http\Requests\Admin\TerimaPesananRequest;
 use App\Http\Requests\Admin\TolakPesananRequest;
 use App\Http\Requests\Admin\UpdatePesananRequest;
+use App\Models\DetailSparepart;
 use App\Models\JenisLayanan;
 use App\Models\Mekanik;
+use App\Models\MetodeBayar;
 use App\Models\Mobil;
+use App\Models\Notifikasi;
 use App\Models\Pelanggan;
+use App\Models\Pembayaran;
 use App\Models\Pesanan;
 use App\Models\SlotJadwal;
 use App\Models\Sparepart;
@@ -110,6 +115,10 @@ class PesananController extends Controller
             'daftarSparepart' => Sparepart::where('stok', '>', 0)->orderBy('nama')->get(),
             'bolehUbahRincian' => in_array($pesanan->status, Pesanan::STATUS_BOLEH_RINCIAN, true)
                 && Gate::allows('kelola-panel'),
+            'bolehCatatBayar' => $pesanan->status === Pesanan::STATUS_SELESAI
+                && ! $pesanan->pembayaran?->sudahLunas()
+                && Gate::allows('kelola-panel'),
+            'daftarMetodeBayar' => MetodeBayar::where('aktif', true)->orderBy('nama_metode')->get(),
         ]);
     }
 
@@ -187,21 +196,23 @@ class PesananController extends Controller
             );
         }
 
-        $sparepart = $this->sparepartService->catatPemakaian(
+        $detail = $this->sparepartService->catatPemakaian(
             $pesanan,
             (int) $request->validated('id_sparepart'),
             (int) $request->validated('jumlah'),
         );
+        $sparepart = $detail->sparepart;
 
         return response()->json([
             'status' => 'success',
-            'message' => "Pemakaian {$sparepart->nama} berhasil dicatat. "
-                ."Stok tersisa {$sparepart->fresh()->stok} {$sparepart->satuan}.",
+            'message' => $detail->menungguPersetujuan()
+                ? "{$sparepart->nama} dicatat dan menunggu persetujuan pelanggan. Stok berkurang setelah disetujui."
+                : "Pemakaian {$sparepart->nama} berhasil dicatat. Stok tersisa {$sparepart->fresh()->stok} {$sparepart->satuan}.",
         ]);
     }
 
     /**
-     * Batalkan pemakaian sparepart — stok dikembalikan ke persediaan.
+     * Batalkan pemakaian sparepart, stok dikembalikan bila sudah sempat berkurang.
      */
     public function hapusSparepart(Request $request, Pesanan $pesanan, int $detail): JsonResponse
     {
@@ -212,11 +223,62 @@ class PesananController extends Controller
             );
         }
 
-        $this->sparepartService->hapusPemakaian($pesanan, $detail);
+        $stokKembali = $this->sparepartService->hapusPemakaian($pesanan, $detail);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Pemakaian sparepart dibatalkan dan stok dikembalikan ke persediaan.',
+            'message' => $stokKembali
+                ? 'Pemakaian sparepart dibatalkan dan stok dikembalikan ke persediaan.'
+                : 'Sparepart tambahan dibatalkan.',
+        ]);
+    }
+
+    /**
+     * Catat pembayaran lunas sebesar total biaya untuk pesanan yang sudah selesai.
+     */
+    public function catatPembayaran(CatatPembayaranRequest $request, Pesanan $pesanan): JsonResponse
+    {
+        if ($pesanan->status !== Pesanan::STATUS_SELESAI) {
+            return $this->tolakAksi(
+                "Pembayaran hanya dapat dicatat setelah pesanan selesai. Pesanan {$pesanan->kode_pesanan} berstatus {$pesanan->status}."
+            );
+        }
+
+        $sudahLunas = DB::transaction(function () use ($request, $pesanan) {
+            $pembayaran = $pesanan->pembayaran()->lockForUpdate()->first();
+
+            if ($pembayaran?->sudahLunas()) {
+                return true;
+            }
+
+            $pesanan->pembayaran()->updateOrCreate([], [
+                'id_metode' => $request->validated('id_metode'),
+                'jumlah' => $pesanan->total_biaya,
+                'status_bayar' => Pembayaran::STATUS_LUNAS,
+                'waktu_bayar' => now(),
+                'diverifikasi_oleh' => $request->user()->id_user,
+                'catatan' => $request->validated('catatan') ?: null,
+            ]);
+
+            $pesanan->notifikasi()->create([
+                'judul' => 'Pembayaran Diterima',
+                'jenis' => Notifikasi::JENIS_PEMBAYARAN_LUNAS,
+                'pesan' => "Pembayaran pesanan {$pesanan->kode_pesanan} sebesar Rp "
+                    .number_format((float) $pesanan->total_biaya, 0, ',', '.').' sudah lunas. Terima kasih.',
+                'waktu_kirim' => now(),
+                'dibaca' => false,
+            ]);
+
+            return false;
+        });
+
+        if ($sudahLunas) {
+            return $this->tolakAksi("Pesanan {$pesanan->kode_pesanan} sudah lunas.");
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Pembayaran pesanan {$pesanan->kode_pesanan} dicatat lunas.",
         ]);
     }
 
@@ -436,6 +498,17 @@ class PesananController extends Controller
         if (! $pesanan->detailLayanan()->exists()) {
             return $this->tolakAksi(
                 "Pesanan {$pesanan->kode_pesanan} belum memiliki layanan servis sehingga tagihannya kosong."
+            );
+        }
+
+        $menunggu = $pesanan->detailSparepart()
+            ->where('status_persetujuan', DetailSparepart::PERSETUJUAN_MENUNGGU)
+            ->count();
+
+        if ($menunggu > 0) {
+            return $this->tolakAksi(
+                "Masih ada {$menunggu} sparepart tambahan yang menunggu persetujuan pelanggan. "
+                .'Tunggu keputusan pelanggan atau batalkan sparepart tersebut sebelum menyelesaikan pesanan.'
             );
         }
 

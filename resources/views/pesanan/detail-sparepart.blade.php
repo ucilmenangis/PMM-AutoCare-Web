@@ -1,5 +1,7 @@
 @php
-    $totalPemakaian = (float) $pesanan->detailSparepart->sum('subtotal');
+    $totalPemakaian = (float) $pesanan->detailSparepart
+        ->where('status_persetujuan', \App\Models\DetailSparepart::PERSETUJUAN_DISETUJUI)
+        ->sum('subtotal');
 @endphp
 
 <!-- ================== PEMAKAIAN SPAREPART PADA PESANAN ================== -->
@@ -9,6 +11,7 @@
         <h2 id="judul-sparepart-pesanan" class="text-lg font-bold text-[#1F3864]">Pemakaian Sparepart</h2>
         <p class="text-xs text-slate-500 mt-0.5">
             Sparepart yang dipakai mekanik. Mencatat pemakaian akan mengurangi stok persediaan.
+            Sparepart yang ditambah saat pesanan dikerjakan menunggu persetujuan pelanggan lebih dulu.
         </p>
     </header>
 
@@ -38,6 +41,11 @@
                         <tr class="hover:bg-slate-50/60 transition-colors">
                             <td class="py-3 px-4 font-semibold text-[#1F3864]">
                                 {{ $detail->sparepart?->nama ?? '—' }}
+                                @if ($detail->status_persetujuan === \App\Models\DetailSparepart::PERSETUJUAN_MENUNGGU)
+                                    <span class="ml-1.5 inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">Menunggu persetujuan</span>
+                                @elseif ($detail->status_persetujuan === \App\Models\DetailSparepart::PERSETUJUAN_DITOLAK)
+                                    <span class="ml-1.5 inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">Ditolak pelanggan</span>
+                                @endif
                             </td>
                             <td class="py-3 px-4 text-slate-600 text-xs">{{ $detail->sparepart?->satuan }}</td>
                             <td class="py-3 px-4 text-center text-slate-700">{{ $detail->jumlah }}</td>
@@ -51,7 +59,7 @@
                                 <td class="py-3 px-4 text-right">
                                     <button type="button"
                                         class="btn-hapus-pemakaian inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-600 hover:text-white transition-all cursor-pointer"
-                                        title="Batalkan pemakaian ini. Stok akan dikembalikan."
+                                        title="Batalkan pemakaian ini. Stok dikembalikan bila sudah dipakai."
                                         data-nama="{{ $detail->sparepart?->nama }}"
                                         data-jumlah="{{ $detail->jumlah }}"
                                         data-satuan="{{ $detail->sparepart?->satuan }}"
@@ -134,7 +142,11 @@
 
                 <div class="flex items-center justify-between gap-3 pt-1">
                     <p class="text-[11px] text-slate-500 leading-relaxed">
-                        Stok berkurang otomatis dan total biaya pesanan diperbarui.
+                        @if ($pesanan->status === \App\Models\Pesanan::STATUS_DIKERJAKAN)
+                            Pesanan sedang dikerjakan: sparepart ini dikirim ke pelanggan untuk disetujui dulu.
+                        @else
+                            Stok berkurang otomatis dan total biaya pesanan diperbarui.
+                        @endif
                     </p>
                     <button type="submit"
                         class="px-4 py-2.5 rounded-xl bg-[#1F3864] hover:bg-[#152747] text-white font-bold text-xs sm:text-sm transition-all shadow-md hover:shadow-lg inline-flex items-center gap-2 cursor-pointer shrink-0">
