@@ -41,7 +41,7 @@ fitur. Definisi agen ada di repo `pmmauto_mobile/.claude/agents/`.
 ## Cek exception flow dan skala UI (wajib per fitur)
 
 Dosen menguji sebagai QA alur dan QA UI/UX. Laporan akhir setiap fitur memuat
-dua tabel, dan fitur belum selesai tanpa keduanya:
+tiga tabel, dan fitur belum selesai tanpa ketiganya:
 
 1. **Exception flow**: skenario | perilaku sistem | status (`ditangani`, `belum`,
    `ditunda: alasan`). Wajib dicek: menunggu manusia yang tidak merespons (batas
@@ -52,6 +52,12 @@ dua tabel, dan fitur belum selesai tanpa keduanya:
    dosen. Data yang bisa tumbuh (pelanggan, sparepart, pesanan, slot) memakai
    combobox yang bisa dicari atau daftar dengan cari dan pagination, bukan
    `<select>` biasa. Setiap daftar punya keadaan kosong, error, dan memuat.
+3. **Bukti visual**: jalur | dilihat di | hasil. Test lulus bukan bukti tampilan
+   benar. Buka panel lewat browser (`agent-browser`, simpan screenshot) dengan
+   data MySQL lokal. Wajib dilihat: jalur sukses, setiap pesan gagal
+   (validasi, 422), setiap tombol aksi baru beserta kebalikannya, dan tampilan
+   tiap peran yang terdampak (admin, pemilik read-only). Yang tidak sempat
+   dilihat ditulis `[not verified]`.
 
 Status `belum` ditanyakan ke ucil dengan pilihan konkret, tidak dibiarkan diam.
 
