@@ -4,10 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\DetailSparepart;
-use App\Models\Mekanik;
+use App\Models\Pengerjaan;
 use App\Models\Pesanan;
 use App\Services\BookingService;
 use App\Services\DeadlineService;
+use App\Services\PenugasanMekanikService;
 use App\Support\ValidasiNama;
 use App\Support\WaktuBisnis;
 use Illuminate\Http\JsonResponse;
@@ -27,6 +28,7 @@ class PesananStatusController extends Controller
     public function __construct(
         private BookingService $bookingService,
         private DeadlineService $deadlineService,
+        private PenugasanMekanikService $penugasan,
     ) {}
 
     /** Terima pesanan + tugaskan mekanik + (opsional) tetapkan deadline. */
@@ -71,20 +73,14 @@ class PesananStatusController extends Controller
      * Isi transaksi penerimaan: ubah status, catat penugasan & riwayat,
      * kirim notifikasi, lalu set deadline bila durasinya diisi.
      *
-     * @param  array{id_mekanik:int, durasi_target_menit:int|null, red_threshold_minutes:int|null}  $data
+     * @param  array{id_mekanik:int, id_mekanik_pembantu:array<int, int>, durasi_target_menit:int|null, red_threshold_minutes:int|null}  $data
      */
     private function simpanPenerimaan(Request $request, Pesanan $pesanan, array $data): void
     {
-        // Satu mekanik hanya boleh memegang satu mobil yang masih dikerjakan.
-        $this->pastikanMekanikBelumBertugas($data['id_mekanik']);
+        // Tim 1 sampai 3 mekanik; tiap mekanik tidak boleh bentrok di slot yang sama.
+        $this->penugasan->tugaskanTim($pesanan, $data['id_mekanik'], $data['id_mekanik_pembantu'], $request->user()->id_user);
 
         $pesanan->update(['status' => Pesanan::STATUS_DITERIMA]);
-
-        // Mekanik tidak punya akun, jadi penugasan dicatat atas nama admin.
-        $pesanan->pengerjaan()->create([
-            'id_mekanik' => $data['id_mekanik'],
-            'dicatat_oleh' => $request->user()->id_user,
-        ]);
 
         $this->bookingService->catatRiwayat(
             $pesanan,
@@ -225,6 +221,10 @@ class PesananStatusController extends Controller
             );
         }
 
+        if ($alasan = $this->penugasan->alasanTimBelumSiap($pesanan)) {
+            return $this->tolakAksi($alasan);
+        }
+
         DB::transaction(function () use ($request, $pesanan) {
             $pesanan->update(['status' => Pesanan::STATUS_DIKERJAKAN]);
 
@@ -314,18 +314,25 @@ class PesananStatusController extends Controller
      * Validasi form terima. Saran estimasi layanan menjadi PLAFON durasi,
      * dan ambang merah tidak boleh melebihi durasi.
      *
-     * @return array{id_mekanik:int, durasi_target_menit:int|null, red_threshold_minutes:int|null}
+     * @return array{id_mekanik:int, id_mekanik_pembantu:array<int, int>, durasi_target_menit:int|null, red_threshold_minutes:int|null}
      */
     private function validasiTerima(Request $request, Pesanan $pesanan): array
     {
+        $mekanikAktif = Rule::exists('tb_mekanik', 'id_mekanik')->where('aktif', true);
         $data = $request->validate([
-            'id_mekanik' => ['required', 'integer', Rule::exists('tb_mekanik', 'id_mekanik')->where('aktif', true)],
+            'id_mekanik' => ['required', 'integer', $mekanikAktif],
+            'id_mekanik_pembantu' => ['nullable', 'array', 'max:'.(Pengerjaan::MEKANIK_PER_MOBIL_MAKS - 1)],
+            'id_mekanik_pembantu.*' => ['integer', 'distinct', 'different:id_mekanik', $mekanikAktif],
             // Deadline opsional; plafon DURASI_MAKS berlaku bila tidak ada saran estimasi.
             'durasi_target_menit' => ['nullable', 'integer', 'min:1', 'max:'.DeadlineService::DURASI_MAKS],
             'red_threshold_minutes' => ['nullable', 'integer', 'min:1', 'max:'.DeadlineService::THRESHOLD_MAKS],
         ], [
-            'id_mekanik.required' => 'Harap pilih mekanik bertugas terlebih dahulu.',
+            'id_mekanik.required' => 'Harap pilih mekanik penanggung jawab terlebih dahulu.',
             'id_mekanik.exists' => 'Mekanik yang dipilih tidak ditemukan atau sudah tidak aktif.',
+            'id_mekanik_pembantu.max' => 'Satu mobil maksimal dikerjakan '.Pengerjaan::MEKANIK_PER_MOBIL_MAKS.' mekanik (1 penanggung jawab dan 2 pembantu).',
+            'id_mekanik_pembantu.*.distinct' => 'Mekanik pembantu tidak boleh dipilih dua kali.',
+            'id_mekanik_pembantu.*.different' => 'Mekanik pembantu tidak boleh sama dengan penanggung jawab.',
+            'id_mekanik_pembantu.*.exists' => 'Mekanik pembantu tidak ditemukan atau sudah tidak aktif.',
             'durasi_target_menit.integer' => 'Perkiraan selesai harus berupa angka menit.',
             'durasi_target_menit.min' => 'Perkiraan selesai minimal 1 menit.',
             'durasi_target_menit.max' => 'Perkiraan selesai maksimal 2 hari ('.DeadlineService::DURASI_MAKS.' menit).',
@@ -341,6 +348,7 @@ class PesananStatusController extends Controller
 
         return [
             'id_mekanik' => (int) $data['id_mekanik'],
+            'id_mekanik_pembantu' => array_map('intval', $data['id_mekanik_pembantu'] ?? []),
             'durasi_target_menit' => $durasi,
             'red_threshold_minutes' => $ambang,
         ];
@@ -369,30 +377,6 @@ class PesananStatusController extends Controller
                 'red_threshold_minutes' => "Ambang merah maksimal {$durasi} menit, tidak boleh melebihi perkiraan selesai.",
             ]);
         }
-    }
-
-    /**
-     * Tolak penerimaan bila mekanik masih memegang pesanan lain.
-     * Baris mekanik dikunci agar dua admin tidak menugaskan bersamaan.
-     */
-    private function pastikanMekanikBelumBertugas(int $idMekanik): void
-    {
-        $mekanik = Mekanik::lockForUpdate()->find($idMekanik);
-
-        if ($mekanik === null) {
-            return;
-        }
-
-        $jumlah = $mekanik->jumlahTugasBerjalan();
-
-        if ($jumlah === 0) {
-            return;
-        }
-
-        throw ValidationException::withMessages([
-            'id_mekanik' => "Mekanik {$mekanik->nama} masih mengerjakan {$jumlah} pesanan. "
-                .'Pilih mekanik lain atau selesaikan tugasnya terlebih dahulu.',
-        ]);
     }
 
     /** Kembalikan kuota slot bila pesanan memakai slot; terisi tak boleh negatif. */

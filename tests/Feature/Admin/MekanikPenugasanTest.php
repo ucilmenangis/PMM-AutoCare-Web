@@ -6,14 +6,17 @@ use App\Models\JenisLayanan;
 use App\Models\Mekanik;
 use App\Models\Mobil;
 use App\Models\Pelanggan;
+use App\Models\Pengerjaan;
 use App\Models\Pesanan;
 use App\Models\SlotJadwal;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
- * Satu mekanik hanya memegang satu pesanan aktif (diterima atau dikerjakan) pada satu waktu.
+ * Satu mobil dikerjakan 1 sampai 3 mekanik (1 penanggung jawab, maksimal 2 pembantu).
+ * Satu mekanik tidak boleh memegang dua mobil di slot yang sama, atau dua mobil yang sedang dikerjakan.
  */
 class MekanikPenugasanTest extends TestCase
 {
@@ -27,6 +30,10 @@ class MekanikPenugasanTest extends TestCase
 
     private Mekanik $budi;
 
+    private Mekanik $citra;
+
+    private Mekanik $dodi;
+
     private SlotJadwal $slot;
 
     private int $nomor = 0;
@@ -37,9 +44,16 @@ class MekanikPenugasanTest extends TestCase
 
         $this->admin = User::factory()->admin()->create();
         $this->pelanggan = User::factory()->pelanggan()->create()->pelanggan;
-        $this->andi = Mekanik::create(['nama' => 'Andi Wijaya', 'spesialis' => 'mesin', 'aktif' => true]);
-        $this->budi = Mekanik::create(['nama' => 'Budi Santoso', 'spesialis' => 'rem', 'aktif' => true]);
+        $this->andi = $this->mekanik('Andi Wijaya');
+        $this->budi = $this->mekanik('Budi Santoso');
+        $this->citra = $this->mekanik('Citra Lestari');
+        $this->dodi = $this->mekanik('Dodi Pratama');
         $this->slot = $this->slotBesok('09:00', '11:00');
+    }
+
+    private function mekanik(string $nama): Mekanik
+    {
+        return Mekanik::create(['nama' => $nama, 'spesialis' => 'mesin', 'aktif' => true]);
     }
 
     private function slotBesok(string $mulai, string $selesai): SlotJadwal
@@ -48,13 +62,16 @@ class MekanikPenugasanTest extends TestCase
             'tanggal' => today()->addDay()->toDateString(),
             'jam_mulai' => $mulai,
             'jam_selesai' => $selesai,
-            'kapasitas' => 2,
+            'kapasitas' => 4,
             'terisi' => 0,
             'status' => SlotJadwal::STATUS_DIBUKA,
         ]);
     }
 
-    private function pesanan(string $status, ?int $idSlot, ?Mekanik $mekanik = null): Pesanan
+    /**
+     * @param  array<int, Mekanik>  $tim  mekanik pertama jadi penanggung jawab
+     */
+    private function pesanan(string $status, ?int $idSlot, array $tim = []): Pesanan
     {
         $this->nomor++;
         $mobil = Mobil::create([
@@ -83,59 +100,201 @@ class MekanikPenugasanTest extends TestCase
             'id_layanan' => $layanan->id_layanan, 'jumlah' => 1, 'harga_jasa' => 150000, 'subtotal' => 150000,
         ]);
 
-        if ($mekanik !== null) {
+        foreach ($tim as $urutan => $mekanik) {
             $pesanan->pengerjaan()->create([
                 'id_mekanik' => $mekanik->id_mekanik,
+                'peran' => $urutan === 0 ? Pengerjaan::PERAN_PENANGGUNG_JAWAB : Pengerjaan::PERAN_PEMBANTU,
                 'dicatat_oleh' => $this->admin->id_user,
+                'waktu_mulai' => $status === Pesanan::STATUS_DIKERJAKAN ? now() : null,
             ]);
         }
 
         return $pesanan;
     }
 
-    public function test_mekanik_yang_sudah_bertugas_di_slot_sama_ditolak_saat_terima(): void
+    /**
+     * @param  array<int, Mekanik>  $pembantu
+     */
+    private function terima(Pesanan $pesanan, Mekanik $penanggungJawab, array $pembantu = []): TestResponse
     {
-        $this->pesanan(Pesanan::STATUS_DITERIMA, $this->slot->id_slot, $this->andi);
+        return $this->actingAs($this->admin)->postJson("/admin/pesanan/{$pesanan->id_pesanan}/terima", [
+            'id_mekanik' => $penanggungJawab->id_mekanik,
+            'id_mekanik_pembantu' => array_map(fn (Mekanik $m) => $m->id_mekanik, $pembantu),
+        ]);
+    }
+
+    public function test_terima_dengan_penanggung_jawab_dan_dua_pembantu(): void
+    {
+        $pesanan = $this->pesanan(Pesanan::STATUS_MENUNGGU, $this->slot->id_slot);
+
+        $this->terima($pesanan, $this->andi, [$this->budi, $this->citra])->assertOk();
+
+        $peran = $pesanan->pengerjaan()->pluck('peran', 'id_mekanik')->all();
+        $this->assertSame([
+            $this->andi->id_mekanik => Pengerjaan::PERAN_PENANGGUNG_JAWAB,
+            $this->budi->id_mekanik => Pengerjaan::PERAN_PEMBANTU,
+            $this->citra->id_mekanik => Pengerjaan::PERAN_PEMBANTU,
+        ], $peran);
+    }
+
+    public function test_lebih_dari_tiga_mekanik_ditolak(): void
+    {
+        $pesanan = $this->pesanan(Pesanan::STATUS_MENUNGGU, $this->slot->id_slot);
+
+        $this->terima($pesanan, $this->andi, [$this->budi, $this->citra, $this->dodi])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('id_mekanik_pembantu');
+
+        $this->assertSame(Pesanan::STATUS_MENUNGGU, $pesanan->fresh()->status);
+        $this->assertSame(0, $pesanan->pengerjaan()->count());
+    }
+
+    public function test_pembantu_tidak_boleh_sama_dengan_penanggung_jawab(): void
+    {
+        $pesanan = $this->pesanan(Pesanan::STATUS_MENUNGGU, $this->slot->id_slot);
+
+        $this->terima($pesanan, $this->andi, [$this->andi])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('id_mekanik_pembantu.0');
+    }
+
+    public function test_mekanik_yang_dipakai_mobil_lain_di_slot_sama_ditolak(): void
+    {
+        $this->pesanan(Pesanan::STATUS_DITERIMA, $this->slot->id_slot, [$this->andi, $this->budi]);
         $baru = $this->pesanan(Pesanan::STATUS_MENUNGGU, $this->slot->id_slot);
 
-        $this->actingAs($this->admin)
-            ->postJson("/admin/pesanan/{$baru->id_pesanan}/terima", ['id_mekanik' => $this->andi->id_mekanik])
+        $this->terima($baru, $this->citra, [$this->budi])
             ->assertStatus(422)
-            ->assertJsonValidationErrors('id_mekanik');
+            ->assertJsonPath('errors.id_mekanik.0', fn (string $pesan) => str_contains($pesan, 'Budi Santoso'));
 
         $this->assertSame(Pesanan::STATUS_MENUNGGU, $baru->fresh()->status);
     }
 
-    public function test_mekanik_lain_di_slot_sama_boleh_ditugaskan(): void
+    public function test_mekanik_boleh_dipakai_di_slot_lain(): void
     {
-        $this->pesanan(Pesanan::STATUS_DITERIMA, $this->slot->id_slot, $this->andi);
-        $baru = $this->pesanan(Pesanan::STATUS_MENUNGGU, $this->slot->id_slot);
+        $this->pesanan(Pesanan::STATUS_DITERIMA, $this->slot->id_slot, [$this->andi]);
+        $baru = $this->pesanan(Pesanan::STATUS_MENUNGGU, $this->slotBesok('13:00', '15:00')->id_slot);
 
-        $this->actingAs($this->admin)
-            ->postJson("/admin/pesanan/{$baru->id_pesanan}/terima", ['id_mekanik' => $this->budi->id_mekanik])
-            ->assertOk();
+        $this->terima($baru, $this->andi)->assertOk();
     }
 
-    public function test_mekanik_yang_masih_memegang_pesanan_ditolak_walau_beda_slot(): void
+    public function test_mekanik_yang_sedang_mengerjakan_mobil_lain_tetap_bisa_dijadwalkan_di_slot_lain(): void
     {
-        $this->pesanan(Pesanan::STATUS_DITERIMA, $this->slot->id_slot, $this->andi);
-        $slotLain = $this->slotBesok('13:00', '15:00');
-        $baru = $this->pesanan(Pesanan::STATUS_MENUNGGU, $slotLain->id_slot);
+        $this->pesanan(Pesanan::STATUS_DIKERJAKAN, $this->slot->id_slot, [$this->andi]);
+        $besokSore = $this->pesanan(Pesanan::STATUS_MENUNGGU, $this->slotBesok('15:30', '17:30')->id_slot);
+
+        $this->terima($besokSore, $this->andi)->assertOk();
+    }
+
+    public function test_walk_in_ditolak_bila_mekanik_sedang_mengerjakan_mobil_lain(): void
+    {
+        $this->pesanan(Pesanan::STATUS_DIKERJAKAN, $this->slot->id_slot, [$this->andi]);
+        $walkIn = $this->pesanan(Pesanan::STATUS_MENUNGGU, null);
+
+        $this->terima($walkIn, $this->andi)->assertStatus(422)->assertJsonValidationErrors('id_mekanik');
+        $this->terima($walkIn, $this->budi)->assertOk();
+    }
+
+    public function test_mulai_kerjakan_ditolak_bila_anggota_tim_masih_mengerjakan_mobil_lain(): void
+    {
+        $this->pesanan(Pesanan::STATUS_DIKERJAKAN, $this->slot->id_slot, [$this->budi]);
+        $berikut = $this->pesanan(Pesanan::STATUS_DITERIMA, $this->slotBesok('13:00', '15:00')->id_slot, [$this->andi, $this->budi]);
 
         $this->actingAs($this->admin)
-            ->postJson("/admin/pesanan/{$baru->id_pesanan}/terima", ['id_mekanik' => $this->andi->id_mekanik])
+            ->patchJson(route('admin.pesanan.kerjakan', $berikut))
             ->assertStatus(422)
-            ->assertJsonValidationErrors('id_mekanik');
+            ->assertJsonPath('message', fn (string $pesan) => str_contains($pesan, 'Budi Santoso'));
+
+        $this->assertSame(Pesanan::STATUS_DITERIMA, $berikut->fresh()->status);
     }
 
-    public function test_mekanik_bisa_ditugaskan_lagi_setelah_pesanan_sebelumnya_selesai(): void
+    public function test_pesan_bentrok_penanggung_jawab_tidak_menyarankan_lepas(): void
     {
-        $pertama = $this->pesanan(Pesanan::STATUS_DIKERJAKAN, $this->slot->id_slot, $this->andi);
-        $pertama->update(['status' => Pesanan::STATUS_SELESAI]);
-        $baru = $this->pesanan(Pesanan::STATUS_MENUNGGU, $this->slot->id_slot);
+        $this->pesanan(Pesanan::STATUS_DIKERJAKAN, $this->slot->id_slot, [$this->andi]);
+        $berikut = $this->pesanan(Pesanan::STATUS_DITERIMA, $this->slotBesok('13:00', '15:00')->id_slot, [$this->andi, $this->budi]);
 
         $this->actingAs($this->admin)
-            ->postJson("/admin/pesanan/{$baru->id_pesanan}/terima", ['id_mekanik' => $this->andi->id_mekanik])
+            ->patchJson(route('admin.pesanan.kerjakan', $berikut))
+            ->assertStatus(422)
+            ->assertJsonPath('message', fn (string $pesan) => str_contains($pesan, 'penanggung jawab') && ! str_contains($pesan, 'lepas'));
+    }
+
+    public function test_tambah_pembantu_saat_dikerjakan(): void
+    {
+        $pesanan = $this->pesanan(Pesanan::STATUS_DIKERJAKAN, $this->slot->id_slot, [$this->andi]);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.pesanan.mekanik.store', $pesanan), ['id_mekanik' => $this->budi->id_mekanik])
             ->assertOk();
+
+        $tugas = $pesanan->pengerjaan()->where('id_mekanik', $this->budi->id_mekanik)->firstOrFail();
+        $this->assertSame(Pengerjaan::PERAN_PEMBANTU, $tugas->peran);
+        $this->assertNotNull($tugas->waktu_mulai);
+    }
+
+    public function test_tambah_pembantu_ditolak_bila_tim_sudah_tiga(): void
+    {
+        $pesanan = $this->pesanan(Pesanan::STATUS_DIKERJAKAN, $this->slot->id_slot, [$this->andi, $this->budi, $this->citra]);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.pesanan.mekanik.store', $pesanan), ['id_mekanik' => $this->dodi->id_mekanik])
+            ->assertStatus(422);
+
+        $this->assertSame(3, $pesanan->pengerjaan()->count());
+    }
+
+    public function test_lepas_pembantu_saat_dikerjakan_menyimpan_riwayat_dan_membebaskan_mekanik(): void
+    {
+        $pesanan = $this->pesanan(Pesanan::STATUS_DIKERJAKAN, $this->slot->id_slot, [$this->andi, $this->budi]);
+        $tugasBudi = $pesanan->pengerjaan()->where('id_mekanik', $this->budi->id_mekanik)->firstOrFail();
+
+        $this->actingAs($this->admin)
+            ->deleteJson(route('admin.pesanan.mekanik.destroy', [$pesanan, $tugasBudi->id_pengerjaan]))
+            ->assertOk();
+
+        $this->assertNotNull($tugasBudi->fresh()->dilepas_at);
+        $this->assertSame(0, $this->budi->jumlahTugasBerjalan());
+
+        $baru = $this->pesanan(Pesanan::STATUS_MENUNGGU, $this->slot->id_slot);
+        $this->terima($baru, $this->budi)->assertOk();
+    }
+
+    public function test_penanggung_jawab_tidak_bisa_dilepas(): void
+    {
+        $pesanan = $this->pesanan(Pesanan::STATUS_DIKERJAKAN, $this->slot->id_slot, [$this->andi, $this->budi]);
+        $tugasAndi = $pesanan->pengerjaan()->where('id_mekanik', $this->andi->id_mekanik)->firstOrFail();
+
+        $this->actingAs($this->admin)
+            ->deleteJson(route('admin.pesanan.mekanik.destroy', [$pesanan, $tugasAndi->id_pengerjaan]))
+            ->assertStatus(422);
+
+        $this->assertNull($tugasAndi->fresh()->dilepas_at);
+    }
+
+    public function test_tim_tidak_bisa_diubah_setelah_selesai_atau_oleh_pemilik(): void
+    {
+        $pesanan = $this->pesanan(Pesanan::STATUS_SELESAI, $this->slot->id_slot, [$this->andi]);
+
+        $this->actingAs($this->admin)
+            ->postJson(route('admin.pesanan.mekanik.store', $pesanan), ['id_mekanik' => $this->budi->id_mekanik])
+            ->assertStatus(422);
+
+        $berjalan = $this->pesanan(Pesanan::STATUS_DIKERJAKAN, $this->slotBesok('13:00', '15:00')->id_slot, [$this->citra]);
+        $this->actingAs(User::factory()->pemilik()->create())
+            ->postJson(route('admin.pesanan.mekanik.store', $berjalan), ['id_mekanik' => $this->budi->id_mekanik])
+            ->assertForbidden();
+    }
+
+    public function test_api_menampilkan_seluruh_tim_dengan_peran(): void
+    {
+        $pesanan = $this->pesanan(Pesanan::STATUS_DIKERJAKAN, $this->slot->id_slot, [$this->andi, $this->budi]);
+
+        $this->actingAs($this->pelanggan->user)
+            ->getJson("/api/v1/pesanan/{$pesanan->id_pesanan}")
+            ->assertOk()
+            ->assertJsonPath('data.penugasan.0.nama_mekanik', 'Andi Wijaya')
+            ->assertJsonPath('data.penugasan.0.peran', Pengerjaan::PERAN_PENANGGUNG_JAWAB)
+            ->assertJsonPath('data.penugasan.1.peran', Pengerjaan::PERAN_PEMBANTU)
+            ->assertJsonPath('data.penugasan.1.dilepas', false);
     }
 }

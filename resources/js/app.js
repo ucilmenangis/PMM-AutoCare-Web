@@ -111,6 +111,10 @@ document.addEventListener('DOMContentLoaded', () => {
         // sebagai deadline tanpa koreksi.
         isiDurasiTarget(parseInt(estimasiMenit || '0', 10));
 
+        // Centang pembantu dari pesanan sebelumnya tidak boleh terbawa.
+        document.querySelectorAll('#pembantu-mekanik-modal .cek-pembantu').forEach(cek => { cek.checked = false; });
+        aturPilihanPembantu();
+
         if (selectAksi) {
             selectAksi.value = 'terima';
             switchFormAksi('terima');
@@ -712,6 +716,32 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    // --- Mekanik pembantu: maksimal sesuai data-maks, dan tidak boleh sama dengan penanggung jawab ---
+    const grupPembantu = document.getElementById('pembantu-mekanik-modal');
+    const pilihPenanggungJawab = document.getElementById('select-mekanik-modal');
+
+    function aturPilihanPembantu() {
+        if (!grupPembantu) return;
+
+        const maks = Number(grupPembantu.dataset.maks || 2);
+        const kotak = grupPembantu.querySelectorAll('.cek-pembantu');
+        const idPenanggungJawab = pilihPenanggungJawab?.value || '';
+
+        kotak.forEach(cek => {
+            if (cek.value === idPenanggungJawab) cek.checked = false;
+        });
+
+        const jumlahDipilih = grupPembantu.querySelectorAll('.cek-pembantu:checked').length;
+
+        kotak.forEach(cek => {
+            cek.disabled = cek.value === idPenanggungJawab || (!cek.checked && jumlahDipilih >= maks);
+        });
+    }
+
+    grupPembantu?.addEventListener('change', aturPilihanPembantu);
+    pilihPenanggungJawab?.addEventListener('change', aturPilihanPembantu);
+    aturPilihanPembantu();
+
     // ============================================================
     // 3. SUBMIT HANDLER FORM TERIMA & TOLAK PESANAN
     // ============================================================
@@ -727,7 +757,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (isTerima) {
                 const idMekanik = formData.get('id_mekanik');
                 if (!idMekanik) {
-                    notify.warning('Harap pilih mekanik bertugas terlebih dahulu.', {
+                    notify.warning('Harap pilih mekanik penanggung jawab terlebih dahulu.', {
                         title: 'Mekanik Belum Dipilih',
                     });
                     return;
@@ -864,6 +894,29 @@ document.addEventListener('DOMContentLoaded', () => {
                 judulSukses: 'Pesanan Dihapus',
                 pesanGagal: 'Pesanan gagal dihapus.',
                 logGalat: 'Error menghapus pesanan:',
+            });
+        });
+    });
+
+    // --- Tambah dan lepas mekanik pembantu di detail pesanan ---
+    const formTambahPembantu = document.getElementById('form-tambah-pembantu');
+    formTambahPembantu?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await kirimForm(formTambahPembantu, 'Mekanik pembantu ditambahkan.', 'Tim Diperbarui', reloadAfter);
+    });
+
+    document.querySelectorAll('.btn-lepas-mekanik').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const nama = this.dataset.nama || 'mekanik ini';
+            kirimAksiPesanan(this, {
+                metode: 'DELETE',
+                pesan: () => `${nama} akan dilepas dari tim pesanan ini. Riwayat kerjanya tetap tersimpan.`,
+                judulKonfirmasi: 'Lepas Mekanik?',
+                teksKonfirmasi: 'Ya, Lepas',
+                pesanGagal: 'Mekanik gagal dilepas.',
+                pesanSukses: `${nama} dilepas dari tim.`,
+                judulSukses: 'Tim Diperbarui',
+                logGalat: 'Error melepas mekanik:',
             });
         });
     });

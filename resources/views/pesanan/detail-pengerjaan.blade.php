@@ -4,7 +4,8 @@
     <header class="border-b border-slate-100 pb-4">
         <h2 id="judul-pengerjaan" class="text-lg font-bold text-[#1F3864]">Penugasan Mekanik</h2>
         <p class="text-xs text-slate-500 mt-0.5">
-            Mekanik tanpa akun login — seluruh penugasan dicatat atas nama admin
+            Satu mobil dikerjakan 1 sampai {{ \App\Models\Pengerjaan::MEKANIK_PER_MOBIL_MAKS }} mekanik: satu penanggung jawab dan pembantu.
+            Mekanik tanpa akun login, seluruh penugasan dicatat atas nama admin.
         </p>
     </header>
 
@@ -29,7 +30,8 @@
         <ul class="space-y-3">
             @foreach ($pesanan->pengerjaan as $tugas)
                 @php
-                    $berjalan = $tugas->waktu_selesai === null;
+                    $dilepas = $tugas->dilepas_at !== null;
+                    $berjalan = ! $dilepas && $tugas->waktu_selesai === null;
                 @endphp
                 <li class="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
                     <div class="flex flex-wrap items-start justify-between gap-3">
@@ -39,7 +41,12 @@
                                 {{ Str::of($tugas->mekanik?->nama ?? '?')->substr(0, 2)->upper() }}
                             </div>
                             <div>
-                                <p class="font-bold text-[#1F3864]">{{ $tugas->mekanik?->nama ?? '—' }}</p>
+                                <p class="font-bold text-[#1F3864]">
+                                    {{ $tugas->mekanik?->nama ?? '—' }}
+                                    <span class="ml-1 inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border {{ $tugas->penanggungJawab() ? 'bg-[#1F3864]/10 text-[#1F3864] border-[#1F3864]/20' : 'bg-slate-100 text-slate-600 border-slate-200' }}">
+                                        {{ $tugas->penanggungJawab() ? 'Penanggung jawab' : 'Pembantu' }}
+                                    </span>
+                                </p>
                                 <p class="text-xs text-slate-500">
                                     Spesialis
                                     <span class="font-medium text-slate-700">
@@ -49,12 +56,22 @@
                             </div>
                         </div>
 
-                        <span
-                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border {{ $berjalan ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200' }}">
+                        <div class="flex items-center gap-2">
                             <span
-                                class="w-1.5 h-1.5 rounded-full {{ $berjalan ? 'bg-blue-500 animate-pulse' : 'bg-emerald-500' }}"></span>
-                            {{ $berjalan ? 'Sedang Dikerjakan' : 'Pengerjaan Selesai' }}
-                        </span>
+                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border {{ $dilepas ? 'bg-slate-100 text-slate-500 border-slate-200' : ($berjalan ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200') }}">
+                                <span
+                                    class="w-1.5 h-1.5 rounded-full {{ $dilepas ? 'bg-slate-400' : ($berjalan ? 'bg-blue-500 animate-pulse' : 'bg-emerald-500') }}"></span>
+                                {{ $dilepas ? 'Dilepas' : ($berjalan ? 'Bertugas' : 'Pengerjaan Selesai') }}
+                            </span>
+                            @if ($bolehUbahTim && ! $dilepas && ! $tugas->penanggungJawab())
+                                <button type="button"
+                                    class="btn-lepas-mekanik px-3 py-1 text-xs font-semibold rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-600 hover:text-white transition-all cursor-pointer"
+                                    data-nama="{{ $tugas->mekanik?->nama }}"
+                                    data-url="{{ route('admin.pesanan.mekanik.destroy', [$pesanan, $tugas->id_pengerjaan]) }}">
+                                    Lepas
+                                </button>
+                            @endif
+                        </div>
                     </div>
 
                     <dl class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3 pt-3 border-t border-slate-200/70 text-xs">
@@ -84,5 +101,30 @@
                 </li>
             @endforeach
         </ul>
+    @endif
+
+    @php
+        $idTim = $pesanan->pengerjaan->whereNull('dilepas_at')->pluck('id_mekanik');
+        $calonPembantu = $daftarMekanik->whereNotIn('id_mekanik', $idTim);
+    @endphp
+    @if ($bolehUbahTim && $idTim->count() < \App\Models\Pengerjaan::MEKANIK_PER_MOBIL_MAKS && $calonPembantu->isNotEmpty())
+        <form id="form-tambah-pembantu" action="{{ route('admin.pesanan.mekanik.store', $pesanan) }}" method="post"
+            class="bg-slate-50/75 border border-slate-200 rounded-xl p-4 flex flex-wrap items-end gap-3">
+            @csrf
+            <div class="flex-1 min-w-48">
+                <label for="tambah-pembantu" class="block text-xs font-semibold text-slate-600 mb-1.5">Tambah mekanik pembantu</label>
+                <select id="tambah-pembantu" name="id_mekanik" required
+                    class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-semibold shadow-sm">
+                    <option value="">— Pilih Mekanik —</option>
+                    @foreach ($calonPembantu as $mekanik)
+                        <option value="{{ $mekanik->id_mekanik }}">{{ $mekanik->nama }} — {{ ucfirst($mekanik->spesialis) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <button type="submit"
+                class="px-4 py-2.5 rounded-xl bg-[#1F3864] hover:bg-[#152747] text-white font-bold text-xs sm:text-sm transition-all shadow-md cursor-pointer">
+                Tambah ke Tim
+            </button>
+        </form>
     @endif
 </section>

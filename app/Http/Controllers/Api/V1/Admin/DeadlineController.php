@@ -141,7 +141,7 @@ class DeadlineController extends Controller
                 'kode_pesanan' => $pesanan->kode_pesanan,
                 'status' => $pesanan->status,
                 'pelanggan' => $pesanan->pelanggan?->nama,
-                'mekanik' => $pesanan->pengerjaan->first()?->mekanik?->nama,
+                'mekanik' => $pesanan->namaTimMekanik(),
                 'target_selesai_at' => $pesanan->target_selesai_at?->clone()->utc()->toIso8601ZuluString(),
                 'remaining_seconds' => 0,
                 'deadline_version' => (int) $pesanan->deadline_version,

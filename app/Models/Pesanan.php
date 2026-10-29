@@ -131,10 +131,22 @@ class Pesanan extends Model
         return $this->hasMany(DetailSparepart::class, 'id_pesanan', 'id_pesanan');
     }
 
-    /** Di API disebut "penugasan" (mekanik yang ditetapkan admin). */
+    /** Di API disebut "penugasan". Penanggung jawab selalu dibuat lebih dulu, jadi urut id. */
     public function pengerjaan(): HasMany
     {
-        return $this->hasMany(Pengerjaan::class, 'id_pesanan', 'id_pesanan');
+        return $this->hasMany(Pengerjaan::class, 'id_pesanan', 'id_pesanan')->orderBy('id_pengerjaan');
+    }
+
+    /** Nama tim mekanik yang masih bertugas, contoh "Andi Wijaya, Budi Santoso"; null bila belum ada. */
+    public function namaTimMekanik(): ?string
+    {
+        $nama = $this->pengerjaan
+            ->whereNull('dilepas_at')
+            ->map(fn (Pengerjaan $tugas) => $tugas->mekanik?->nama)
+            ->filter()
+            ->implode(', ');
+
+        return $nama === '' ? null : $nama;
     }
 
     public function keluhanTambahan(): HasMany

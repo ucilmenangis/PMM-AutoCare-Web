@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MekanikController;
+use App\Http\Controllers\Admin\PenugasanMekanikController;
 use App\Http\Controllers\Admin\PesananController;
 use App\Http\Controllers\Admin\PesananStatusController;
 use App\Http\Controllers\Admin\ProfilController;
@@ -67,6 +68,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('/pesanan/{pesanan}/sparepart', [PesananController::class, 'catatSparepart'])->name('pesanan.sparepart.store');
             Route::delete('/pesanan/{pesanan}/sparepart/{detail}', [PesananController::class, 'hapusSparepart'])->name('pesanan.sparepart.destroy');
             Route::post('/pesanan/{pesanan}/pembayaran', [PesananController::class, 'catatPembayaran'])->name('pesanan.pembayaran.store');
+            Route::post('/pesanan/{pesanan}/mekanik', [PenugasanMekanikController::class, 'store'])->name('pesanan.mekanik.store');
+            Route::delete('/pesanan/{pesanan}/mekanik/{pengerjaan}', [PenugasanMekanikController::class, 'destroy'])->name('pesanan.mekanik.destroy');
 
             Route::post('/sparepart', [SparepartController::class, 'store'])->name('sparepart.store');
             Route::put('/sparepart/{sparepart}', [SparepartController::class, 'update'])->name('sparepart.update');

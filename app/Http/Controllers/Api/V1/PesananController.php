@@ -91,10 +91,8 @@ class PesananController extends Controller
         $pesanan = $this->temukanMilikPelanggan($request, $id);
         $pesanan->load(['riwayatStatus', 'pengerjaan.mekanik']);
 
-        // Nama mekanik disematkan pada entri riwayat yang berkaitan dengan
-        // penugasan (konsep_api.md § 6.4 menampilkan "mekanik" pada entri
-        // berstatus dikerjakan).
-        $namaMekanik = $pesanan->pengerjaan->first()?->mekanik?->nama;
+        // Nama tim mekanik disematkan pada entri berstatus dikerjakan (konsep_api.md § 6.4).
+        $namaMekanik = $pesanan->namaTimMekanik();
 
         $riwayat = $pesanan->riwayatStatus->map(function ($r) use ($namaMekanik) {
             $item = (new RiwayatStatusResource($r))->toArray(request());

@@ -1,10 +1,11 @@
 <!-- ================== POPUP / MODAL TERIMA & TOLAK PESANAN ================== -->
 <div id="modal-proses-pesanan" class="fixed inset-0 m-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-all duration-200 hidden opacity-0" aria-labelledby="modal-title" role="dialog" aria-modal="true">
     <!-- Outer Modal Card -->
-    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden transform transition-all duration-200 scale-95" id="modal-card">
+    {{-- Tinggi kartu dibatasi layar dan isinya bisa di-scroll, supaya tombol Terima selalu terjangkau di layar pendek. --}}
+    <div class="bg-white w-full max-w-lg max-h-[calc(100dvh-2rem)] flex flex-col rounded-2xl shadow-2xl border border-slate-200 overflow-hidden transform transition-all duration-200 scale-95" id="modal-card">
 
         <!-- Modal Header -->
-        <div class="bg-[#1F3864] text-white px-6 py-4 flex items-center justify-between">
+        <div class="bg-[#1F3864] text-white px-6 py-4 flex items-center justify-between shrink-0">
             <div class="flex items-center gap-3">
                 <div class="w-9 h-9 rounded-xl bg-[#E5A919] text-[#1F3864] flex items-center justify-center font-bold shadow-md">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -26,7 +27,7 @@
         </div>
 
         <!-- Modal Body -->
-        <div class="p-6 space-y-5">
+        <div class="p-6 space-y-5 overflow-y-auto">
             <!-- Select Keputusan / Aksi: Terima Atau Tolak -->
             <div>
                 <label for="select-aksi-pesanan" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
@@ -60,11 +61,11 @@
                         <span>Penugasan Mekanik</span>
                     </div>
                     <label for="select-mekanik-modal" class="block text-xs text-emerald-900 font-medium">
-                        Pilih mekanik bertugas yang sedang tersedia di bengkel:
+                        Penanggung jawab (wajib):
                     </label>
                     <select id="select-mekanik-modal" name="id_mekanik" required
                         class="w-full text-xs sm:text-sm bg-white border border-emerald-300 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-semibold shadow-sm">
-                        <option value="">— Pilih Mekanik Bertugas —</option>
+                        <option value="">— Pilih Penanggung Jawab —</option>
                         @forelse ($daftarMekanik as $mekanik)
                             <option value="{{ $mekanik->id_mekanik }}">
                                 {{ $mekanik->nama }} — (Spesialis {{ ucfirst($mekanik->spesialis) }})
@@ -73,6 +74,25 @@
                             <option value="" disabled>Belum ada mekanik aktif — tambahkan dulu di menu Mekanik</option>
                         @endforelse
                     </select>
+
+                    @if ($daftarMekanik->count() > 1)
+                        {{-- Daftar mekanik bengkel kecil (2 sampai 6 orang), jadi kotak centang cukup. --}}
+                        <fieldset id="pembantu-mekanik-modal"
+                            data-maks="{{ \App\Models\Pengerjaan::MEKANIK_PER_MOBIL_MAKS - 1 }}">
+                            <legend class="block text-xs text-emerald-900 font-medium mb-1.5">
+                                Mekanik pembantu (opsional, maksimal {{ \App\Models\Pengerjaan::MEKANIK_PER_MOBIL_MAKS - 1 }}):
+                            </legend>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                @foreach ($daftarMekanik as $mekanik)
+                                    <label class="flex items-center gap-2 text-xs text-slate-700 bg-white border border-emerald-200 rounded-lg px-2.5 py-2 cursor-pointer has-[:disabled]:opacity-50 has-[:disabled]:cursor-not-allowed">
+                                        <input type="checkbox" name="id_mekanik_pembantu[]" value="{{ $mekanik->id_mekanik }}"
+                                            class="cek-pembantu rounded border-emerald-300 text-emerald-600 focus:ring-emerald-500">
+                                        <span class="font-semibold">{{ $mekanik->nama }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </fieldset>
+                    @endif
                 </div>
 
                 {{-- Penetapan deadline servis (PRD fitur deadline § 7.3).

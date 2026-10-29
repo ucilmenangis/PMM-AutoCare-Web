@@ -102,6 +102,8 @@ class PesananController extends Controller
             'bolehCatatBayar' => $pesanan->status === Pesanan::STATUS_SELESAI
                 && ! $pesanan->pembayaran?->sudahLunas()
                 && Gate::allows('kelola-panel'),
+            'bolehUbahTim' => in_array($pesanan->status, [Pesanan::STATUS_DITERIMA, Pesanan::STATUS_DIKERJAKAN], true)
+                && Gate::allows('kelola-panel'),
             'daftarMetodeBayar' => MetodeBayar::where('aktif', true)->orderBy('nama_metode')->get(),
         ]);
     }
