@@ -6,12 +6,6 @@
         <x-sidebar-filter-status :aktif="$pesanan->status" />
     </x-slot:extra>
 
-    <x-slot:info>
-        <x-sidebar-info judul="Alur Pesanan">
-            Menunggu → Diterima → Dikerjakan → Selesai. Setiap perubahan dikirim ke aplikasi mobile pelanggan.
-        </x-sidebar-info>
-    </x-slot:info>
-
     @include('pesanan.detail-header')
     @include('pesanan.detail-ringkasan')
     @include('pesanan.detail-rincian-biaya')
