@@ -17,13 +17,13 @@
         <table class="tabel-slot w-full text-left border-collapse text-sm">
             <thead>
                 <tr class="bg-slate-50/75 text-slate-500 text-xs font-bold uppercase tracking-wider border-b border-slate-200/80">
-                    <th scope="col" class="py-3.5 px-6">ID / Tanggal</th>
-                    <th scope="col" class="py-3.5 px-6">Jam Operasional</th>
-                    <th scope="col" class="py-3.5 px-6">Kuota</th>
-                    <th scope="col" class="py-3.5 px-6">Booking</th>
-                    <th scope="col" class="py-3.5 px-6">Kuota</th>
-                    <th scope="col" class="py-3.5 px-6">Status</th>
-                    <th scope="col" class="py-3.5 px-6 text-right">Aksi</th>
+                    <th scope="col" class="py-3.5 px-4 whitespace-nowrap">ID / Tanggal</th>
+                    <th scope="col" class="py-3.5 px-4 whitespace-nowrap">Jam Operasional</th>
+                    <th scope="col" class="py-3.5 px-4 whitespace-nowrap">Kuota</th>
+                    <th scope="col" class="py-3.5 px-4 whitespace-nowrap">Booking</th>
+                    <th scope="col" class="py-3.5 px-4 whitespace-nowrap">Sisa Kuota</th>
+                    <th scope="col" class="py-3.5 px-4 whitespace-nowrap">Status</th>
+                    <th scope="col" class="py-3.5 px-4 text-right whitespace-nowrap">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 font-medium">
@@ -60,13 +60,13 @@
                             ->exists();
                     @endphp
                     <tr class="{{ $ditutup ? 'bg-slate-50/80 hover:bg-slate-100/70 opacity-75' : 'hover:bg-slate-50/60' }} transition-colors">
-                        <td class="py-4 px-6">
+                        <td class="py-4 px-4 whitespace-nowrap">
                             <div class="flex flex-col">
                                 <span class="text-xs text-slate-400 font-mono">SLOT-{{ $s->tanggal->format('Ymd') }}-{{ str_pad($s->id_slot, 2, '0', STR_PAD_LEFT) }}</span>
                                 <span class="font-bold text-[#1F3864]">{{ $s->tanggal->translatedFormat('l, d M Y') }}</span>
                             </div>
                         </td>
-                        <td class="py-4 px-6 text-slate-700">
+                        <td class="py-4 px-4 text-slate-700">
                             <div class="inline-flex items-center gap-1.5 font-semibold text-[#1F3864]">
                                 <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -76,20 +76,20 @@
                                 <time datetime="{{ substr($s->jam_selesai, 0, 5) }}">{{ substr($s->jam_selesai, 0, 5) }}</time>
                             </div>
                         </td>
-                        <td class="py-4 px-6 text-slate-800 font-semibold">{{ $s->kapasitas }}Mobil</td>
-                        <td class="py-4 px-6 text-slate-800 font-semibold">{{ $s->terisi }}Mobil</td>
-                        <td class="py-4 px-6">
+                        <td class="py-4 px-4 text-slate-800 font-semibold whitespace-nowrap">{{ $s->kapasitas }} Mobil</td>
+                        <td class="py-4 px-4 text-slate-800 font-semibold whitespace-nowrap">{{ $s->terisi }} Mobil</td>
+                        <td class="py-4 px-4">
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold border {{ $sisaBadge }}">
                                 {{ $sisa }}
                             </span>
                         </td>
-                        <td class="py-4 px-6">
+                        <td class="py-4 px-4">
                             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border {{ $badge }}">
                                 <span class="w-2 h-2 rounded-full {{ $dot }}"></span>
                                 {{ $label }}
                             </span>
                         </td>
-                        <td class="py-4 px-6 text-right whitespace-nowrap">
+                        <td class="py-4 px-4 text-right whitespace-nowrap">
                             <div class="inline-flex items-center justify-end gap-1.5">
                                 @can('kelola-panel')
                                 <button type="button"

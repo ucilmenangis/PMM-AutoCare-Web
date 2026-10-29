@@ -50,13 +50,10 @@ class MobilController extends Controller
     public function update(UpdateMobilRequest $request, int $id): JsonResponse
     {
         $mobil = $this->temukanMilikPelanggan($request, $id);
-        $data = $request->validated();
 
-        if ($data['plat_nomor'] !== $mobil->plat_nomor) {
-            $this->tolakBilaSedangDipesan($mobil);
-        }
+        $this->pastikanPlatBolehDiubah($mobil, (string) $request->input('plat_nomor'));
 
-        $mobil->update($data);
+        $mobil->update($request->validated());
 
         return ApiResponse::success(new MobilResource($mobil), 'Mobil berhasil diperbarui');
     }
@@ -84,21 +81,31 @@ class MobilController extends Controller
         return ApiResponse::success(null, 'Mobil berhasil dihapus');
     }
 
-    /** Plat tidak boleh berubah selama mobil masih di bengkel. */
-    private function tolakBilaSedangDipesan(Mobil $mobil): void
+    /**
+     * Plat dipakai pada nota pesanan yang masih berjalan, jadi tidak boleh
+     * diganti selama ada pesanan aktif. Kolom lain tetap boleh diubah.
+     */
+    private function pastikanPlatBolehDiubah(Mobil $mobil, string $platBaru): void
     {
+        if ($platBaru === $mobil->plat_nomor) {
+            return;
+        }
+
         $kodePesanan = Pesanan::where('id_mobil', $mobil->id_mobil)
             ->whereIn('status', Pesanan::STATUS_AKTIF)
             ->value('kode_pesanan');
 
-        if ($kodePesanan !== null) {
-            throw new ApiException(
-                "Plat nomor tidak dapat diubah karena mobil masih memiliki pesanan aktif {$kodePesanan}.",
-                'MOBIL_SEDANG_DIPESAN',
-                422,
-                ['kode' => 'MOBIL_SEDANG_DIPESAN', 'kode_pesanan' => $kodePesanan],
-            );
+        if ($kodePesanan === null) {
+            return;
         }
+
+        throw new ApiException(
+            "Plat nomor tidak dapat diubah karena mobil ini masih memiliki pesanan aktif ({$kodePesanan}). "
+                .'Selesaikan atau batalkan pesanan tersebut terlebih dahulu.',
+            'MOBIL_SEDANG_DIPESAN',
+            422,
+            ['kode' => 'MOBIL_SEDANG_DIPESAN', 'kode_pesanan' => $kodePesanan],
+        );
     }
 
     /**

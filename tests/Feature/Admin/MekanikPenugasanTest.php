@@ -13,7 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Satu mekanik tidak boleh memegang dua mobil pada waktu yang sama.
+ * Satu mekanik hanya memegang satu pesanan aktif (diterima atau dikerjakan) pada satu waktu.
  */
 class MekanikPenugasanTest extends TestCase
 {
@@ -116,7 +116,7 @@ class MekanikPenugasanTest extends TestCase
             ->assertOk();
     }
 
-    public function test_mekanik_boleh_menerima_pesanan_di_slot_lain(): void
+    public function test_mekanik_yang_masih_memegang_pesanan_ditolak_walau_beda_slot(): void
     {
         $this->pesanan(Pesanan::STATUS_DITERIMA, $this->slot->id_slot, $this->andi);
         $slotLain = $this->slotBesok('13:00', '15:00');
@@ -124,30 +124,18 @@ class MekanikPenugasanTest extends TestCase
 
         $this->actingAs($this->admin)
             ->postJson("/admin/pesanan/{$baru->id_pesanan}/terima", ['id_mekanik' => $this->andi->id_mekanik])
-            ->assertOk();
-    }
-
-    public function test_mekanik_yang_sedang_mengerjakan_mobil_lain_tidak_bisa_mulai_lagi(): void
-    {
-        $this->pesanan(Pesanan::STATUS_DIKERJAKAN, null, $this->andi);
-        $kedua = $this->pesanan(Pesanan::STATUS_DITERIMA, null, $this->andi);
-
-        $this->actingAs($this->admin)
-            ->patchJson(route('admin.pesanan.kerjakan', $kedua))
             ->assertStatus(422)
-            ->assertJsonPath('message', fn (string $pesan) => str_contains($pesan, 'Andi Wijaya'));
-
-        $this->assertSame(Pesanan::STATUS_DITERIMA, $kedua->fresh()->status);
+            ->assertJsonValidationErrors('id_mekanik');
     }
 
-    public function test_mekanik_bisa_mulai_setelah_pekerjaan_sebelumnya_selesai(): void
+    public function test_mekanik_bisa_ditugaskan_lagi_setelah_pesanan_sebelumnya_selesai(): void
     {
-        $pertama = $this->pesanan(Pesanan::STATUS_DIKERJAKAN, null, $this->andi);
-        $kedua = $this->pesanan(Pesanan::STATUS_DITERIMA, null, $this->andi);
+        $pertama = $this->pesanan(Pesanan::STATUS_DIKERJAKAN, $this->slot->id_slot, $this->andi);
         $pertama->update(['status' => Pesanan::STATUS_SELESAI]);
+        $baru = $this->pesanan(Pesanan::STATUS_MENUNGGU, $this->slot->id_slot);
 
         $this->actingAs($this->admin)
-            ->patchJson(route('admin.pesanan.kerjakan', $kedua))
+            ->postJson("/admin/pesanan/{$baru->id_pesanan}/terima", ['id_mekanik' => $this->andi->id_mekanik])
             ->assertOk();
     }
 }

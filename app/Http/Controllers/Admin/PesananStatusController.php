@@ -1,0 +1,426 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\DetailSparepart;
+use App\Models\Mekanik;
+use App\Models\Pesanan;
+use App\Services\BookingService;
+use App\Services\DeadlineService;
+use App\Support\ValidasiNama;
+use App\Support\WaktuBisnis;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Aksi perubahan status pesanan: terima, tolak, mulai kerjakan, selesai,
+ * dan jadwal ulang deadline.
+ *
+ * Setiap aksi menulis tb_riwayat_status dan tb_notifikasi lewat BookingService.
+ */
+class PesananStatusController extends Controller
+{
+    public function __construct(
+        private BookingService $bookingService,
+        private DeadlineService $deadlineService,
+    ) {}
+
+    /** Terima pesanan + tugaskan mekanik + (opsional) tetapkan deadline. */
+    public function terima(Request $request, Pesanan $pesanan): JsonResponse
+    {
+        if ($tolak = $this->masalahPenerimaan($pesanan)) {
+            return $tolak;
+        }
+
+        $data = $this->validasiTerima($request, $pesanan);
+
+        DB::transaction(fn () => $this->simpanPenerimaan($request, $pesanan, $data));
+
+        return response()->json([
+            'status' => 'success',
+            'message' => $data['durasi_target_menit'] !== null
+                ? 'Pesanan berhasil diterima, mekanik ditugaskan, dan deadline servis ditetapkan.'
+                : 'Pesanan berhasil diterima dan mekanik telah ditugaskan.',
+        ]);
+    }
+
+    /** Hanya pesanan berstatus menunggu yang jadwalnya belum lewat yang bisa diterima. */
+    private function masalahPenerimaan(Pesanan $pesanan): ?JsonResponse
+    {
+        if ($pesanan->status !== Pesanan::STATUS_MENUNGGU) {
+            return $this->tolakAksi(
+                "Pesanan {$pesanan->kode_pesanan} sudah berstatus {$pesanan->status} dan tidak dapat diterima lagi."
+            );
+        }
+
+        if (! $pesanan->slotSudahBerakhir()) {
+            return null;
+        }
+
+        return $this->tolakAksi(
+            "Jadwal servis pesanan {$pesanan->kode_pesanan} sudah berakhir. "
+            .'Gunakan Tolak, lalu minta pelanggan membuat pesanan baru.'
+        );
+    }
+
+    /**
+     * Isi transaksi penerimaan: ubah status, catat penugasan & riwayat,
+     * kirim notifikasi, lalu set deadline bila durasinya diisi.
+     *
+     * @param  array{id_mekanik:int, durasi_target_menit:int|null, red_threshold_minutes:int|null}  $data
+     */
+    private function simpanPenerimaan(Request $request, Pesanan $pesanan, array $data): void
+    {
+        // Satu mekanik hanya boleh memegang satu mobil yang masih dikerjakan.
+        $this->pastikanMekanikBelumBertugas($data['id_mekanik']);
+
+        $pesanan->update(['status' => Pesanan::STATUS_DITERIMA]);
+
+        // Mekanik tidak punya akun, jadi penugasan dicatat atas nama admin.
+        $pesanan->pengerjaan()->create([
+            'id_mekanik' => $data['id_mekanik'],
+            'dicatat_oleh' => $request->user()->id_user,
+        ]);
+
+        $this->bookingService->catatRiwayat(
+            $pesanan,
+            Pesanan::STATUS_DITERIMA,
+            $request->user()->id_user,
+            'Pesanan diverifikasi dan mekanik telah ditugaskan.',
+        );
+
+        $this->kirimNotifikasi(
+            $pesanan,
+            'Pesanan Diterima',
+            "Pesanan {$pesanan->kode_pesanan} Anda telah diterima dan mekanik telah ditugaskan.",
+        );
+
+        // Deadline opsional: diisi DURASI menit, bukan tanggal selesai.
+        if ($data['durasi_target_menit'] !== null) {
+            $this->deadlineService->setDeadline(
+                pesanan: $pesanan,
+                target: WaktuBisnis::sekarang()->addMinutes($data['durasi_target_menit'])->utc(),
+                threshold: $data['red_threshold_minutes'],
+                idUser: $request->user()->id_user,
+            );
+        }
+    }
+
+    /** Tolak pesanan + kembalikan kuota slotnya. */
+    public function tolak(Request $request, Pesanan $pesanan): JsonResponse
+    {
+        if ($pesanan->status !== Pesanan::STATUS_MENUNGGU) {
+            return $this->tolakAksi(
+                "Pesanan {$pesanan->kode_pesanan} sudah berstatus {$pesanan->status} dan tidak dapat ditolak."
+            );
+        }
+
+        $request->merge(['keterangan' => ValidasiNama::rapikan($request->input('keterangan'))]);
+
+        $data = $request->validate([
+            'keterangan' => ['required', 'string', 'min:5', 'max:1000', 'regex:'.ValidasiNama::POLA],
+        ], [
+            'keterangan.required' => 'Harap isi alasan penolakan pesanan.',
+            'keterangan.min' => 'Alasan penolakan minimal :min karakter agar jelas bagi pelanggan.',
+            'keterangan.max' => 'Alasan penolakan maksimal :max karakter.',
+            'keterangan.regex' => 'Alasan penolakan hanya boleh berisi huruf, angka, spasi, dan tanda baca wajar.',
+        ]);
+
+        $keterangan = $data['keterangan'];
+
+        DB::transaction(function () use ($request, $pesanan, $keterangan) {
+            $pesanan->update([
+                'status' => Pesanan::STATUS_DITOLAK,
+                'alasan_tolak' => $keterangan,
+            ]);
+
+            $this->kembalikanKuota($pesanan);
+
+            $this->bookingService->catatRiwayat(
+                $pesanan,
+                Pesanan::STATUS_DITOLAK,
+                $request->user()->id_user,
+                $keterangan,
+            );
+
+            $this->kirimNotifikasi(
+                $pesanan,
+                'Pesanan Ditolak',
+                "Mohon maaf, pesanan {$pesanan->kode_pesanan} tidak dapat kami proses. {$keterangan}",
+            );
+        });
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Pesanan telah ditolak dan kuota slot dikembalikan.',
+        ]);
+    }
+
+    /** Jadwalkan ulang deadline servis (PRD § 7.4). */
+    public function rescheduleDeadline(Request $request, Pesanan $pesanan): JsonResponse
+    {
+        $request->merge(['alasan' => ValidasiNama::rapikan($request->input('alasan'))]);
+
+        $data = $request->validate([
+            'target_selesai_at' => ['required', 'date_format:Y-m-d\TH:i'],
+            'red_threshold_minutes' => ['nullable', 'integer', 'min:1', 'max:'.DeadlineService::THRESHOLD_MAKS],
+            'alasan' => ['required', 'string', 'min:10', 'max:500', 'regex:'.ValidasiNama::POLA],
+            'expected_deadline_version' => ['required', 'integer', 'min:1'],
+        ], [
+            'target_selesai_at.date_format' => 'Target selesai harus berformat YYYY-MM-DDTHH:MM.',
+            'target_selesai_at.required' => 'Target selesai baru wajib diisi.',
+            'red_threshold_minutes.min' => 'Ambang merah minimal :min menit.',
+            'red_threshold_minutes.max' => 'Ambang merah maksimal :max menit.',
+            'alasan.required' => 'Alasan penjadwalan ulang wajib diisi agar pelanggan memahami konteksnya.',
+            'alasan.min' => 'Alasan penjadwalan ulang minimal :min karakter.',
+            'alasan.max' => 'Alasan maksimal :max karakter.',
+            'alasan.regex' => 'Alasan hanya boleh berisi huruf, angka, spasi, dan tanda baca wajar.',
+            'expected_deadline_version.required' => 'Versi deadline tidak terbaca — muat ulang halaman.',
+        ]);
+
+        // Target baru harus di masa depan (pengecekan lintas-field).
+        if (! WaktuBisnis::parseWebDateTime($data['target_selesai_at'])->isAfter(now())) {
+            throw ValidationException::withMessages([
+                'target_selesai_at' => 'Target selesai baru harus berada di waktu yang akan datang.',
+            ]);
+        }
+
+        $jadwal = $this->deadlineService->reschedule(
+            pesanan: $pesanan,
+            target: WaktuBisnis::parseWebDateTime($data['target_selesai_at']),
+            threshold: $data['red_threshold_minutes'] ?? DeadlineService::THRESHOLD_DEFAULT,
+            alasan: $data['alasan'],
+            expectedVersi: (int) $data['expected_deadline_version'],
+            idUser: $request->user()->id_user,
+        );
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Deadline servis dijadwalkan ulang menjadi '
+                .WaktuBisnis::tampil($jadwal->target_selesai_at)->translatedFormat('d M Y, H:i').'.',
+        ]);
+    }
+
+    /**
+     * Tandai pesanan mulai dikerjakan. Tahap antara setelah diterima, agar
+     * `waktu_mulai` terisi dan pelanggan melihat progres di mobile.
+     */
+    public function kerjakan(Request $request, Pesanan $pesanan): JsonResponse
+    {
+        if ($pesanan->status !== Pesanan::STATUS_DITERIMA) {
+            return $this->tolakAksi(
+                "Pesanan {$pesanan->kode_pesanan} sudah berstatus {$pesanan->status}. "
+                .'Hanya pesanan yang baru diterima yang dapat mulai dikerjakan.'
+            );
+        }
+
+        if (! $pesanan->detailLayanan()->exists()) {
+            return $this->tolakAksi(
+                "Pesanan {$pesanan->kode_pesanan} belum memiliki layanan servis. "
+                .'Tetapkan layanan lewat Ubah Pesanan setelah mobil diperiksa, lalu mulai kerjakan.'
+            );
+        }
+
+        DB::transaction(function () use ($request, $pesanan) {
+            $pesanan->update(['status' => Pesanan::STATUS_DIKERJAKAN]);
+
+            $pesanan->pengerjaan()
+                ->whereNull('waktu_mulai')
+                ->update(['waktu_mulai' => now()]);
+
+            $this->bookingService->catatRiwayat(
+                $pesanan,
+                Pesanan::STATUS_DIKERJAKAN,
+                $request->user()->id_user,
+                'Mekanik mulai mengerjakan kendaraan.',
+            );
+
+            $this->kirimNotifikasi(
+                $pesanan,
+                'Servis Sedang Dikerjakan',
+                "Pesanan {$pesanan->kode_pesanan} sedang dikerjakan oleh mekanik kami.",
+            );
+        });
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Pesanan ditandai sedang dikerjakan.',
+        ]);
+    }
+
+    /**
+     * Selesaikan pengerjaan. Alur wajib berurutan:
+     * diterima → dikerjakan → selesai.
+     */
+    public function selesai(Request $request, Pesanan $pesanan): JsonResponse
+    {
+        if ($pesanan->status !== Pesanan::STATUS_DIKERJAKAN) {
+            return $this->tolakAksi(
+                "Pesanan {$pesanan->kode_pesanan} belum mulai dikerjakan. "
+                .'Tandai "Mulai Kerjakan" terlebih dahulu sebelum menyelesaikan.'
+            );
+        }
+
+        // Pengaman: pesanan tidak boleh selesai tanpa tagihan jasa sama sekali.
+        if (! $pesanan->detailLayanan()->exists()) {
+            return $this->tolakAksi(
+                "Pesanan {$pesanan->kode_pesanan} belum memiliki layanan servis sehingga tagihannya kosong."
+            );
+        }
+
+        $menunggu = $pesanan->detailSparepart()
+            ->where('status_persetujuan', DetailSparepart::PERSETUJUAN_MENUNGGU)
+            ->count();
+
+        if ($menunggu > 0) {
+            return $this->tolakAksi(
+                "Masih ada {$menunggu} sparepart tambahan yang menunggu persetujuan pelanggan. "
+                .'Tunggu keputusan pelanggan atau batalkan sparepart tersebut sebelum menyelesaikan pesanan.'
+            );
+        }
+
+        DB::transaction(function () use ($request, $pesanan) {
+            $pesanan->update(['status' => Pesanan::STATUS_SELESAI]);
+
+            $pesanan->pengerjaan()
+                ->whereNull('waktu_selesai')
+                ->update(['waktu_selesai' => now()]);
+
+            $this->bookingService->catatRiwayat(
+                $pesanan,
+                Pesanan::STATUS_SELESAI,
+                $request->user()->id_user,
+                'Pengerjaan selesai, kendaraan siap diambil.',
+            );
+
+            $this->kirimNotifikasi(
+                $pesanan,
+                'Servis Selesai',
+                "Pesanan {$pesanan->kode_pesanan} telah selesai dikerjakan. Silakan cek nota pembayaran.",
+            );
+        });
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Pesanan ditandai selesai.',
+        ]);
+    }
+
+    /**
+     * Validasi form terima. Saran estimasi layanan menjadi PLAFON durasi,
+     * dan ambang merah tidak boleh melebihi durasi.
+     *
+     * @return array{id_mekanik:int, durasi_target_menit:int|null, red_threshold_minutes:int|null}
+     */
+    private function validasiTerima(Request $request, Pesanan $pesanan): array
+    {
+        $data = $request->validate([
+            'id_mekanik' => ['required', 'integer', Rule::exists('tb_mekanik', 'id_mekanik')->where('aktif', true)],
+            // Deadline opsional; plafon DURASI_MAKS berlaku bila tidak ada saran estimasi.
+            'durasi_target_menit' => ['nullable', 'integer', 'min:1', 'max:'.DeadlineService::DURASI_MAKS],
+            'red_threshold_minutes' => ['nullable', 'integer', 'min:1', 'max:'.DeadlineService::THRESHOLD_MAKS],
+        ], [
+            'id_mekanik.required' => 'Harap pilih mekanik bertugas terlebih dahulu.',
+            'id_mekanik.exists' => 'Mekanik yang dipilih tidak ditemukan atau sudah tidak aktif.',
+            'durasi_target_menit.integer' => 'Perkiraan selesai harus berupa angka menit.',
+            'durasi_target_menit.min' => 'Perkiraan selesai minimal 1 menit.',
+            'durasi_target_menit.max' => 'Perkiraan selesai maksimal 2 hari ('.DeadlineService::DURASI_MAKS.' menit).',
+            'red_threshold_minutes.integer' => 'Ambang merah harus berupa angka menit.',
+            'red_threshold_minutes.min' => 'Ambang merah minimal 1 menit.',
+            'red_threshold_minutes.max' => 'Ambang merah maksimal :max menit.',
+        ]);
+
+        $durasi = isset($data['durasi_target_menit']) ? (int) $data['durasi_target_menit'] : null;
+        $ambang = isset($data['red_threshold_minutes']) ? (int) $data['red_threshold_minutes'] : null;
+
+        $this->periksaBatasDeadline($pesanan, $durasi, $ambang);
+
+        return [
+            'id_mekanik' => (int) $data['id_mekanik'],
+            'durasi_target_menit' => $durasi,
+            'red_threshold_minutes' => $ambang,
+        ];
+    }
+
+    /**
+     * Durasi tidak boleh melebihi saran estimasi layanan, dan ambang merah
+     * tidak boleh melebihi durasi (kalau tidak, warning menyala sejak awal).
+     */
+    private function periksaBatasDeadline(Pesanan $pesanan, ?int $durasi, ?int $ambang): void
+    {
+        if ($durasi === null || $durasi < 1) {
+            return;
+        }
+
+        $saran = $pesanan->totalEstimasiMenit();
+
+        if ($saran > 0 && $durasi > $saran) {
+            throw ValidationException::withMessages([
+                'durasi_target_menit' => "Perkiraan selesai maksimal {$saran} menit sesuai estimasi layanan.",
+            ]);
+        }
+
+        if ($ambang !== null && $ambang > $durasi) {
+            throw ValidationException::withMessages([
+                'red_threshold_minutes' => "Ambang merah maksimal {$durasi} menit, tidak boleh melebihi perkiraan selesai.",
+            ]);
+        }
+    }
+
+    /**
+     * Tolak penerimaan bila mekanik masih memegang pesanan lain.
+     * Baris mekanik dikunci agar dua admin tidak menugaskan bersamaan.
+     */
+    private function pastikanMekanikBelumBertugas(int $idMekanik): void
+    {
+        $mekanik = Mekanik::lockForUpdate()->find($idMekanik);
+
+        if ($mekanik === null) {
+            return;
+        }
+
+        $jumlah = $mekanik->jumlahTugasBerjalan();
+
+        if ($jumlah === 0) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'id_mekanik' => "Mekanik {$mekanik->nama} masih mengerjakan {$jumlah} pesanan. "
+                .'Pilih mekanik lain atau selesaikan tugasnya terlebih dahulu.',
+        ]);
+    }
+
+    /** Kembalikan kuota slot bila pesanan memakai slot; terisi tak boleh negatif. */
+    private function kembalikanKuota(Pesanan $pesanan): void
+    {
+        if ($pesanan->id_slot === null) {
+            return;
+        }
+
+        $slot = $pesanan->slot()->lockForUpdate()->first();
+
+        if ($slot !== null && $slot->terisi > 0) {
+            $slot->decrement('terisi');
+        }
+    }
+
+    private function kirimNotifikasi(Pesanan $pesanan, string $judul, string $pesan): void
+    {
+        $pesanan->notifikasi()->create([
+            'judul' => $judul,
+            'pesan' => $pesan,
+            'waktu_kirim' => now(),
+            'dibaca' => false,
+        ]);
+    }
+
+    private function tolakAksi(string $pesan): JsonResponse
+    {
+        return response()->json(['status' => 'error', 'message' => $pesan], 422);
+    }
+}

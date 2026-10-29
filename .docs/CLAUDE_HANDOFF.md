@@ -20,7 +20,8 @@ Diperbarui 29 Oktober 2026. Dicek langsung ke kode.
 - `GET /api/v1/pesanan?status=a,b` menerima beberapa status dipisah koma.
 - `DELETE /api/v1/mobil/{id}` hanya untuk mobil tanpa pesanan sama sekali (`MOBIL_PUNYA_RIWAYAT`), karena FK `tb_pesanan.id_mobil` memakai cascade delete.
 - Plat mobil tidak bisa diubah selama ada pesanan aktif (`MOBIL_SEDANG_DIPESAN`).
-- Mekanik: tidak bisa diterimakan ke pesanan kedua di slot yang sama, dan tidak bisa mulai mengerjakan mobil kedua.
+- Mekanik yang masih memegang pesanan aktif (`diterima` atau `dikerjakan`) tidak bisa ditugaskan ke pesanan lain (aturan Alif di `PesananStatusController::pastikanMekanikBelumBertugas`).
+- Sejak merge Alif (Oktober 2026): validasi panel admin ditulis langsung di controller dengan `$request->validate()`, tidak ada lagi Form Request di `app/Http/Requests/Admin`. Aksi status pesanan (terima, tolak, kerjakan, selesai, reschedule) ada di `PesananStatusController`.
 - Sparepart yang dicatat saat pesanan `dikerjakan` berstatus `menunggu` (kolom `tb_detail_sparepart.status_persetujuan`). Stok dan total baru berubah setelah pelanggan setujui lewat `POST /api/v1/pesanan/{id}/sparepart/{detail}/setujui`. Pesanan tidak bisa diselesaikan selama ada yang menunggu.
 - Pembayaran dicatat admin di detail pesanan selesai (`POST /admin/pesanan/{id}/pembayaran`), selalu lunas sebesar `total_biaya`. Nota dan detail API mengirim `pembayaran`.
 - Target deadline maksimal 30 hari ke depan; pemakaian sparepart maksimal 50 per pencatatan.

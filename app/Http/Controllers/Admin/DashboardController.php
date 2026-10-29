@@ -12,19 +12,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
-/**
- * Dashboard Admin — ringkasan aktivitas bengkel hari ini.
- *
- * Seluruh data dihitung di server dari basis data yang sama dengan yang
- * dipakai aplikasi mobile, sehingga apa yang dilihat admin adalah kondisi
- * nyata antrean servis.
- */
+/** Dashboard admin: ringkasan aktivitas bengkel hari ini, dihitung dari server. */
 class DashboardController extends Controller
 {
-    /**
-     * Jumlah antrean yang ditampilkan per halaman pada panel "Pesanan Masuk".
-     */
-    private const ANTREAN_PER_HALAMAN = 5;
+    /** Jumlah antrean per halaman pada panel "Pesanan Masuk". */
+    private const int ANTREAN_PER_HALAMAN = 5;
 
     public function index(Request $request): View
     {
@@ -33,7 +25,6 @@ class DashboardController extends Controller
             'slotHariIni' => $this->slotHariIni(),
             'pesananMasuk' => $this->pesananMasuk($request),
             'daftarMekanik' => $this->daftarMekanik(),
-            'jumlahMenunggu' => Pesanan::where('status', Pesanan::STATUS_MENUNGGU)->count(),
         ]);
     }
 
@@ -81,7 +72,7 @@ class DashboardController extends Controller
      *
      * @return Collection<int, SlotJadwal>
      */
-    private function slotHariIni()
+    private function slotHariIni(): Collection
     {
         return SlotJadwal::whereDate('tanggal', WaktuBisnis::tanggalHariIni())
             ->orderBy('jam_mulai')
@@ -89,18 +80,10 @@ class DashboardController extends Controller
     }
 
     /**
-     * Antrean pesanan yang menunggu tindakan admin.
-     *
-     * Diurutkan FIFO — yang paling lama menunggu (waktu_pesan paling awal)
-     * tampil lebih dulu — karena ini antrean servis: semakin lama pelanggan
-     * mengantre, semakin cepat ia harus dilayani.
-     *
-     * Diberi nomor antrean berurutan lintas halaman, sehingga urutan tetap
-     * terbaca "Antrean #6, #7, ..." saat admin membuka halaman berikutnya.
-     *
-     * @return LengthAwarePaginator
+     * Antrean pesanan yang menunggu tindakan admin, urut FIFO dan
+     * dinomori lintas halaman (`antrean`).
      */
-    private function pesananMasuk(Request $request)
+    private function pesananMasuk(Request $request): LengthAwarePaginator
     {
         return Pesanan::with(['pelanggan', 'mobil', 'slot', 'detailLayanan.layanan'])
             ->where('status', Pesanan::STATUS_MENUNGGU)
@@ -111,12 +94,11 @@ class DashboardController extends Controller
     }
 
     /**
-     * Daftar mekanik aktif; status ditentukan dari ada/tidaknya
-     * pengerjaan yang belum selesai.
+     * Mekanik aktif, dengan jumlah tugas yang belum selesai.
      *
      * @return Collection<int, Mekanik>
      */
-    private function daftarMekanik()
+    private function daftarMekanik(): Collection
     {
         return Mekanik::withCount(['pengerjaan as tugas_berjalan' => function ($query) {
             $query->whereHas('pesanan', function ($q) {

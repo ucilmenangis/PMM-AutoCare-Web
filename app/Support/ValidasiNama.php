@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use Closure;
+use Illuminate\Database\Eloquent\Model;
+
 /**
  * Aturan validasi nama data master (mekanik, sparepart, layanan).
  *
@@ -60,6 +63,29 @@ class ValidasiNama
     public static function rapikan(?string $teks): string
     {
         return trim((string) preg_replace('/\s+/u', ' ', (string) $teks));
+    }
+
+    /**
+     * Aturan "nama belum dipakai" untuk data master (mekanik, sparepart).
+     *
+     * `$kecualiId` diisi saat mengubah data agar baris itu tidak bentrok
+     * dengan namanya sendiri. Soft delete tetap dihormati model.
+     *
+     * @param  class-string<Model>  $model
+     */
+    public static function aturanUnik(string $model, string $kolom = 'nama', ?int $kecualiId = null): Closure
+    {
+        return function (string $atribut, mixed $nilai, Closure $gagal) use ($model, $kolom, $kecualiId): void {
+            $query = $model::query()->whereRaw("LOWER({$kolom}) = ?", [self::normalkan($nilai)]);
+
+            if ($kecualiId !== null) {
+                $query->whereKeyNot($kecualiId);
+            }
+
+            if ($query->exists()) {
+                $gagal('Nama ini sudah terdaftar. Gunakan nama lain atau edit data yang sudah ada.');
+            }
+        };
     }
 
     /**

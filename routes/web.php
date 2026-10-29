@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MekanikController;
 use App\Http\Controllers\Admin\PesananController;
+use App\Http\Controllers\Admin\PesananStatusController;
 use App\Http\Controllers\Admin\ProfilController;
 use App\Http\Controllers\Admin\SlotController;
 use App\Http\Controllers\Admin\SparepartController;
@@ -57,12 +58,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('/pesanan/{pesanan}/ubah', [PesananController::class, 'edit'])->name('pesanan.edit');
             Route::put('/pesanan/{pesanan}', [PesananController::class, 'update'])->name('pesanan.update');
             Route::delete('/pesanan/{pesanan}', [PesananController::class, 'destroy'])->name('pesanan.destroy');
-            Route::post('/pesanan/{pesanan}/terima', [PesananController::class, 'terima'])->name('pesanan.terima');
-            Route::post('/pesanan/{pesanan}/tolak', [PesananController::class, 'tolak'])->name('pesanan.tolak');
-            Route::post('/pesanan/{pesanan}/reschedule', [PesananController::class, 'rescheduleDeadline'])
+            Route::post('/pesanan/{pesanan}/terima', [PesananStatusController::class, 'terima'])->name('pesanan.terima');
+            Route::post('/pesanan/{pesanan}/tolak', [PesananStatusController::class, 'tolak'])->name('pesanan.tolak');
+            Route::post('/pesanan/{pesanan}/reschedule', [PesananStatusController::class, 'rescheduleDeadline'])
                 ->name('pesanan.reschedule');
-            Route::patch('/pesanan/{pesanan}/kerjakan', [PesananController::class, 'kerjakan'])->name('pesanan.kerjakan');
-            Route::patch('/pesanan/{pesanan}/selesai', [PesananController::class, 'selesai'])->name('pesanan.selesai');
+            Route::patch('/pesanan/{pesanan}/kerjakan', [PesananStatusController::class, 'kerjakan'])->name('pesanan.kerjakan');
+            Route::patch('/pesanan/{pesanan}/selesai', [PesananStatusController::class, 'selesai'])->name('pesanan.selesai');
             Route::post('/pesanan/{pesanan}/sparepart', [PesananController::class, 'catatSparepart'])->name('pesanan.sparepart.store');
             Route::delete('/pesanan/{pesanan}/sparepart/{detail}', [PesananController::class, 'hapusSparepart'])->name('pesanan.sparepart.destroy');
             Route::post('/pesanan/{pesanan}/pembayaran', [PesananController::class, 'catatPembayaran'])->name('pesanan.pembayaran.store');

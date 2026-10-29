@@ -3,19 +3,16 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Admin\StoreSparepartRequest;
-use App\Http\Requests\Admin\UpdateSparepartRequest;
 use App\Models\Sparepart;
+use App\Support\ValidasiNama;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /**
- * Master data sparepart bengkel: harga & persediaan.
- *
- * Pemakaian sparepart pada pesanan dicatat terpisah di halaman detail
- * pesanan (lihat PesananController::catatSparepart), karena di sanalah
- * stok berkurang.
+ * Master data sparepart: harga & persediaan.
+ * Pemakaian pada pesanan dicatat di PesananController (stok berkurang di sana).
  */
 class SparepartController extends Controller
 {
@@ -37,22 +34,20 @@ class SparepartController extends Controller
                 )->count(),
                 'stok_habis' => $sparepart->where('stok', 0)->count(),
             ],
-            // Saran satuan untuk <datalist>: tetap teks bebas.
             'saranSatuan' => $this->saranSatuan(),
         ]);
     }
 
-    public function store(StoreSparepartRequest $request): JsonResponse
+    public function store(Request $request): JsonResponse
     {
-        $data = $request->validated();
+        $request->merge($this->rapikanInput($request));
 
-        $sparepart = Sparepart::create([
-            'nama' => $data['nama'],
-            'satuan' => $data['satuan'],
-            'harga' => $data['harga'],
-            'stok' => $data['stok'],
-            'stok_minimal' => $data['stok_minimal'],
-        ]);
+        $data = $request->validate(
+            $this->aturan(),
+            $this->pesanValidasi(),
+        );
+
+        $sparepart = Sparepart::create($data);
 
         return response()->json([
             'status' => 'success',
@@ -60,17 +55,16 @@ class SparepartController extends Controller
         ]);
     }
 
-    public function update(UpdateSparepartRequest $request, Sparepart $sparepart): JsonResponse
+    public function update(Request $request, Sparepart $sparepart): JsonResponse
     {
-        $data = $request->validated();
+        $request->merge($this->rapikanInput($request));
 
-        $sparepart->update([
-            'nama' => $data['nama'],
-            'satuan' => $data['satuan'],
-            'harga' => $data['harga'],
-            'stok' => $data['stok'],
-            'stok_minimal' => $data['stok_minimal'],
-        ]);
+        $data = $request->validate(
+            $this->aturan($sparepart),
+            $this->pesanValidasi(),
+        );
+
+        $sparepart->update($data);
 
         return response()->json([
             'status' => 'success',
@@ -78,13 +72,7 @@ class SparepartController extends Controller
         ]);
     }
 
-    /**
-     * Hapus sparepart dari master data.
-     *
-     * Hanya diizinkan bila sparepart belum pernah dipakai pada pesanan mana
-     * pun, karena tb_detail_sparepart memakai FK restrictOnDelete demi menjaga
-     * riwayat nota pelanggan tetap utuh.
-     */
+    /** Hanya boleh dihapus bila belum pernah dipakai, agar nota lama tetap utuh. */
     public function destroy(Sparepart $sparepart): JsonResponse
     {
         $totalPemakaian = $sparepart->detailSparepart()->count();
@@ -106,12 +94,68 @@ class SparepartController extends Controller
         ]);
     }
 
+    /** Buang spasi tepi nama & satuan sebelum divalidasi. */
+    private function rapikanInput(Request $request): array
+    {
+        return [
+            'nama' => is_string($request->nama) ? trim($request->nama) : $request->nama,
+            'satuan' => is_string($request->satuan) ? trim($request->satuan) : $request->satuan,
+        ];
+    }
+
     /**
-     * Daftar satuan yang sudah pernah dipakai, untuk saran input.
+     * Aturan simpan/ubah. `$sparepart` diisi saat mengubah agar baris itu
+     * tidak dianggap bentrok dengan namanya sendiri.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    private function aturan(?Sparepart $sparepart = null): array
+    {
+        return [
+            'nama' => [
+                'required', 'string', 'min:3', 'max:100',
+                'regex:'.ValidasiNama::POLA,
+                ValidasiNama::aturanUnik(Sparepart::class, 'nama', $sparepart?->id_sparepart),
+            ],
+            'satuan' => ['required', 'string', 'max:20', 'regex:'.ValidasiNama::POLA],
+            // Kolomnya decimal(12,2): tanpa batas atas, nilai besar memicu SQLSTATE[22003].
+            'harga' => ['required', 'numeric', 'min:'.Sparepart::HARGA_MIN, 'max:'.Sparepart::HARGA_MAKS],
+            'stok' => ['required', 'integer', 'min:0', 'max:'.Sparepart::STOK_MAKS],
+            'stok_minimal' => ['required', 'integer', 'min:0', 'max:'.Sparepart::STOK_MAKS],
+        ];
+    }
+
+    /** @return array<string, string> */
+    private function pesanValidasi(): array
+    {
+        return [
+            'nama.required' => 'Nama sparepart wajib diisi.',
+            'nama.min' => 'Nama sparepart minimal 3 karakter.',
+            'nama.max' => 'Nama sparepart maksimal 100 karakter.',
+            'nama.regex' => 'Nama sparepart tidak boleh mengandung simbol seperti #, $, %, @, atau { }.',
+            'satuan.required' => 'Satuan wajib diisi.',
+            'satuan.regex' => 'Satuan tidak boleh mengandung simbol seperti #, $, %, @, atau { }.',
+            'harga.required' => 'Harga wajib diisi.',
+            'harga.numeric' => 'Harga harus berupa angka.',
+            'harga.min' => 'Harga sparepart harus lebih dari Rp0.',
+            'harga.max' => 'Harga maksimal Rp :max.',
+            'stok.required' => 'Stok wajib diisi.',
+            'stok.integer' => 'Stok harus berupa angka bulat.',
+            'stok.min' => 'Stok tidak boleh negatif.',
+            'stok.max' => 'Stok maksimal :max.',
+            'stok_minimal.required' => 'Stok minimal wajib diisi.',
+            'stok_minimal.integer' => 'Stok minimal harus berupa angka bulat.',
+            'stok_minimal.min' => 'Stok minimal tidak boleh negatif.',
+            'stok_minimal.max' => 'Stok minimal maksimal :max.',
+        ];
+    }
+
+    /**
+     * Satuan yang pernah dipakai, untuk saran input.
      *
      * @return Collection<int, string>
      */
-    private function saranSatuan()
+    private function saranSatuan(): Collection
     {
         return Sparepart::select('satuan')
             ->distinct()

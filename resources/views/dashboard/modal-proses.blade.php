@@ -73,9 +73,6 @@
                             <option value="" disabled>Belum ada mekanik aktif — tambahkan dulu di menu Mekanik</option>
                         @endforelse
                     </select>
-                    <p class="text-[11px] text-emerald-700 leading-tight">
-                        * Mekanik yang dipilih akan dicatat pada <code class="bg-emerald-100 px-1 py-0.5 rounded text-emerald-900 font-mono">tb_pengerjaan</code> dan status pesanan diubah menjadi <strong>Diterima</strong>.
-                    </p>
                 </div>
 
                 {{-- Penetapan deadline servis (PRD fitur deadline § 7.3).
@@ -83,6 +80,10 @@
                      menetapkan selesai di hari lain. Nilai awalnya saran dari
                      total estimasi layanan dan sekaligus jadi batas maksimal,
                      lalu boleh dikosongkan untuk menerima tanpa deadline. --}}
+                @php
+                    $durasiMaks = \App\Services\DeadlineService::DURASI_MAKS;
+                @endphp
+
                 <div class="bg-[#1F3864]/5 p-4 rounded-xl border border-[#1F3864]/15 space-y-3">
                     <div class="flex items-center gap-2 text-[#1F3864] font-bold text-xs uppercase tracking-wider">
                         <svg class="w-4 h-4 text-[#E5A919]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -92,16 +93,29 @@
                         <span>Perkiraan Selesai Servis</span>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {{-- Satu-satunya sumber plafon ada di wrapper ini (data-*).
+                         JS membaca dari sini, bukan dari tiap input. --}}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="terima-durasi-wrap"
+                        data-durasi-max="{{ $durasiMaks }}"
+                        data-jam-max="{{ intdiv($durasiMaks, 60) }}"
+                        data-business-timezone="{{ config('app.business_timezone') }}">
                         <div>
-                            <label for="terima-durasi-menit" class="block text-xs text-slate-600 font-medium mb-1">
-                                Perkiraan Selesai
+                            <label for="terima-durasi-jam" class="block text-xs text-slate-600 font-medium mb-1">
+                                Perkiraan Selesai (jam : menit)
                             </label>
-                            <input type="number" id="terima-durasi-menit" name="durasi_target_menit"
-                                min="1" max="{{ \App\Services\DeadlineService::THRESHOLD_MAKS }}"
-                                value="45" inputmode="numeric"
-                                data-business-timezone="{{ config('app.business_timezone') }}"
-                                class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-semibold shadow-sm">
+                            {{-- JJ : MM terpisah; hidden `durasi_target_menit`
+                                 yang benar-benar dikirim ke server. --}}
+                            <div class="flex items-center gap-1.5">
+                                <input type="number" id="terima-durasi-jam" min="0"
+                                    max="{{ intdiv($durasiMaks, 60) }}" value="0"
+                                    placeholder="JJ" inputmode="numeric"
+                                    class="w-full text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-bold tabular-nums shadow-sm text-center">
+                                <span class="font-bold text-slate-400 shrink-0" aria-hidden="true">:</span>
+                                <input type="number" id="terima-durasi-menit" min="0" max="60"
+                                    value="45" placeholder="MM" inputmode="numeric"
+                                    class="w-full text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-bold tabular-nums shadow-sm text-center">
+                            </div>
+                            <input type="hidden" id="terima-durasi-total" name="durasi_target_menit" value="45">
                             <p class="text-[11px] text-slate-500 mt-1" id="terima-saran-info">
                                 Saran dari estimasi layanan akan muncul di sini.
                             </p>
@@ -117,7 +131,7 @@
                             <input type="number" id="terima-ambang-merah" name="red_threshold_minutes"
                                 min="1" max="{{ \App\Services\DeadlineService::THRESHOLD_MAKS }}" value="30"
                                 inputmode="numeric"
-                                class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-semibold shadow-sm">
+                                class="w-full text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-bold tabular-nums shadow-sm text-center">
                             <p class="text-[11px] text-slate-500 mt-1">
                                 Peringatan muncul saat sisa waktu mencapai angka ini.
                                 Tidak boleh melebihi perkiraan selesai.
@@ -126,6 +140,8 @@
                     </div>
 
                     <p class="text-[11px] text-slate-600 leading-relaxed">
+                        Maksimal <strong>{{ intdiv($durasiMaks, 60) }} jam</strong> — isi kolom jam
+                        (0–{{ intdiv($durasiMaks, 60) }}) dan menit (0–60).
                         Boleh <strong>dikosongkan</strong> — pesanan tetap diterima, hanya saja aplikasi
                         mobile belum menampilkan hitungan waktu.
                     </p>
@@ -164,9 +180,6 @@
                     <textarea id="alasan-penolakan-modal" name="keterangan" rows="3" required
                         placeholder="Contoh: Slot kuota jam ini sudah penuh / Bengkel sedang dalam pemeliharaan suku cadang..."
                         class="w-full text-xs sm:text-sm bg-white border border-rose-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500 shadow-sm resize-none"></textarea>
-                    <p class="text-[11px] text-rose-700 leading-tight">
-                        * Status pesanan akan diperbarui menjadi <strong>Ditolak</strong> pada <code class="bg-rose-100 px-1 py-0.5 rounded text-rose-900 font-mono">tb_pesanan</code> dan dicatat di riwayat status.
-                    </p>
                 </div>
 
                 <div class="flex items-center justify-end gap-3 pt-2">

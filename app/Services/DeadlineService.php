@@ -44,7 +44,10 @@ class DeadlineService
     /** Batas atas ambang merah */
     public const THRESHOLD_MAKS = 120;
 
-    /** Batas atas target selesai, dihitung dari sekarang. */
+    /** Batas atas perkiraan selesai: 2 hari (48 jam). */
+    public const DURASI_MAKS = 2880;
+
+    /** Batas target deadline: paling jauh 30 hari ke depan. */
     public const TARGET_MAKS_HARI = 30;
 
     /** Status pesanan yang masih boleh diubah deadline-nya. */
@@ -481,6 +484,7 @@ class DeadlineService
             );
         }
 
+        // Target terlalu jauh menyulitkan pemantauan; batasi 30 hari.
         if ($target->greaterThan(now()->addDays(self::TARGET_MAKS_HARI))) {
             throw new ApiException(
                 'Target selesai maksimal '.self::TARGET_MAKS_HARI.' hari ke depan.',
