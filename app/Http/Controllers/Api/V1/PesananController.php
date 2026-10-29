@@ -56,8 +56,8 @@ class PesananController extends Controller
             ->with('slot')
             ->riwayat();
 
-        if ($status = $request->validated('status')) {
-            $query->where('status', $status);
+        if ($daftarStatus = $request->validated('status')) {
+            $query->whereIn('status', $daftarStatus);
         }
 
         $paginator = $query->paginate($request->validated('per_page') ?? 10);

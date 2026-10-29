@@ -366,6 +366,35 @@ class PesananBookingTest extends TestCase
             ->assertJsonCount(1, 'data');
     }
 
+    public function test_riwayat_dapat_disaring_beberapa_status_sekaligus(): void
+    {
+        foreach ([Pesanan::STATUS_MENUNGGU, Pesanan::STATUS_DIKERJAKAN, Pesanan::STATUS_SELESAI, Pesanan::STATUS_DIBATALKAN] as $i => $status) {
+            Pesanan::create([
+                'kode_pesanan' => 'PMM-20261001-00'.($i + 1),
+                'id_pelanggan' => $this->pelanggan->id_pelanggan,
+                'id_mobil' => $this->mobil->id_mobil,
+                'keluhan' => 'Mesin bergetar saat idling',
+                'status' => $status,
+                'total_biaya' => 0,
+                'waktu_pesan' => now()->subMinutes($i),
+            ]);
+        }
+
+        $this->actingAs($this->user)
+            ->getJson('/api/v1/pesanan?status=menunggu,diterima,dikerjakan&per_page=1&page=2')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('meta.last_page', 2)
+            ->assertJsonPath('data.0.status', Pesanan::STATUS_DIKERJAKAN);
+    }
+
+    public function test_status_tidak_dikenal_dalam_daftar_ditolak(): void
+    {
+        $this->actingAs($this->user)
+            ->getJson('/api/v1/pesanan?status=menunggu,hilang')
+            ->assertStatus(422);
+    }
+
     public function test_pelanggan_tidak_bisa_melihat_pesanan_pelanggan_lain(): void
     {
         $lain = User::factory()->pelanggan()->create();
