@@ -3,8 +3,10 @@
 namespace Tests\Feature\Api\V1;
 
 use App\Models\Mobil;
+use App\Models\Pesanan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
@@ -146,5 +148,92 @@ class MobilTest extends TestCase
             ])
             ->assertStatus(422)
             ->assertJsonPath('data.kode', 'UNPROCESSABLE_CONTENT');
+    }
+
+    private function pesananUntuk(Mobil $mobil, string $status): Pesanan
+    {
+        return Pesanan::create([
+            'kode_pesanan' => 'PMM-20261101-'.str_pad((string) (Pesanan::count() + 1), 3, '0', STR_PAD_LEFT),
+            'id_pelanggan' => $mobil->id_pelanggan,
+            'id_mobil' => $mobil->id_mobil,
+            'keluhan' => 'Mesin bergetar saat idling',
+            'status' => $status,
+            'total_biaya' => 0,
+            'waktu_pesan' => now(),
+        ]);
+    }
+
+    private function ubahMobil(Mobil $mobil, string $plat): TestResponse
+    {
+        return $this->actingAs($this->user)->putJson("/api/v1/mobil/{$mobil->id_mobil}", [
+            'plat_nomor' => $plat,
+            'merk' => 'Toyota',
+            'tipe' => 'Avanza',
+            'tahun' => 2020,
+        ]);
+    }
+
+    public function test_plat_tidak_dapat_diubah_saat_mobil_punya_pesanan_aktif(): void
+    {
+        $mobil = $this->buatMobil($this->user);
+        $this->pesananUntuk($mobil, Pesanan::STATUS_DIKERJAKAN);
+
+        $this->ubahMobil($mobil, 'N 9999 ZZ')
+            ->assertStatus(422)
+            ->assertJsonPath('data.kode', 'MOBIL_SEDANG_DIPESAN');
+
+        $this->assertSame('N 1234 AB', $mobil->fresh()->plat_nomor);
+    }
+
+    public function test_data_lain_tetap_dapat_diubah_saat_pesanan_aktif(): void
+    {
+        $mobil = $this->buatMobil($this->user);
+        $this->pesananUntuk($mobil, Pesanan::STATUS_MENUNGGU);
+
+        $this->ubahMobil($mobil, 'N 1234 AB')->assertOk()->assertJsonPath('data.tahun', 2020);
+    }
+
+    public function test_plat_dapat_diubah_setelah_pesanan_selesai(): void
+    {
+        $mobil = $this->buatMobil($this->user);
+        $this->pesananUntuk($mobil, Pesanan::STATUS_SELESAI);
+
+        $this->ubahMobil($mobil, 'N 9999 ZZ')->assertOk()->assertJsonPath('data.plat_nomor', 'N 9999 ZZ');
+    }
+
+    public function test_mobil_tanpa_pesanan_dapat_dihapus(): void
+    {
+        $mobil = $this->buatMobil($this->user);
+
+        $this->actingAs($this->user)
+            ->deleteJson("/api/v1/mobil/{$mobil->id_mobil}")
+            ->assertOk()
+            ->assertJsonPath('message', 'Mobil berhasil dihapus');
+
+        $this->assertDatabaseMissing('tb_mobil', ['id_mobil' => $mobil->id_mobil]);
+    }
+
+    public function test_mobil_dengan_riwayat_pesanan_tidak_dapat_dihapus(): void
+    {
+        $mobil = $this->buatMobil($this->user);
+        $pesanan = $this->pesananUntuk($mobil, Pesanan::STATUS_SELESAI);
+
+        $this->actingAs($this->user)
+            ->deleteJson("/api/v1/mobil/{$mobil->id_mobil}")
+            ->assertStatus(422)
+            ->assertJsonPath('data.kode', 'MOBIL_PUNYA_RIWAYAT');
+
+        $this->assertDatabaseHas('tb_pesanan', ['id_pesanan' => $pesanan->id_pesanan]);
+    }
+
+    public function test_mobil_milik_pelanggan_lain_tidak_dapat_dihapus(): void
+    {
+        $mobilLain = $this->buatMobil(User::factory()->pelanggan()->create(), 'N 5555 YY');
+
+        $this->actingAs($this->user)
+            ->deleteJson("/api/v1/mobil/{$mobilLain->id_mobil}")
+            ->assertStatus(403);
+
+        $this->assertDatabaseHas('tb_mobil', ['id_mobil' => $mobilLain->id_mobil]);
     }
 }

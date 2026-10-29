@@ -9,8 +9,8 @@ use App\Http\Controllers\Api\V1\NotaController;
 use App\Http\Controllers\Api\V1\NotifikasiController;
 use App\Http\Controllers\Api\V1\PesananController;
 use App\Http\Controllers\Api\V1\ProfilController;
-use App\Http\Controllers\Api\V1\SlotController;
 use App\Http\Controllers\Api\V1\ReportController;
+use App\Http\Controllers\Api\V1\SlotController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -62,6 +62,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
             Route::get('mobil', [MobilController::class, 'index']);
             Route::post('mobil', [MobilController::class, 'store']);
             Route::put('mobil/{id}', [MobilController::class, 'update'])->whereNumber('id');
+            Route::delete('mobil/{id}', [MobilController::class, 'destroy'])->whereNumber('id');
 
             Route::post('pesanan', [PesananController::class, 'store']);
             Route::get('pesanan', [PesananController::class, 'index']);
