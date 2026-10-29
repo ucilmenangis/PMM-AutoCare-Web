@@ -76,7 +76,7 @@ class DeadlineService
         $threshold = (int) ($pesanan->red_threshold_minutes ?? self::THRESHOLD_DEFAULT);
 
         // Selisih detik bertanda: positif = masih ada sisa, negatif = lewat.
-        $selisihDetik = $serverNow->diffInSeconds($target, false);
+        $selisihDetik = (int) $serverNow->diffInSeconds($target, false);
 
         return [
             'target_selesai_at' => $target->clone()->utc()->toIso8601ZuluString(),
@@ -85,7 +85,7 @@ class DeadlineService
             'deadline_version' => (int) $pesanan->deadline_version,
             'state' => $this->tentukanState($pesanan, $selisihDetik, $threshold),
             // Tidak pernah negatif — mobile boleh menguranginya untuk animasi.
-            'remaining_seconds' => max(0, (int) $selisihDetik),
+            'remaining_seconds' => max(0, $selisihDetik),
             'server_now' => $serverNow->clone()->utc()->toIso8601ZuluString(),
             'timezone' => config('app.business_timezone'),
         ];
