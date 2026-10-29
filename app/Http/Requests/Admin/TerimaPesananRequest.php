@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Mekanik;
 use App\Models\Pesanan;
 use App\Services\DeadlineService;
 use Illuminate\Contracts\Validation\Validator;
@@ -57,6 +58,8 @@ class TerimaPesananRequest extends FormRequest
     protected function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
+            $this->tolakMekanikBentrokSlot($validator);
+
             $durasi = $this->input('durasi_target_menit');
             $ambang = $this->input('red_threshold_minutes');
 
@@ -88,6 +91,25 @@ class TerimaPesananRequest extends FormRequest
                 );
             }
         });
+    }
+
+    /** Satu mekanik tidak boleh memegang dua mobil di slot yang sama. */
+    private function tolakMekanikBentrokSlot(Validator $validator): void
+    {
+        $pesanan = $this->route('pesanan');
+
+        if (! $pesanan instanceof Pesanan || $pesanan->id_slot === null || $validator->errors()->has('id_mekanik')) {
+            return;
+        }
+
+        $mekanik = Mekanik::find($this->input('id_mekanik'));
+
+        if ($mekanik?->bertugasDiSlot($pesanan->id_slot)) {
+            $validator->errors()->add(
+                'id_mekanik',
+                "Mekanik {$mekanik->nama} sudah memegang pesanan lain di jadwal yang sama. Pilih mekanik lain.",
+            );
+        }
     }
 
     /**

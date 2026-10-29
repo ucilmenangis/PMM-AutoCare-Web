@@ -379,6 +379,16 @@ class PesananController extends Controller
             );
         }
 
+        $mekanik = $pesanan->pengerjaan()->latest('id_pengerjaan')->first()?->mekanik;
+        $bentrok = $mekanik?->pesananDikerjakanSelain($pesanan);
+
+        if ($bentrok !== null) {
+            return $this->tolakAksi(
+                "Mekanik {$mekanik->nama} masih mengerjakan pesanan {$bentrok->kode_pesanan}. "
+                .'Selesaikan pesanan itu dulu atau tugaskan mekanik lain.'
+            );
+        }
+
         DB::transaction(function () use ($request, $pesanan) {
             $pesanan->update(['status' => Pesanan::STATUS_DIKERJAKAN]);
 

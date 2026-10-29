@@ -58,4 +58,23 @@ class Mekanik extends Model
     {
         return $this->pengerjaan()->tugasBerjalan()->count();
     }
+
+    /** Sudah memegang pesanan aktif lain pada slot yang sama. */
+    public function bertugasDiSlot(int $idSlot): bool
+    {
+        return $this->pengerjaan()
+            ->whereHas('pesanan', fn ($q) => $q
+                ->where('id_slot', $idSlot)
+                ->whereIn('status', [Pesanan::STATUS_DITERIMA, Pesanan::STATUS_DIKERJAKAN]))
+            ->exists();
+    }
+
+    /** Pesanan lain yang sedang dikerjakan mekanik ini, bila ada. */
+    public function pesananDikerjakanSelain(Pesanan $pesanan): ?Pesanan
+    {
+        return Pesanan::where('status', Pesanan::STATUS_DIKERJAKAN)
+            ->whereKeyNot($pesanan->id_pesanan)
+            ->whereHas('pengerjaan', fn ($q) => $q->where('id_mekanik', $this->id_mekanik))
+            ->first();
+    }
 }
