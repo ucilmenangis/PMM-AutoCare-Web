@@ -129,6 +129,28 @@ class RescheduleTest extends DeadlineTestCase
         $this->assertSame(1, $this->pesanan->fresh()->deadline_version);
     }
 
+    public function test_target_lebih_dari_30_hari_ke_depan_ditolak(): void
+    {
+        $this->beriDeadline(120, 30);
+
+        $this->withHeaders($this->sebagai('admin'))
+            ->postJson("/api/v1/admin/pesanan/{$this->pesanan->id_pesanan}/reschedule", [
+                'target_selesai_at' => now()->addDays(31)->toIso8601String(),
+                'alasan' => 'Menunggu sparepart impor yang lama.',
+                'expected_deadline_version' => 1,
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('data.kode', 'DEADLINE_INVALID');
+
+        $this->withHeaders($this->sebagai('admin'))
+            ->postJson("/api/v1/admin/pesanan/{$this->pesanan->id_pesanan}/reschedule", [
+                'target_selesai_at' => now()->addDays(29)->toIso8601String(),
+                'alasan' => 'Menunggu sparepart impor yang lama.',
+                'expected_deadline_version' => 1,
+            ])
+            ->assertOk();
+    }
+
     /**
      * PRD § 6.2: versi basi tidak boleh menimpa perubahan yang lebih baru.
      */

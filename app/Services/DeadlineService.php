@@ -44,6 +44,9 @@ class DeadlineService
     /** Batas atas ambang merah */
     public const THRESHOLD_MAKS = 120;
 
+    /** Batas atas target selesai, dihitung dari sekarang. */
+    public const TARGET_MAKS_HARI = 30;
+
     /** Status pesanan yang masih boleh diubah deadline-nya. */
     private const STATUS_BOLEH_DEADLINE = [
         Pesanan::STATUS_DITERIMA,
@@ -472,6 +475,15 @@ class DeadlineService
         if ($target->lessThanOrEqualTo(now())) {
             throw new ApiException(
                 'Target selesai harus berada di waktu yang akan datang.',
+                'DEADLINE_INVALID',
+                422,
+                ['kode' => 'DEADLINE_INVALID'],
+            );
+        }
+
+        if ($target->greaterThan(now()->addDays(self::TARGET_MAKS_HARI))) {
+            throw new ApiException(
+                'Target selesai maksimal '.self::TARGET_MAKS_HARI.' hari ke depan.',
                 'DEADLINE_INVALID',
                 422,
                 ['kode' => 'DEADLINE_INVALID'],
