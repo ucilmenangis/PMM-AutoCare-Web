@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Sparepart;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CatatSparepartRequest extends FormRequest
@@ -15,7 +16,7 @@ class CatatSparepartRequest extends FormRequest
     {
         return [
             'id_sparepart' => ['required', 'integer', 'exists:tb_sparepart,id_sparepart'],
-            'jumlah' => ['required', 'integer', 'min:1', 'max:999'],
+            'jumlah' => ['required', 'integer', 'min:1', 'max:'.Sparepart::JUMLAH_PAKAI_MAKS],
         ];
     }
 

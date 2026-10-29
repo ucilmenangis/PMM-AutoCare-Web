@@ -111,6 +111,19 @@ class GerbangStatusRincianTest extends TestCase
         ]);
     }
 
+    public function test_jumlah_sparepart_di_atas_batas_wajar_ditolak(): void
+    {
+        $this->actingAs($this->admin)
+            ->postJson("/admin/pesanan/{$this->pesanan->id_pesanan}/sparepart", [
+                'id_sparepart' => $this->sparepart->id_sparepart,
+                'jumlah' => Sparepart::JUMLAH_PAKAI_MAKS + 1,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('jumlah');
+
+        $this->assertDatabaseCount('tb_detail_sparepart', 0);
+    }
+
     #[DataProvider('statusDiizinkan')]
     public function test_sparepart_boleh_dihapus_pada_status_yang_diizinkan(string $status): void
     {

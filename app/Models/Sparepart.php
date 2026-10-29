@@ -16,6 +16,9 @@ class Sparepart extends Model
 
     public const STOK_MAKS = 10000;
 
+    /** Batas jumlah pemakaian satu sparepart per pencatatan pada pesanan. */
+    public const JUMLAH_PAKAI_MAKS = 50;
+
     protected $table = 'tb_sparepart';
 
     protected $primaryKey = 'id_sparepart';

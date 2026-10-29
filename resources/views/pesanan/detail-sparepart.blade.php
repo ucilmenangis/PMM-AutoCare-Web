@@ -127,7 +127,7 @@
                     <div>
                         <label for="catat-jumlah"
                             class="block text-xs font-semibold text-slate-600 mb-1.5">Jumlah</label>
-                        <input type="number" id="catat-jumlah" name="jumlah" required min="1" value="1"
+                        <input type="number" id="catat-jumlah" name="jumlah" required min="1" max="{{ \App\Models\Sparepart::JUMLAH_PAKAI_MAKS }}" value="1"
                             class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-semibold shadow-sm">
                     </div>
                 </div>
