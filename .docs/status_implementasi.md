@@ -72,8 +72,8 @@ Semua memakai awalan `tb_` **dan** primary key bergaya kamus data
 | 11 | `tb_riwayat_status` | `id_riwayat` | `diubah_oleh` → `tb_user` |
 | 12 | `tb_jenis_layanan` | `id_layanan` | |
 | 13 | `tb_sparepart` | `id_sparepart` | |
-| 14 | `tb_metode_bayar` | `id_metode` | Tabel saja (modul ditunda) |
-| 15 | `tb_pembayaran` | `id_pembayaran` | Tabel saja (modul ditunda) |
+| 14 | `tb_metode_bayar` | `id_metode` | Dipilih admin saat mencatat pembayaran |
+| 15 | `tb_pembayaran` | `id_pembayaran` | Diisi admin saat pelanggan membayar di bengkel |
 | 16 | `tb_notifikasi` | `id_notifikasi` | Kepemilikan via relasi pesanan |
 | 17 | `tb_jadwal_pesanan` | `id_jadwal_pesanan` | Snapshot deadline, versi, threshold, audit reschedule |
 
@@ -199,7 +199,7 @@ berhalaman). Penanganan dipusatkan di `bootstrap/app.php`:
 | `SLOT_TIDAK_TERSEDIA` | 422 | Gate gagal — + `data.alasan` |
 | `MOBIL_TIDAK_TERSEDIA` | 422 | `id_mobil` bukan milik pelanggan |
 | `PESANAN_TIDAK_DAPAT_DIBATALKAN` | 422 | Batal saat status ≠ `menunggu` |
-| `PEMBAYARAN_LUNAS` | 409 | Disiapkan untuk modul pembayaran |
+| `PEMBAYARAN_LUNAS` | 409 | Belum dipakai; panel web menolak catat ulang dengan pesan biasa |
 | `RATE_LIMIT` | 429 | Melebihi batas |
 | `SERVER_ERROR` | 500 | Jaring terakhir |
 
@@ -280,25 +280,16 @@ Milestone deadline servis (§ 14.1) sudah tuntas seluruhnya. Yang tersisa dari P
 
 | Item | Alasan |
 |---|---|
-| **Modul pembayaran** — `GET /pembayaran/{id}`, `POST /pembayaran/{id}/konfirmasi` | Ditunda atas permintaan; tabelnya sudah dibuat dan `pembayaran` mengembalikan `null` |
+| **Unggah bukti transfer oleh pelanggan** | Diputuskan tidak dibangun (2026-10-29); pembayaran dicatat admin di panel web |
 | **Push notification (FCM/WebSocket)** | Fase ini hanya menyediakan data notifikasi lewat polling (PRD § 4.3 juga menyebut polling sebagai baseline) |
 
 ---
 
 ## 4. Hal yang Perlu Diputuskan
 
-1. **Konflik dokumen soal verifikasi pembayaran.**
-
-   `../konsep_pemrograman.md` § 4.6 menyatakan pelanggan mengunggah bukti
-   transfer lalu **admin** yang memverifikasi. Namun `backend/konsep_api.md`
-   § 8.3 menyatakan pelanggan mengonfirmasi sendiri sehingga status langsung
-   `lunas` tanpa verifikasi admin.
-
-   Rekomendasi: ikuti § 4.6 (unggah bukti → admin verifikasi), karena
-   `konsep_rancanganBasisData.md` menyediakan `bukti_transfer` **dan**
-   `diverifikasi_oleh` — dua kolom yang tidak berguna bila pelanggan
-   mengonfirmasi sendiri.
-
+1. **Verifikasi pembayaran.** *Diputuskan 2026-10-29:* admin mencatat
+   pembayaran lunas di panel web (pilih metode, jumlah = `total_biaya`),
+   pelanggan hanya melihat status di nota. Unggah bukti transfer tidak dibangun.
 2. **Deploy migration password.** Backup database existing, lalu jalankan
    `php artisan migrate`; jangan memakai `migrate:fresh` pada database existing.
    `migrate:fresh --seed` hanya untuk database/demo baru dan bersifat destruktif.

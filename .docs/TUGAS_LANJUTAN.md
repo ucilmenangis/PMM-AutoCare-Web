@@ -1,7 +1,7 @@
 # Tugas Lanjutan: Perbaikan Alur Bisnis
 
 Untuk: tim web PMM AutoCare
-Diperbarui: 29 September 2026
+Diperbarui: 29 Oktober 2026
 Konteks lengkap: `.docs/AUDIT_ALUR_BISNIS.md` (20 temuan dan contoh pertanyaan dosen)
 
 ## Sudah selesai, jangan dikerjakan ulang
@@ -18,8 +18,15 @@ Konteks lengkap: `.docs/AUDIT_ALUR_BISNIS.md` (20 temuan dan contoh pertanyaan d
 | 9 | Jam operasional 08:30 sampai 17:30 sesuai Instagram resmi PMM, slot tidak boleh tumpang tindih (aturan tumpang tindih dari Alif) | `c7cbea6`, `cf6ebdd` |
 | 15 | Mekanik yang masih bertugas tidak bisa dinonaktifkan | `d1c7b94` |
 | Baru | Jadwal otomatis: slot harian dibuka dari template (jumlah + durasi di env), tiap 00:00 WIB (command `slot:buat-otomatis`) | `357680b` |
+| 7 | Satu mekanik tidak memegang dua mobil di slot yang sama, dan tidak bisa mulai mengerjakan mobil kedua | `a46930b` |
+| 10 | Pemakaian sparepart maksimal 50 per pencatatan | `dad6f4f` |
+| 11 | Target deadline maksimal 30 hari ke depan | `fff4395` |
+| 12 | Pembayaran dicatat admin (lunas, pilih metode) dan tampil di nota; sparepart tambahan saat dikerjakan menunggu persetujuan pelanggan | `408bc9c` |
+| 18 | No HP pelanggan 10 sampai 13 angka | sudah lewat `ValidasiNama::ATURAN_NO_HP` |
+| 19 | Plat tidak bisa diubah saat mobil punya pesanan aktif; mobil tanpa riwayat bisa dihapus | `9f2f713` |
+| 15, 20 | Test CRUD mekanik dan sparepart, termasuk mekanik bertugas tidak bisa dinonaktifkan atau dihapus | `4a19886` |
 
-Seluruh test lulus: 136 test.
+Seluruh test lulus: 401 test.
 
 Pengaturan ada di `config/app.php`: `jam_buka`, `jam_tutup`, `template_slot_harian`, `template_slot_durasi`.
 
@@ -36,27 +43,11 @@ Penolakan otomatis dan jadwal otomatis hanya berjalan kalau scheduler aktif. Di 
 
 ## Sisa pekerjaan
 
-### Belum ada test
-
-- No 15: buat `tests/Feature/Admin/MekanikTest.php`. Mekanik dengan tugas berjalan: toggle dan update `aktif = false` ditolak 422. Mekanik tanpa tugas: bisa dinonaktifkan.
-- No 6 dan 9 (kode Alif): test untuk slot tumpang tindih dan kuota di atas jumlah mekanik aktif di `tests/Feature/Admin/SlotScheduleTest.php`.
-
-### Perbaikan kecil
-
-| No | Perbaikan | Lokasi | Saran |
-|---|---|---|---|
-| 7 | Satu mekanik bisa pegang banyak mobil | `TerimaPesananRequest.php` | Tolak mekanik yang `jumlahTugasBerjalan() > 0` |
-| 10 | Sparepart sampai 999 per pesanan | `CatatSparepartRequest.php` | Turunkan `max`, misalnya 50 |
-| 11 | Deadline tanpa batas atas | `TerimaPesananRequest.php`, `RescheduleDeadlineRequest.php` | Tolak target lebih dari 30 hari ke depan |
-| 18 | No HP pelanggan bisa berisi huruf | `Api/V1/RegisterRequest.php`, `Api/V1/UpdateProfilRequest.php` | Samakan dengan mekanik: `digits_between:10,13` |
-| 19 | Edit plat mengubah nota lama | `Api/V1/UpdateMobilRequest.php` | Tolak edit plat kalau mobil punya pesanan aktif |
-| 20 | CRUD mekanik dan sparepart belum dites | `tests/Feature/Admin/` | Test tambah, ubah, hapus |
-
-Untuk no 18: aplikasi mobile ikut terdampak. Pastikan form registrasi di Flutter juga hanya menerima angka.
+Daftar di audit sudah selesai kecuali yang ditunda di bawah. Test untuk no 6 dan 9 ada di `tests/Feature/Admin/SlotKapasitasJamTest.php`.
 
 ### Cukup siapkan jawaban, jangan dikerjakan sekarang
 
-- No 12 (pembayaran), 13 (kelola layanan dan harga dari web), 14 (alih tugas mekanik): terlalu besar. Jawaban ke dosen: ditunda sesuai `.docs/PRD_FITUR_TERTUNDA.md`, tabel pembayaran sudah disiapkan.
+- No 13 (kelola layanan dan harga dari web) dan 14 (alih tugas mekanik): terlalu besar. Jawaban ke dosen: ditunda sesuai `.docs/PRD_FITUR_TERTUNDA.md`.
 - Servis yang lama atau menginap: slot adalah jadwal kedatangan mobil, bukan lama pengerjaan. Lama pengerjaan diatur lewat deadline (`target_selesai_at`) yang bisa lintas hari dan bisa dijadwalkan ulang.
 
 ## Sebelum demo

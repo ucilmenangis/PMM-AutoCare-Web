@@ -199,17 +199,13 @@ curl -s -X POST http://127.0.0.1:8000/api/v1/pesanan \
 
 ## Hal yang belum dibangun (fase berikutnya)
 
-- **Modul pembayaran** — `GET /pembayaran/{id}` dan `POST /pembayaran/{id}/konfirmasi`
-  belum ada. Tabel `tb_pembayaran` dan `tb_metode_bayar` sudah dibuat, dan
-  `PesananDetailResource` mengembalikan `pembayaran: null` sementara.
-
-  > Ada konflik antar dokumen yang perlu diputuskan lebih dulu:
-  > `konsep_pemrograman.md` § 4.6 menyatakan **admin** yang memverifikasi
-  > pembayaran, sedangkan `konsep_api.md` § 8.3 menyatakan pelanggan
-  > mengonfirmasi sendiri sehingga langsung `lunas`.
-
+- **Pembayaran oleh pelanggan** — tidak ada. Diputuskan 2026-10-29: admin
+  mencatat pembayaran lunas di panel web (`POST /admin/pesanan/{id}/pembayaran`)
+  setelah pesanan selesai, pelanggan melihat statusnya di field `pembayaran`
+  pada nota dan detail pesanan. Tidak ada unggah bukti transfer dan tidak ada
+  payment gateway.
 - **Operasional admin** — approve/tolak, penugasan mekanik, progres, sparepart,
-  verifikasi pembayaran, dan reschedule deadline tersedia pada panel website;
+  catat pembayaran, dan reschedule deadline tersedia pada panel website;
   API v1 hanya mengekspos endpoint deadline dan laporan yang didokumentasikan di
   atas.
 - **Push notification** — saat ini notifikasi hanya dibaca lewat polling

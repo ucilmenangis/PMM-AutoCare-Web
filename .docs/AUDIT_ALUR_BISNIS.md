@@ -56,7 +56,7 @@ Nomor 6 dan 9 butuh aturan bisnis bengkel, bukan keputusan teknis:
 
 ## Jawaban yang disiapkan kalau ditanya
 
-- Nomor 12, 13, 14: ditunda sesuai PRD (`.docs/PRD_FITUR_TERTUNDA.md`). Tabel pembayaran sudah disiapkan, alurnya menunggu keputusan apakah bukti transfer diverifikasi admin atau pelanggan konfirmasi sendiri.
+- Nomor 13 dan 14: ditunda sesuai PRD (`.docs/PRD_FITUR_TERTUNDA.md`). Nomor 12 selesai 2026-10-29: admin mencatat pembayaran lunas di panel web dan nota menampilkan statusnya; tombol nota mobile hanya aktif untuk pesanan selesai.
 - Hal yang sudah aman: slot tanggal dan jam lampau ditolak (waktu WIB), kuota tidak bisa dikecilkan di bawah yang sudah terisi, booking memakai kunci baris sehingga dua orang tidak bisa merebut kuota terakhir bersamaan, stok sparepart tidak bisa minus, pembatalan hanya saat menunggu dan kuota dikembalikan.
 
 ## Catatan data demo
