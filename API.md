@@ -96,8 +96,9 @@ operasional deadline dan laporan. Endpoint API mobile tetap role pelanggan.
 | GET | `/api/v1/mobil` | Daftar mobil milik sendiri |
 | POST | `/api/v1/mobil` | Tambah mobil |
 | PUT | `/api/v1/mobil/{id}` | Ubah mobil |
+| DELETE | `/api/v1/mobil/{id}` | Hapus mobil yang belum pernah dipesan |
 | POST | `/api/v1/pesanan` | **Booking servis** (endpoint pusat) |
-| GET | `/api/v1/pesanan` | Riwayat pesanan (`?status=&page=&per_page=`) |
+| GET | `/api/v1/pesanan` | Riwayat pesanan (`?status=&page=&per_page=`, `status` boleh beberapa dipisah koma) |
 | GET | `/api/v1/pesanan/{id}` | Detail pesanan |
 | GET | `/api/v1/pesanan/{id}/riwayat-status` | Pelacakan status |
 | PATCH | `/api/v1/pesanan/{id}/batal` | Batalkan (hanya saat `menunggu`, idempoten) |

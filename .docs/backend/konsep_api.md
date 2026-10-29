@@ -388,7 +388,14 @@ Error: `UNPROCESSABLE_CONTENT` (422, termasuk saat `plat_nomor` duplikat).
 }
 ```
 
-Error: `NOT_FOUND` (404, mobil tidak ada) atau `FORBIDDEN` (403, mobil milik pelanggan lain).
+Error: `NOT_FOUND` (404, mobil tidak ada), `FORBIDDEN` (403, mobil milik pelanggan lain), atau `MOBIL_SEDANG_DIPESAN` (422, plat diubah saat mobil masih punya pesanan aktif; data lain tetap boleh diubah).
+
+### 3.4 `DELETE /api/v1/mobil/{id}`
+
+| Akses | Pelanggan (token) — hanya mobil milik sendiri |
+|---|---|
+
+Hanya mobil yang belum pernah dipesan. Error: `NOT_FOUND`, `FORBIDDEN`, atau `MOBIL_PUNYA_RIWAYAT` (422, mobil sudah punya pesanan, karena menghapusnya ikut menghapus riwayat servis).
 
 ---
 
@@ -664,7 +671,7 @@ Contoh response:
 
 | Akses | Pelanggan (token) — hanya pesanan milik sendiri |
 |---|---|
-| Query | `status` (opsional: `menunggu`, `diterima`, `ditolak`, `dikerjakan`, `selesai`); `page`, `per_page` |
+| Query | `status` (opsional, satu atau beberapa dipisah koma: `menunggu`, `diterima`, `ditolak`, `dikerjakan`, `selesai`, `dibatalkan`, misalnya `status=ditolak,dibatalkan`); `page`, `per_page` |
 
 Riwayat pesanan **terbaru dulu** (`waktu_pesan` desc).
 
@@ -954,6 +961,7 @@ Error: `NOT_FOUND` (404), `FORBIDDEN` (403), `PEMBAYARAN_LUNAS` (409) bila sudah
 | GET | `/api/v1/mobil` | Token | Daftar mobil |
 | POST | `/api/v1/mobil` | Token | Tambah mobil |
 | PUT | `/api/v1/mobil/{id}` | Token | Ubah mobil |
+| DELETE | `/api/v1/mobil/{id}` | Token | Hapus mobil yang belum pernah dipesan |
 | GET | `/api/v1/layanan` | Publik | Daftar layanan |
 | GET | `/api/v1/layanan/{id}` | Publik | Detail layanan |
 | GET | `/api/v1/slot/tanggal-tersedia` | Publik | Tanggal yang punya slot tersedia |
