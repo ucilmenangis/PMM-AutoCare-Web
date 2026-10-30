@@ -61,6 +61,9 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Sparepart yang sudah dipakai dihapus | Ditolak, nota lama tetap utuh | ditangani |
 | Pemilik (read-only) mengubah data | 403, tombol ubah disembunyikan | ditangani |
 | Input berisi simbol atau skrip | Ditolak validasi dengan pesan per kolom | ditangani |
+| Laporan: filter tanggal tidak valid, masa depan, atau lebih dari 366 hari | Pesan tampil di halaman yang sama dengan periode bawaan, tanpa redirect (dulu bisa redirect loop saat dibuka ulang); 366 hari tepat diterima, sama dengan API | ditangani (`LaporanTest`, `ReportTest`) |
+| Laporan: pesanan selesai tapi belum dibayar | Bukan pendapatan; pendapatan hanya dari pembayaran lunas pada tanggal bayarnya | ditangani (`LaporanTest`, `ReportTest`) |
+| Laporan: satu mobil dikerjakan tim 2 sampai 3 mekanik | Dihitung satu pesanan mulai dikerjakan | ditangani (`LaporanTest`, `ReportTest`) |
 
 ## 2. Skala UI
 
@@ -76,6 +79,7 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Master mekanik (web) | 2 sampai 6 orang | Tabel tanpa halaman | Tidak tumbuh berarti |
 | Metode bayar (web) | 2 | Select | Tetap |
 | Riwayat pesanan (aplikasi) | Terus bertambah | 10 per halaman, "Muat pesanan lainnya", filter status | Tidak memuat semua sekaligus |
+| Rincian harian laporan (web) | Sampai 366 hari | Hanya hari yang ada aktivitas, keadaan kosong bila tidak ada | Setahun tanpa transaksi tidak menjadi 366 baris berisi nol |
 | Notifikasi (aplikasi) | Terus bertambah | 15 per halaman | Sama |
 | Mobil saya (aplikasi) | 1 sampai 3 | Daftar biasa | Milik satu pelanggan |
 
@@ -96,3 +100,4 @@ Setiap daftar di atas punya keadaan kosong, gagal muat, dan sedang memuat.
 | Batalkan pembayaran | Browser | Alasan bersimbol ditolak dengan pesan jelas, isian tidak hilang; alasan benar mengembalikan "Belum dibayar"; catat ulang Transfer Bank BRI; riwayat "Pembayaran Dibatalkan" |
 | Pemilik di pesanan lunas | Browser | Status Lunas terlihat, kontrol pembatalan tidak ada |
 | Timeline pembatalan pembayaran di aplikasi pelanggan | [not verified] | Judul dikirim API (`PembayaranTest`), widget sama dengan "Pesanan Diubah" yang sudah dilihat |
+| Laporan pemilik (web), hasil merge branch Alif | Browser, akun pemilik dan admin | Kartu konsisten (4 pesanan mulai dikerjakan, 3 selesai), pendapatan pada tanggal bayar, 6 baris hari beraktivitas, keadaan kosong, 367 hari ditolak dua kali berturut tanpa loop, 366 hari diterima |

@@ -137,8 +137,8 @@ mengembalikan timestamp UTC berakhiran `Z` serta `timezone: Asia/Jakarta`.
 
 | Method | Endpoint | Keterangan |
 |---|---|---|
-| GET | `/api/v1/reports/transactions?start=&end=` | Rekap pesanan, nominal, status, dan deret harian |
-| GET | `/api/v1/reports/productivity?start=&end=` | Rekap pekerjaan yang memiliki `waktu_mulai` |
+| GET | `/api/v1/reports/transactions?start=&end=` | Pesanan masuk per status (menurut `waktu_pesan`) dan `total_amount`/`amount` harian dari pembayaran lunas menurut `waktu_bayar` |
+| GET | `/api/v1/reports/productivity?start=&end=` | Jumlah pesanan yang mulai dikerjakan (menurut `waktu_mulai` mekanik pertama); satu mobil yang dikerjakan tim dihitung satu |
 | GET | `/api/v1/reports/non-cash-ratio?start=&end=` | Rekap pembayaran lunas dan proporsi non-tunai |
 
 `start` dan `end` opsional, format `YYYY-MM-DD`, dan bersifat inklusif.
@@ -148,6 +148,11 @@ berakhir pada hari berjalan. Tanggal ditafsirkan pada `BUSINESS_TIMEZONE`
 efektif terbalik (`start > end`), dan rentang lebih dari 366 hari (batas
 inklusif). Semua respons memakai envelope standar dengan payload
 `data.period`, `data.summary`, dan `data.daily`.
+
+Sejak 30 Oktober 2026 pendapatan (`total_amount`) adalah jumlah pembayaran
+berstatus `lunas` pada tanggal bayarnya, sama dengan halaman Laporan di panel
+web (`/admin/laporan`). Pesanan selesai yang belum dibayar tidak dihitung.
+Perhitungan bersama ada di `App\Services\ReportService`.
 
 ---
 

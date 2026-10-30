@@ -37,6 +37,7 @@ Diperbarui 30 Oktober 2026. Dicek langsung ke kode.
 - Kedatangan pelanggan (`PesananKedatanganController`, logika di `PesananService`): setelah jam mulai slot + `toleransi_telat_menit` (15), admin menandai Tidak Datang (dibatalkan, kuota kembali, mekanik belum mulai dihapus) atau Jadikan Walk-in (slot dilepas, tim tetap). Pesanan tanpa slot bisa ditandai Tidak Datang kapan saja.
 - Pembayaran pindah ke `PembayaranController` (`store`, `destroy`). Batal pembayaran wajib alasan; baris `tb_pembayaran` dihapus (kolom `id_pesanan` unik) dan data lamanya disimpan di `tb_riwayat_status` dengan `jenis_peristiwa = pembayaran_dibatalkan`.
 - `RiwayatStatus::judul()` memberi judul timeline per jenis peristiwa; dipakai panel web dan dikirim API sebagai `judul`.
+- Laporan pemilik web (`/admin/laporan`, dari branch Alif `feat/laporan-owner`, di-merge 30 Okt). Perhitungan bersama API dan web ada di `ReportService`: pendapatan dari pembayaran lunas menurut `waktu_bayar`; produktivitas menghitung pesanan menurut `waktu_mulai` mekanik pertama, bukan baris `tb_pengerjaan`; aturan rentang di `ReportService::masalahRentang()`. Halaman tidak me-redirect saat filter ditolak, karena redirect ke URL sebelumnya bisa berputar.
 
 ## Migration
 
