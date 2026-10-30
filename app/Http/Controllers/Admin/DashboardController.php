@@ -94,17 +94,12 @@ class DashboardController extends Controller
     }
 
     /**
-     * Mekanik aktif, dengan jumlah tugas yang belum selesai.
-     *
-     * @return Collection<int, Mekanik>
+     * Mekanik aktif, dengan jumlah tugas yang belum selesai (pembantu yang
+     * sudah dilepas tidak dihitung).
      */
     private function daftarMekanik(): Collection
     {
-        return Mekanik::withCount(['pengerjaan as tugas_berjalan' => function ($query) {
-            $query->whereHas('pesanan', function ($q) {
-                $q->whereIn('status', [Pesanan::STATUS_DITERIMA, Pesanan::STATUS_DIKERJAKAN]);
-            });
-        }])
+        return Mekanik::withCount(['pengerjaan as tugas_berjalan' => fn ($query) => $query->tugasBerjalan()])
             ->where('aktif', true)
             ->orderBy('nama')
             ->get();

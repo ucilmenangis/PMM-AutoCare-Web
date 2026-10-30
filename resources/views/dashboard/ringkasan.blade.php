@@ -55,11 +55,11 @@
             </div>
         </li>
 
-        <!-- Mekanik Bertugas -->
+        <!-- Sedang Dikerjakan -->
         <li
             class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-[#1F3864]/30 transition-all duration-200 flex flex-col justify-between group">
             <div class="flex items-center justify-between mb-3">
-                <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Mekanik Bertugas
+                <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Sedang Dikerjakan
                 </h3>
                 <div
                     class="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
@@ -76,15 +76,15 @@
                 <p class="angka text-3xl font-extrabold text-blue-700 tracking-tight">
                     {{ $ringkasan['sedang_dikerjakan'] }}
                 </p>
-                <span class="text-xs text-slate-500 mt-1 block">Sedang mengerjakan servis</span>
+                <span class="text-xs text-slate-500 mt-1 block">Pesanan dalam pengerjaan</span>
             </div>
         </li>
 
-        <!-- Mekanik Tersedia -->
+        <!-- Selesai Hari Ini -->
         <li
             class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-emerald-500/30 transition-all duration-200 flex flex-col justify-between group">
             <div class="flex items-center justify-between mb-3">
-                <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Mekanik Tersedia
+                <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Selesai Hari Ini
                 </h3>
                 <div
                     class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
@@ -97,7 +97,7 @@
                 <p class="angka text-3xl font-extrabold text-emerald-600 tracking-tight">
                     {{ $ringkasan['selesai_hari_ini'] }}
                 </p>
-                <span class="text-xs text-emerald-700 font-medium mt-1 block">Siap ditugaskan</span>
+                <span class="text-xs text-emerald-700 font-medium mt-1 block">Kendaraan siap diambil</span>
             </div>
         </li>
 
@@ -130,13 +130,6 @@
                 </span>
             </div>
         </li>
-
-    </ul>
-
-    <!-- Baris 2: Mekanik Tersedia & Lewat Deadline (1 block di bawahnya) -->
-    <ul class="kartu-statistik mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 list-none p-0 m-0">
-
-
 
     </ul>
 </section>

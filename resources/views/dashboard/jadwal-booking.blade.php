@@ -7,7 +7,7 @@
             <p class="text-xs text-slate-500 mt-0.5">Sisa kuota slot servis per jam operasional</p>
         </div>
         <!-- prasyarat: slot dibuka admin; tutup ≠ hapus -->
-        <a href="/admin/slot?dari=2026-09-16&sampai=2026-09-22"
+        <a href="{{ route('admin.slot.index') }}"
             class="text-xs font-semibold text-[#1F3864] hover:text-[#E5A919] inline-flex items-center gap-1 transition-colors">
             Kelola Jadwal
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

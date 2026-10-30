@@ -84,9 +84,7 @@ class AppServiceProvider extends ServiceProvider
                 'jumlahMenunggu' => Pesanan::where('status', Pesanan::STATUS_MENUNGGU)->count(),
                 'jumlahMekanik' => Mekanik::where('aktif', true)->count(),
                 'jumlahBertugas' => Mekanik::where('aktif', true)
-                    ->whereHas('pengerjaan.pesanan', function ($q) {
-                        $q->whereIn('status', [Pesanan::STATUS_DITERIMA, Pesanan::STATUS_DIKERJAKAN]);
-                    })
+                    ->whereHas('pengerjaan', fn ($q) => $q->tugasBerjalan())
                     ->count(),
             ]);
         });
