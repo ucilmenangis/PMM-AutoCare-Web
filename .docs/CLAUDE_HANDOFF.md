@@ -5,7 +5,7 @@ Diperbarui 30 Oktober 2026. Dicek langsung ke kode.
 ## Keadaan
 
 - Branch kerja: `main`, commit langsung ke `main`. Push dilakukan ucil sendiri.
-- Test: `php artisan test --compact` lulus 422 test (SQLite in-memory).
+- Test: `php artisan test --compact` lulus 435 test (SQLite in-memory).
 - Aplikasi mobile ada di `../pmmauto_mobile`, handoff-nya di `HANDOFF.md` repo itu.
 
 ## Baca dulu
@@ -32,6 +32,9 @@ Diperbarui 30 Oktober 2026. Dicek langsung ke kode.
 - Persetujuan sparepart punya batas waktu: kolom `batas_jawab_at`, `diingatkan_at`, `ditolak_otomatis` di `tb_detail_sparepart`. Command `sparepart:kedaluwarsa` (tiap 5 menit) mengirim satu pengingat setelah `persetujuan_pengingat_menit` (60) lalu menolak otomatis setelah `persetujuan_batas_menit` (120). Jawaban yang terlambat langsung ditolak otomatis dengan `PERSETUJUAN_KEDALUWARSA`.
 - Ganti penanggung jawab (#14 alih tugas): `PUT /admin/pesanan/{id}/mekanik/penanggung-jawab`. Penanggung jawab baru wajib bebas bentrok; yang lama dihapus bila belum mulai, atau ditandai dilepas bila sudah mulai. `Pesanan::pengerjaan()` mengurutkan tim aktif dan penanggung jawab lebih dulu.
 - Skala UI: pilih sparepart di detail pesanan memakai dropdown dengan kotak cari (`pasangPilihCari` di `app.js`, dipakai juga untuk pilih pelanggan); master sparepart punya cari dan 15 per halaman; komponen `<x-navigasi-halaman>` dipakai daftar pesanan dan sparepart; pilih slot dikelompokkan per tanggal.
+- Kedatangan pelanggan (`PesananKedatanganController`, logika di `PesananService`): setelah jam mulai slot + `toleransi_telat_menit` (15), admin menandai Tidak Datang (dibatalkan, kuota kembali, mekanik belum mulai dihapus) atau Jadikan Walk-in (slot dilepas, tim tetap). Pesanan tanpa slot bisa ditandai Tidak Datang kapan saja.
+- Pembayaran pindah ke `PembayaranController` (`store`, `destroy`). Batal pembayaran wajib alasan; baris `tb_pembayaran` dihapus (kolom `id_pesanan` unik) dan data lamanya disimpan di `tb_riwayat_status` dengan `jenis_peristiwa = pembayaran_dibatalkan`.
+- `RiwayatStatus::judul()` memberi judul timeline per jenis peristiwa; dipakai panel web dan dikirim API sebagai `judul`.
 
 ## Migration
 

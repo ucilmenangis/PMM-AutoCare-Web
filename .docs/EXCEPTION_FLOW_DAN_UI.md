@@ -15,7 +15,9 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Mobil yang sama dipesan lagi saat pesanan lama masih aktif | Ditolak `MOBIL_SEDANG_DIPESAN`, aplikasi memberi tombol ke pesanan aktif | ditangani |
 | Admin tidak memproses pesanan `menunggu` sampai slotnya habis | `pesanan:kedaluwarsa` tiap 15 menit menolak otomatis dan mengembalikan kuota; tombol Terima juga menolak slot yang sudah lewat | ditangani |
 | Pelanggan batal | Hanya saat `menunggu`, idempoten, kuota dikembalikan | ditangani |
-| Pesanan `diterima` tetapi pelanggan tidak datang | Tidak ada jalan keluar di panel: Tolak hanya untuk `menunggu`. Pesanan tertahan sampai diubah manual | belum |
+| Pesanan `diterima` tetapi pelanggan tidak datang | Setelah jam mulai slot + toleransi 15 menit (`TOLERANSI_TELAT_MENIT`, mengikuti Honda Autoland), detail pesanan menampilkan panel "Pelanggan belum datang?". Tidak Datang: pesanan dibatalkan, kuota kembali, mekanik yang belum mulai dibebaskan, pelanggan diminta booking ulang. Pesanan tanpa slot bisa ditandai kapan saja | ditangani (`KedatanganPelangganTest`) |
+| Pelanggan datang terlambat | Jadikan Walk-in: slot dilepas, kuota kembali, tim mekanik tetap, pelanggan diberi tahu waktu tunggu bisa lebih lama. Riwayat menyimpan slot lama | ditangani (`KedatanganPelangganTest`) |
+| Admin menandai kedatangan sebelum toleransi habis | Ditolak dengan pesan jam batas toleransinya; panel juga belum muncul | ditangani |
 | Koneksi putus atau server lambat di aplikasi | Batas waktu 15 detik, pesan Indonesia lewat `pesanError()`, isian form tidak hilang | ditangani |
 | Token habis | Error 401 membuat pengguna keluar otomatis (`jalankanDenganSesi`) | ditangani |
 
@@ -53,7 +55,7 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Servis lewat target | Peringatan dan overdue lewat `deadline:pantau`, tanpa mengubah status pesanan | ditangani |
 | Pembayaran dicatat dua kali | Ditolak `PEMBAYARAN_LUNAS` | ditangani |
 | Bayar sebagian atau uang muka | Tidak didukung, hanya lunas penuh | ditunda: di luar lingkup |
-| Admin salah pilih metode bayar setelah lunas | Tidak bisa dikoreksi dari panel | belum |
+| Admin salah pilih metode bayar setelah lunas | Batalkan Pembayaran dengan alasan wajib, status kembali Belum dibayar, lalu catat ulang. Metode, jumlah, waktu, pencatat, dan alasan lama tersimpan di riwayat (`pembayaran_dibatalkan`), mengikuti praktik void di POS | ditangani (`PembayaranTest`) |
 | Mobil yang punya riwayat dihapus | Ditolak `MOBIL_PUNYA_RIWAYAT` agar riwayat tidak ikut terhapus | ditangani |
 | Plat diubah saat pesanan aktif | Ditolak `MOBIL_SEDANG_DIPESAN` | ditangani |
 | Sparepart yang sudah dipakai dihapus | Ditolak, nota lama tetap utuh | ditangani |
@@ -89,3 +91,8 @@ Setiap daftar di atas punya keadaan kosong, gagal muat, dan sedang memuat.
 | Scheduler pengingat lalu tolak | Command dan browser | Pengingat sekali, putaran kedua tidak mengirim ulang, lalu label "Ditolak otomatis"; total tidak berubah |
 | Cari dan halaman master sparepart | Browser | Cari "filter" menampilkan 2 baris; kata tak dikenal menampilkan "tidak ditemukan"; halaman 2 dari 26 data |
 | Ganti penanggung jawab | Browser | Dialog konfirmasi, lalu Joko menjadi penanggung jawab |
+| Panel "Pelanggan belum datang?" lalu Jadikan Walk-in | Browser dan emulator | Kuota 2 menjadi 1, slot pesanan kosong; riwayat web dan aplikasi berjudul "Pesanan Diubah"; aplikasi menulis jadwal "Antrean langsung" |
+| Tidak Datang | Browser dan emulator | Dialog konfirmasi, status Dibatalkan, kuota 0/4, mekanik dihapus; aplikasi menulis "Tidak ada biaya" dan notifikasi menyebut jadwalnya |
+| Batalkan pembayaran | Browser | Alasan bersimbol ditolak dengan pesan jelas, isian tidak hilang; alasan benar mengembalikan "Belum dibayar"; catat ulang Transfer Bank BRI; riwayat "Pembayaran Dibatalkan" |
+| Pemilik di pesanan lunas | Browser | Status Lunas terlihat, kontrol pembatalan tidak ada |
+| Timeline pembatalan pembayaran di aplikasi pelanggan | [not verified] | Judul dikirim API (`PembayaranTest`), widget sama dengan "Pesanan Diubah" yang sudah dilihat |

@@ -799,13 +799,16 @@ Histori perubahan status, urut menaik per waktu (fitur "pelacakan status").
     "id_pesanan": 54,
     "kode_pesanan": "PMM-20260920-001",
     "riwayat": [
-      { "status": "menunggu", "waktu": "2026-09-16 09:24:11" },
-      { "status": "diterima", "waktu": "2026-09-16 10:05:40" },
-      { "status": "dikerjakan", "waktu": "2026-09-20 08:02:15", "mekanik": "Andi Wijaya" }
+      { "status": "menunggu", "jenis_peristiwa": "status_changed", "judul": "Menunggu", "waktu": "2026-09-16T02:24:11Z" },
+      { "status": "diterima", "jenis_peristiwa": "pesanan_diubah", "judul": "Pesanan Diubah", "waktu": "2026-09-16T03:05:40Z",
+        "keterangan": "Pelanggan datang terlambat dari jadwal 16 Sep 2026, 08:30, dilayani sebagai antrean langsung." },
+      { "status": "dikerjakan", "jenis_peristiwa": "status_changed", "judul": "Dikerjakan", "waktu": "2026-09-20T01:02:15Z", "mekanik": "Andi Wijaya" }
     ]
   }
 }
 ```
+
+`judul` adalah judul baris timeline yang siap ditampilkan: nama status untuk `status_changed`, nama peristiwa untuk yang lain (`Deadline Ditetapkan`, `Pesanan Diubah`, `Pembayaran Dibatalkan`, dan seterusnya). Pesanan diterima yang pelanggannya tidak datang dibatalkan admin (status `dibatalkan`, keterangan menyebut jadwalnya); yang datang terlambat dijadikan walk-in sehingga `slot` menjadi `null`. Keduanya baru bisa dilakukan setelah jam mulai slot ditambah `TOLERANSI_TELAT_MENIT` (15).
 
 Error: `NOT_FOUND` (404), `FORBIDDEN` (403).
 
@@ -996,3 +999,4 @@ Berikut hal yang belum terkunci dan perlu keputusan (mungkin dari dosen/tim). Ja
 | 2026-10-29 | `status` riwayat pesanan boleh beberapa nilai dipisah koma; `DELETE /mobil/{id}` untuk mobil tanpa riwayat; plat terkunci saat pesanan aktif; persetujuan sparepart tambahan (§ 8.2); pembayaran dicatat admin (§ 8.3) menggantikan rancangan konfirmasi bayar oleh pelanggan. |
 | 2026-10-29 | Penugasan berisi `peran` (`penanggung_jawab`/`pembantu`) dan `dilepas`; satu mobil 1 sampai 3 mekanik (§ 6.3). |
 | 2026-10-30 | Persetujuan sparepart punya batas waktu: `batas_jawab_at`, `ditolak_otomatis`, error `PERSETUJUAN_KEDALUWARSA` (§ 8.2). |
+| 2026-10-30 | Riwayat status mengirim `judul`; pesanan diterima bisa dibatalkan karena pelanggan tidak datang atau dijadikan walk-in saat terlambat (§ 6.4); catatan pembayaran yang salah bisa dibatalkan admin dengan alasan, jejaknya di riwayat `pembayaran_dibatalkan` (§ 8.3). |
