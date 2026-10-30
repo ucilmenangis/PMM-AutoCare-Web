@@ -7,6 +7,7 @@ use App\Models\DetailSparepart;
 use App\Models\Notifikasi;
 use App\Models\Pesanan;
 use App\Models\Sparepart;
+use App\Support\WaktuBisnis;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -49,6 +50,7 @@ class SparepartService
                 'status_persetujuan' => $perluPersetujuan
                     ? DetailSparepart::PERSETUJUAN_MENUNGGU
                     : DetailSparepart::PERSETUJUAN_DISETUJUI,
+                'batas_jawab_at' => $perluPersetujuan ? now()->addMinutes(config('app.persetujuan_batas_menit')) : null,
             ]);
 
             if ($perluPersetujuan) {
@@ -57,7 +59,8 @@ class SparepartService
                     'jenis' => Notifikasi::JENIS_PERSETUJUAN_SPAREPART,
                     'pesan' => "Bengkel menambahkan {$sparepart->nama} {$jumlah} {$sparepart->satuan} "
                         .'senilai Rp '.number_format((float) $detail->subtotal, 0, ',', '.')." pada pesanan {$pesanan->kode_pesanan}. "
-                        .'Buka pesanan untuk menyetujui atau menolak.',
+                        .'Jawab sebelum pukul '.WaktuBisnis::tampil($detail->batas_jawab_at)->format('H:i')
+                        .' WIB, setelah itu otomatis ditolak.',
                     'waktu_kirim' => now(),
                     'dibaca' => false,
                 ]);
@@ -77,6 +80,17 @@ class SparepartService
      */
     public function putuskanPersetujuan(Pesanan $pesanan, int $idDetail, bool $setuju): DetailSparepart
     {
+        // Jawaban terlambat: langsung ditolak otomatis, tidak menunggu putaran scheduler.
+        $terlambat = $pesanan->detailSparepart()->whereKey($idDetail)->first();
+        if ($terlambat !== null && $this->tolakOtomatis($terlambat)) {
+            throw new ApiException(
+                'Batas waktu persetujuan sudah lewat, sparepart ini otomatis ditolak. Hubungi bengkel bila tetap ingin dipasang.',
+                'PERSETUJUAN_KEDALUWARSA',
+                422,
+                ['kode' => 'PERSETUJUAN_KEDALUWARSA'],
+            );
+        }
+
         return DB::transaction(function () use ($pesanan, $idDetail, $setuju) {
             $detail = $pesanan->detailSparepart()->whereKey($idDetail)->lockForUpdate()->first();
 
@@ -98,6 +112,16 @@ class SparepartService
                 );
             }
 
+            // Batas waktu lewat di antara pengecekan di atas dan kunci baris ini.
+            if ($detail->lewatBatasJawab()) {
+                throw new ApiException(
+                    'Batas waktu persetujuan sudah lewat. Muat ulang pesanan.',
+                    'PERSETUJUAN_KEDALUWARSA',
+                    422,
+                    ['kode' => 'PERSETUJUAN_KEDALUWARSA'],
+                );
+            }
+
             if ($setuju) {
                 $sparepart = Sparepart::whereKey($detail->id_sparepart)->lockForUpdate()->firstOrFail();
                 $this->pastikanStokCukup($sparepart, $detail->jumlah);
@@ -114,6 +138,58 @@ class SparepartService
             $this->hitungUlangTotal($pesanan);
 
             return $detail->load('sparepart');
+        });
+    }
+
+    /** Kirim satu pengingat untuk sparepart yang belum dijawab. Idempoten lewat `diingatkan_at`. */
+    public function ingatkanPersetujuan(DetailSparepart $detail): bool
+    {
+        return DB::transaction(function () use ($detail) {
+            $segar = DetailSparepart::with(['pesanan', 'sparepart'])->whereKey($detail->id_detail)->lockForUpdate()->first();
+
+            if ($segar === null || ! $segar->menungguPersetujuan() || $segar->diingatkan_at !== null) {
+                return false;
+            }
+
+            $segar->update(['diingatkan_at' => now()]);
+            $segar->pesanan->notifikasi()->create([
+                'judul' => 'Pengingat Persetujuan Sparepart',
+                'jenis' => Notifikasi::JENIS_PERSETUJUAN_SPAREPART,
+                'pesan' => "{$segar->sparepart?->nama} pada pesanan {$segar->pesanan->kode_pesanan} masih menunggu jawaban Anda. "
+                    .'Otomatis ditolak pukul '.WaktuBisnis::tampil($segar->batas_jawab_at)->format('H:i').' WIB.',
+                'waktu_kirim' => now(),
+                'dibaca' => false,
+            ]);
+
+            return true;
+        });
+    }
+
+    /** Tolak otomatis sparepart yang melewati batas jawab. Stok dan total tidak berubah. */
+    public function tolakOtomatis(DetailSparepart $detail): bool
+    {
+        return DB::transaction(function () use ($detail) {
+            $segar = DetailSparepart::with(['pesanan', 'sparepart'])->whereKey($detail->id_detail)->lockForUpdate()->first();
+
+            if ($segar === null || ! $segar->menungguPersetujuan() || ! $segar->lewatBatasJawab()) {
+                return false;
+            }
+
+            $segar->update([
+                'status_persetujuan' => DetailSparepart::PERSETUJUAN_DITOLAK,
+                'diputuskan_at' => now(),
+                'ditolak_otomatis' => true,
+            ]);
+            $segar->pesanan->notifikasi()->create([
+                'judul' => 'Sparepart Tambahan Ditolak Otomatis',
+                'jenis' => Notifikasi::JENIS_PERSETUJUAN_SPAREPART,
+                'pesan' => "{$segar->sparepart?->nama} pada pesanan {$segar->pesanan->kode_pesanan} tidak dijawab sampai batas waktu, "
+                    .'jadi tidak dipasang dan tidak ditagihkan.',
+                'waktu_kirim' => now(),
+                'dibaca' => false,
+            ]);
+
+            return true;
         });
     }
 

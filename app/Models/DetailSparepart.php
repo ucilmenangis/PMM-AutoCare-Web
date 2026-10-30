@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['id_pesanan', 'id_sparepart', 'jumlah', 'harga', 'subtotal', 'status_persetujuan', 'diputuskan_at'])]
+#[Fillable(['id_pesanan', 'id_sparepart', 'jumlah', 'harga', 'subtotal', 'status_persetujuan', 'batas_jawab_at', 'diingatkan_at', 'diputuskan_at', 'ditolak_otomatis'])]
 class DetailSparepart extends Model
 {
     public const PERSETUJUAN_DISETUJUI = 'disetujui';
@@ -32,6 +32,9 @@ class DetailSparepart extends Model
             'harga' => 'decimal:2',
             'subtotal' => 'decimal:2',
             'diputuskan_at' => 'datetime',
+            'batas_jawab_at' => 'datetime',
+            'diingatkan_at' => 'datetime',
+            'ditolak_otomatis' => 'boolean',
         ];
     }
 
@@ -44,6 +47,12 @@ class DetailSparepart extends Model
     public function menungguPersetujuan(): bool
     {
         return $this->status_persetujuan === self::PERSETUJUAN_MENUNGGU;
+    }
+
+    /** Sudah melewati batas jawab pelanggan. */
+    public function lewatBatasJawab(): bool
+    {
+        return $this->batas_jawab_at !== null && $this->batas_jawab_at->isPast();
     }
 
     public function pesanan(): BelongsTo

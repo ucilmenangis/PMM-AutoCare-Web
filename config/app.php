@@ -110,6 +110,16 @@ return [
     'template_slot_durasi' => (int) env('TEMPLATE_DURASI_MENIT', 120),
 
     /*
+     | Persetujuan sparepart tambahan (pesanan dikerjakan): pelanggan diingatkan
+     | setelah `persetujuan_pengingat_menit`, lalu otomatis ditolak setelah
+     | `persetujuan_batas_menit` bila tidak menjawab (command sparepart:kedaluwarsa).
+     | Bawaan ditolak supaya pelanggan tidak pernah ditagih tanpa izin.
+     */
+    'persetujuan_batas_menit' => (int) env('PERSETUJUAN_BATAS_MENIT', 120),
+
+    'persetujuan_pengingat_menit' => (int) env('PERSETUJUAN_PENGINGAT_MENIT', 60),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------

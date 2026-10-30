@@ -926,6 +926,8 @@ Error: `NOT_FOUND` (404), `FORBIDDEN` (403).
 
 Sparepart yang dicatat admin saat pesanan `dikerjakan` muncul di `detail_sparepart` dengan `status_persetujuan: "menunggu"` dan belum masuk `total_biaya`. Pelanggan juga menerima notifikasi `jenis: "persetujuan_sparepart"`. Setujui mengurangi stok dan menambah total; tolak tidak mengubah keduanya. Admin tidak dapat menandai pesanan selesai selama masih ada yang menunggu.
 
+Batas waktu: setiap baris menunggu membawa `batas_jawab_at` (UTC, 120 menit setelah dicatat, `PERSETUJUAN_BATAS_MENIT`). Satu jam setelah dicatat (`PERSETUJUAN_PENGINGAT_MENIT`) pelanggan menerima satu notifikasi pengingat. Lewat batas, command `sparepart:kedaluwarsa` (tiap 5 menit) mengubahnya menjadi `ditolak` dengan `ditolak_otomatis: true`; jawaban yang datang setelah batas juga langsung ditolak otomatis tanpa menunggu scheduler.
+
 ```json
 // HTTP 200
 {
@@ -935,7 +937,7 @@ Sparepart yang dicatat admin saat pesanan `dikerjakan` muncul di `detail_sparepa
 }
 ```
 
-Error: `NOT_FOUND` (404), `FORBIDDEN` (403), `PERSETUJUAN_SUDAH_DIPUTUSKAN` (422, sudah disetujui atau ditolak), `STOK_TIDAK_CUKUP` (422, stok habis sebelum disetujui).
+Error: `NOT_FOUND` (404), `FORBIDDEN` (403), `PERSETUJUAN_SUDAH_DIPUTUSKAN` (422, sudah disetujui atau ditolak), `PERSETUJUAN_KEDALUWARSA` (422, batas waktu lewat; baris otomatis ditolak), `STOK_TIDAK_CUKUP` (422, stok habis sebelum disetujui).
 
 ### 8.3 Pembayaran
 
@@ -993,3 +995,4 @@ Berikut hal yang belum terkunci dan perlu keputusan (mungkin dari dosen/tim). Ja
 | 2026-09-24 | Memperbarui gate slot menjadi strict `tanggal + jam_mulai` WIB; mendokumentasikan login API role pelanggan/admin/pemilik dengan `token` + `user` + `pelanggan` opsional; menambahkan batas password 8–72 byte UTF-8 dan hash storage untuk register/profile. |
 | 2026-10-29 | `status` riwayat pesanan boleh beberapa nilai dipisah koma; `DELETE /mobil/{id}` untuk mobil tanpa riwayat; plat terkunci saat pesanan aktif; persetujuan sparepart tambahan (§ 8.2); pembayaran dicatat admin (§ 8.3) menggantikan rancangan konfirmasi bayar oleh pelanggan. |
 | 2026-10-29 | Penugasan berisi `peran` (`penanggung_jawab`/`pembantu`) dan `dilepas`; satu mobil 1 sampai 3 mekanik (§ 6.3). |
+| 2026-10-30 | Persetujuan sparepart punya batas waktu: `batas_jawab_at`, `ditolak_otomatis`, error `PERSETUJUAN_KEDALUWARSA` (§ 8.2). |

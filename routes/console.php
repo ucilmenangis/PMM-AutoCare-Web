@@ -25,6 +25,12 @@ Schedule::command('deadline:pantau')->everyMinute()->withoutOverlapping();
 Schedule::command('pesanan:kedaluwarsa')->everyFifteenMinutes()->withoutOverlapping();
 
 /*
+ * Sparepart tambahan yang belum dijawab pelanggan: pengingat sekali, lalu
+ * otomatis ditolak setelah batas waktu (config app.persetujuan_batas_menit).
+ */
+Schedule::command('sparepart:kedaluwarsa')->everyFiveMinutes()->withoutOverlapping();
+
+/*
  * Slot HARI INI dibuka otomatis tiap tengah malam waktu bisnis (00:00 WIB):
  * jam dibuat dari jumlah + durasi template (config app.template_slot_harian /
  * app.template_slot_durasi), dirunut dari jam_buka sampai jam_tutup dengan

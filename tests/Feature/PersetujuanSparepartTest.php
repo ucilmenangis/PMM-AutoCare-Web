@@ -215,4 +215,78 @@ class PersetujuanSparepartTest extends TestCase
             ->assertJsonCount(0, 'data.detail_sparepart')
             ->assertJsonPath('data.subtotal_sparepart', 0);
     }
+
+    public function test_sparepart_menunggu_punya_batas_jawab_dua_jam_di_api(): void
+    {
+        $this->travelTo(now()->startOfMinute());
+        $this->catat();
+
+        $this->assertTrue($this->detail()->batas_jawab_at->equalTo(now()->addMinutes(120)));
+        $this->actingAs($this->pelanggan)
+            ->getJson("/api/v1/pesanan/{$this->pesanan->id_pesanan}")
+            ->assertJsonPath('data.detail_sparepart.0.batas_jawab_at', now()->addMinutes(120)->utc()->toIso8601ZuluString());
+    }
+
+    public function test_pengingat_dikirim_sekali_setelah_satu_jam(): void
+    {
+        $this->catat();
+
+        $this->artisan('sparepart:kedaluwarsa')->assertSuccessful();
+        $this->assertSame(0, $this->jumlahNotifikasi('Pengingat Persetujuan Sparepart'));
+
+        $this->travel(61)->minutes();
+        $this->artisan('sparepart:kedaluwarsa')->assertSuccessful();
+        $this->artisan('sparepart:kedaluwarsa')->assertSuccessful();
+
+        $this->assertSame(1, $this->jumlahNotifikasi('Pengingat Persetujuan Sparepart'));
+        $this->assertTrue($this->detail()->menungguPersetujuan());
+    }
+
+    public function test_tidak_dijawab_dua_jam_otomatis_ditolak_tanpa_mengubah_stok_dan_total(): void
+    {
+        $this->catat();
+        $this->travel(121)->minutes();
+
+        $this->artisan('sparepart:kedaluwarsa')->assertSuccessful();
+
+        $detail = $this->detail();
+        $this->assertSame(DetailSparepart::PERSETUJUAN_DITOLAK, $detail->status_persetujuan);
+        $this->assertTrue($detail->ditolak_otomatis);
+        $this->assertSame(10, $this->oli->fresh()->stok);
+        $this->assertEquals(150000, $this->pesanan->fresh()->total_biaya);
+        $this->assertSame(1, $this->jumlahNotifikasi('Sparepart Tambahan Ditolak Otomatis'));
+
+        $this->actingAs($this->admin)->patchJson(route('admin.pesanan.selesai', $this->pesanan))->assertOk();
+    }
+
+    public function test_jawaban_setelah_batas_waktu_ditolak(): void
+    {
+        $this->catat();
+        $this->travel(121)->minutes();
+
+        $this->putuskan($this->detail(), 'setujui')
+            ->assertStatus(422)
+            ->assertJsonPath('data.kode', 'PERSETUJUAN_KEDALUWARSA');
+
+        $this->assertSame(10, $this->oli->fresh()->stok);
+        $this->assertSame(DetailSparepart::PERSETUJUAN_DITOLAK, $this->detail()->status_persetujuan);
+        $this->assertTrue($this->detail()->ditolak_otomatis);
+    }
+
+    public function test_sparepart_yang_sudah_dijawab_tidak_diproses_scheduler(): void
+    {
+        $this->catat();
+        $this->putuskan($this->detail(), 'setujui')->assertOk();
+        $this->travel(3)->hours();
+
+        $this->artisan('sparepart:kedaluwarsa')->assertSuccessful();
+
+        $this->assertSame(DetailSparepart::PERSETUJUAN_DISETUJUI, $this->detail()->status_persetujuan);
+        $this->assertSame(8, $this->oli->fresh()->stok);
+    }
+
+    private function jumlahNotifikasi(string $judul): int
+    {
+        return Notifikasi::where('id_pesanan', $this->pesanan->id_pesanan)->where('judul', $judul)->count();
+    }
 }
