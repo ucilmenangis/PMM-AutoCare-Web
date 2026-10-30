@@ -12,6 +12,8 @@ use App\Models\SlotJadwal;
 use App\Models\Sparepart;
 use App\Models\User;
 use App\Services\SparepartService;
+use App\Support\WaktuBisnis;
+use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 
 class PesananSeeder extends Seeder
@@ -163,6 +165,37 @@ class PesananSeeder extends Seeder
             status: Pesanan::STATUS_DIBATALKAN,
             admin: $admin,
         );
+
+        // 7. Dua pesanan Rian diterima untuk slot hari ini 08:30 yang
+        // pelanggannya belum datang: Xpander untuk demo Tidak Datang, Ertiga
+        // untuk demo Jadikan Walk-in (panel muncul setelah 08:30 + toleransi).
+        $rian = Pelanggan::whereHas('user', fn ($q) => $q->where('email', 'rian@example.com'))->first();
+        $mobilRian = $rian === null ? collect() : Mobil::where('id_pelanggan', $rian->id_pelanggan)->orderBy('id_mobil')->get();
+        $skenarioTelat = [
+            ['AC kurang dingin dan ada bunyi dari kipas.', 'Servis Kelistrikan', 'kelistrikan'],
+            ['Rem bunyi saat berhenti di turunan.', 'Servis Rem', 'kaki-kaki'],
+        ];
+
+        foreach ($mobilRian->take(2)->values() as $i => $mobil) {
+            [$keluhan, $namaLayanan, $spesialis] = $skenarioTelat[$i];
+            $belumDatang = $this->buatPesanan(
+                pelanggan: $rian,
+                mobil: $mobil,
+                tanggal: today()->toDateString(),
+                jam: '08:30',
+                keluhan: $keluhan,
+                layanan: [[$namaLayanan, 1]],
+                status: Pesanan::STATUS_DITERIMA,
+                admin: $admin,
+            );
+
+            Pengerjaan::create([
+                'id_pesanan' => $belumDatang->id_pesanan,
+                'id_mekanik' => Mekanik::where('spesialis', $spesialis)->value('id_mekanik'),
+                'dicatat_oleh' => $admin->id_user,
+                'catatan' => 'Menunggu kedatangan pelanggan.',
+            ]);
+        }
     }
 
     /**
@@ -207,6 +240,14 @@ class PesananSeeder extends Seeder
             ];
         }
 
+        // Urutan waktu masuk akal: dipesan sehari sebelum jadwal, lalu
+        // diputuskan sejam kemudian; dikerjakan dan selesai pada jam jadwal.
+        $jadwal = WaktuBisnis::gabung($tanggal, $jam)->utc();
+        $waktuPesan = $jadwal->copy()->subDay()->min(now()->subHours(3));
+        $waktuStatus = in_array($status, [Pesanan::STATUS_DIKERJAKAN, Pesanan::STATUS_SELESAI], true)
+            ? $jadwal->copy()->min(now())
+            : $waktuPesan->copy()->addHour();
+
         $pesanan = Pesanan::create([
             'kode_pesanan' => $this->kodePesanan($tanggal),
             'id_pelanggan' => $pelanggan->id_pelanggan,
@@ -216,7 +257,7 @@ class PesananSeeder extends Seeder
             'status' => $status,
             'kanal_pesan' => Pesanan::KANAL_MOBILE,
             'total_biaya' => $total,
-            'waktu_pesan' => now()->subDays(random_int(0, 5)),
+            'waktu_pesan' => $waktuPesan,
             'alasan_tolak' => $alasanTolak,
         ]);
 
@@ -227,11 +268,11 @@ class PesananSeeder extends Seeder
             $slot->increment('terisi');
         }
 
-        $this->catatRiwayat($pesanan, Pesanan::STATUS_MENUNGGU, $pelanggan->user->id_user, 'Pesanan diajukan melalui aplikasi mobile.');
+        $this->catatRiwayat($pesanan, Pesanan::STATUS_MENUNGGU, $pelanggan->user->id_user, 'Pesanan diajukan melalui aplikasi mobile.', $waktuPesan);
         $this->kirimNotifikasi($pesanan, 'Pesanan Diterima Bengkel', 'Pesanan '.$pesanan->kode_pesanan.' telah kami terima dan sedang menunggu verifikasi admin.');
 
         if ($status !== Pesanan::STATUS_MENUNGGU) {
-            $this->catatRiwayat($pesanan, $status, $admin->id_user, $this->keteranganStatus($status, $alasanTolak));
+            $this->catatRiwayat($pesanan, $status, $admin->id_user, $this->keteranganStatus($status, $alasanTolak), $waktuStatus);
             $this->kirimNotifikasi($pesanan, $this->judulNotifikasi($status), $this->pesanNotifikasi($pesanan, $status, $tanggal, $jam));
         }
 
@@ -259,13 +300,13 @@ class PesananSeeder extends Seeder
         return $prefix.str_pad((string) $urutan, 3, '0', STR_PAD_LEFT);
     }
 
-    private function catatRiwayat(Pesanan $pesanan, string $status, ?int $idUser, string $keterangan): void
+    private function catatRiwayat(Pesanan $pesanan, string $status, ?int $idUser, string $keterangan, Carbon $waktu): void
     {
         $pesanan->riwayatStatus()->create([
             'status' => $status,
             'keterangan' => $keterangan,
             'diubah_oleh' => $idUser,
-            'waktu' => now()->subDays(random_int(0, 4)),
+            'waktu' => $waktu,
         ]);
     }
 
