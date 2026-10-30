@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Api\V1;
 
 use App\Services\ReportService;
-use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ReportRequest extends FormRequest
@@ -22,7 +21,8 @@ class ReportRequest extends FormRequest
     }
 
     /**
-     * Reject future business dates and ranges longer than one inclusive year.
+     * Tolak tanggal masa depan dan rentang lebih dari 366 hari; aturannya
+     * sama dengan halaman laporan web (ReportService::masalahRentang).
      *
      * @return array<int, callable>
      */
@@ -34,46 +34,13 @@ class ReportRequest extends FormRequest
                     return;
                 }
 
-                $timezone = (string) config('app.business_timezone', 'Asia/Jakarta');
-                $today = CarbonImmutable::now($timezone)->startOfDay();
-                $rentang = app(ReportService::class)->rentang(
-                    $this->input('start'),
-                    $this->input('end'),
-                );
-                $start = $rentang['start'];
-                $end = $rentang['end']->startOfDay();
+                $laporan = app(ReportService::class);
+                $masalah = $laporan->masalahRentang($laporan->rentang($this->input('start'), $this->input('end')));
 
-                if ($start->isAfter($today)) {
-                    $validator->errors()->add('start', 'Tanggal mulai laporan tidak boleh di masa depan.');
-                }
-
-                if ($end->isAfter($today)) {
-                    $validator->errors()->add('end', 'Tanggal akhir laporan tidak boleh di masa depan.');
-                }
-
-                if ($start->isAfter($end)) {
-                    $validator->errors()->add('end', 'Tanggal akhir laporan harus sama atau setelah tanggal mulai efektif.');
-
-                    return;
-                }
-
-                if ($start->diffInDays($end) + 1 > 366) {
-                    $validator->errors()->add('end', 'Rentang laporan maksimal 366 hari.');
+                foreach ($masalah as $kolom => $pesan) {
+                    $validator->errors()->add($kolom, $pesan);
                 }
             },
         ];
-    }
-
-    /**
-     * Resolve an inclusive local-business date range and UTC query bounds.
-     *
-     * @return array{start: CarbonImmutable, end: CarbonImmutable, start_utc: CarbonImmutable, end_utc: CarbonImmutable, timezone: string}
-     */
-    public function range(): array
-    {
-        return app(ReportService::class)->rentang(
-            $this->input('start'),
-            $this->input('end'),
-        );
     }
 }

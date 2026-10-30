@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Pembayaran;
 use App\Models\Pesanan;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +13,8 @@ use Illuminate\Support\Facades\DB;
  */
 class ReportService
 {
+    public const RENTANG_MAKS_HARI = 366;
+
     /**
      * Ubah tanggal input menjadi rentang hari bisnis inklusif (WIB).
      *
@@ -38,58 +41,80 @@ class ReportService
     }
 
     /**
-     * Rekap pesanan: jumlah per status dan pendapatan dari pesanan selesai.
+     * Aturan rentang yang sama untuk API dan halaman web: tidak boleh di masa
+     * depan dan paling panjang 366 hari kalender (inklusif).
      *
-     * Pendapatan memakai total tersimpan, bukan hitung ulang dari master
-     * harga, agar nota lama tidak berubah saat harga master diubah.
+     * @param  array{start: CarbonImmutable, end: CarbonImmutable, timezone: string}  $rentang
+     * @return array<'start'|'end', string> pesan per kolom; kosong bila valid
+     */
+    public function masalahRentang(array $rentang): array
+    {
+        $hariIni = CarbonImmutable::now($rentang['timezone'])->startOfDay();
+        $mulai = $rentang['start'];
+        // `end` digeser ke 23:59:59; bandingkan per tanggal supaya 366 hari tidak terhitung 366,99.
+        $akhir = $rentang['end']->startOfDay();
+        $masalah = [];
+
+        if ($mulai->isAfter($hariIni)) {
+            $masalah['start'] = 'Tanggal mulai laporan tidak boleh di masa depan.';
+        }
+
+        if ($akhir->isAfter($hariIni)) {
+            $masalah['end'] = 'Tanggal akhir laporan tidak boleh di masa depan.';
+        } elseif ($mulai->isAfter($akhir)) {
+            $masalah['end'] = 'Tanggal akhir laporan harus sama atau setelah tanggal mulai efektif.';
+        } elseif ((int) $mulai->diffInDays($akhir) + 1 > self::RENTANG_MAKS_HARI) {
+            $masalah['end'] = 'Rentang laporan maksimal '.self::RENTANG_MAKS_HARI.' hari.';
+        }
+
+        return $masalah;
+    }
+
+    /**
+     * Rekap transaksi. Jumlah pesanan per status dihitung dari pesanan yang
+     * masuk (tanggal pesan); pendapatan dari pembayaran lunas menurut tanggal
+     * bayar, jadi pesanan selesai yang belum dibayar bukan pendapatan.
      *
      * @param  array{start: CarbonImmutable, end: CarbonImmutable, start_utc: CarbonImmutable, end_utc: CarbonImmutable, timezone: string}  $rentang
      * @return array<string, mixed>
      */
     public function transaksi(array $rentang): array
     {
-        $perStatus = Pesanan::query()
-            ->whereBetween('waktu_pesan', [$rentang['start_utc'], $rentang['end_utc']])
-            ->select('status')
-            ->selectRaw('COUNT(*) AS jumlah, COALESCE(SUM(total_biaya), 0) AS nominal')
-            ->groupBy('status')
-            ->get();
-
-        $jumlahStatus = array_fill_keys($this->statusPesanan(), 0);
-        $totalPendapatan = 0.0;
-
-        foreach ($perStatus as $baris) {
-            $jumlahStatus[(string) $baris->status] = (int) $baris->jumlah;
-
-            // Hanya servis selesai yang menghasilkan uang.
-            if ((string) $baris->status === Pesanan::STATUS_SELESAI) {
-                $totalPendapatan += (float) $baris->nominal;
-            }
-        }
-
         $harian = $this->kerangkaHarian($rentang['start'], $rentang['end'], fn (): array => [
             'pesanan' => 0,
             'pendapatan' => 0.0,
             'per_status' => array_fill_keys($this->statusPesanan(), 0),
         ]);
+        $jumlahStatus = array_fill_keys($this->statusPesanan(), 0);
 
         $barisPesanan = Pesanan::query()
             ->whereBetween('waktu_pesan', [$rentang['start_utc'], $rentang['end_utc']])
-            ->select(['status', 'waktu_pesan', 'total_biaya'])
-            ->get();
+            ->get(['status', 'waktu_pesan']);
 
         foreach ($barisPesanan as $baris) {
+            $status = (string) $baris->status;
+            $jumlahStatus[$status]++;
             $tanggal = $this->tanggalLokal($baris->waktu_pesan, $rentang['timezone']);
 
-            if (! isset($harian[$tanggal])) {
-                continue;
+            if (isset($harian[$tanggal])) {
+                $harian[$tanggal]['pesanan']++;
+                $harian[$tanggal]['per_status'][$status]++;
             }
+        }
 
-            $harian[$tanggal]['pesanan']++;
-            $harian[$tanggal]['per_status'][(string) $baris->status]++;
+        $totalPendapatan = 0.0;
+        $barisBayar = DB::table('tb_pembayaran')
+            ->where('status_bayar', Pembayaran::STATUS_LUNAS)
+            ->whereNotNull('waktu_bayar')
+            ->whereBetween('waktu_bayar', [$rentang['start_utc'], $rentang['end_utc']])
+            ->get(['waktu_bayar', 'jumlah']);
 
-            if ((string) $baris->status === Pesanan::STATUS_SELESAI) {
-                $harian[$tanggal]['pendapatan'] += (float) $baris->total_biaya;
+        foreach ($barisBayar as $baris) {
+            $totalPendapatan += (float) $baris->jumlah;
+            $tanggal = $this->tanggalLokal($baris->waktu_bayar, $rentang['timezone']);
+
+            if (isset($harian[$tanggal])) {
+                $harian[$tanggal]['pendapatan'] += (float) $baris->jumlah;
             }
         }
 
@@ -99,65 +124,56 @@ class ReportService
                 'total_pesanan' => array_sum($jumlahStatus),
                 'total_pendapatan' => round($totalPendapatan, 2),
                 'pesanan_per_status' => $jumlahStatus,
-                'pesanan_selesai' => $jumlahStatus[Pesanan::STATUS_SELESAI] ?? 0,
-                'pesanan_batal' => ($jumlahStatus[Pesanan::STATUS_DIBATALKAN] ?? 0)
-                    + ($jumlahStatus[Pesanan::STATUS_DITOLAK] ?? 0),
+                'pesanan_selesai' => $jumlahStatus[Pesanan::STATUS_SELESAI],
+                'pesanan_batal' => $jumlahStatus[Pesanan::STATUS_DIBATALKAN] + $jumlahStatus[Pesanan::STATUS_DITOLAK],
             ],
             'harian' => $this->formatHarian($harian),
         ];
     }
 
     /**
-     * Produktivitas: jumlah pengerjaan yang sudah punya waktu mulai.
+     * Produktivitas: jumlah pesanan yang mulai dikerjakan, menurut waktu mulai
+     * mekanik pertama. Satu mobil yang dikerjakan tim tetap dihitung satu.
      *
      * @param  array{start: CarbonImmutable, end: CarbonImmutable, start_utc: CarbonImmutable, end_utc: CarbonImmutable, timezone: string}  $rentang
      * @return array<string, mixed>
      */
     public function produktivitas(array $rentang): array
     {
-        $perStatus = DB::table('tb_pengerjaan')
-            ->join('tb_pesanan', 'tb_pesanan.id_pesanan', '=', 'tb_pengerjaan.id_pesanan')
-            ->whereNotNull('tb_pengerjaan.waktu_mulai')
-            ->whereBetween('tb_pengerjaan.waktu_mulai', [$rentang['start_utc'], $rentang['end_utc']])
-            ->select('tb_pesanan.status')
-            ->selectRaw('COUNT(*) AS jumlah')
-            ->groupBy('tb_pesanan.status')
-            ->get();
+        $mulaiPerPesanan = DB::table('tb_pengerjaan')
+            ->whereNotNull('waktu_mulai')
+            ->select('id_pesanan')
+            ->selectRaw('MIN(waktu_mulai) AS mulai')
+            ->groupBy('id_pesanan');
+
+        $barisKerja = DB::query()
+            ->fromSub($mulaiPerPesanan, 'kerja')
+            ->join('tb_pesanan', 'tb_pesanan.id_pesanan', '=', 'kerja.id_pesanan')
+            ->whereBetween('kerja.mulai', [$rentang['start_utc'], $rentang['end_utc']])
+            ->get(['kerja.mulai', 'tb_pesanan.status']);
 
         $jumlahStatus = array_fill_keys($this->statusPesanan(), 0);
-
-        foreach ($perStatus as $baris) {
-            $jumlahStatus[(string) $baris->status] = (int) $baris->jumlah;
-        }
-
         $harian = $this->kerangkaHarian($rentang['start'], $rentang['end'], fn (): array => [
             'pengerjaan' => 0,
             'per_status' => array_fill_keys($this->statusPesanan(), 0),
         ]);
 
-        $barisKerja = DB::table('tb_pengerjaan')
-            ->join('tb_pesanan', 'tb_pesanan.id_pesanan', '=', 'tb_pengerjaan.id_pesanan')
-            ->whereNotNull('tb_pengerjaan.waktu_mulai')
-            ->whereBetween('tb_pengerjaan.waktu_mulai', [$rentang['start_utc'], $rentang['end_utc']])
-            ->select(['tb_pengerjaan.waktu_mulai', 'tb_pesanan.status'])
-            ->get();
-
         foreach ($barisKerja as $baris) {
-            $tanggal = $this->tanggalLokal($baris->waktu_mulai, $rentang['timezone']);
+            $status = (string) $baris->status;
+            $jumlahStatus[$status]++;
+            $tanggal = $this->tanggalLokal($baris->mulai, $rentang['timezone']);
 
-            if (! isset($harian[$tanggal])) {
-                continue;
+            if (isset($harian[$tanggal])) {
+                $harian[$tanggal]['pengerjaan']++;
+                $harian[$tanggal]['per_status'][$status]++;
             }
-
-            $harian[$tanggal]['pengerjaan']++;
-            $harian[$tanggal]['per_status'][(string) $baris->status]++;
         }
 
         return [
             'periode' => $this->periode($rentang),
             'ringkasan' => [
                 'total_pengerjaan' => array_sum($jumlahStatus),
-                'pengerjaan_selesai' => $jumlahStatus[Pesanan::STATUS_SELESAI] ?? 0,
+                'pengerjaan_selesai' => $jumlahStatus[Pesanan::STATUS_SELESAI],
                 'pengerjaan_per_status' => $jumlahStatus,
             ],
             'harian' => $this->formatHarian($harian),

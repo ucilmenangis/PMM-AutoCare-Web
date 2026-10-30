@@ -4,12 +4,12 @@
 
         <!-- Total Pesanan -->
         <li class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-[#1F3864]/30 transition-all duration-200">
-            <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Pesanan</h3>
+            <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pesanan Masuk</h3>
             <p class="angka text-2xl font-extrabold text-[#1F3864] tracking-tight mt-2">
                 {{ $transaksi['ringkasan']['total_pesanan'] }} Pesanan
             </p>
             <span class="text-xs text-slate-500 mt-1 block">
-                {{ $transaksi['ringkasan']['pesanan_selesai'] }} selesai,
+                Status saat ini: {{ $transaksi['ringkasan']['pesanan_selesai'] }} selesai,
                 {{ $transaksi['ringkasan']['pesanan_batal'] }} ditolak/dibatalkan
             </span>
         </li>
@@ -21,18 +21,18 @@
                 Rp {{ number_format($transaksi['ringkasan']['total_pendapatan'], 0, ',', '.') }}
             </p>
             <span class="text-xs text-emerald-700 font-medium mt-1 block">
-                Hanya dari pesanan selesai
+                Dari {{ $rasioNonTunai['ringkasan']['total_transaksi'] }} pembayaran lunas, menurut tanggal bayar
             </span>
         </li>
 
         <!-- Produktivitas -->
         <li class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-indigo-500/30 transition-all duration-200">
-            <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pengerjaan Mekanik</h3>
+            <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Mulai Dikerjakan</h3>
             <p class="angka text-2xl font-extrabold text-indigo-600 tracking-tight mt-2">
-                {{ $produktivitas['ringkasan']['total_pengerjaan'] }} Pengerjaan
+                {{ $produktivitas['ringkasan']['total_pengerjaan'] }} Pesanan
             </p>
             <span class="text-xs text-slate-500 mt-1 block">
-                {{ $produktivitas['ringkasan']['pengerjaan_selesai'] }} sudah selesai
+                {{ $produktivitas['ringkasan']['pengerjaan_selesai'] }} sudah selesai; satu mobil dihitung satu walau dikerjakan tim
             </span>
         </li>
 

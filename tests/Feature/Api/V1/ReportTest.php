@@ -150,7 +150,6 @@ class ReportTest extends TestCase
         parent::tearDown();
     }
 
-
     public function test_pendapatan_hanya_dari_pesanan_selesai(): void
     {
         [$owner, $order] = $this->reportFixtures();
@@ -174,6 +173,53 @@ class ReportTest extends TestCase
             ->assertJsonPath('data.summary.total_amount', 125000)
             ->assertJsonPath('data.summary.cancelled_orders', 2)
             ->assertJsonPath('data.daily.0.amount', 125000);
+    }
+
+    public function test_pendapatan_mengikuti_tanggal_bayar_bukan_tanggal_pesan(): void
+    {
+        [$owner, $order] = $this->reportFixtures();
+        $order->pembayaran()->update(['waktu_bayar' => '2026-09-12 03:00:00']);
+
+        $this->actingAs($owner, 'sanctum')->getJson('/api/v1/reports/transactions?start=2026-09-10&end=2026-09-10')
+            ->assertOk()
+            ->assertJsonPath('data.summary.total_orders', 1)
+            ->assertJsonPath('data.summary.total_amount', 0);
+
+        $this->actingAs($owner, 'sanctum')->getJson('/api/v1/reports/transactions?start=2026-09-12&end=2026-09-12')
+            ->assertOk()
+            ->assertJsonPath('data.summary.total_orders', 0)
+            ->assertJsonPath('data.summary.total_amount', 125000)
+            ->assertJsonPath('data.daily.0.amount', 125000);
+    }
+
+    public function test_pesanan_selesai_yang_belum_dibayar_bukan_pendapatan(): void
+    {
+        [$owner, $order] = $this->reportFixtures();
+        $order->pembayaran()->delete();
+
+        $this->actingAs($owner, 'sanctum')->getJson('/api/v1/reports/transactions?start=2026-09-10&end=2026-09-10')
+            ->assertOk()
+            ->assertJsonPath('data.summary.completed_orders', 1)
+            ->assertJsonPath('data.summary.total_amount', 0);
+    }
+
+    public function test_produktivitas_menghitung_pesanan_bukan_jumlah_mekanik(): void
+    {
+        [$owner, $order] = $this->reportFixtures();
+        foreach (['Mekanik Dua', 'Mekanik Tiga'] as $nama) {
+            Pengerjaan::create([
+                'id_pesanan' => $order->id_pesanan,
+                'id_mekanik' => Mekanik::create(['nama' => $nama, 'spesialis' => 'Mesin'])->id_mekanik,
+                'peran' => Pengerjaan::PERAN_PEMBANTU,
+                'waktu_mulai' => '2026-09-10 11:30:00',
+            ]);
+        }
+
+        $this->actingAs($owner, 'sanctum')->getJson('/api/v1/reports/productivity?start=2026-09-10&end=2026-09-10')
+            ->assertOk()
+            ->assertJsonPath('data.summary.total_jobs', 1)
+            ->assertJsonPath('data.summary.completed_jobs', 1)
+            ->assertJsonPath('data.daily.0.jobs', 1);
     }
 
     /**

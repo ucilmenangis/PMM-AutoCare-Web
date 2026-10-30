@@ -4,8 +4,8 @@
 
     <x-slot:info>
         <x-sidebar-info judul="Laporan Hanya Membaca">
-            Pendapatan dihitung dari pesanan yang sudah selesai. Pesanan menunggu,
-            ditolak, dan dibatalkan tidak menambah pendapatan.
+            Pendapatan dihitung dari pembayaran yang dicatat lunas, pada tanggal bayarnya.
+            Pesanan yang belum dibayar, ditolak, atau dibatalkan tidak menambah pendapatan.
         </x-sidebar-info>
     </x-slot:info>
 
