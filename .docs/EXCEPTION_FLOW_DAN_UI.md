@@ -1,0 +1,91 @@
+# Exception Flow dan Skala UI: pegangan menjawab dosen
+
+Diperbarui 30 Oktober 2026. Semua baris dicek ke kode (web `pmmauto-web`, aplikasi `pmmauto_mobile`). Setiap fitur baru menambah baris di sini dalam commit yang sama dengan fiturnya.
+
+Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditunda: alasan` (di luar lingkup, sudah disepakati).
+
+## 1. Exception flow
+
+### Booking dan antrean
+
+| Skenario | Perilaku sistem | Status |
+|---|---|---|
+| Slot sudah lewat, ditutup, atau penuh saat booking | Ditolak `SLOT_TIDAK_TERSEDIA` dengan alasan `tanggal_lewat`, `slot_ditutup`, atau `kuota_penuh`; aplikasi mengajak pilih jadwal lain | ditangani |
+| Dua pelanggan merebut kuota terakhir bersamaan | Baris slot dikunci (`lockForUpdate`), hanya satu yang masuk. Kunci baris tidak berefek di SQLite, uji bersamaan dilakukan di MySQL | ditangani |
+| Mobil yang sama dipesan lagi saat pesanan lama masih aktif | Ditolak `MOBIL_SEDANG_DIPESAN`, aplikasi memberi tombol ke pesanan aktif | ditangani |
+| Admin tidak memproses pesanan `menunggu` sampai slotnya habis | `pesanan:kedaluwarsa` tiap 15 menit menolak otomatis dan mengembalikan kuota; tombol Terima juga menolak slot yang sudah lewat | ditangani |
+| Pelanggan batal | Hanya saat `menunggu`, idempoten, kuota dikembalikan | ditangani |
+| Pesanan `diterima` tetapi pelanggan tidak datang | Tidak ada jalan keluar di panel: Tolak hanya untuk `menunggu`. Pesanan tertahan sampai diubah manual | belum |
+| Koneksi putus atau server lambat di aplikasi | Batas waktu 15 detik, pesan Indonesia lewat `pesanError()`, isian form tidak hilang | ditangani |
+| Token habis | Error 401 membuat pengguna keluar otomatis (`jalankanDenganSesi`) | ditangani |
+
+### Sparepart tambahan saat dikerjakan
+
+| Skenario | Perilaku sistem | Status |
+|---|---|---|
+| Pelanggan tidak menjawab persetujuan | Pengingat sekali setelah 60 menit, lalu otomatis ditolak setelah 120 menit (`sparepart:kedaluwarsa` tiap 5 menit). Stok dan total tidak berubah. Admin melihat label "Ditolak otomatis (tidak dijawab)" | ditangani |
+| Pelanggan menjawab setelah batas waktu | Langsung ditolak otomatis, pesan `PERSETUJUAN_KEDALUWARSA`, kartu hilang dari aplikasi | ditangani |
+| Stok habis sebelum pelanggan setuju | Ditolak `STOK_TIDAK_CUKUP`, total tidak berubah | ditangani |
+| Pelanggan menekan dua kali atau berubah pikiran | Jawaban kedua ditolak `PERSETUJUAN_SUDAH_DIPUTUSKAN` | ditangani |
+| Admin ingin menyelesaikan pesanan saat masih ada yang menunggu | Ditolak dengan pesan untuk menunggu atau membatalkan baris itu | ditangani |
+| Admin salah catat sparepart | Tombol Batal per baris; stok dikembalikan hanya bila sudah sempat berkurang | ditangani |
+| Jumlah tidak wajar | Maksimal 50 per pencatatan | ditangani |
+| Pelanggan tidak membuka aplikasi | Notifikasi hanya lewat polling (belum push), jadi batas waktu di atas yang mencegah pesanan macet | ditunda: push notification di luar lingkup |
+
+### Mekanik
+
+| Skenario | Perilaku sistem | Status |
+|---|---|---|
+| Lebih dari 3 mekanik dipilih | Ditolak server, kotak centang terkunci setelah 2 pembantu | ditangani |
+| Mekanik sudah memegang mobil lain di slot yang sama | Ditolak, pesan menyebut nama dan kode pesanan | ditangani |
+| Anggota tim masih mengerjakan mobil lain saat Mulai Kerjakan | Ditolak; pesan untuk penanggung jawab tidak menyarankan "lepas" | ditangani |
+| Penanggung jawab sakit di tengah jalan | Ganti Penanggung Jawab: yang baru wajib bebas bentrok, yang lama dilepas; riwayat kerja tersimpan bila sudah mulai | ditangani |
+| Pembantu dibutuhkan di mobil lain | Bisa dilepas selama `diterima` atau `dikerjakan` | ditangani |
+| Mekanik dinonaktifkan atau dihapus saat bertugas | Ditolak sampai tugasnya selesai | ditangani |
+| Dua admin menugaskan mekanik yang sama bersamaan | Baris mekanik dikunci saat penugasan | ditangani |
+
+### Deadline, pembayaran, data master, peran
+
+| Skenario | Perilaku sistem | Status |
+|---|---|---|
+| Target selesai di masa lalu atau lebih dari 30 hari | Ditolak `DEADLINE_INVALID` | ditangani |
+| Dua admin mengubah deadline bersamaan | Versi basi ditolak `DEADLINE_CONFLICT`, admin diminta muat ulang | ditangani |
+| Servis lewat target | Peringatan dan overdue lewat `deadline:pantau`, tanpa mengubah status pesanan | ditangani |
+| Pembayaran dicatat dua kali | Ditolak `PEMBAYARAN_LUNAS` | ditangani |
+| Bayar sebagian atau uang muka | Tidak didukung, hanya lunas penuh | ditunda: di luar lingkup |
+| Admin salah pilih metode bayar setelah lunas | Tidak bisa dikoreksi dari panel | belum |
+| Mobil yang punya riwayat dihapus | Ditolak `MOBIL_PUNYA_RIWAYAT` agar riwayat tidak ikut terhapus | ditangani |
+| Plat diubah saat pesanan aktif | Ditolak `MOBIL_SEDANG_DIPESAN` | ditangani |
+| Sparepart yang sudah dipakai dihapus | Ditolak, nota lama tetap utuh | ditangani |
+| Pemilik (read-only) mengubah data | 403, tombol ubah disembunyikan | ditangani |
+| Input berisi simbol atau skrip | Ditolak validasi dengan pesan per kolom | ditangani |
+
+## 2. Skala UI
+
+| Komponen | Jumlah data realistis | Pilihan UI | Alasan untuk dosen |
+|---|---|---|---|
+| Pilih pelanggan (buat pesanan, web) | Ratusan, terus bertambah | Dropdown dengan kotak cari | Dicari dengan nama, no HP, atau plat, tanpa scroll |
+| Pilih sparepart (catat pemakaian, web) | Puluhan sampai ratusan | Dropdown dengan kotak cari, menampilkan harga dan stok | Pola sama dengan pilih pelanggan |
+| Master sparepart (web) | Puluhan sampai ratusan | Kotak cari dan 15 per halaman | Ringkasan stok tetap dihitung dari seluruh data |
+| Daftar pesanan (web) | Terus bertambah | Filter status, cari, 15 per halaman | Data paling cepat tumbuh |
+| Antrean dashboard (web) | Puluhan per hari | 5 per halaman | Dashboard tetap ringkas |
+| Pilih slot (buat pesanan, web) | Sekitar 5 per hari, dibuka untuk hari berjalan | Select dikelompokkan per tanggal | Jumlahnya kecil dan terbatas oleh jadwal harian |
+| Pilih mekanik dan pembantu (web) | 2 sampai 6 orang | Select dan kotak centang | Bengkel kecil, semua pilihan terlihat sekaligus |
+| Master mekanik (web) | 2 sampai 6 orang | Tabel tanpa halaman | Tidak tumbuh berarti |
+| Metode bayar (web) | 2 | Select | Tetap |
+| Riwayat pesanan (aplikasi) | Terus bertambah | 10 per halaman, "Muat pesanan lainnya", filter status | Tidak memuat semua sekaligus |
+| Notifikasi (aplikasi) | Terus bertambah | 15 per halaman | Sama |
+| Mobil saya (aplikasi) | 1 sampai 3 | Daftar biasa | Milik satu pelanggan |
+
+Setiap daftar di atas punya keadaan kosong, gagal muat, dan sedang memuat.
+
+## 3. Bukti visual terakhir
+
+| Jalur | Dilihat di | Hasil |
+|---|---|---|
+| Cari sparepart "busi" saat catat pemakaian | Browser | Hanya Busi Iridium muncul, dengan harga dan stok |
+| Batas jawab sparepart | Browser dan emulator | Admin: "Otomatis ditolak pukul 16:17 WIB"; aplikasi: "Jawab sebelum 16.17" |
+| Setujui setelah batas | Emulator | Pesan kedaluwarsa, kartu hilang, database `ditolak_otomatis` |
+| Scheduler pengingat lalu tolak | Command dan browser | Pengingat sekali, putaran kedua tidak mengirim ulang, lalu label "Ditolak otomatis"; total tidak berubah |
+| Cari dan halaman master sparepart | Browser | Cari "filter" menampilkan 2 baris; kata tak dikenal menampilkan "tidak ditemukan"; halaman 2 dari 26 data |
+| Ganti penanggung jawab | Browser | Dialog konfirmasi, lalu Joko menjadi penanggung jawab |

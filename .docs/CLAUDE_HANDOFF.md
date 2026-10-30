@@ -1,11 +1,11 @@
 # Claude Handoff: pmmauto-web
 
-Diperbarui 29 Oktober 2026. Dicek langsung ke kode.
+Diperbarui 30 Oktober 2026. Dicek langsung ke kode.
 
 ## Keadaan
 
 - Branch kerja: `main`, commit langsung ke `main`. Push dilakukan ucil sendiri.
-- Test: `php artisan test --compact` lulus 401 test (SQLite in-memory).
+- Test: `php artisan test --compact` lulus 422 test (SQLite in-memory).
 - Aplikasi mobile ada di `../pmmauto_mobile`, handoff-nya di `HANDOFF.md` repo itu.
 
 ## Baca dulu
@@ -14,6 +14,7 @@ Diperbarui 29 Oktober 2026. Dicek langsung ke kode.
 2. `.docs/TUGAS_LANJUTAN.md` (yang sudah dan belum dikerjakan)
 3. `.docs/backend/konsep_api.md` dan `API.md` (kontrak API)
 4. `.docs/status_implementasi.md`
+5. `.docs/EXCEPTION_FLOW_DAN_UI.md` (exception flow dan skala UI per fitur, pegangan menjawab dosen; tambah baris setiap ada fitur baru)
 
 ## Perubahan 29 Oktober 2026
 
@@ -26,11 +27,19 @@ Diperbarui 29 Oktober 2026. Dicek langsung ke kode.
 - Pembayaran dicatat admin di detail pesanan selesai (`POST /admin/pesanan/{id}/pembayaran`), selalu lunas sebesar `total_biaya`. Nota dan detail API mengirim `pembayaran`.
 - Target deadline maksimal 30 hari ke depan; pemakaian sparepart maksimal 50 per pencatatan.
 
+## Perubahan 30 Oktober 2026
+
+- Persetujuan sparepart punya batas waktu: kolom `batas_jawab_at`, `diingatkan_at`, `ditolak_otomatis` di `tb_detail_sparepart`. Command `sparepart:kedaluwarsa` (tiap 5 menit) mengirim satu pengingat setelah `persetujuan_pengingat_menit` (60) lalu menolak otomatis setelah `persetujuan_batas_menit` (120). Jawaban yang terlambat langsung ditolak otomatis dengan `PERSETUJUAN_KEDALUWARSA`.
+- Ganti penanggung jawab (#14 alih tugas): `PUT /admin/pesanan/{id}/mekanik/penanggung-jawab`. Penanggung jawab baru wajib bebas bentrok; yang lama dihapus bila belum mulai, atau ditandai dilepas bila sudah mulai. `Pesanan::pengerjaan()` mengurutkan tim aktif dan penanggung jawab lebih dulu.
+- Skala UI: pilih sparepart di detail pesanan memakai dropdown dengan kotak cari (`pasangPilihCari` di `app.js`, dipakai juga untuk pilih pelanggan); master sparepart punya cari dan 15 per halaman; komponen `<x-navigasi-halaman>` dipakai daftar pesanan dan sparepart; pilih slot dikelompokkan per tanggal.
+
 ## Migration
 
-`2026_10_29_010313_add_status_persetujuan_to_tb_detail_sparepart_table` bersifat additive: baris lama otomatis `disetujui`. Di server: backup, lalu `php artisan migrate`. Jangan pernah `migrate:fresh` di database yang berisi data.
+Semua migration bersifat additive. `2026_10_29_010313_add_status_persetujuan_to_tb_detail_sparepart_table`: baris lama otomatis `disetujui`. `2026_10_29_064727_add_peran_dan_dilepas_to_tb_pengerjaan_table`: baris lama menjadi penanggung jawab. `2026_10_30_070929_add_batas_jawab_to_tb_detail_sparepart_table`: kolom baru nullable. Di server: backup, lalu `php artisan migrate`. Jangan pernah `migrate:fresh` di database yang berisi data.
 
 ## Jebakan
 
 - Total biaya, nota, dan laporan hanya menghitung sparepart `disetujui`. Kode baru yang menjumlah `detailSparepart` wajib memakai scope `disetujui()`.
 - `lockForUpdate()` tidak berefek di SQLite; uji kuota bersamaan di MySQL.
+- Scheduler wajib jalan di server (`schedule:run` tiap menit); tanpa itu persetujuan sparepart tidak pernah otomatis ditolak.
+- Blade tidak bisa mem-parse `@json(...)` yang terpecah beberapa baris. Siapkan datanya di `@php` dulu.

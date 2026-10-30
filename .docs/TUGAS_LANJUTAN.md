@@ -25,10 +25,13 @@ Konteks lengkap: `.docs/AUDIT_ALUR_BISNIS.md` (20 temuan dan contoh pertanyaan d
 | 18 | No HP pelanggan 10 sampai 13 angka | sudah lewat `ValidasiNama::ATURAN_NO_HP` |
 | 19 | Plat tidak bisa diubah saat mobil punya pesanan aktif; mobil tanpa riwayat bisa dihapus | `9f2f713` |
 | 15, 20 | Test CRUD mekanik dan sparepart, termasuk mekanik bertugas tidak bisa dinonaktifkan atau dihapus | `4a19886` |
+| 14 | Alih tugas mekanik: ganti penanggung jawab di tengah pengerjaan | `PenugasanMekanikService::gantiPenanggungJawab` |
+| Baru | Persetujuan sparepart: pengingat 60 menit, otomatis ditolak 120 menit (command `sparepart:kedaluwarsa`) | `SparepartService` |
+| Baru | Skala UI: cari sparepart saat catat pemakaian, cari dan halaman master sparepart, slot dikelompokkan per tanggal | `.docs/EXCEPTION_FLOW_DAN_UI.md` |
 
-Seluruh test lulus: 401 test.
+Seluruh test lulus: 422 test.
 
-Pengaturan ada di `config/app.php`: `jam_buka`, `jam_tutup`, `template_slot_harian`, `template_slot_durasi`.
+Pengaturan ada di `config/app.php`: `jam_buka`, `jam_tutup`, `template_slot_harian`, `template_slot_durasi`, `persetujuan_batas_menit`, `persetujuan_pengingat_menit`.
 
 Penolakan otomatis dan jadwal otomatis hanya berjalan kalau scheduler aktif. Di server: cron menjalankan `php artisan schedule:run` tiap menit. Di laptop: `php artisan schedule:work`.
 
@@ -47,7 +50,8 @@ Daftar di audit sudah selesai kecuali yang ditunda di bawah. Test untuk no 6 dan
 
 ### Cukup siapkan jawaban, jangan dikerjakan sekarang
 
-- No 13 (kelola layanan dan harga dari web) dan 14 (alih tugas mekanik): terlalu besar. Jawaban ke dosen: ditunda sesuai `.docs/PRD_FITUR_TERTUNDA.md`.
+- No 13 (kelola layanan dan harga dari web): terlalu besar. Jawaban ke dosen: ditunda sesuai `.docs/PRD_FITUR_TERTUNDA.md`.
+- Exception flow yang masih `belum` (pesanan diterima tapi pelanggan tidak datang, koreksi metode bayar) ada di `.docs/EXCEPTION_FLOW_DAN_UI.md`.
 - Servis yang lama atau menginap: slot adalah jadwal kedatangan mobil, bukan lama pengerjaan. Lama pengerjaan diatur lewat deadline (`target_selesai_at`) yang bisa lintas hari dan bisa dijadwalkan ulang.
 
 ## Sebelum demo
