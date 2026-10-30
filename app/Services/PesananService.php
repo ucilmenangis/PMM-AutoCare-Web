@@ -4,13 +4,14 @@ namespace App\Services;
 
 use App\Exceptions\ApiException;
 use App\Models\Pesanan;
+use App\Models\RiwayatStatus;
+use App\Support\WaktuBisnis;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Perubahan status pesanan yang dipicu pelanggan dari aplikasi mobile.
- *
- * Perubahan status oleh admin (terima/tolak/tugaskan mekanik/selesai)
- * akan ditambahkan pada fase website dan tetap memakai BookingService::catatRiwayat().
+ * Perubahan status pesanan di luar alur terima/kerjakan/selesai: pembatalan
+ * oleh pelanggan, penolakan otomatis, dan kedatangan pelanggan (tidak datang
+ * atau terlambat) yang ditandai admin.
  */
 class PesananService
 {
@@ -105,5 +106,102 @@ class PesananService
 
             return true;
         });
+    }
+
+    /**
+     * Pelanggan tidak datang pada jadwal pesanan yang sudah diterima: pesanan
+     * dibatalkan, kuota slot kembali, dan mekanik yang belum mulai dibebaskan.
+     *
+     * @return bool false bila status sudah berubah lebih dulu (klik ganda)
+     */
+    public function tandaiTidakDatang(Pesanan $pesanan, int $idUser): bool
+    {
+        return DB::transaction(function () use ($pesanan, $idUser) {
+            $segar = Pesanan::whereKey($pesanan->id_pesanan)->lockForUpdate()->firstOrFail();
+
+            if (! $segar->bolehTandaiKedatangan()) {
+                return false;
+            }
+
+            $segar->update(['status' => Pesanan::STATUS_DIBATALKAN]);
+            $this->lepasSlot($segar);
+            $segar->pengerjaan()->whereNull('waktu_mulai')->delete();
+
+            $jadwal = $segar->batasTerlambat() === null ? '' : ' pada jadwal '.$this->teksJadwal($segar);
+            $this->bookingService->catatRiwayat(
+                $segar,
+                Pesanan::STATUS_DIBATALKAN,
+                $idUser,
+                "Dibatalkan bengkel karena pelanggan tidak datang{$jadwal}.",
+            );
+
+            $segar->notifikasi()->create([
+                'judul' => 'Pesanan Dibatalkan',
+                'pesan' => "Pesanan {$segar->kode_pesanan} dibatalkan karena Anda tidak datang{$jadwal}. "
+                    .'Silakan buat pesanan baru bila masih ingin servis.',
+                'waktu_kirim' => now(),
+                'dibaca' => false,
+            ]);
+
+            return true;
+        });
+    }
+
+    /**
+     * Pelanggan datang terlambat: slot dilepas (kuota kembali) dan pesanan
+     * dilayani sebagai antrean langsung (walk-in) tanpa mengubah tim mekanik.
+     *
+     * @return bool false bila pesanan sudah tidak diterima, tanpa slot, atau belum lewat toleransi
+     */
+    public function jadikanWalkIn(Pesanan $pesanan, int $idUser): bool
+    {
+        return DB::transaction(function () use ($pesanan, $idUser) {
+            $segar = Pesanan::whereKey($pesanan->id_pesanan)->lockForUpdate()->firstOrFail();
+
+            if ($segar->id_slot === null || ! $segar->bolehTandaiKedatangan()) {
+                return false;
+            }
+
+            $idSlotLama = $segar->id_slot;
+            $jadwal = $this->teksJadwal($segar);
+            $this->lepasSlot($segar);
+            $segar->update(['id_slot' => null]);
+
+            $segar->riwayatStatus()->create([
+                'status' => $segar->status,
+                'jenis_peristiwa' => RiwayatStatus::PERISTIWA_PESANAN_DIUBAH,
+                'keterangan' => "Pelanggan datang terlambat dari jadwal {$jadwal}, dilayani sebagai antrean langsung.",
+                'metadata' => ['id_slot_lama' => $idSlotLama],
+                'diubah_oleh' => $idUser,
+                'waktu' => now(),
+            ]);
+
+            $segar->notifikasi()->create([
+                'judul' => 'Dilayani sebagai Antrean Langsung',
+                'pesan' => "Anda datang setelah jadwal {$jadwal}. Pesanan {$segar->kode_pesanan} tetap dilayani "
+                    .'sebagai antrean langsung, waktu tunggu bisa lebih lama.',
+                'waktu_kirim' => now(),
+                'dibaca' => false,
+            ]);
+
+            return true;
+        });
+    }
+
+    private function lepasSlot(Pesanan $pesanan): void
+    {
+        $slot = $pesanan->slot()->lockForUpdate()->first();
+
+        if ($slot !== null && $slot->terisi > 0) {
+            $slot->decrement('terisi');
+        }
+    }
+
+    /** Contoh: "2 Nov 2026, 08:30". */
+    private function teksJadwal(Pesanan $pesanan): string
+    {
+        $slot = $pesanan->slot;
+
+        return WaktuBisnis::gabung($slot->tanggal, $slot->jam_mulai)->translatedFormat('j M Y, H:i');
     }
 }

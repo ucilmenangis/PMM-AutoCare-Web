@@ -106,6 +106,16 @@
                     </svg>
                     <span>Mulai Kerjakan</span>
                 </button>
+
+                {{-- Pesanan tanpa slot (misalnya pesan lewat telepon) bisa batal datang kapan saja --}}
+                @if ($pesanan->id_slot === null)
+                    <button type="button"
+                        class="btn-tidak-datang inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs sm:text-sm rounded-xl transition-all shadow-sm cursor-pointer"
+                        data-url="{{ route('admin.pesanan.tidak-datang', $pesanan) }}"
+                        data-kode="{{ $pesanan->kode_pesanan }}">
+                        <span>Tidak Datang</span>
+                    </button>
+                @endif
             @endif
 
             {{-- Dikerjakan → Selesaikan --}}
@@ -142,6 +152,39 @@
             @endcan
         </div>
     </div>
+
+    {{-- Kedatangan pelanggan: muncul setelah toleransi keterlambatan habis (config app.toleransi_telat_menit) --}}
+    @can('kelola-panel')
+        @if ($pesanan->id_slot !== null && $pesanan->bolehTandaiKedatangan())
+            @php
+                $mulaiSlot = \App\Support\WaktuBisnis::gabung($pesanan->slot->tanggal, $pesanan->slot->jam_mulai);
+            @endphp
+            <div id="panel-kedatangan"
+                class="flex flex-col md:flex-row md:items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5"
+                role="status">
+                <div>
+                    <p class="text-sm font-bold text-amber-900">Pelanggan belum datang?</p>
+                    <p class="text-xs text-amber-800 mt-0.5 leading-relaxed">
+                        Jadwal mulai {{ $mulaiSlot->translatedFormat('d M Y, H:i') }} WIB, toleransi keterlambatan habis pukul
+                        {{ \App\Support\WaktuBisnis::tampil($pesanan->batasTerlambat())->format('H:i') }} WIB.
+                        Kalau pelanggan sudah datang tepat waktu, lanjutkan dengan Mulai Kerjakan.
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2 shrink-0">
+                    <button type="button"
+                        class="btn-jadikan-walk-in px-4 py-2.5 rounded-xl bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-semibold text-xs sm:text-sm transition-all shadow-sm cursor-pointer"
+                        data-url="{{ route('admin.pesanan.walk-in', $pesanan) }}" data-kode="{{ $pesanan->kode_pesanan }}">
+                        Datang Terlambat: Jadikan Walk-in
+                    </button>
+                    <button type="button"
+                        class="btn-tidak-datang px-4 py-2.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs sm:text-sm transition-all shadow-sm cursor-pointer"
+                        data-url="{{ route('admin.pesanan.tidak-datang', $pesanan) }}" data-kode="{{ $pesanan->kode_pesanan }}">
+                        Tidak Datang
+                    </button>
+                </div>
+            </div>
+        @endif
+    @endcan
 
     {{-- Alasan penolakan, bila ada --}}
     @if ($pesanan->status === 'ditolak' && $pesanan->alasan_tolak)

@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MekanikController;
+use App\Http\Controllers\Admin\PembayaranController;
 use App\Http\Controllers\Admin\PenugasanMekanikController;
 use App\Http\Controllers\Admin\PesananController;
+use App\Http\Controllers\Admin\PesananKedatanganController;
 use App\Http\Controllers\Admin\PesananStatusController;
 use App\Http\Controllers\Admin\ProfilController;
 use App\Http\Controllers\Admin\SlotController;
@@ -67,7 +69,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::patch('/pesanan/{pesanan}/selesai', [PesananStatusController::class, 'selesai'])->name('pesanan.selesai');
             Route::post('/pesanan/{pesanan}/sparepart', [PesananController::class, 'catatSparepart'])->name('pesanan.sparepart.store');
             Route::delete('/pesanan/{pesanan}/sparepart/{detail}', [PesananController::class, 'hapusSparepart'])->name('pesanan.sparepart.destroy');
-            Route::post('/pesanan/{pesanan}/pembayaran', [PesananController::class, 'catatPembayaran'])->name('pesanan.pembayaran.store');
+            Route::post('/pesanan/{pesanan}/pembayaran', [PembayaranController::class, 'store'])->name('pesanan.pembayaran.store');
+            Route::delete('/pesanan/{pesanan}/pembayaran', [PembayaranController::class, 'destroy'])->name('pesanan.pembayaran.destroy');
+            Route::patch('/pesanan/{pesanan}/tidak-datang', [PesananKedatanganController::class, 'tidakDatang'])->name('pesanan.tidak-datang');
+            Route::patch('/pesanan/{pesanan}/walk-in', [PesananKedatanganController::class, 'walkIn'])->name('pesanan.walk-in');
             Route::post('/pesanan/{pesanan}/mekanik', [PenugasanMekanikController::class, 'store'])->name('pesanan.mekanik.store');
             Route::delete('/pesanan/{pesanan}/mekanik/{pengerjaan}', [PenugasanMekanikController::class, 'destroy'])->name('pesanan.mekanik.destroy');
             Route::put('/pesanan/{pesanan}/mekanik/penanggung-jawab', [PenugasanMekanikController::class, 'gantiPenanggungJawab'])->name('pesanan.mekanik.penanggung-jawab');

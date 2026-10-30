@@ -183,5 +183,31 @@
                 </div>
             </form>
         @endif
+
+        {{-- Koreksi: catatan pembayaran yang salah dibatalkan dengan alasan, lalu dicatat ulang --}}
+        @if ($pesanan->pembayaran?->sudahLunas())
+            @can('kelola-panel')
+                <details class="group">
+                    <summary class="text-xs font-semibold text-slate-500 hover:text-rose-700 cursor-pointer select-none">
+                        Salah catat? Batalkan pembayaran
+                    </summary>
+                    <form id="form-batal-pembayaran" action="{{ route('admin.pesanan.pembayaran.destroy', $pesanan) }}"
+                        data-method="delete" method="post"
+                        class="mt-2 bg-slate-50/75 border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-end gap-3">
+                        @csrf
+                        <div class="flex-1">
+                            <label for="batal-bayar-alasan" class="block text-xs font-semibold text-slate-600 mb-1.5">Alasan pembatalan</label>
+                            <input type="text" id="batal-bayar-alasan" name="alasan" required minlength="5" maxlength="255"
+                                placeholder="Contoh: salah pilih metode, pelanggan bayar transfer"
+                                class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] shadow-sm">
+                        </div>
+                        <button type="submit"
+                            class="px-4 py-2.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs sm:text-sm transition-all shadow-sm cursor-pointer shrink-0">
+                            Batalkan Pembayaran
+                        </button>
+                    </form>
+                </details>
+            @endcan
+        @endif
     </div>
 </section>

@@ -7,6 +7,7 @@ use App\Models\Mobil;
 use App\Models\Notifikasi;
 use App\Models\Pembayaran;
 use App\Models\Pesanan;
+use App\Models\RiwayatStatus;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -134,5 +135,62 @@ class PembayaranTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.pembayaran.status_bayar', Pembayaran::STATUS_LUNAS)
             ->assertJsonStructure(['data' => ['pembayaran' => ['waktu_bayar']]]);
+    }
+
+    private function batalkan(array $data = ['alasan' => 'Salah pilih metode, pelanggan bayar transfer.'], ?User $sebagai = null): TestResponse
+    {
+        return $this->actingAs($sebagai ?? $this->admin)
+            ->deleteJson(route('admin.pesanan.pembayaran.destroy', $this->pesanan), $data);
+    }
+
+    public function test_pembayaran_salah_dibatalkan_lalu_dicatat_ulang_dengan_jejak_audit(): void
+    {
+        $this->catat()->assertOk();
+        $transfer = MetodeBayar::create(['nama_metode' => 'Transfer Bank BRI', 'jenis' => 'transfer', 'aktif' => true]);
+
+        $this->batalkan()->assertOk();
+
+        $this->assertDatabaseCount('tb_pembayaran', 0);
+        $jejak = $this->pesanan->riwayatStatus()->where('jenis_peristiwa', RiwayatStatus::PERISTIWA_PEMBAYARAN_DIBATALKAN)->sole();
+        $this->assertSame($this->admin->id_user, $jejak->diubah_oleh);
+        $this->assertStringContainsString('Salah pilih metode', $jejak->keterangan);
+        $this->assertSame('Tunai di Bengkel', $jejak->metadata['metode']);
+        $this->assertEquals(370000, $jejak->metadata['jumlah']);
+        $this->assertSame($this->admin->id_user, $jejak->metadata['dicatat_oleh']);
+
+        // Pelanggan melihat peristiwa ini dengan judulnya sendiri, bukan "Selesai" kedua.
+        $this->actingAs($this->pelanggan)
+            ->getJson("/api/v1/pesanan/{$this->pesanan->id_pesanan}/riwayat-status")
+            ->assertOk()
+            ->assertJsonFragment(['judul' => 'Pembayaran Dibatalkan']);
+
+        $this->catat(['id_metode' => $transfer->id_metode])->assertOk();
+        $this->assertSame($transfer->id_metode, $this->pesanan->pembayaran()->value('id_metode'));
+    }
+
+    public function test_alasan_pembatalan_pembayaran_wajib_diisi(): void
+    {
+        $this->catat()->assertOk();
+
+        $this->batalkan(['alasan' => ''])->assertStatus(422)->assertJsonValidationErrors('alasan');
+        $this->batalkan(['alasan' => '<script>'])->assertStatus(422)->assertJsonValidationErrors('alasan');
+
+        $this->assertDatabaseCount('tb_pembayaran', 1);
+    }
+
+    public function test_membatalkan_pesanan_yang_belum_dibayar_ditolak(): void
+    {
+        $this->batalkan()->assertStatus(422);
+
+        $this->assertSame(0, $this->pesanan->riwayatStatus()->count());
+    }
+
+    public function test_pemilik_tidak_dapat_membatalkan_pembayaran(): void
+    {
+        $this->catat()->assertOk();
+
+        $this->batalkan(sebagai: User::factory()->pemilik()->create())->assertForbidden();
+
+        $this->assertDatabaseCount('tb_pembayaran', 1);
     }
 }

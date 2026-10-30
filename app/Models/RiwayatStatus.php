@@ -22,6 +22,9 @@ class RiwayatStatus extends Model
 
     public const PERISTIWA_PESANAN_DIUBAH = 'pesanan_diubah';
 
+    /** Catatan pembayaran yang salah dibatalkan admin; data lama ada di metadata. */
+    public const PERISTIWA_PEMBAYARAN_DIBATALKAN = 'pembayaran_dibatalkan';
+
     /** Jejak audit setiap perubahan status pesanan. */
     protected $table = 'tb_riwayat_status';
 
@@ -33,6 +36,20 @@ class RiwayatStatus extends Model
             'waktu' => 'datetime',
             'metadata' => 'array',
         ];
+    }
+
+    /** Judul baris timeline: nama status untuk perubahan status, nama peristiwa untuk yang lain. */
+    public function judul(): string
+    {
+        return match ($this->jenis_peristiwa) {
+            self::PERISTIWA_DEADLINE_SET => 'Deadline Ditetapkan',
+            self::PERISTIWA_DEADLINE_RESCHEDULED => 'Deadline Dijadwalkan Ulang',
+            self::PERISTIWA_DEADLINE_WARNING => 'Mendekati Deadline',
+            self::PERISTIWA_DEADLINE_OVERDUE => 'Melewati Deadline',
+            self::PERISTIWA_PESANAN_DIUBAH => 'Pesanan Diubah',
+            self::PERISTIWA_PEMBAYARAN_DIBATALKAN => 'Pembayaran Dibatalkan',
+            default => ucfirst($this->status),
+        };
     }
 
     public function pesanan(): BelongsTo

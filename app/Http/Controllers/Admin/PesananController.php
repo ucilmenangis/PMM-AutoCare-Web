@@ -7,9 +7,7 @@ use App\Models\JenisLayanan;
 use App\Models\Mekanik;
 use App\Models\MetodeBayar;
 use App\Models\Mobil;
-use App\Models\Notifikasi;
 use App\Models\Pelanggan;
-use App\Models\Pembayaran;
 use App\Models\Pesanan;
 use App\Models\SlotJadwal;
 use App\Models\Sparepart;
@@ -20,7 +18,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -226,62 +223,6 @@ class PesananController extends Controller
             'message' => $stokKembali
                 ? 'Pemakaian sparepart dibatalkan dan stok dikembalikan ke persediaan.'
                 : 'Sparepart tambahan dibatalkan.',
-        ]);
-    }
-
-    /** Catat pembayaran lunas sebesar total biaya untuk pesanan yang sudah selesai. */
-    public function catatPembayaran(Request $request, Pesanan $pesanan): JsonResponse
-    {
-        if ($pesanan->status !== Pesanan::STATUS_SELESAI) {
-            return $this->tolakAksi(
-                "Pembayaran hanya dapat dicatat setelah pesanan selesai. Pesanan {$pesanan->kode_pesanan} berstatus {$pesanan->status}."
-            );
-        }
-
-        $request->merge(['catatan' => ValidasiNama::rapikan($request->input('catatan'))]);
-        $data = $request->validate([
-            'id_metode' => ['required', 'integer', Rule::exists('tb_metode_bayar', 'id_metode')->where('aktif', true)],
-            'catatan' => ['nullable', 'string', 'max:255', 'regex:'.ValidasiNama::POLA],
-        ], [
-            'id_metode.required' => 'Harap pilih metode pembayaran.',
-            'id_metode.exists' => 'Metode pembayaran tidak ditemukan atau sudah tidak aktif.',
-            'catatan.max' => 'Catatan maksimal :max karakter.',
-            'catatan.regex' => 'Catatan hanya boleh berisi huruf, angka, spasi, dan tanda baca wajar.',
-        ]);
-
-        $sudahLunas = DB::transaction(function () use ($request, $pesanan, $data) {
-            if ($pesanan->pembayaran()->lockForUpdate()->first()?->sudahLunas()) {
-                return true;
-            }
-
-            $pesanan->pembayaran()->updateOrCreate([], [
-                'id_metode' => $data['id_metode'],
-                'jumlah' => $pesanan->total_biaya,
-                'status_bayar' => Pembayaran::STATUS_LUNAS,
-                'waktu_bayar' => now(),
-                'diverifikasi_oleh' => $request->user()->id_user,
-                'catatan' => ($data['catatan'] ?? '') ?: null,
-            ]);
-
-            $pesanan->notifikasi()->create([
-                'judul' => 'Pembayaran Diterima',
-                'jenis' => Notifikasi::JENIS_PEMBAYARAN_LUNAS,
-                'pesan' => "Pembayaran pesanan {$pesanan->kode_pesanan} sebesar Rp "
-                    .number_format((float) $pesanan->total_biaya, 0, ',', '.').' sudah lunas. Terima kasih.',
-                'waktu_kirim' => now(),
-                'dibaca' => false,
-            ]);
-
-            return false;
-        });
-
-        if ($sudahLunas) {
-            return $this->tolakAksi("Pesanan {$pesanan->kode_pesanan} sudah lunas.");
-        }
-
-        return response()->json([
-            'status' => 'success',
-            'message' => "Pembayaran pesanan {$pesanan->kode_pesanan} dicatat lunas.",
         ]);
     }
 

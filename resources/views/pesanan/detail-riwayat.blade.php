@@ -31,7 +31,7 @@
                         class="absolute -left-6 top-1.5 w-4 h-4 rounded-full border-2 border-white shadow-sm {{ $warna }} {{ $terakhir ? 'ring-2 ring-offset-1 ring-slate-300' : '' }}"></span>
 
                     <div class="flex flex-wrap items-baseline justify-between gap-2">
-                        <p class="font-bold text-sm text-[#1F3864]">{{ ucfirst($riwayat->status) }}</p>
+                        <p class="font-bold text-sm text-[#1F3864]">{{ $riwayat->judul() }}</p>
                         <time datetime="{{ $riwayat->waktu?->toIso8601String() }}"
                             class="text-xs text-slate-500 font-medium">
                             {{ $riwayat->waktu ? \App\Support\WaktuBisnis::tampil($riwayat->waktu)->translatedFormat('d M Y, H:i') : '' }}

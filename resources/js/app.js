@@ -1064,6 +1064,36 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // Pelanggan tidak datang setelah toleransi: pesanan dibatalkan, kuota kembali.
+    document.querySelectorAll('.btn-tidak-datang').forEach(btn => {
+        btn.addEventListener('click', function () {
+            kirimAksiPesanan(this, {
+                pesan: (kode) => `Tandai pelanggan ${kode} tidak datang? Pesanan dibatalkan, kuota slot dikembalikan, mekanik dibebaskan, dan pelanggan diminta membuat pesanan baru.`,
+                judulKonfirmasi: 'Pelanggan Tidak Datang?',
+                teksKonfirmasi: 'Ya, Batalkan Pesanan',
+                pesanSukses: 'Pesanan dibatalkan karena pelanggan tidak datang.',
+                judulSukses: 'Pesanan Dibatalkan',
+                pesanGagal: 'Pesanan gagal ditandai tidak datang.',
+                logGalat: 'Error menandai tidak datang:',
+            });
+        });
+    });
+
+    // Pelanggan datang terlambat: slot dilepas, dilayani sebagai antrean langsung.
+    document.querySelectorAll('.btn-jadikan-walk-in').forEach(btn => {
+        btn.addEventListener('click', function () {
+            kirimAksiPesanan(this, {
+                pesan: (kode) => `Pelanggan ${kode} datang terlambat? Slot jadwalnya dilepas dan pesanan dilayani sebagai walk-in dengan tim mekanik yang sama.`,
+                judulKonfirmasi: 'Jadikan Walk-in?',
+                teksKonfirmasi: 'Ya, Jadikan Walk-in',
+                pesanSukses: 'Pesanan dilayani sebagai walk-in.',
+                judulSukses: 'Dilayani sebagai Walk-in',
+                pesanGagal: 'Pesanan gagal dijadikan walk-in.',
+                logGalat: 'Error menjadikan walk-in:',
+            });
+        });
+    });
+
     // Selesaikan: pengerjaan tuntas, kendaraan siap diambil.
     document.querySelectorAll('.btn-selesai-pesanan').forEach(btn => {
         btn.addEventListener('click', function () {
@@ -1612,6 +1642,21 @@ document.addEventListener('DOMContentLoaded', () => {
             );
         });
     }
+
+    // --- Batalkan catatan pembayaran yang salah (alasan wajib), lalu catat ulang ---
+    const formBatalBayar = document.getElementById('form-batal-pembayaran');
+    formBatalBayar?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!formBatalBayar.reportValidity()) return;
+
+        const yakin = await notify.confirm(
+            'Catatan pembayaran ini dibatalkan dan status kembali "Belum dibayar". Data lama tetap tersimpan di riwayat. Setelah itu catat ulang dengan metode yang benar.',
+            { title: 'Batalkan Pembayaran?', confirmText: 'Ya, Batalkan', cancelText: 'Tidak', danger: true }
+        );
+        if (!yakin) return;
+
+        await kirimForm(formBatalBayar, 'Catatan pembayaran dibatalkan.', 'Pembayaran Dibatalkan', reloadAfter);
+    });
 
     // --- Batalkan pemakaian (stok dikembalikan) ---
     document.querySelectorAll('.btn-hapus-pemakaian').forEach(btn => {

@@ -93,6 +93,13 @@ return [
     'jam_tutup' => env('BENGKEL_JAM_TUTUP', '17:30:00'),
 
     /*
+     | Toleransi keterlambatan pelanggan (menit) setelah jam mulai slot, mengikuti
+     | bengkel resmi (Honda Autoland: lewat 15 menit dialihkan ke antrean biasa).
+     | Setelah lewat, admin boleh menandai "Tidak Datang" atau "Jadikan Walk-in".
+     */
+    'toleransi_telat_menit' => (int) env('TOLERANSI_TELAT_MENIT', 15),
+
+    /*
      | Template slot harian untuk jadwal otomatis (command slot:buat-otomatis).
      |
      | Jam tiap slot TIDAK lagi ditulis manual: sistem membagi rentang

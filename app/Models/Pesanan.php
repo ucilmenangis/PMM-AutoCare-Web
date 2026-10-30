@@ -259,6 +259,34 @@ class Pesanan extends Model
             ->lessThanOrEqualTo(WaktuBisnis::sekarang());
     }
 
+    /** Batas pelanggan dianggap terlambat: jam mulai slot + toleransi; null bila tanpa slot. */
+    public function batasTerlambat(): ?Carbon
+    {
+        $slot = $this->slot;
+
+        if ($slot === null) {
+            return null;
+        }
+
+        return WaktuBisnis::gabung($slot->tanggal, $slot->jam_mulai)
+            ->addMinutes((int) config('app.toleransi_telat_menit'));
+    }
+
+    /**
+     * Pesanan diterima yang boleh ditandai "Tidak Datang": tanpa slot kapan
+     * saja, dengan slot setelah toleransi keterlambatan habis.
+     */
+    public function bolehTandaiKedatangan(): bool
+    {
+        if ($this->status !== self::STATUS_DITERIMA) {
+            return false;
+        }
+
+        $batas = $this->batasTerlambat();
+
+        return $batas === null || $batas->lessThanOrEqualTo(WaktuBisnis::sekarang());
+    }
+
     public function dapatDiubah(): bool
     {
         return in_array($this->status, self::STATUS_BOLEH_DIUBAH, true);
