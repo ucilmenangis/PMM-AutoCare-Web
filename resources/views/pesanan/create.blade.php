@@ -30,12 +30,6 @@
 
         <x-sidebar :jumlah-menunggu="$jumlahMenunggu ?? 0">
             <x-sidebar-filter-status />
-
-            <x-slot:info>
-                <x-sidebar-info judul="Pesanan dari Bengkel">
-                    Untuk pelanggan yang memesan lewat telepon atau datang langsung. Pesanan masuk sebagai Menunggu, lalu diproses seperti pesanan dari aplikasi.
-                </x-sidebar-info>
-            </x-slot:info>
         </x-sidebar>
 
         <main id="main-content" class="flex-1 space-y-6 min-w-0">

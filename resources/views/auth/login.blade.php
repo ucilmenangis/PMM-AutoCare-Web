@@ -21,21 +21,53 @@
 </head>
 
 <body
-    class="bg-slate-50 text-slate-800 antialiased font-sans min-h-screen flex flex-col justify-center selection:bg-[#E5A919]/30 selection:text-[#1F3864]">
+    style="background-color: var(--primary)"
+    class="relative isolate text-slate-800 antialiased font-sans min-h-screen flex flex-col justify-center selection:bg-[#E5A919]/30 selection:text-[#1F3864]">
+
+    {{-- LATAR FOTO BENGKEL (lapisan 1 — paling belakang)
+         Foto dibuat memudar (opacity rendah + blur tipis) lalu ditutup lapisan
+         biru dari palet :root agar tidak ada warna yang bertabrakan dengan kartu. --}}
+    <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#1F3864]" aria-hidden="true">
+        <img src="{{ asset('assets/image/background-pmmauto.jpg') }}" alt="" width="1440" height="1824"
+            fetchpriority="low" decoding="async"
+            class="h-full w-full scale-110 object-cover object-center opacity-35 blur-[3px]">
+
+        {{-- Lapisan biru utama: menyatukan foto dengan warna primary --}}
+        <div class="absolute inset-0 bg-gradient-to-br from-[#1F3864]/80 via-[#152747]/72 to-[#1F3864]/88"></div>
+
+        {{-- Vignette: tepi memudar ke biru tua supaya fokus tetap ke kartu --}}
+        <div
+            class="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,rgba(31,56,100,0.10)_0%,rgba(11,27,51,0.70)_100%)]">
+        </div>
+
+        {{-- Cahaya hangat tipis (secondary) untuk menyelaraskan tone foto --}}
+        <div class="absolute -top-32 right-0 h-[420px] w-[420px] rounded-full bg-[#E5A919]/10 blur-[120px]">
+        </div>
+    </div>
 
     <main class="flex-1 min-h-screen flex items-center justify-center p-4 sm:p-6 lg:p-8">
         <!-- Container Utama Inline Layout 2 Kolom -->
         <div
-            class="w-full max-w-5xl bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[580px]">
+            class="w-full max-w-5xl bg-white rounded-3xl shadow-2xl shadow-[#0B1B33]/50 ring-1 ring-white/20 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[580px]">
 
             <!-- ============================================================
                  SISI KIRI: CARD INFORMASI ADMIN PMM AUTOCARE
             ============================================================ -->
             <div
-                class="lg:col-span-6 bg-gradient-to-br from-[#1F3864] via-[#152747] to-[#1F3864] p-8 sm:p-10 text-white flex flex-col justify-between relative overflow-hidden">
-                <!-- Elemen Dekorasi Background Blur -->
+                class="lg:col-span-6 bg-gradient-to-br from-[#1F3864]/97 via-[#152747]/95 to-[#1F3864]/97 p-8 sm:p-10 text-white flex flex-col justify-between relative overflow-hidden">
+                <!-- Elemen Dekorasi Background Blur (hanya warna palet) -->
                 <div class="absolute -top-24 -right-24 w-60 h-60 rounded-full bg-[#E5A919]/10 blur-3xl pointer-events-none"></div>
-                <div class="absolute -bottom-20 -left-20 w-60 h-60 rounded-full bg-blue-500/10 blur-3xl pointer-events-none"></div>
+                <div class="absolute -bottom-20 -left-20 w-60 h-60 rounded-full bg-[#2c4c82]/40 blur-3xl pointer-events-none"></div>
+
+                <!-- Judul Panel: memberi jangkar hierarki visual sebelum daftar fitur -->
+                <div class="relative z-10 space-y-2 pt-2">
+                    <span class="inline-block text-[11px] font-bold uppercase tracking-[0.22em] text-[#E5A919]">
+                        Sistem Operasional Bengkel
+                    </span>
+                    <p class="text-lg sm:text-xl font-extrabold leading-snug text-white">
+                        Kelola servis, jadwal, dan laporan bengkel dalam satu panel.
+                    </p>
+                </div>
 
                 <!-- Card Carousel Features -->
                 <div id="login-carousel" class="relative z-10 my-6 space-y-3">
@@ -64,9 +96,9 @@
                         <div data-carousel-slide
                             class="carousel-slide absolute inset-0 transition-all duration-500 ease-in-out opacity-0 translate-x-8 pointer-events-none">
                             <div
-                                class="flex items-center gap-3.5 bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/15 hover:border-emerald-400/40 transition-all">
+                                class="flex items-center gap-3.5 bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/15 hover:border-[#E5A919]/40 transition-all">
                                 <div
-                                    class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 font-bold border border-emerald-500/30">
+                                    class="w-10 h-10 rounded-xl bg-[#E5A919]/20 text-[#E5A919] flex items-center justify-center shrink-0 font-bold border border-[#E5A919]/30">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -83,9 +115,9 @@
                         <div data-carousel-slide
                             class="carousel-slide absolute inset-0 transition-all duration-500 ease-in-out opacity-0 translate-x-8 pointer-events-none">
                             <div
-                                class="flex items-center gap-3.5 bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/15 hover:border-blue-400/40 transition-all">
+                                class="flex items-center gap-3.5 bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/15 hover:border-[#E5A919]/40 transition-all">
                                 <div
-                                    class="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-300 flex items-center justify-center shrink-0 font-bold border border-blue-500/30">
+                                    class="w-10 h-10 rounded-xl bg-[#E5A919]/20 text-[#E5A919] flex items-center justify-center shrink-0 font-bold border border-[#E5A919]/30">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 002 2h2a2 2 0 002-2z">
@@ -114,7 +146,7 @@
                 </div>
 
                 <!-- Footer Informasi -->
-                <div class="relative z-10 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
+                <div class="relative z-10 pt-4 border-t border-white/15 flex items-center justify-between text-xs text-slate-300/80">
                     <span>&copy; 2026 PMM AutoCare</span>
                     <span class="text-slate-300 font-medium"></span>
                 </div>
@@ -123,16 +155,16 @@
             <!-- ============================================================
                  SISI KANAN: CARD FORM LOGIN ADMIN
             ============================================================ -->
-            <div class="lg:col-span-6 p-8 sm:p-10 flex flex-col justify-between bg-white space-y-6">
+            <div class="lg:col-span-6 p-8 sm:p-10 flex flex-col justify-between bg-white/[0.97] space-y-6">
                 <div class="space-y-6">
                      <!-- Brand Header -->
                 <div class="relative z-10 space-y-4">
                     <a href="/"
-                        class="inline-flex items-center gap-3.5 group focus:outline-none rounded-2xl p-2 -m-2 transition-colors hover:bg-slate-50">
-                        {{-- Logo diletakkan dalam wadah berlatar lembut + cincin tipis,
+                        class="inline-flex items-center gap-3.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A919] rounded-2xl p-2 -m-2 transition-colors hover:bg-slate-50">
+                        {{-- Logo diletakkan dalam wadah berlatar lembut + border abu tipis,
                              supaya tidak menyatu dengan latar putih card login. --}}
                         <div
-                            class="w-14 h-14 rounded-2xl bg-gradient-to-br from-white to-slate-100 ring-1 ring-slate-200/80 flex items-center justify-center shrink-0 shadow-md shadow-[#1F3864]/5 group-hover:ring-[#E5A919]/50 group-hover:scale-105 transition-all duration-200">
+                            class="w-14 h-14 rounded-2xl bg-gradient-to-br from-white to-slate-100 border-2 border-gray-500 flex items-center justify-center shrink-0 shadow-md shadow-[#1F3864]/5 group-hover:border-[#E5A919] group-hover:scale-105 transition-all duration-200">
                             <img src="{{ asset('assets/image/logo-pmm-autocare.png') }}" alt="Logo PMM AutoCare"
                                 width="48" height="48" class="w-12 h-12 object-contain">
                         </div>
@@ -148,7 +180,7 @@
                 </div>
 
                     <div>
-                        <h2 class="text-2xl font-extrabold text-[#1F3864] tracking-tight">Masuk ke Akun Anda</h2>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1F3864] tracking-tight">Masuk ke Akun Anda</h1>
                         <p class="text-xs sm:text-sm text-slate-500 mt-1">
                             Khusus Administrator &amp; Pemilik Bengkel. Pelanggan menggunakan aplikasi mobile.
                         </p>
@@ -239,27 +271,6 @@
                         </button>
                     </form>
                 </div>
-
-                <!-- Box Kredensial Demo Pengujian -->
-                {{-- <div class="bg-gradient-to-br from-[#1F3864]/5 to-[#E5A919]/10 border border-[#1F3864]/15 rounded-2xl p-4 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-[#1F3864]">Akun Demo Pengujian</span>
-                        <span class="text-[10px] bg-[#E5A919] text-[#1F3864] font-extrabold px-2 py-0.5 rounded-md shadow-sm">Simulasi</span>
-                    </div>
-                    <dl class="text-xs text-slate-600 space-y-1">
-                        <div class="flex justify-between gap-3">
-                            <dt class="font-semibold text-slate-700">Admin Bengkel:</dt>
-                            <dd class="font-mono text-slate-900 font-bold">admin@pmm-auto.test / password</dd>
-                        </div>
-                        <div class="flex justify-between gap-3">
-                            <dt class="font-semibold text-slate-700">Pemilik Bengkel:</dt>
-                            <dd class="font-mono text-slate-900 font-bold">pemilik@pmm-auto.test / password</dd>
-                        </div>
-                    </dl>
-                    <p class="text-[11px] text-slate-500 pt-1.5 border-t border-[#1F3864]/10">
-                        * Pelanggan memesan servis via aplikasi mobile (tidak dapat login di web ini).
-                    </p>
-                </div> --}}
             </div>
 
         </div>
