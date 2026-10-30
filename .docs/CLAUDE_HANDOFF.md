@@ -15,6 +15,8 @@ Diperbarui 30 Oktober 2026. Dicek langsung ke kode.
 3. `.docs/backend/konsep_api.md` dan `API.md` (kontrak API)
 4. `.docs/status_implementasi.md`
 5. `.docs/EXCEPTION_FLOW_DAN_UI.md` (exception flow dan skala UI per fitur, pegangan menjawab dosen; tambah baris setiap ada fitur baru)
+6. `.docs/SKRIP_DEMO.md` (persiapan demo dengan database `PMM_AUTOCARE_DEMO` lewat `.env.demo`, alur utama, skenario exception, pertanyaan dosen, hasil verifikasi)
+7. `.docs/DEPLOY_SERVER.md` (belum ada hosting; langkah pasang, `.env`, cron, dan APK untuk server)
 
 ## Perubahan 29 Oktober 2026
 

@@ -58,5 +58,5 @@ Daftar di audit sudah selesai kecuali yang ditunda di bawah. Test untuk no 6 dan
 
 ## Sebelum demo
 
-- Mobil N 1234 AB (id 1) di database lokal punya 5 pesanan aktif sisa sebelum perbaikan no 5, jadi mobil itu tidak bisa dipesan lagi. Selesaikan, tolak, atau batalkan pesanan lamanya.
-- Slot lama di database lokal masih memakai jam 08:00 dan 10:00. Jalankan `php artisan slot:buat-otomatis` untuk slot baru, atau `php artisan migrate:fresh --seed` hanya kalau database itu memang boleh dikosongkan.
+- Demo memakai database terpisah `PMM_AUTOCARE_DEMO` yang diisi ulang dari seed sebelum demo, jadi kondisi database lokal utama tidak berpengaruh. Langkah lengkapnya di `.docs/SKRIP_DEMO.md`.
+- Database lokal utama: pesanan menunggu lama dengan slot yang sudah lewat ditolak otomatis oleh `pesanan:kedaluwarsa` begitu scheduler jalan (terjadi 30 Oktober untuk `PMM-20260929-001` dan `-002`).

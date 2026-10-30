@@ -1,0 +1,169 @@
+# Skrip Demo PMM AutoCare
+
+Ditulis 30 Oktober 2026. Demo memakai laptop sebagai server (belum ada hosting; pemasangan server ada di `.docs/DEPLOY_SERVER.md`). Setiap langkah sudah dijalankan pada database demo; hasil verifikasinya ada di bagian 6.
+
+Pembagian peran saat demo: satu orang memegang laptop (panel admin web), satu orang memegang HP atau emulator (aplikasi pelanggan).
+
+## 1. Persiapan
+
+### H-1
+
+```bash
+cd ~/dev/pmmauto/pmmauto-web
+git pull && composer install && npm ci && npm run build
+cd ../pmmauto_mobile && git pull && flutter pub get
+```
+
+### 30 menit sebelum demo
+
+1. Nyalakan MySQL (DBngin).
+2. Sekali saja, buat database demo dan file `.env.demo` (tidak ikut git karena berisi password). Demo memakai database terpisah supaya data lokal tidak terhapus, dan batas persetujuan sparepart dipendekkan menjadi 1 dan 2 menit (asli 60 dan 120) supaya penolakan otomatis bisa ditonton langsung:
+
+```bash
+cd ~/dev/pmmauto/pmmauto-web
+/Users/Shared/DBngin/mariadb/10.11.6_arm/bin/mysql -h127.0.0.1 -uroot -e "CREATE DATABASE IF NOT EXISTS PMM_AUTOCARE_DEMO"
+grep -vE "^(APP_ENV|DB_DATABASE|PERSETUJUAN_PENGINGAT_MENIT|PERSETUJUAN_BATAS_MENIT)=" .env > .env.demo
+printf '\nAPP_ENV=demo\nDB_DATABASE=PMM_AUTOCARE_DEMO\nPERSETUJUAN_PENGINGAT_MENIT=1\nPERSETUJUAN_BATAS_MENIT=2\n' >> .env.demo
+```
+
+3. Isi ulang database demo. Seed sengaja tidak memakai `.env.demo`, supaya sparepart contoh milik Siti tetap memakai batas 120 menit dan tidak sudah ditolak sebelum demo:
+
+```bash
+DB_DATABASE=PMM_AUTOCARE_DEMO php artisan migrate:fresh --seed --force
+```
+
+4. Jalankan server dan scheduler di dua terminal. Wajib lewat `APP_ENV=demo`: `php artisan serve` membuang variabel lain seperti `DB_DATABASE=...` sehingga server diam-diam memakai database utama.
+
+```bash
+# terminal 1
+APP_ENV=demo php artisan serve --host=0.0.0.0 --port=8000
+# terminal 2
+APP_ENV=demo php artisan schedule:work
+```
+
+Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.connections.mysql.database");'` harus mencetak `PMM_AUTOCARE_DEMO`.
+
+5. Aplikasi:
+   - Emulator: `flutter run -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:8000`
+   - HP asli di Wi-Fi yang sama: cari IP laptop (`ipconfig getifaddr en0`), lalu build `flutter build apk --release --dart-define=API_BASE_URL=http://IP_LAPTOP:8000` dan pasang `build/app/outputs/flutter-apk/app-release.apk`.
+6. Buka `http://127.0.0.1:8000/login` di browser laptop.
+
+### Akun demo (password semua `password`)
+
+| Akun | Peran | Dipakai di |
+|---|---|---|
+| `admin@pmm-auto.test` | Admin | Panel web |
+| `pemilik@pmm-auto.test` | Pemilik (hanya baca) | Panel web dan aplikasi (laporan) |
+| `budi@example.com` | Pelanggan, 2 mobil, keduanya punya pesanan aktif | Aplikasi |
+| `siti@example.com` | Pelanggan, pesanan sedang dikerjakan dengan 2 sparepart menunggu persetujuan | Aplikasi |
+| `rian@example.com` | Pelanggan, Xpander dan Ertiga diterima hari ini 08:30 tapi belum datang | Aplikasi |
+| Akun baru saat demo | Pelanggan tanpa data, dibuat di langkah 1 | Aplikasi |
+
+### Isi database demo setelah seed
+
+| Kode | Pemilik | Status | Untuk demo |
+|---|---|---|---|
+| Hari ini +1, 08:30 | Budi, N 1234 AB | Menunggu | Proses pesanan (terima atau tolak) |
+| Hari ini +2, 10:30 | Budi, N 5678 CD | Diterima | Tim mekanik, Mulai Kerjakan |
+| Hari ini, 08:30 | Siti, N 4321 EF | Dikerjakan | Persetujuan sparepart (Filter Udara, Busi) |
+| Hari ini -2 | Budi | Selesai, lunas | Nota, batalkan pembayaran |
+| Hari ini -5 | Siti | Selesai | Laporan pemilik |
+| Hari ini +3 | Siti | Ditolak | Alasan penolakan di aplikasi |
+| Hari ini +4 | Budi | Dibatalkan | Filter Dibatalkan |
+| Hari ini, 08:30 | Rian, N 8899 GH (Xpander), tim Joko | Diterima, belum datang | E4 Tidak Datang |
+| Hari ini, 08:30 | Rian, N 2211 IJ (Ertiga), tim Hendra | Diterima, belum datang | E5 Jadikan Walk-in |
+| Slot besok 10:30 | | Penuh | Booking ke slot penuh ditolak |
+| Slot lusa 13:30 | | Ditutup admin | Tidak muncul di aplikasi |
+
+## 2. Alur utama (sekitar 12 menit)
+
+| # | Siapa, di mana | Lakukan | Yang harus terlihat |
+|---|---|---|---|
+| 1 | Pelanggan baru, aplikasi | Daftar akun: isi nomor HP dengan huruf dulu, lalu yang benar | Pesan per kolom; setelah benar masuk ke Beranda |
+| 2 | Pelanggan, aplikasi | Mobil Saya, Tambah: plat `n1234xy`, lalu plat yang dipakai mobil lain (`N 4321 EF`) | Plat dirapikan jadi `N 1234 XY`; plat ganda ditolak |
+| 3 | Pelanggan, aplikasi | Pesan Servis: pilih mobil, tanggal **besok**, slot **08:30**, tulis keluhan minimal 10 karakter | Slot penuh (besok 10:30) dan yang ditutup (lusa 13:30) tidak muncul; layar konfirmasi lalu status Menunggu |
+| 4 | Admin, web | Dashboard, pesanan baru muncul; Proses Pesanan, Terima: penanggung jawab **Bayu** (satu satunya yang bebas setelah seed), pembantu boleh kosong, isi perkiraan selesai | Status Diterima; pelanggan dapat notifikasi |
+| 5 | Pelanggan, aplikasi | Buka detail pesanan | Hitung mundur target selesai, nama tim mekanik |
+| 6 | Admin, web | Ubah Pesanan: tambah layanan; Mulai Kerjakan | Status Dikerjakan |
+| 7 | Admin, web | Catat Pemakaian Sparepart: ketik "busi" di kotak cari. Langsung lanjut ke langkah 8, batas jawab saat demo hanya 2 menit | Baris "Menunggu persetujuan" dengan jam batas; total belum berubah |
+| 8 | Pelanggan, aplikasi | Kartu kuning "Perlu persetujuan Anda", Setujui | Total bertambah, stok berkurang |
+| 9 | Admin, web | Tandai Selesai, lalu Catat Pembayaran (Tunai) | Status Selesai, Lunas |
+| 10 | Pelanggan, aplikasi | Lihat Nota | Rincian jasa, sparepart disetujui, Lunas dengan metode dan waktu |
+| 11 | Pemilik, web lalu aplikasi | Masuk sebagai pemilik | Web tanpa tombol ubah; aplikasi langsung ke laporan |
+
+## 3. Skenario exception (pilih sesuai pertanyaan dosen)
+
+| # | Skenario | Cara demo | Yang harus terlihat |
+|---|---|---|---|
+| E1 | Pelanggan tidak menjawab persetujuan sparepart | Admin catat sparepart baru di pesanan Siti, jangan dijawab. Command berjalan tiap 5 menit, jadi setelah 2 menit jalankan di terminal 3: `APP_ENV=demo php artisan sparepart:kedaluwarsa`. Sparepart hasil seed memakai batas asli 120 menit | Terminal: "Ditolak otomatis: 1"; admin: "Ditolak otomatis (tidak dijawab)"; total tidak berubah |
+| E2 | Pelanggan menjawab terlambat | Setujui setelah batas di aplikasi | Pesan "Batas waktu persetujuan sudah lewat", kartu hilang |
+| E3 | Admin menyelesaikan saat masih ada sparepart menunggu | Tandai Selesai pada pesanan Siti sebelum dijawab | Ditolak dengan pesan jumlah sparepart yang menunggu |
+| E4 | Pelanggan tidak datang | Pesanan Rian Xpander: panel "Pelanggan belum datang?", Tidak Datang | Dibatalkan, kuota slot kembali, mekanik yang belum mulai dibebaskan, notifikasi di aplikasi Rian |
+| E5 | Pelanggan datang terlambat | Pesanan Rian Ertiga: panel "Pelanggan belum datang?", Jadikan Walk-in | Jadwal jadi "Antrean langsung", kuota slot kembali, riwayat "Pesanan Diubah" |
+| E6 | Admin salah pilih metode bayar | Pesanan selesai Budi: Salah catat? Batalkan pembayaran (alasan kosong dulu) | Alasan wajib; setelah benar status Belum dibayar, riwayat "Pembayaran Dibatalkan", lalu catat ulang |
+| E7 | Mekanik bentrok | Setelah langkah 4, Rian memesan Xpander (setelah E4) di slot besok 08:30; admin coba terima dengan Bayu | Ditolak: "Bayu Setiawan sudah memegang pesanan lain di jadwal yang sama (kode). Pilih mekanik lain." |
+| E8 | Penanggung jawab sakit | Detail pesanan diterima: Ganti Penanggung Jawab | Yang baru jadi penanggung jawab |
+| E9 | Mobil masih punya pesanan aktif | Budi booking N 1234 AB | Ditolak, tombol "Lihat Pesanan Aktif" |
+| E10 | Slot penuh | Pilih tanggal besok di aplikasi | Slot 10:30 tidak muncul; dipaksa lewat API pun ditolak `SLOT_TIDAK_TERSEDIA` (kuota_penuh) |
+| E11 | Hapus mobil yang punya riwayat | Budi hapus N 1234 AB | Ditolak dengan alasan riwayat |
+| E12 | Pemilik mencoba mengubah | Masuk sebagai pemilik di web | Tombol aksi tidak ada |
+| E13 | Server mati atau internet putus | Hentikan terminal 1, tarik ulang di aplikasi | Pesan koneksi berbahasa Indonesia, tidak crash |
+| E14 | Login salah berkali-kali | Web: salah password 6 kali | Dikunci 60 detik setelah 5 kali gagal |
+| E15 | Input berisi simbol atau skrip | Keluhan atau alasan berisi `<script>` | Ditolak dengan pesan per kolom |
+| E16 | Pelanggan membatalkan pesanan | Pesanan Menunggu, Batalkan di aplikasi | Dibatalkan, kuota kembali; setelah diterima tombol batal hilang |
+| E17 | Data banyak | Master Sparepart: ketik di kotak cari, pindah halaman | Cari dan 15 per halaman; pilih sparepart di detail pesanan bisa dicari |
+| E18 | Anggota tim masih mengerjakan mobil lain | Terima pesanan dengan Andi (sedang mengerjakan mobil Siti), lalu Mulai Kerjakan | Ditolak: "Andi Wijaya (penanggung jawab) masih mengerjakan (kode Siti). Selesaikan pesanan itu dulu..."; atasi dengan Ganti Penanggung Jawab (E8) |
+
+## 4. Pertanyaan dosen yang mungkin muncul
+
+| Pertanyaan | Jawaban singkat | Bukti |
+|---|---|---|
+| Kalau pelanggan tidak merespons persetujuan sparepart? | Diingatkan sekali setelah 60 menit, otomatis ditolak setelah 120 menit; stok dan total tidak berubah | `sparepart:kedaluwarsa`, E1 |
+| Kalau admin tidak memproses pesanan? | Pesanan menunggu yang slotnya sudah berakhir ditolak otomatis tiap 15 menit, kuota dikembalikan | `pesanan:kedaluwarsa` |
+| Kalau pelanggan tidak datang atau terlambat? | Lewat toleransi 15 menit (seperti Honda Autoland): Tidak Datang membatalkan, Walk-in melepas slot | E4, E5 |
+| Dua pelanggan memesan kuota terakhir bersamaan? | Baris slot dikunci (`lockForUpdate`) dalam transaksi; hanya satu yang masuk | `BookingService` |
+| Servis yang lama atau menginap? | Slot hanya jadwal kedatangan; lama pengerjaan diatur deadline yang bisa lintas hari dan dijadwalkan ulang | Jadwalkan Ulang |
+| Kenapa pelanggan tidak memilih layanan? | Pelanggan tidak tahu kerusakannya; bengkel menentukan layanan setelah memeriksa mobil, pelanggan cukup menulis keluhan | Langkah 3 dan 6 |
+| Kenapa sparepart tambahan perlu persetujuan? | Mencegah tagihan naik tanpa izin pelanggan (perlindungan konsumen) | Langkah 7 dan 8 |
+| Kenapa tidak ada payment gateway? | Pembayaran di bengkel; admin mencatat lunas dan metodenya, nota menampilkan statusnya | Langkah 9 |
+| Kalau admin salah catat pembayaran? | Dibatalkan dengan alasan, data lama tersimpan di riwayat, lalu dicatat ulang (praktik void di POS) | E6 |
+| Satu mekanik bisa memegang banyak mobil? | Tidak di slot yang sama dan tidak saat sedang mengerjakan mobil lain; satu mobil 1 sampai 3 mekanik | E7, E8 |
+| Kenapa mekanik tidak punya akun? | Mekanik bekerja di lantai bengkel; penugasan dan progres dicatat admin atas nama mekanik | Penugasan Mekanik |
+| Kalau datanya ribuan? | Daftar memakai pencarian dan halaman; pilihan pelanggan dan sparepart memakai dropdown yang bisa dicari | E17, `.docs/EXCEPTION_FLOW_DAN_UI.md` bagian 2 |
+| Keamanan login? | Password di-hash, login web dikunci setelah 5 kali gagal per menit, API dibatasi 10 percobaan per menit, token Sanctum, peran admin, pemilik, pelanggan dipisah | E12, E14 |
+| Kenapa waktu disimpan UTC? | Supaya jam HP yang salah tidak memengaruhi data; tampilan dikonversi ke WIB, hitung mundur memakai jam server | Detail pesanan |
+| Notifikasinya real time? | Notifikasi dibaca saat aplikasi dibuka (polling); push notification di luar lingkup, karena itu setiap alur yang menunggu manusia punya batas waktu | `.docs/EXCEPTION_FLOW_DAN_UI.md` |
+| Pemilik bisa apa? | Melihat semua data dan laporan, tidak bisa mengubah | Langkah 11 |
+| Kenapa tidak bisa kelola layanan dan harga dari web? | Ditunda sesuai `.docs/PRD_FITUR_TERTUNDA.md`; master layanan diisi lewat seeder | |
+
+## 5. Kalau ada yang macet saat demo
+
+| Gejala | Penyebab | Atasi |
+|---|---|---|
+| Aplikasi: "Tidak dapat terhubung ke server" | Server mati atau IP laptop berubah | Jalankan terminal 1; cek IP lalu build ulang APK |
+| Tidak ada slot di aplikasi | Slot hari ini sudah lewat semua | Pilih tanggal besok |
+| Panel "Pelanggan belum datang?" tidak muncul | Demo sebelum 08:45 (jam mulai 08:30 + toleransi 15 menit) | Demo E4 dan E5 setelah 08:45, atau jelaskan lewat test `KedatanganPelangganTest` |
+| Tombol web tidak bereaksi | Aset belum dibuild | `npm run build` |
+| Penolakan otomatis tidak terjadi | Terminal 2 tidak jalan, atau baru jalan tiap 5 menit | Jalankan manual: `APP_ENV=demo php artisan sparepart:kedaluwarsa` |
+| Data di panel bukan data demo | Server dijalankan dengan `DB_DATABASE=...` bukan `APP_ENV=demo` | Hentikan, jalankan ulang persis seperti langkah 4 |
+
+## 6. Hasil verifikasi
+
+Dijalankan 30 Oktober 2026 pukul 17.00 sampai 18.15 WIB pada `PMM_AUTOCARE_DEMO` hasil seed segar, server `APP_ENV=demo php artisan serve`.
+
+| Bagian | Cara cek | Hasil |
+|---|---|---|
+| API aplikasi (langkah 1, 2, 3, 8, 10, 11; E9, E10, E11, E16) | 41 permintaan langsung ke API dengan akun demo | 41 lulus: validasi daftar, plat dirapikan dan plat ganda ditolak, slot penuh dan ditutup tidak ditawarkan, booking slot penuh ditolak, keluhan pendek dan berisi skrip ditolak, mobil dengan pesanan aktif ditolak, plat terkunci, hapus mobil ditolak, akses pesanan orang lain 403, admin dan pemilik tidak bisa endpoint pelanggan, pelanggan tidak bisa laporan, tolak sparepart lalu keputusan kedua ditolak, batal idempoten dan kuota kembali, batal setelah diterima ditolak, nota, riwayat berjudul, notifikasi berhalaman, token tidak berlaku setelah keluar |
+| Panel web langkah 4, 6, 7, 9 | Browser | Lulus: terima dengan tim dan target, Mulai Kerjakan, sparepart menunggu dengan batas 2 menit, disetujui lalu total naik, selesai, lunas |
+| Panel web E3 sampai E8, E12, E14, E15, E18 | Browser | Lulus, pesan sesuai tabel bagian 3 |
+| E1 scheduler | Command manual, lalu `APP_ENV=demo php artisan schedule:work` dari terminal biasa | Lulus: command manual dan putaran otomatis 18:15 sama-sama mengubah sparepart lewat batas menjadi "Ditolak otomatis"; total tidak berubah |
+| Aplikasi di emulator | APK rilis terpasang dan terbuka | Layar masuk tampil; alur lengkap tidak bisa dijalankan karena emulator kehabisan memori `[not verified]` untuk sesi ini. Layar aplikasi yang sama sudah dilihat langsung pada sesi 29 dan 30 Oktober |
+
+Temuan yang sudah diperbaiki selama verifikasi:
+
+1. APK rilis tidak punya izin internet, jadi tidak akan bisa terhubung ke server. Ditambahkan di manifest utama.
+2. Dashboard admin menampilkan tanggal tetap "Rabu, 16 September 2026", dan dua kartu berlabel "Mekanik Bertugas" dan "Mekanik Tersedia" ternyata berisi jumlah pesanan dikerjakan dan selesai hari ini. Tanggal dibuat dinamis, label disesuaikan dengan isinya, hitungan mekanik bertugas tidak lagi menghitung pembantu yang dilepas.
+3. Seed membuat riwayat dengan waktu acak, sehingga "Dikerjakan" bisa tampil sebelum "Menunggu". Sekarang berurutan: dipesan sehari sebelum jadwal, diputuskan sejam kemudian.
+4. `php artisan serve` membuang `DB_DATABASE=...`, sehingga versi awal skrip ini diam-diam memakai database utama. Diganti dengan `.env.demo` lewat `APP_ENV=demo`.
+
+Catatan yang belum diubah: pesan validasi bawaan browser (misalnya alasan pembatalan kosong) mengikuti bahasa Chrome. Di Chrome berbahasa Inggris tertulis "Please fill out this field." Atur bahasa Chrome ke Indonesia sebelum demo.
