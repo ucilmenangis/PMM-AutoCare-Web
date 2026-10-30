@@ -1,14 +1,37 @@
 <!-- ================== TABEL MASTER DATA SPAREPART ================== -->
 <section id="tabel-sparepart" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden"
     aria-labelledby="judul-tabel-sparepart">
-    <header class="p-5 sm:p-6 border-b border-slate-100">
-        <h2 id="judul-tabel-sparepart" class="text-lg font-bold text-[#1F3864]">Daftar Sparepart</h2>
-        <p class="text-xs text-slate-500 mt-0.5">
-            Harga dan persediaan yang dipakai saat mencatat pemakaian pada pesanan
-        </p>
+    <header class="p-5 sm:p-6 border-b border-slate-100 flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+        <div>
+            <h2 id="judul-tabel-sparepart" class="text-lg font-bold text-[#1F3864]">Daftar Sparepart</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+                Harga dan persediaan yang dipakai saat mencatat pemakaian pada pesanan
+            </p>
+        </div>
+        <form method="get" action="{{ route('admin.sparepart.index') }}" class="flex items-center gap-2 text-sm" role="search">
+            <label for="cari-sparepart" class="sr-only">Cari sparepart</label>
+            <input type="search" id="cari-sparepart" name="q" value="{{ $pencarian }}" maxlength="100"
+                placeholder="Cari nama atau satuan…"
+                class="flex-1 lg:w-64 px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F3864]">
+            <button type="submit"
+                class="px-3 py-2 bg-[#1F3864] text-white rounded-lg font-semibold hover:bg-[#152747] transition-colors cursor-pointer whitespace-nowrap">
+                Cari
+            </button>
+            @if ($pencarian)
+                <a href="{{ route('admin.sparepart.index') }}"
+                    class="px-3 py-2 bg-white text-slate-600 border border-slate-300 rounded-lg font-semibold hover:bg-slate-100 transition-colors whitespace-nowrap">
+                    Reset
+                </a>
+            @endif
+        </form>
     </header>
 
-    @if ($sparepart->isEmpty())
+    @if ($sparepart->isEmpty() && $pencarian)
+        <div class="py-14 px-6 text-center">
+            <p class="text-sm font-bold text-slate-700">Sparepart "{{ $pencarian }}" tidak ditemukan</p>
+            <p class="text-xs text-slate-500 mt-1">Periksa ejaan atau cari dengan kata lain.</p>
+        </div>
+    @elseif ($sparepart->isEmpty())
         <div class="py-14 px-6 text-center">
             <div
                 class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
@@ -151,5 +174,6 @@
                 </tbody>
             </table>
         </div>
+        <x-navigasi-halaman :paginator="$sparepart" satuan="sparepart" label="Navigasi halaman sparepart" />
     @endif
 </section>

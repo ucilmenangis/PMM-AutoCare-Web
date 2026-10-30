@@ -159,4 +159,27 @@ class MasterDataCrudTest extends TestCase
         $this->actingAs($pemilik)->deleteJson("/admin/mekanik/{$mekanik->id_mekanik}")->assertForbidden();
         $this->actingAs($pemilik)->deleteJson("/admin/sparepart/{$sparepart->id_sparepart}")->assertForbidden();
     }
+
+    public function test_daftar_sparepart_bisa_dicari_dan_dibagi_per_halaman(): void
+    {
+        foreach (range(1, 20) as $i) {
+            Sparepart::create(['nama' => sprintf('Baut Roda %02d', $i), 'satuan' => 'pcs', 'harga' => 5000, 'stok' => 10, 'stok_minimal' => 1]);
+        }
+        Sparepart::create(['nama' => 'Kampas Rem Depan', 'satuan' => 'set', 'harga' => 250000, 'stok' => 4, 'stok_minimal' => 1]);
+
+        $this->actingAs($this->admin)->get('/admin/sparepart')
+            ->assertOk()
+            ->assertSee('Baut Roda 01')
+            ->assertDontSee('Kampas Rem Depan')
+            ->assertSee('dari <strong>21</strong> sparepart', false);
+
+        $this->actingAs($this->admin)->get('/admin/sparepart?page=2')->assertOk()->assertSee('Kampas Rem Depan');
+
+        $this->actingAs($this->admin)->get('/admin/sparepart?q=kampas')
+            ->assertOk()
+            ->assertSee('Kampas Rem Depan')
+            ->assertDontSee('Baut Roda 01');
+
+        $this->actingAs($this->admin)->get('/admin/sparepart?q=tidakada')->assertOk()->assertSee('tidak ditemukan');
+    }
 }

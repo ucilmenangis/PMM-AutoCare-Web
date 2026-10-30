@@ -16,23 +16,32 @@ use Illuminate\View\View;
  */
 class SparepartController extends Controller
 {
-    public function index(): View
+    private const PER_HALAMAN = 15;
+
+    public function index(Request $request): View
     {
+        $pencarian = mb_substr(trim((string) $request->query('q')), 0, 100);
+
+        // Data bisa ratusan: cari nama/satuan dan tampil per halaman.
         $sparepart = Sparepart::withCount('detailSparepart as total_pemakaian')
+            ->when($pencarian !== '', fn ($q) => $q->where(fn ($sub) => $sub
+                ->where('nama', 'like', "%{$pencarian}%")
+                ->orWhere('satuan', 'like', "%{$pencarian}%")))
             ->orderBy('nama')
-            ->get();
+            ->paginate(self::PER_HALAMAN)
+            ->withQueryString();
+
+        // Ringkasan selalu dari seluruh persediaan, tidak ikut pencarian.
+        $semua = Sparepart::query()->get(['harga', 'stok', 'stok_minimal']);
 
         return view('sparepart.index', [
             'sparepart' => $sparepart,
+            'pencarian' => $pencarian,
             'ringkasan' => [
-                'total_item' => $sparepart->count(),
-                'nilai_persediaan' => (float) $sparepart->sum(
-                    fn (Sparepart $s) => (float) $s->harga * $s->stok
-                ),
-                'stok_menipis' => $sparepart->filter(
-                    fn (Sparepart $s) => $s->stok > 0 && $s->stok <= $s->stok_minimal
-                )->count(),
-                'stok_habis' => $sparepart->where('stok', 0)->count(),
+                'total_item' => $semua->count(),
+                'nilai_persediaan' => (float) $semua->sum(fn (Sparepart $s) => (float) $s->harga * $s->stok),
+                'stok_menipis' => $semua->filter(fn (Sparepart $s) => $s->stok > 0 && $s->stok <= $s->stok_minimal)->count(),
+                'stok_habis' => $semua->where('stok', 0)->count(),
             ],
             'saranSatuan' => $this->saranSatuan(),
         ]);

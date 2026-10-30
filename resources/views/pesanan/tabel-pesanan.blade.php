@@ -304,51 +304,5 @@
     </div>
 
     {{-- Pagination (memakai parameter `page`, terpisah dari `antrean` dashboard) --}}
-    @if ($pesanan->hasPages())
-        <nav class="pagination-pesanan flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-6 py-4 border-t border-slate-100"
-            aria-label="Navigasi halaman pesanan">
-            <p class="text-xs text-slate-500">
-                Menampilkan <strong>{{ $pesanan->firstItem() }}</strong>–<strong>{{ $pesanan->lastItem() }}</strong>
-                dari <strong>{{ $pesanan->total() }}</strong> pesanan
-            </p>
-
-            <div class="flex items-center gap-2 flex-wrap">
-                @if ($pesanan->onFirstPage())
-                    <span
-                        class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 text-slate-400 cursor-not-allowed"
-                        aria-disabled="true">Sebelumnya</span>
-                @else
-                    <a href="{{ $pesanan->previousPageUrl() }}" rel="prev"
-                        class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-white text-[#1F3864] border border-slate-200 hover:bg-[#1F3864] hover:text-white transition-all">
-                        Sebelumnya
-                    </a>
-                @endif
-
-                @foreach ($pesanan->getUrlRange(max(1, $pesanan->currentPage() - 2), min($pesanan->lastPage(), $pesanan->currentPage() + 2)) as $halaman => $url)
-                    @if ($halaman === $pesanan->currentPage())
-                        <span aria-current="page"
-                            class="inline-flex items-center justify-center min-w-9 px-2.5 py-2 text-xs font-bold rounded-xl bg-[#1F3864] text-white shadow-sm">
-                            {{ $halaman }}
-                        </span>
-                    @else
-                        <a href="{{ $url }}"
-                            class="inline-flex items-center justify-center min-w-9 px-2.5 py-2 text-xs font-semibold rounded-xl bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition-colors">
-                            {{ $halaman }}
-                        </a>
-                    @endif
-                @endforeach
-
-                @if ($pesanan->hasMorePages())
-                    <a href="{{ $pesanan->nextPageUrl() }}" rel="next"
-                        class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-white text-[#1F3864] border border-slate-200 hover:bg-[#1F3864] hover:text-white transition-all">
-                        Berikutnya
-                    </a>
-                @else
-                    <span
-                        class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 text-slate-400 cursor-not-allowed"
-                        aria-disabled="true">Berikutnya</span>
-                @endif
-            </div>
-        </nav>
-    @endif
+    <x-navigasi-halaman :paginator="$pesanan" satuan="pesanan" label="Navigasi halaman pesanan" />
 </section>

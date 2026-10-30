@@ -81,12 +81,16 @@
             <label for="pesanan-slot" class="{{ $kelasLabel }}">Slot Jadwal</label>
             <select id="pesanan-slot" name="id_slot" class="{{ $kelasInput }}">
                 <option value="">Tanpa slot (walk-in, datang langsung)</option>
-                @foreach ($daftarSlot as $slot)
-                    <option value="{{ $slot->id_slot }}" @selected((string) $slotTerpilih === (string) $slot->id_slot)>
-                        {{ $slot->tanggal->translatedFormat('D, d M Y') }}
-                        · {{ substr($slot->jam_mulai, 0, 5) }} s.d. {{ substr($slot->jam_selesai, 0, 5) }}
-                        (sisa {{ $slot->sisa_kuota }} dari {{ $slot->kapasitas }})
-                    </option>
+                {{-- Slot hanya dibuka untuk hari berjalan (sekitar 5 per hari), jadi select biasa cukup; dikelompokkan per tanggal. --}}
+                @foreach ($daftarSlot->groupBy(fn ($slot) => $slot->tanggal->toDateString()) as $slotHari)
+                    <optgroup label="{{ $slotHari->first()->tanggal->translatedFormat('l, d F Y') }}">
+                        @foreach ($slotHari as $slot)
+                            <option value="{{ $slot->id_slot }}" @selected((string) $slotTerpilih === (string) $slot->id_slot)>
+                                {{ substr($slot->jam_mulai, 0, 5) }} s.d. {{ substr($slot->jam_selesai, 0, 5) }}
+                                (sisa {{ $slot->sisa_kuota }} dari {{ $slot->kapasitas }})
+                            </option>
+                        @endforeach
+                    </optgroup>
                 @endforeach
             </select>
             <p class="text-[11px] text-slate-400 mt-1">

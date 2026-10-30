@@ -43,8 +43,15 @@
                                 {{ $detail->sparepart?->nama ?? '—' }}
                                 @if ($detail->status_persetujuan === \App\Models\DetailSparepart::PERSETUJUAN_MENUNGGU)
                                     <span class="ml-1.5 inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">Menunggu persetujuan</span>
+                                    @if ($detail->batas_jawab_at)
+                                        <span class="block text-[11px] font-normal text-slate-500 mt-0.5">
+                                            Otomatis ditolak pukul {{ \App\Support\WaktuBisnis::tampil($detail->batas_jawab_at)->format('H:i') }} WIB bila tidak dijawab
+                                        </span>
+                                    @endif
                                 @elseif ($detail->status_persetujuan === \App\Models\DetailSparepart::PERSETUJUAN_DITOLAK)
-                                    <span class="ml-1.5 inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">Ditolak pelanggan</span>
+                                    <span class="ml-1.5 inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                                        {{ $detail->ditolak_otomatis ? 'Ditolak otomatis (tidak dijawab)' : 'Ditolak pelanggan' }}
+                                    </span>
                                 @endif
                             </td>
                             <td class="py-3 px-4 text-slate-600 text-xs">{{ $detail->sparepart?->satuan }}</td>
@@ -117,19 +124,41 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div class="sm:col-span-2">
-                        <label for="catat-id-sparepart"
-                            class="block text-xs font-semibold text-slate-600 mb-1.5">Sparepart</label>
-                        <select id="catat-id-sparepart" name="id_sparepart" required
-                            class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-semibold shadow-sm">
-                            <option value="">— Pilih Sparepart —</option>
-                            @foreach ($daftarSparepart as $item)
-                                <option value="{{ $item->id_sparepart }}">
-                                    {{ $item->nama }} — Rp
-                                    {{ number_format((float) $item->harga, 0, ',', '.') }}/{{ $item->satuan }}
-                                    (stok {{ $item->stok }})
-                                </option>
-                            @endforeach
-                        </select>
+                        <span class="block text-xs font-semibold text-slate-600 mb-1.5">Sparepart</span>
+                        {{-- Sparepart bisa ratusan, jadi pakai dropdown dengan kotak cari (pola sama dengan pilih pelanggan). --}}
+                        @php
+                            $pilihanSparepart = $daftarSparepart->map(fn ($s) => [
+                                'id' => $s->id_sparepart,
+                                'nama' => $s->nama,
+                                'satuan' => $s->satuan,
+                                'stok' => $s->stok,
+                                'harga' => 'Rp '.number_format((float) $s->harga, 0, ',', '.'),
+                            ])->values();
+                        @endphp
+                        <script type="application/json" id="data-sparepart-pesanan">@json($pilihanSparepart)</script>
+                        <input type="hidden" id="catat-id-sparepart" name="id_sparepart" value="">
+                        <div id="pilih-sparepart" class="relative">
+                            <button type="button" id="pilih-sparepart-tombol" aria-haspopup="listbox" aria-expanded="false"
+                                aria-controls="pilih-sparepart-panel"
+                                class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 font-semibold shadow-sm flex items-center justify-between gap-2 text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1F3864]">
+                                <span id="pilih-sparepart-label" class="truncate text-slate-400">Pilih sparepart</span>
+                                <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </button>
+                            <div id="pilih-sparepart-panel"
+                                class="hidden absolute z-30 mt-1 w-full bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden">
+                                <div class="p-2 border-b border-slate-100">
+                                    <label for="pilih-sparepart-cari" class="sr-only">Cari sparepart</label>
+                                    <input type="search" id="pilih-sparepart-cari" autocomplete="off"
+                                        role="combobox" aria-controls="pilih-sparepart-daftar" aria-expanded="true"
+                                        placeholder="Ketik nama sparepart"
+                                        class="w-full text-sm bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white">
+                                </div>
+                                <ul id="pilih-sparepart-daftar" role="listbox" aria-label="Daftar sparepart"
+                                    class="max-h-64 overflow-y-auto py-1"></ul>
+                            </div>
+                        </div>
                     </div>
 
                     <div>
