@@ -6,6 +6,7 @@ use App\Models\MetodeBayar;
 use App\Models\Pembayaran;
 use App\Models\Pesanan;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 
 /**
@@ -41,12 +42,16 @@ class PembayaranSeeder extends Seeder
         foreach ($pesananSelesai as $i => $pesanan) {
             $metode = ($i % 3 === 1) ? $metodeTransfer : $metodeTunai;
 
+            // Dibayar setengah jam setelah servis selesai (waktu riwayat
+            // "selesai"), supaya laporan pendapatan per tanggal bayar realistis.
+            $waktuSelesai = $pesanan->riwayatStatus()->where('status', Pesanan::STATUS_SELESAI)->value('waktu');
+
             Pembayaran::create([
                 'id_pesanan' => $pesanan->id_pesanan,
                 'id_metode' => $metode->id_metode,
                 'jumlah' => $pesanan->total_biaya,
                 'status_bayar' => Pembayaran::STATUS_LUNAS,
-                'waktu_bayar' => $pesanan->updated_at ?? now(),
+                'waktu_bayar' => $waktuSelesai === null ? now() : Carbon::parse($waktuSelesai)->addMinutes(30)->min(now()),
                 'diverifikasi_oleh' => $admin->id_user,
                 'catatan' => 'Pembayaran dicatat saat servis selesai.',
             ]);
