@@ -82,6 +82,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::delete('/sparepart/{sparepart}', [SparepartController::class, 'destroy'])->name('sparepart.destroy');
 
             Route::post('/mekanik', [MekanikController::class, 'store'])->name('mekanik.store');
+            Route::post('/mekanik/bulk', [MekanikController::class, 'bulk'])->name('mekanik.bulk');
             Route::put('/mekanik/{mekanik}', [MekanikController::class, 'update'])->name('mekanik.update');
             Route::patch('/mekanik/{mekanik}/toggle', [MekanikController::class, 'toggle'])->name('mekanik.toggle');
             Route::delete('/mekanik/{mekanik}', [MekanikController::class, 'destroy'])->name('mekanik.destroy');

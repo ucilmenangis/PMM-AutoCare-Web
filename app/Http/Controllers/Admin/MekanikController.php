@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Mekanik;
 use App\Models\Pesanan;
 use App\Support\ValidasiNama;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -17,28 +19,130 @@ use Illuminate\View\View;
  */
 class MekanikController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $mekanik = Mekanik::withCount([
-            'pengerjaan as tugas_berjalan' => function ($query) {
-                $query->whereHas('pesanan', function ($q) {
-                    $q->whereIn('status', [Pesanan::STATUS_DITERIMA, Pesanan::STATUS_DIKERJAKAN]);
-                });
-            },
-            'pengerjaan as total_penugasan',
-        ])
+        $filter = [
+            'q' => mb_substr(trim((string) $request->query('q')), 0, 100),
+            'status' => in_array($request->query('status'), ['aktif', 'nonaktif'], true)
+                ? (string) $request->query('status')
+                : 'semua',
+            'spesialis' => mb_substr(trim((string) $request->query('spesialis')), 0, 50),
+        ];
+
+        // Ringkasan selalu dari seluruh mekanik, tidak ikut filter.
+        $semua = $this->queryMekanik()->get();
+
+        // Filter dikerjakan di database agar daftar tetap ringan saat data bertambah.
+        $mekanik = $this->queryMekanik()
+            ->when($filter['q'] !== '', fn ($query) => $query->where(fn ($sub) => $sub
+                ->where('nama', 'like', "%{$filter['q']}%")
+                ->orWhere('no_hp', 'like', "%{$filter['q']}%")
+                ->orWhere('spesialis', 'like', "%{$filter['q']}%")))
+            ->when($filter['status'] === 'aktif', fn ($query) => $query->where('aktif', true))
+            ->when($filter['status'] === 'nonaktif', fn ($query) => $query->where('aktif', false))
+            ->when($filter['spesialis'] !== '', fn ($query) => $query->where('spesialis', $filter['spesialis']))
             ->orderBy('nama')
             ->get();
 
         return view('mekanik.index', [
             'mekanik' => $mekanik,
+            'filter' => $filter,
+            'adaFilter' => $filter['q'] !== '' || $filter['spesialis'] !== '' || $filter['status'] !== 'semua',
             'ringkasan' => [
-                'total_mekanik' => $mekanik->count(),
-                'aktif' => $mekanik->where('aktif', true)->count(),
-                'bertugas' => $mekanik->where('tugas_berjalan', '>', 0)->count(),
+                'total_mekanik' => $semua->count(),
+                'aktif' => $semua->where('aktif', true)->count(),
+                'bertugas' => $semua->where('tugas_berjalan', '>', 0)->count(),
             ],
             'saranSpesialis' => $this->saranSpesialis(),
         ]);
+    }
+
+    /**
+     * Aksi massal dari tampilan tabel: aktifkan, nonaktifkan, atau hapus.
+     * Mekanik yang masih memegang pesanan aktif selalu dilewati, sama
+     * seperti aturan tombol aksi satuan.
+     */
+    public function bulk(Request $request): JsonResponse
+    {
+        $data = $request->validate(
+            [
+                'aksi' => ['required', Rule::in(['aktif', 'nonaktif', 'hapus'])],
+                'ids' => ['required', 'array', 'min:1'],
+                'ids.*' => ['integer', Rule::exists('tb_mekanik', 'id_mekanik')->whereNull('deleted_at')],
+            ],
+            [
+                'aksi.required' => 'Pilih aksi massal terlebih dahulu!',
+                'aksi.in' => 'Aksi massal tidak dikenali!',
+                'ids.required' => 'Pilih minimal satu mekanik terlebih dahulu!',
+                'ids.min' => 'Pilih minimal satu mekanik terlebih dahulu!',
+                'ids.*.exists' => 'Sebagian mekanik yang dipilih sudah tidak tersedia. Muat ulang halaman.',
+            ],
+        );
+
+        $terpilih = $this->queryMekanik()->whereIn('id_mekanik', $data['ids'])->get();
+
+        $berhasil = 0;
+        $dilewati = 0;
+        $riwayatTersimpan = 0;
+
+        foreach ($terpilih as $mekanik) {
+            if ($data['aksi'] === 'aktif') {
+                if (! $mekanik->aktif) {
+                    $mekanik->update(['aktif' => true]);
+                    $berhasil++;
+                }
+
+                continue;
+            }
+
+            // Nonaktif maupun hapus ditolak selama mekanik masih bertugas.
+            if ($mekanik->tugas_berjalan > 0) {
+                $dilewati++;
+
+                continue;
+            }
+
+            if ($data['aksi'] === 'nonaktif') {
+                if ($mekanik->aktif) {
+                    $mekanik->update(['aktif' => false]);
+                    $berhasil++;
+                }
+
+                continue;
+            }
+
+            $riwayatTersimpan += $mekanik->pengerjaan()->count();
+            $mekanik->delete();
+            $berhasil++;
+        }
+
+        if ($berhasil === 0) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $dilewati > 0
+                    ? "Tidak ada mekanik yang diproses. {$dilewati} mekanik masih mengerjakan pesanan, "
+                        .'selesaikan atau alihkan tugasnya terlebih dahulu.'
+                    : 'Tidak ada perubahan. Mekanik yang dipilih sudah memiliki status tersebut.',
+            ], 422);
+        }
+
+        $label = match ($data['aksi']) {
+            'aktif' => 'diaktifkan',
+            'nonaktif' => 'dinonaktifkan',
+            default => 'dihapus',
+        };
+
+        $pesan = "{$berhasil} mekanik berhasil {$label}.";
+
+        if ($riwayatTersimpan > 0) {
+            $pesan .= " {$riwayatTersimpan} riwayat pengerjaannya tetap tersimpan.";
+        }
+
+        if ($dilewati > 0) {
+            $pesan .= " {$dilewati} mekanik dilewati karena masih mengerjakan pesanan.";
+        }
+
+        return response()->json(['status' => 'success', 'message' => $pesan]);
     }
 
     public function store(Request $request): JsonResponse
@@ -128,6 +232,19 @@ class MekanikController extends Controller
             : "Mekanik {$nama} berhasil dihapus.";
 
         return response()->json(['status' => 'success', 'message' => $pesan]);
+    }
+
+    /** Daftar mekanik beserta hitungan tugas berjalan & total penugasan. */
+    private function queryMekanik(): Builder
+    {
+        return Mekanik::query()->withCount([
+            'pengerjaan as tugas_berjalan' => function ($query) {
+                $query->whereHas('pesanan', function ($q) {
+                    $q->whereIn('status', [Pesanan::STATUS_DITERIMA, Pesanan::STATUS_DIKERJAKAN]);
+                });
+            },
+            'pengerjaan as total_penugasan',
+        ]);
     }
 
     /** Buang spasi tepi nama & spesialis, tanpa memaksa kapitalisasi. */

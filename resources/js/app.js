@@ -1416,6 +1416,173 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // --- Tampilan Kartu / Tabel -------------------------------------------------
+    // Pilihan tampilan disimpan di localStorage agar tidak berubah tiap muat ulang.
+    const KUNCI_TAMPILAN_MEKANIK = 'pmm-tampilan-mekanik';
+    const panelKartuMekanik = document.getElementById('tampilan-kartu-mekanik');
+    const panelTabelMekanik = document.getElementById('tampilan-tabel-mekanik');
+    const tombolTampilanMekanik = document.querySelectorAll('[data-tampilan-mekanik]');
+
+    function terapkanTampilanMekanik(tampilan) {
+        const pakaiTabel = tampilan === 'tabel';
+
+        if (panelKartuMekanik) panelKartuMekanik.classList.toggle('hidden', pakaiTabel);
+        if (panelTabelMekanik) panelTabelMekanik.classList.toggle('hidden', !pakaiTabel);
+
+        tombolTampilanMekanik.forEach(btn => {
+            const aktif = btn.dataset.tampilanMekanik === (pakaiTabel ? 'tabel' : 'kartu');
+
+            btn.setAttribute('aria-pressed', aktif ? 'true' : 'false');
+            btn.classList.toggle('bg-white', aktif);
+            btn.classList.toggle('text-[#1F3864]', aktif);
+            btn.classList.toggle('shadow-sm', aktif);
+            btn.classList.toggle('text-slate-500', !aktif);
+            btn.classList.toggle('hover:text-[#1F3864]', !aktif);
+        });
+    }
+
+    if (panelKartuMekanik || panelTabelMekanik) {
+        let tampilanTersimpan = 'kartu';
+
+        try {
+            tampilanTersimpan = localStorage.getItem(KUNCI_TAMPILAN_MEKANIK) || 'kartu';
+        } catch (err) {
+            // localStorage bisa diblokir; tampilan kartu tetap dipakai.
+        }
+
+        terapkanTampilanMekanik(tampilanTersimpan);
+
+        tombolTampilanMekanik.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tampilan = btn.dataset.tampilanMekanik === 'tabel' ? 'tabel' : 'kartu';
+
+                terapkanTampilanMekanik(tampilan);
+
+                try {
+                    localStorage.setItem(KUNCI_TAMPILAN_MEKANIK, tampilan);
+                } catch (err) {
+                    // Abaikan: pilihan tetap berlaku sampai halaman ditutup.
+                }
+            });
+        });
+    }
+
+    // --- Aksi massal pada tampilan tabel ---
+    const formBulkMekanik = document.getElementById('form-bulk-mekanik');
+    const cekSemuaMekanik = document.getElementById('cek-semua-mekanik');
+    const labelJumlahDipilih = document.getElementById('jumlah-dipilih-mekanik');
+    const tombolBulkMekanik = document.querySelectorAll('.btn-bulk-mekanik');
+
+    function cekBarisMekanik() {
+        return Array.from(document.querySelectorAll('.cek-baris-mekanik'));
+    }
+
+    function idMekanikTerpilih() {
+        return cekBarisMekanik().filter(cek => cek.checked).map(cek => cek.value);
+    }
+
+    function segarkanAksiBulkMekanik() {
+        const terpilih = idMekanikTerpilih().length;
+        const semua = cekBarisMekanik();
+
+        if (labelJumlahDipilih) labelJumlahDipilih.textContent = terpilih;
+
+        tombolBulkMekanik.forEach(btn => {
+            btn.disabled = terpilih === 0;
+        });
+
+        if (cekSemuaMekanik) {
+            cekSemuaMekanik.checked = semua.length > 0 && terpilih === semua.length;
+            cekSemuaMekanik.indeterminate = terpilih > 0 && terpilih < semua.length;
+        }
+    }
+
+    cekBarisMekanik().forEach(cek => cek.addEventListener('change', segarkanAksiBulkMekanik));
+
+    cekSemuaMekanik?.addEventListener('change', function () {
+        cekBarisMekanik().forEach(cek => {
+            cek.checked = this.checked;
+        });
+        segarkanAksiBulkMekanik();
+    });
+
+    const teksAksiBulkMekanik = {
+        aktif: {
+            judul: 'Aktifkan Mekanik Terpilih?',
+            pesan: 'Mekanik terpilih akan muncul kembali pada pilihan penugasan.',
+            tombol: 'Ya, Aktifkan',
+        },
+        nonaktif: {
+            judul: 'Nonaktifkan Mekanik Terpilih?',
+            pesan: 'Mekanik terpilih tidak muncul pada pilihan penugasan. Mekanik yang masih bertugas otomatis dilewati.',
+            tombol: 'Ya, Nonaktifkan',
+        },
+        hapus: {
+            judul: 'Hapus Mekanik Terpilih?',
+            pesan: 'Mekanik terpilih dihapus dari daftar. Riwayat pengerjaan dan namanya pada nota lama tetap tersimpan. Mekanik yang masih bertugas otomatis dilewati.',
+            tombol: 'Ya, Hapus',
+            danger: true,
+        },
+    };
+
+    tombolBulkMekanik.forEach(btn => {
+        btn.addEventListener('click', async () => {
+            if (!formBulkMekanik) return;
+
+            const aksi = btn.dataset.aksiBulk;
+            const ids = idMekanikTerpilih();
+            const teks = teksAksiBulkMekanik[aksi];
+
+            if (!teks || ids.length === 0) return;
+
+            const disetujui = await notify.confirm(`${ids.length} mekanik dipilih. ${teks.pesan}`, {
+                title: teks.judul,
+                confirmText: teks.tombol,
+                cancelText: 'Batal',
+                danger: Boolean(teks.danger),
+            });
+
+            if (!disetujui) return;
+
+            const dataForm = new FormData();
+            dataForm.append('_token', csrfToken);
+            dataForm.append('aksi', aksi);
+            ids.forEach(id => dataForm.append('ids[]', id));
+
+            btn.disabled = true;
+
+            try {
+                const respons = await fetch(formBulkMekanik.action, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json'
+                    },
+                    body: dataForm
+                });
+
+                const data = await respons.json().catch(() => ({}));
+
+                if (!respons.ok) {
+                    notify.error(data.message || 'Aksi massal gagal dijalankan.', { title: 'Gagal' });
+                    segarkanAksiBulkMekanik();
+                    btn.disabled = idMekanikTerpilih().length === 0;
+
+                    return;
+                }
+
+                notify.success(data.message || 'Aksi massal berhasil dijalankan.', { title: 'Berhasil' });
+                reloadAfter();
+            } catch (err) {
+                console.error('Error aksi massal mekanik:', err);
+                notify.error('Gagal terhubung ke server. Silakan coba lagi.', { title: 'Koneksi Bermasalah' });
+                segarkanAksiBulkMekanik();
+            }
+        });
+    });
+
+    segarkanAksiBulkMekanik();
+
     // ESC menutup modal mekanik juga
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
