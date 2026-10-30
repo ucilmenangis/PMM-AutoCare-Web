@@ -81,10 +81,61 @@ class PenugasanMekanikService
     {
         if ($tugas->penanggungJawab()) {
             throw ValidationException::withMessages([
-                'id_mekanik' => 'Penanggung jawab tidak bisa dilepas. Setiap mobil wajib punya satu penanggung jawab.',
+                'id_mekanik' => 'Penanggung jawab tidak bisa dilepas. Gunakan Ganti Penanggung Jawab supaya mobil tetap punya penanggung jawab.',
             ]);
         }
 
+        $this->lepas($tugas);
+    }
+
+    /**
+     * Ganti penanggung jawab, misalnya karena sakit (alih tugas). Mekanik baru boleh
+     * pembantu di tim ini (dinaikkan perannya) atau mekanik lain yang tidak bentrok.
+     * Dipanggil di dalam transaksi.
+     *
+     * @throws ValidationException bila mekanik sama atau bentrok
+     */
+    public function gantiPenanggungJawab(Pesanan $pesanan, int $idMekanikBaru, int $idUser): Mekanik
+    {
+        $tim = $pesanan->pengerjaan()->aktif()->lockForUpdate()->get();
+        $lama = $tim->first(fn (Pengerjaan $tugas) => $tugas->penanggungJawab());
+
+        if ($lama?->id_mekanik === $idMekanikBaru) {
+            throw ValidationException::withMessages(['id_mekanik' => 'Mekanik ini sudah menjadi penanggung jawab.']);
+        }
+
+        $pembantu = $tim->firstWhere('id_mekanik', $idMekanikBaru);
+
+        if ($pembantu !== null) {
+            $pembantu->update(['peran' => Pengerjaan::PERAN_PENANGGUNG_JAWAB]);
+        } else {
+            $this->pastikanTidakBentrok($pesanan, [$idMekanikBaru], 'id_mekanik');
+            $pesanan->pengerjaan()->create([
+                'id_mekanik' => $idMekanikBaru,
+                'peran' => Pengerjaan::PERAN_PENANGGUNG_JAWAB,
+                'dicatat_oleh' => $idUser,
+                'waktu_mulai' => $pesanan->status === Pesanan::STATUS_DIKERJAKAN ? now() : null,
+            ]);
+        }
+
+        if ($lama !== null) {
+            $this->lepas($lama);
+        }
+
+        $baru = Mekanik::findOrFail($idMekanikBaru);
+        $pesanan->notifikasi()->create([
+            'judul' => 'Penanggung Jawab Diganti',
+            'pesan' => "Mekanik penanggung jawab pesanan {$pesanan->kode_pesanan} sekarang {$baru->nama}.",
+            'waktu_kirim' => now(),
+            'dibaca' => false,
+        ]);
+
+        return $baru;
+    }
+
+    /** Sebelum mulai baris dihapus; setelah mulai disimpan dengan `dilepas_at` agar riwayat kerja tetap ada. */
+    private function lepas(Pengerjaan $tugas): void
+    {
         if ($tugas->waktu_mulai === null) {
             $tugas->delete();
 

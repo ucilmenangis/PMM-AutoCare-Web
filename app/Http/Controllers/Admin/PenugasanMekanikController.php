@@ -59,6 +59,30 @@ class PenugasanMekanikController extends Controller
         ]);
     }
 
+    /** Alih tugas: ganti penanggung jawab, misalnya karena sakit atau dipindah ke mobil lain. */
+    public function gantiPenanggungJawab(Request $request, Pesanan $pesanan): JsonResponse
+    {
+        if ($tolak = $this->timTerkunci($pesanan)) {
+            return $tolak;
+        }
+
+        $data = $request->validate([
+            'id_mekanik' => ['required', 'integer', Rule::exists('tb_mekanik', 'id_mekanik')->where('aktif', true)],
+        ], [
+            'id_mekanik.required' => 'Harap pilih penanggung jawab baru.',
+            'id_mekanik.exists' => 'Mekanik yang dipilih tidak ditemukan atau sudah tidak aktif.',
+        ]);
+
+        $baru = DB::transaction(
+            fn () => $this->penugasan->gantiPenanggungJawab($pesanan, (int) $data['id_mekanik'], $request->user()->id_user)
+        );
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "{$baru->nama} sekarang menjadi penanggung jawab.",
+        ]);
+    }
+
     /** Tim hanya bisa diubah saat pesanan diterima atau dikerjakan. */
     private function timTerkunci(Pesanan $pesanan): ?JsonResponse
     {

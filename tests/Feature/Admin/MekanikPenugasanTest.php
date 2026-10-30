@@ -297,4 +297,71 @@ class MekanikPenugasanTest extends TestCase
             ->assertJsonPath('data.penugasan.1.peran', Pengerjaan::PERAN_PEMBANTU)
             ->assertJsonPath('data.penugasan.1.dilepas', false);
     }
+
+    private function gantiPenanggungJawab(Pesanan $pesanan, Mekanik $baru): TestResponse
+    {
+        return $this->actingAs($this->admin)
+            ->putJson(route('admin.pesanan.mekanik.penanggung-jawab', $pesanan), ['id_mekanik' => $baru->id_mekanik]);
+    }
+
+    public function test_ganti_penanggung_jawab_dengan_mekanik_baru_menyimpan_riwayat_lama(): void
+    {
+        $pesanan = $this->pesanan(Pesanan::STATUS_DIKERJAKAN, $this->slot->id_slot, [$this->andi, $this->budi]);
+
+        $this->gantiPenanggungJawab($pesanan, $this->citra)->assertOk();
+
+        $andi = $pesanan->pengerjaan()->where('id_mekanik', $this->andi->id_mekanik)->firstOrFail();
+        $citra = $pesanan->pengerjaan()->where('id_mekanik', $this->citra->id_mekanik)->firstOrFail();
+        $this->assertNotNull($andi->dilepas_at);
+        $this->assertSame(Pengerjaan::PERAN_PENANGGUNG_JAWAB, $citra->peran);
+        $this->assertNotNull($citra->waktu_mulai);
+        $this->assertSame(0, $this->andi->jumlahTugasBerjalan());
+        $this->assertSame(2, $pesanan->pengerjaan()->aktif()->count());
+        $this->assertDatabaseHas('tb_notifikasi', ['id_pesanan' => $pesanan->id_pesanan, 'judul' => 'Penanggung Jawab Diganti']);
+    }
+
+    public function test_ganti_penanggung_jawab_dengan_pembantu_menaikkan_perannya(): void
+    {
+        $pesanan = $this->pesanan(Pesanan::STATUS_DIKERJAKAN, $this->slot->id_slot, [$this->andi, $this->budi]);
+
+        $this->gantiPenanggungJawab($pesanan, $this->budi)->assertOk();
+
+        $aktif = $pesanan->pengerjaan()->aktif()->get();
+        $this->assertCount(1, $aktif);
+        $this->assertSame($this->budi->id_mekanik, $aktif->first()->id_mekanik);
+        $this->assertSame(Pengerjaan::PERAN_PENANGGUNG_JAWAB, $aktif->first()->peran);
+    }
+
+    public function test_ganti_penanggung_jawab_sebelum_dikerjakan_menghapus_yang_lama(): void
+    {
+        $pesanan = $this->pesanan(Pesanan::STATUS_DITERIMA, $this->slot->id_slot, [$this->andi]);
+
+        $this->gantiPenanggungJawab($pesanan, $this->budi)->assertOk();
+
+        $this->assertSame([$this->budi->id_mekanik], $pesanan->pengerjaan()->pluck('id_mekanik')->all());
+    }
+
+    public function test_ganti_penanggung_jawab_ditolak_bila_mekanik_baru_bentrok_atau_sama(): void
+    {
+        $this->pesanan(Pesanan::STATUS_DITERIMA, $this->slot->id_slot, [$this->citra]);
+        $pesanan = $this->pesanan(Pesanan::STATUS_DITERIMA, $this->slot->id_slot, [$this->andi]);
+
+        $this->gantiPenanggungJawab($pesanan, $this->citra)->assertStatus(422)->assertJsonValidationErrors('id_mekanik');
+        $this->gantiPenanggungJawab($pesanan, $this->andi)->assertStatus(422)->assertJsonValidationErrors('id_mekanik');
+
+        $this->assertSame([$this->andi->id_mekanik], $pesanan->pengerjaan()->pluck('id_mekanik')->all());
+    }
+
+    public function test_penanggung_jawab_aktif_selalu_urutan_pertama_di_api(): void
+    {
+        $pesanan = $this->pesanan(Pesanan::STATUS_DIKERJAKAN, $this->slot->id_slot, [$this->andi, $this->budi]);
+        $this->gantiPenanggungJawab($pesanan, $this->citra)->assertOk();
+
+        $this->actingAs($this->pelanggan->user)
+            ->getJson("/api/v1/pesanan/{$pesanan->id_pesanan}")
+            ->assertJsonPath('data.penugasan.0.nama_mekanik', 'Citra Lestari')
+            ->assertJsonPath('data.penugasan.0.peran', Pengerjaan::PERAN_PENANGGUNG_JAWAB)
+            ->assertJsonPath('data.penugasan.2.nama_mekanik', 'Andi Wijaya')
+            ->assertJsonPath('data.penugasan.2.dilepas', true);
+    }
 }

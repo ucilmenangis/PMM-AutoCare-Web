@@ -70,6 +70,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('/pesanan/{pesanan}/pembayaran', [PesananController::class, 'catatPembayaran'])->name('pesanan.pembayaran.store');
             Route::post('/pesanan/{pesanan}/mekanik', [PenugasanMekanikController::class, 'store'])->name('pesanan.mekanik.store');
             Route::delete('/pesanan/{pesanan}/mekanik/{pengerjaan}', [PenugasanMekanikController::class, 'destroy'])->name('pesanan.mekanik.destroy');
+            Route::put('/pesanan/{pesanan}/mekanik/penanggung-jawab', [PenugasanMekanikController::class, 'gantiPenanggungJawab'])->name('pesanan.mekanik.penanggung-jawab');
 
             Route::post('/sparepart', [SparepartController::class, 'store'])->name('sparepart.store');
             Route::put('/sparepart/{sparepart}', [SparepartController::class, 'update'])->name('sparepart.update');

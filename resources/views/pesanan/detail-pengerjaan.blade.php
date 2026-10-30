@@ -106,6 +106,10 @@
     @php
         $idTim = $pesanan->pengerjaan->whereNull('dilepas_at')->pluck('id_mekanik');
         $calonPembantu = $daftarMekanik->whereNotIn('id_mekanik', $idTim);
+        $idPenanggungJawab = $pesanan->pengerjaan
+            ->whereNull('dilepas_at')
+            ->firstWhere('peran', \App\Models\Pengerjaan::PERAN_PENANGGUNG_JAWAB)?->id_mekanik;
+        $calonPenanggungJawab = $daftarMekanik->where('id_mekanik', '!=', $idPenanggungJawab);
     @endphp
     @if ($bolehUbahTim && $idTim->count() < \App\Models\Pengerjaan::MEKANIK_PER_MOBIL_MAKS && $calonPembantu->isNotEmpty())
         <form id="form-tambah-pembantu" action="{{ route('admin.pesanan.mekanik.store', $pesanan) }}" method="post"
@@ -124,6 +128,33 @@
             <button type="submit"
                 class="px-4 py-2.5 rounded-xl bg-[#1F3864] hover:bg-[#152747] text-white font-bold text-xs sm:text-sm transition-all shadow-md cursor-pointer">
                 Tambah ke Tim
+            </button>
+        </form>
+    @endif
+
+    @if ($bolehUbahTim && $idPenanggungJawab !== null && $calonPenanggungJawab->isNotEmpty())
+        {{-- Alih tugas: penanggung jawab sakit atau dipindah. Pembantu di tim boleh dinaikkan. --}}
+        <form id="form-ganti-penanggung-jawab" action="{{ route('admin.pesanan.mekanik.penanggung-jawab', $pesanan) }}"
+            method="post" data-method="put"
+            class="bg-slate-50/75 border border-slate-200 rounded-xl p-4 flex flex-wrap items-end gap-3">
+            @csrf
+            <div class="flex-1 min-w-48">
+                <label for="ganti-penanggung-jawab" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                    Ganti penanggung jawab (misalnya mekanik sakit)
+                </label>
+                <select id="ganti-penanggung-jawab" name="id_mekanik" required
+                    class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-semibold shadow-sm">
+                    <option value="">— Pilih Penanggung Jawab Baru —</option>
+                    @foreach ($calonPenanggungJawab as $mekanik)
+                        <option value="{{ $mekanik->id_mekanik }}">
+                            {{ $mekanik->nama }}{{ $idTim->contains($mekanik->id_mekanik) ? ' (pembantu di tim ini)' : '' }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <button type="submit"
+                class="px-4 py-2.5 rounded-xl border border-[#1F3864] text-[#1F3864] hover:bg-[#1F3864] hover:text-white font-bold text-xs sm:text-sm transition-all cursor-pointer">
+                Ganti Penanggung Jawab
             </button>
         </form>
     @endif
