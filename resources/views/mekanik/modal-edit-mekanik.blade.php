@@ -47,16 +47,7 @@
                     class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
             </div>
 
-            <div>
-                <label for="edit-spesialis"
-                    class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
-                    Bidang Keahlian / Profesi <span class="text-rose-500">*</span>
-                </label>
-                <input type="text" id="edit-spesialis" name="spesialis" required minlength="3" maxlength="20"
-                    list="saran-spesialis" autocomplete="off"
-                    class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
-                @include('mekanik.datalist-spesialis')
-            </div>
+            @include('mekanik.pilih-keahlian', ['idDepan' => 'edit'])
 
             <div>
                 <label for="edit-no-hp-mekanik"

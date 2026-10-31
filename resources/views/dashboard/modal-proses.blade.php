@@ -68,7 +68,7 @@
                         <option value="">— Pilih Penanggung Jawab —</option>
                         @forelse ($daftarMekanik as $mekanik)
                             <option value="{{ $mekanik->id_mekanik }}">
-                                {{ $mekanik->nama }} — (Spesialis {{ ucfirst($mekanik->spesialis) }})
+                                {{ $mekanik->nama }} — (Keahlian {{ $mekanik->labelKeahlian() ?: 'belum ada' }})
                             </option>
                         @empty
                             <option value="" disabled>Belum ada mekanik aktif — tambahkan dulu di menu Mekanik</option>

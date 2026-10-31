@@ -64,7 +64,7 @@ class PesananSeeder extends Seeder
 
         Pengerjaan::create([
             'id_pesanan' => $diterima->id_pesanan,
-            'id_mekanik' => Mekanik::where('spesialis', 'kaki-kaki')->value('id_mekanik'),
+            'id_mekanik' => Mekanik::whereHas('keahlian', fn ($q) => $q->where('keahlian', 'kaki-kaki'))->value('id_mekanik'),
             'dicatat_oleh' => $admin->id_user,
             'catatan' => 'Mekanik ditetapkan, menunggu jadwal pengerjaan.',
         ]);
@@ -83,7 +83,7 @@ class PesananSeeder extends Seeder
 
         Pengerjaan::create([
             'id_pesanan' => $dikerjakan->id_pesanan,
-            'id_mekanik' => Mekanik::where('spesialis', 'mesin')->value('id_mekanik'),
+            'id_mekanik' => Mekanik::whereHas('keahlian', fn ($q) => $q->where('keahlian', 'mesin'))->value('id_mekanik'),
             'dicatat_oleh' => $admin->id_user,
             'waktu_mulai' => now()->subHours(2),
             'catatan' => 'Pemeriksaan menyeluruh sistem pembakaran.',
@@ -106,7 +106,7 @@ class PesananSeeder extends Seeder
 
         Pengerjaan::create([
             'id_pesanan' => $selesai->id_pesanan,
-            'id_mekanik' => Mekanik::where('spesialis', 'mesin')->value('id_mekanik'),
+            'id_mekanik' => Mekanik::whereHas('keahlian', fn ($q) => $q->where('keahlian', 'mesin'))->value('id_mekanik'),
             'dicatat_oleh' => $admin->id_user,
             'waktu_mulai' => now()->subDays(2)->setTime(10, 5),
             'waktu_selesai' => now()->subDays(2)->setTime(11, 30),
@@ -132,7 +132,7 @@ class PesananSeeder extends Seeder
 
         Pengerjaan::create([
             'id_pesanan' => $selesaiKedua->id_pesanan,
-            'id_mekanik' => Mekanik::where('spesialis', 'kaki-kaki')->value('id_mekanik'),
+            'id_mekanik' => Mekanik::whereHas('keahlian', fn ($q) => $q->where('keahlian', 'kaki-kaki'))->value('id_mekanik'),
             'dicatat_oleh' => $admin->id_user,
             'waktu_mulai' => now()->subDays(5)->setTime(14, 5),
             'waktu_selesai' => now()->subDays(5)->setTime(16, 0),
@@ -177,7 +177,7 @@ class PesananSeeder extends Seeder
         ];
 
         foreach ($mobilRian->take(2)->values() as $i => $mobil) {
-            [$keluhan, $namaLayanan, $spesialis] = $skenarioTelat[$i];
+            [$keluhan, $namaLayanan, $keahlian] = $skenarioTelat[$i];
             $belumDatang = $this->buatPesanan(
                 pelanggan: $rian,
                 mobil: $mobil,
@@ -191,7 +191,7 @@ class PesananSeeder extends Seeder
 
             Pengerjaan::create([
                 'id_pesanan' => $belumDatang->id_pesanan,
-                'id_mekanik' => Mekanik::where('spesialis', $spesialis)->value('id_mekanik'),
+                'id_mekanik' => Mekanik::whereHas('keahlian', fn ($q) => $q->where('keahlian', $keahlian))->value('id_mekanik'),
                 'dicatat_oleh' => $admin->id_user,
                 'catatan' => 'Menunggu kedatangan pelanggan.',
             ]);

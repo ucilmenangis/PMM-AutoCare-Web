@@ -122,7 +122,7 @@ class DeadlineController extends Controller
         $perHalaman = (int) $request->query('per_page', 15);
         $perHalaman = max(1, min(100, $perHalaman));
 
-        $paginator = Pesanan::with(['pelanggan', 'mobil', 'pengerjaan.mekanik'])
+        $paginator = Pesanan::with(['pelanggan', 'mobil', 'pengerjaan.mekanik.keahlian'])
             ->whereNotIn('status', [
                 Pesanan::STATUS_SELESAI,
                 Pesanan::STATUS_DITOLAK,

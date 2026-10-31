@@ -31,8 +31,8 @@
                     <div class="min-w-0">
                         <h3 class="font-bold text-sm text-[#1F3864] truncate">{{ $mekanik->nama }}</h3>
                         <p class="text-xs text-slate-500 mt-0.5">
-                            Spesialis:
-                            <span class="font-medium text-slate-700">{{ ucfirst($mekanik->spesialis) }}</span>
+                            Keahlian:
+                            <span class="font-medium text-slate-700">{{ $mekanik->labelKeahlian() ?: 'Belum ada keahlian' }}</span>
                         </p>
                         @if ($mekanik->no_hp)
                             <p class="text-[11px] text-slate-400 mt-0.5">{{ $mekanik->no_hp }}</p>

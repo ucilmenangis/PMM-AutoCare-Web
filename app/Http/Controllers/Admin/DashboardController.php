@@ -99,7 +99,8 @@ class DashboardController extends Controller
      */
     private function daftarMekanik(): Collection
     {
-        return Mekanik::withCount(['pengerjaan as tugas_berjalan' => fn ($query) => $query->tugasBerjalan()])
+        return Mekanik::with('keahlian')
+            ->withCount(['pengerjaan as tugas_berjalan' => fn ($query) => $query->tugasBerjalan()])
             ->where('aktif', true)
             ->orderBy('nama')
             ->get();

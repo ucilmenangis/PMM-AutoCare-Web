@@ -48,9 +48,9 @@
                                     </span>
                                 </p>
                                 <p class="text-xs text-slate-500">
-                                    Spesialis
+                                    Keahlian
                                     <span class="font-medium text-slate-700">
-                                        {{ ucfirst($tugas->mekanik?->spesialis ?? '—') }}
+                                        {{ $tugas->mekanik?->labelKeahlian() ?: '—' }}
                                     </span>
                                 </p>
                             </div>
@@ -121,7 +121,7 @@
                     class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-semibold shadow-sm">
                     <option value="">— Pilih Mekanik —</option>
                     @foreach ($calonPembantu as $mekanik)
-                        <option value="{{ $mekanik->id_mekanik }}">{{ $mekanik->nama }} — {{ ucfirst($mekanik->spesialis) }}</option>
+                        <option value="{{ $mekanik->id_mekanik }}">{{ $mekanik->nama }} — {{ $mekanik->labelKeahlian() ?: 'belum ada keahlian' }}</option>
                     @endforeach
                 </select>
             </div>
