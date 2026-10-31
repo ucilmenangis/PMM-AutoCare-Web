@@ -90,10 +90,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const inputTerimaId = document.getElementById('input-terima-id-pesanan');
     const inputTolakId = document.getElementById('input-tolak-id-pesanan');
 
+    // Jam mulai slot pesanan yang sedang diproses (ms epoch), 0 bila tanpa slot.
+    let mulaiSlotMs = 0;
+
     function openModalPesanan(data) {
         if (!modalPesanan) return;
 
-        const { id, kode, pelanggan, terimaUrl, tolakUrl, estimasiMenit } = data;
+        const { id, kode, pelanggan, terimaUrl, tolakUrl, estimasiMenit, mulaiSlot } = data;
 
         if (pesananKodeEl) pesananKodeEl.textContent = kode || `PMM-${id}`;
         if (pesananPelangganEl) pesananPelangganEl.textContent = pelanggan || 'Pelanggan';
@@ -109,6 +112,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // sekaligus batas maksimal. Admin tetap boleh mengubah atau
         // mengosongkannya — PRD § 2.5 melarang menyimpan estimasi layanan
         // sebagai deadline tanpa koreksi.
+        mulaiSlotMs = mulaiSlot ? Date.parse(mulaiSlot) || 0 : 0;
         isiDurasiTarget(parseInt(estimasiMenit || '0', 10));
 
         // Centang pembantu dari pesanan sebelumnya tidak boleh terbawa.
@@ -232,8 +236,8 @@ document.addEventListener('DOMContentLoaded', () => {
      * Isi kolom DURASI dari saran estimasi layanan, atur batas
      * maksimalnya, dan hitung preview jam selesai.
      *
-     * Input berupa pasangan jam : menit (bukan datetime) — target selesai
-     * dihitung server dari waktu bisnis sekarang + total menit.
+     * Input berupa pasangan jam : menit (bukan datetime). Server menghitung
+     * target dari jam mulai slot bila masih nanti, atau dari sekarang.
      *
      * @param {number} estimasiMenit total estimasi layanan; 0 = belum ada saran
      */
@@ -263,7 +267,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
-     * Preview jam selesai = waktu bisnis sekarang + durasi yang diketik.
+     * Preview jam selesai, aturan sama dengan server: hitung mundur mulai
+     * dari jam mulai slot bila mobil dijadwalkan datang nanti, atau sekarang.
      */
     function perbaruiPreviewSelesai() {
         const elPreview = document.getElementById('terima-selesai-preview');
@@ -278,15 +283,23 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const selesai = new Date(Date.now() + menit * 60 * 1000);
+        const zona = terimaDurasiWrap?.dataset.businessTimezone || 'Asia/Jakarta';
+        const dasarDariSlot = mulaiSlotMs > Date.now();
+        const selesai = new Date((dasarDariSlot ? mulaiSlotMs : Date.now()) + menit * 60 * 1000);
+        const tanggal = (waktu) => new Intl.DateTimeFormat('en-CA', { timeZone: zona }).format(waktu);
         const jam = new Intl.DateTimeFormat('en-GB', {
-            timeZone: terimaDurasiWrap?.dataset.businessTimezone || 'Asia/Jakarta',
+            timeZone: zona,
             hour: '2-digit',
             minute: '2-digit',
             hour12: false,
         }).format(selesai);
+        const hari = tanggal(selesai) === tanggal(new Date())
+            ? ''
+            : new Intl.DateTimeFormat('id-ID', { timeZone: zona, weekday: 'long', day: 'numeric', month: 'short' })
+                .format(selesai) + ', ';
 
-        elPreview.textContent = `Perkiraan selesai: ${jam} WIB`;
+        elPreview.textContent = `Perkiraan selesai: ${hari}${jam} WIB`
+            + (dasarDariSlot ? ' (dihitung dari jam kedatangan mobil)' : '');
     }
 
     // Angka di luar batas dipangkas saat diketik & saat fokus lepas,
@@ -350,7 +363,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 mobil: this.dataset.mobil,
                 terimaUrl: this.dataset.terimaUrl,
                 tolakUrl: this.dataset.tolakUrl,
-                estimasiMenit: this.dataset.estimasiMenit
+                estimasiMenit: this.dataset.estimasiMenit,
+                mulaiSlot: this.dataset.mulaiSlot
             };
             openModalPesanan(data);
         });

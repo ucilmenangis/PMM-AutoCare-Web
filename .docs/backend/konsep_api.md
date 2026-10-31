@@ -890,6 +890,7 @@ Rincian nota digital (jasa + sparepart yang disetujui + total + status pembayara
     "kode_pesanan": "PMM-20260918-001",
     "status": "selesai",
     "tanggal_slot": "2026-09-18",
+    "waktu_selesai": "2026-09-18T03:10:00Z",
     "mobil": { "plat_nomor": "N 5678 CD", "merk": "Honda", "tipe": "Brio" },
     "detail_layanan": [
       { "nama_layanan": "Ganti Oli Mesin", "jumlah": 1, "harga_jasa": 150000.00, "subtotal": 150000.00 }
@@ -918,6 +919,8 @@ Error: `NOT_FOUND` (404), `FORBIDDEN` (403).
 > **Aturan database:** `total_biaya` tidak dihitung ulang di sini — dibaca dari `pesanan.total_biaya`. Nilai itu dijaga konsisten oleh server setiap kali detail layanan/sparepart berubah (lihat `konsep_database.md` § 5).
 
 `pembayaran` bernilai `null` selama belum dibayar. Bentuk yang sama juga ada di `GET /api/v1/pesanan/{id}`.
+
+`waktu_selesai` (UTC) adalah kapan servis ditandai selesai, dibaca dari riwayat status `selesai`. Tanggal di nota memakai nilai ini, bukan `tanggal_slot`: mobil bisa dikerjakan di luar jadwal, dan pesanan walk-in tidak punya slot (`tanggal_slot` bernilai `null`).
 
 ### 8.2 Persetujuan sparepart tambahan
 
@@ -1000,3 +1003,4 @@ Berikut hal yang belum terkunci dan perlu keputusan (mungkin dari dosen/tim). Ja
 | 2026-10-29 | Penugasan berisi `peran` (`penanggung_jawab`/`pembantu`) dan `dilepas`; satu mobil 1 sampai 3 mekanik (§ 6.3). |
 | 2026-10-30 | Persetujuan sparepart punya batas waktu: `batas_jawab_at`, `ditolak_otomatis`, error `PERSETUJUAN_KEDALUWARSA` (§ 8.2). |
 | 2026-10-30 | Riwayat status mengirim `judul`; pesanan diterima bisa dibatalkan karena pelanggan tidak datang atau dijadikan walk-in saat terlambat (§ 6.4); catatan pembayaran yang salah bisa dibatalkan admin dengan alasan, jejaknya di riwayat `pembayaran_dibatalkan` (§ 8.3). |
+| 2026-10-31 | Nota mengirim `waktu_selesai` (§ 8.1). Deadline yang ditetapkan saat pesanan diterima dihitung dari jam mulai slot bila slot masih nanti, atau dari sekarang bila slot sudah mulai atau tanpa slot; `target_selesai_at` tidak lagi bisa jatuh sebelum mobil datang. |

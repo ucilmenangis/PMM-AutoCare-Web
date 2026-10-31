@@ -17,6 +17,8 @@ use Illuminate\Http\Request;
  *
  * Rincian tagihan: jasa, sparepart yang disetujui, total, dan status pembayaran.
  * Pembayaran dicatat admin di bengkel, tidak ada payment gateway.
+ * `waktu_selesai` adalah kapan servis selesai; tanggal nota memakai ini, bukan
+ * jadwal slot, karena mobil bisa datang lebih awal dan walk-in tidak punya slot.
  */
 class NotaController extends Controller
 {
@@ -47,12 +49,17 @@ class NotaController extends Controller
         // nilainya dijaga konsisten server saat rincian berubah.
         $subtotalJasa = (float) $pesanan->detailLayanan->sum('subtotal');
         $subtotalSparepart = (float) $pesanan->detailSparepart->sum('subtotal');
+        $selesai = $pesanan->riwayatStatus()
+            ->where('status', Pesanan::STATUS_SELESAI)
+            ->reorder('waktu', 'desc')
+            ->first();
 
         return ApiResponse::success([
             'id_pesanan' => $pesanan->id_pesanan,
             'kode_pesanan' => $pesanan->kode_pesanan,
             'status' => $pesanan->status,
             'tanggal_slot' => $pesanan->slot?->tanggal?->format('Y-m-d'),
+            'waktu_selesai' => $selesai?->waktu?->copy()->utc()->toIso8601ZuluString(),
             'mobil' => $pesanan->mobil ? [
                 'plat_nomor' => $pesanan->mobil->plat_nomor,
                 'merk' => $pesanan->mobil->merk,

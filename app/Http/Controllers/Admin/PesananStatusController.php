@@ -95,11 +95,16 @@ class PesananStatusController extends Controller
             "Pesanan {$pesanan->kode_pesanan} Anda telah diterima dan mekanik telah ditugaskan.",
         );
 
-        // Deadline opsional: diisi DURASI menit, bukan tanggal selesai.
+        // Deadline opsional: diisi DURASI menit. Hitung mundur mulai saat mobil
+        // dijadwalkan datang, supaya pesanan besok tidak lewat target hari ini.
         if ($data['durasi_target_menit'] !== null) {
+            $sekarang = WaktuBisnis::sekarang();
+            $mulaiSlot = $pesanan->waktuMulaiSlot();
+            $dasar = $mulaiSlot !== null && $mulaiSlot->isAfter($sekarang) ? $mulaiSlot : $sekarang;
+
             $this->deadlineService->setDeadline(
                 pesanan: $pesanan,
-                target: WaktuBisnis::sekarang()->addMinutes($data['durasi_target_menit'])->utc(),
+                target: $dasar->addMinutes($data['durasi_target_menit'])->utc(),
                 threshold: $data['red_threshold_minutes'],
                 idUser: $request->user()->id_user,
             );

@@ -5,14 +5,18 @@ namespace Tests\Feature\Deadline;
 use App\Models\Mekanik;
 use App\Models\Pesanan;
 use App\Services\DeadlineService;
+use App\Support\WaktuBisnis;
+use Carbon\Carbon;
+use Illuminate\Testing\TestResponse;
 
 /**
  * Penetapan deadline lewat aksi admin "Terima Pesanan" (keputusan PO no.1).
  *
  * Deadline ditetapkan SAAT pesanan diterima, bukan saat mekanik mulai.
- * Form admin mengirim DURASI dalam menit; target dihitung server dari waktu
- * bisnis sekarang + durasi, tanpa komponen tanggal. Bila dikosongkan, pesanan
- * tetap diterima dan mobile menerima `deadline: null`.
+ * Form admin mengirim DURASI dalam menit. Hitung mundur dimulai saat mobil
+ * dijadwalkan datang: jam mulai slot bila masih nanti, atau sekarang bila slot
+ * sudah mulai atau pesanan tanpa slot. Bila dikosongkan, pesanan tetap diterima
+ * dan mobile menerima `deadline: null`.
  */
 class DeadlineSaatTerimaTest extends DeadlineTestCase
 {
@@ -33,14 +37,7 @@ class DeadlineSaatTerimaTest extends DeadlineTestCase
 
     public function test_admin_dapat_menetapkan_deadline_saat_menerima_pesanan(): void
     {
-        $sebelum = now();
-
-        $response = $this->actingAs($this->admin)
-            ->postJson("/admin/pesanan/{$this->pesanan->id_pesanan}/terima", [
-                'id_mekanik' => $this->mekanik->id_mekanik,
-                'durasi_target_menit' => 45,
-                'red_threshold_minutes' => 30,
-            ]);
+        $response = $this->terimaDenganDurasi(45, threshold: 30);
 
         $response->assertOk()->assertJsonPath('status', 'success');
 
@@ -49,10 +46,61 @@ class DeadlineSaatTerimaTest extends DeadlineTestCase
         $this->assertSame(1, $this->pesanan->deadline_version);
         $this->assertSame(30, $this->pesanan->red_threshold_minutes);
         $this->assertNotNull($this->pesanan->target_selesai_at);
+    }
 
-        // Target ≈ 45 menit dari waktu request.
-        $this->assertGreaterThanOrEqual(44 * 60, $sebelum->diffInSeconds($this->pesanan->target_selesai_at));
-        $this->assertLessThanOrEqual(47 * 60, $sebelum->diffInSeconds($this->pesanan->target_selesai_at));
+    /**
+     * Mobil dijadwalkan besok 08:00: target dihitung dari jam itu, bukan dari
+     * saat admin menekan Terima, supaya pesanan tidak "lewat target" sebelum
+     * mobilnya datang.
+     */
+    public function test_target_dihitung_dari_jam_mulai_slot_bila_mobil_datang_nanti(): void
+    {
+        $mulaiSlot = WaktuBisnis::gabung($this->pesanan->slot->tanggal, '08:00');
+
+        $this->terimaDenganDurasi(45)->assertOk();
+
+        $this->assertTargetSama($mulaiSlot->copy()->addMinutes(45));
+    }
+
+    /** Slot sudah mulai (mobil sudah di bengkel): target dihitung dari sekarang. */
+    public function test_target_dihitung_dari_sekarang_bila_slot_sudah_mulai(): void
+    {
+        $slot = $this->pesanan->slot;
+        $slot->update(['tanggal' => today()->toDateString(), 'jam_mulai' => '08:00', 'jam_selesai' => '10:00']);
+        $this->travelTo(WaktuBisnis::gabung(today()->toDateString(), '09:00'));
+
+        $this->terimaDenganDurasi(45)->assertOk();
+
+        $this->assertTargetSama(WaktuBisnis::sekarang()->addMinutes(45));
+    }
+
+    /** Pesanan tanpa slot (walk-in): target dihitung dari sekarang. */
+    public function test_target_walk_in_dihitung_dari_sekarang(): void
+    {
+        $this->pesanan->update(['id_slot' => null]);
+        $this->travelTo(now()->startOfMinute());
+
+        $this->terimaDenganDurasi(45)->assertOk();
+
+        $this->assertTargetSama(WaktuBisnis::sekarang()->addMinutes(45));
+    }
+
+    private function terimaDenganDurasi(int $menit, ?int $threshold = null): TestResponse
+    {
+        return $this->actingAs($this->admin)
+            ->postJson("/admin/pesanan/{$this->pesanan->id_pesanan}/terima", array_filter([
+                'id_mekanik' => $this->mekanik->id_mekanik,
+                'durasi_target_menit' => $menit,
+                'red_threshold_minutes' => $threshold,
+            ], fn ($nilai) => $nilai !== null));
+    }
+
+    private function assertTargetSama(Carbon $harapan): void
+    {
+        $this->assertSame(
+            $harapan->copy()->utc()->format('Y-m-d H:i'),
+            $this->pesanan->fresh()->target_selesai_at->copy()->utc()->format('Y-m-d H:i'),
+        );
     }
 
     /**

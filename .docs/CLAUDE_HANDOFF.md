@@ -39,6 +39,13 @@ Diperbarui 30 Oktober 2026. Dicek langsung ke kode.
 - `RiwayatStatus::judul()` memberi judul timeline per jenis peristiwa; dipakai panel web dan dikirim API sebagai `judul`.
 - Laporan pemilik web (`/admin/laporan`, dari branch Alif `feat/laporan-owner`, di-merge 30 Okt). Perhitungan bersama API dan web ada di `ReportService`: pendapatan dari pembayaran lunas menurut `waktu_bayar`; produktivitas menghitung pesanan menurut `waktu_mulai` mekanik pertama, bukan baris `tb_pengerjaan`; aturan rentang di `ReportService::masalahRentang()`. Halaman tidak me-redirect saat filter ditolak, karena redirect ke URL sebelumnya bisa berputar.
 
+## Perubahan 31 Oktober 2026
+
+- Deadline saat terima pesanan dihitung dari `Pesanan::waktuMulaiSlot()` bila slot masih nanti, atau dari sekarang bila slot sudah mulai atau tanpa slot (`PesananStatusController::simpanPenerimaan`). Pratinjau modal terima (`perbaruiPreviewSelesai` di `app.js`) memakai aturan sama lewat `data-mulai-slot` di tiga tombol Proses Pesanan.
+- Nota API mengirim `waktu_selesai` (riwayat status `selesai` terakhir); aplikasi memakainya sebagai tanggal servis.
+- Verifikasi aplikasi lengkap dengan APK rilis ada di `.docs/SKRIP_DEMO.md` bagian 6. Kasus nyata berstatus `belum` di `.docs/EXCEPTION_FLOW_DAN_UI.md`: mobil bekas (plat terdaftar di akun lain), lupa password, keluhan hilang saat menekan kembali. PMM buka setiap hari, jadi slot hari Minggu memang benar.
+- Pencarian global di navbar (Alif, `PencarianController`, `Pesanan::scopeCari`) di-merge 31 Okt tanpa konflik isi; dicek di browser bersama pratinjau modal terima.
+
 ## Migration
 
 Semua migration bersifat additive. `2026_10_29_010313_add_status_persetujuan_to_tb_detail_sparepart_table`: baris lama otomatis `disetujui`. `2026_10_29_064727_add_peran_dan_dilepas_to_tb_pengerjaan_table`: baris lama menjadi penanggung jawab. `2026_10_30_070929_add_batas_jawab_to_tb_detail_sparepart_table`: kolom baru nullable. Di server: backup, lalu `php artisan migrate`. Jangan pernah `migrate:fresh` di database yang berisi data.
