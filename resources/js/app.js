@@ -2140,6 +2140,213 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // ---- Pencarian global: autocomplete pesanan (debounce + loading + kosong) ----
+    const formCariGlobal = document.getElementById('pencarian-global');
+    const inputCariGlobal = document.getElementById('cari-pesanan');
+    const panelCariGlobal = document.getElementById('hasil-pencarian-global');
+
+    if (formCariGlobal && inputCariGlobal && panelCariGlobal) {
+        const JEDA_CARI = 350;
+        const MIN_KARAKTER = 2;
+        const WARNA_STATUS = {
+            menunggu: 'bg-amber-50 text-amber-800 border-amber-200',
+            diterima: 'bg-blue-50 text-blue-700 border-blue-200',
+            dikerjakan: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+            selesai: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+            ditolak: 'bg-rose-50 text-rose-700 border-rose-200',
+            dibatalkan: 'bg-slate-100 text-slate-600 border-slate-200',
+        };
+
+        let kataKunci = '';
+        let hasilTerakhir = [];
+        let indeksAktif = -1;
+        let timerCari = null;
+        let pengendaliPermintaan = null;
+
+        function tutupPanelCari() {
+            panelCariGlobal.hidden = true;
+            panelCariGlobal.replaceChildren();
+            inputCariGlobal.setAttribute('aria-expanded', 'false');
+            inputCariGlobal.removeAttribute('aria-activedescendant');
+            indeksAktif = -1;
+        }
+
+        function bukaPanelCari() {
+            panelCariGlobal.hidden = false;
+            inputCariGlobal.setAttribute('aria-expanded', 'true');
+        }
+
+        function buatPesanPanel(teks, memuat = false) {
+            hasilTerakhir = [];
+            indeksAktif = -1;
+            inputCariGlobal.removeAttribute('aria-activedescendant');
+            panelCariGlobal.replaceChildren();
+
+            const li = document.createElement('li');
+            li.setAttribute('role', 'presentation');
+            li.className = 'flex items-center gap-2 px-3.5 py-3 text-xs text-slate-500';
+
+            if (memuat) {
+                const spinner = document.createElement('span');
+                spinner.className = 'w-3.5 h-3.5 rounded-full border-2 border-slate-300 border-t-[#1F3864] animate-spin';
+                spinner.setAttribute('aria-hidden', 'true');
+                li.appendChild(spinner);
+            }
+
+            li.appendChild(document.createTextNode(teks));
+            panelCariGlobal.appendChild(li);
+            bukaPanelCari();
+        }
+
+        function sorotOpsi(indeks) {
+            const opsi = [...panelCariGlobal.querySelectorAll('[role="option"]')];
+
+            opsi.forEach((li, i) => {
+                const aktif = i === indeks;
+                li.setAttribute('aria-selected', aktif ? 'true' : 'false');
+                li.firstElementChild?.classList.toggle('bg-slate-100', aktif);
+            });
+
+            indeksAktif = indeks;
+            const terpilih = opsi[indeks];
+
+            if (terpilih) {
+                inputCariGlobal.setAttribute('aria-activedescendant', terpilih.id);
+                terpilih.scrollIntoView({ block: 'nearest' });
+            }
+        }
+
+        function renderHasil(hasil, kata) {
+            panelCariGlobal.replaceChildren();
+            hasilTerakhir = hasil;
+            indeksAktif = -1;
+            inputCariGlobal.removeAttribute('aria-activedescendant');
+
+            if (hasil.length === 0) {
+                buatPesanPanel(`Tidak ditemukan hasil untuk “${kata}”. Periksa ejaan atau coba kata kunci lain.`);
+
+                return;
+            }
+
+            hasil.forEach((item, i) => {
+                const li = document.createElement('li');
+                li.id = `hasil-pencarian-global-item-${i}`;
+                li.setAttribute('role', 'option');
+                li.setAttribute('aria-selected', 'false');
+
+                const tautan = document.createElement('a');
+                tautan.href = item.url;
+                tautan.className = 'flex flex-col gap-0.5 px-3.5 py-2.5 transition-colors hover:bg-slate-50 focus:outline-none focus:bg-slate-100';
+
+                const barisAtas = document.createElement('span');
+                barisAtas.className = 'flex items-center justify-between gap-3';
+
+                const kode = document.createElement('span');
+                kode.className = 'font-bold text-xs text-[#1F3864]';
+                kode.textContent = item.kode;
+
+                const chip = document.createElement('span');
+                chip.className = `inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${WARNA_STATUS[item.status] || WARNA_STATUS.dibatalkan}`;
+                chip.textContent = item.label_status;
+
+                barisAtas.append(kode, chip);
+
+                const detail = document.createElement('span');
+                detail.className = 'text-[11px] text-slate-500 truncate';
+                detail.textContent = `${item.pelanggan} · ${item.plat}${item.waktu ? ' · ' + item.waktu : ''}`;
+
+                tautan.append(barisAtas, detail);
+                li.appendChild(tautan);
+                panelCariGlobal.appendChild(li);
+            });
+
+            const liSemua = document.createElement('li');
+            liSemua.setAttribute('role', 'presentation');
+            liSemua.className = 'border-t border-slate-100';
+
+            const tautanSemua = document.createElement('a');
+            const url = new URL(formCariGlobal.action, window.location.origin);
+            url.searchParams.set('q', kata);
+            tautanSemua.href = url.toString();
+            tautanSemua.className = 'block px-3.5 py-2.5 text-xs font-semibold text-[#1F3864] hover:bg-slate-50';
+            tautanSemua.textContent = 'Lihat semua hasil di daftar pesanan';
+
+            liSemua.appendChild(tautanSemua);
+            panelCariGlobal.appendChild(liSemua);
+            bukaPanelCari();
+        }
+
+        async function ambilHasil(kata) {
+            pengendaliPermintaan?.abort();
+            const pengendali = new AbortController();
+            pengendaliPermintaan = pengendali;
+
+            buatPesanPanel('Mencari pesanan…', true);
+
+            try {
+                const respons = await fetch(`/admin/cari?q=${encodeURIComponent(kata)}`, {
+                    headers: { 'Accept': 'application/json' },
+                    signal: pengendali.signal
+                });
+
+                if (!respons.ok) throw new Error(`HTTP ${respons.status}`);
+
+                const data = await respons.json();
+
+                if (kata !== kataKunci) return;
+
+                renderHasil(Array.isArray(data.hasil) ? data.hasil : [], kata);
+            } catch (err) {
+                if (err.name === 'AbortError' || kata !== kataKunci) return;
+
+                buatPesanPanel('Gagal memuat hasil pencarian. Silakan coba lagi.');
+            }
+        }
+
+        inputCariGlobal.addEventListener('input', function () {
+            kataKunci = this.value.trim();
+            clearTimeout(timerCari);
+
+            if (kataKunci.length < MIN_KARAKTER) {
+                pengendaliPermintaan?.abort();
+                tutupPanelCari();
+
+                return;
+            }
+
+            timerCari = setTimeout(() => ambilHasil(kataKunci), JEDA_CARI);
+        });
+
+        inputCariGlobal.addEventListener('keydown', function (e) {
+            if (panelCariGlobal.hidden) return;
+
+            const jumlah = hasilTerakhir.length;
+
+            if (e.key === 'ArrowDown' && jumlah > 0) {
+                e.preventDefault();
+                sorotOpsi((indeksAktif + 1) % jumlah);
+            } else if (e.key === 'ArrowUp' && jumlah > 0) {
+                e.preventDefault();
+                sorotOpsi(indeksAktif <= 0 ? jumlah - 1 : indeksAktif - 1);
+            } else if (e.key === 'Enter' && indeksAktif >= 0) {
+                e.preventDefault();
+                window.location.href = hasilTerakhir[indeksAktif].url;
+            } else if (e.key === 'Escape') {
+                tutupPanelCari();
+            }
+        });
+
+        inputCariGlobal.addEventListener('focus', function () {
+            if (kataKunci.length >= MIN_KARAKTER && hasilTerakhir.length > 0 && panelCariGlobal.hidden) {
+                renderHasil(hasilTerakhir, kataKunci);
+            }
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!formCariGlobal.contains(e.target)) tutupPanelCari();
+        });
+    }
+
     // ---- Menu akun: dropdown Profil + Keluar ----
     const menuAkun = document.querySelector('[data-akun-menu]');
 

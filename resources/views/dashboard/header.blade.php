@@ -50,7 +50,11 @@
                     </div>
                     <input type="search" id="cari-pesanan" name="q"
                         placeholder="Cari pesanan / pelanggan / plat nomor…"
+                        autocomplete="off" role="combobox" aria-autocomplete="list" aria-haspopup="listbox"
+                        aria-expanded="false" aria-controls="hasil-pencarian-global"
                         class="w-full pl-10 pr-4 py-2 bg-white/10 text-white placeholder-slate-300 text-sm rounded-xl border border-white/15 focus:outline-none focus:ring-2 focus:ring-[#E5A919] focus:bg-white focus:text-slate-900 transition-all duration-200">
+                    <ul id="hasil-pencarian-global" role="listbox" aria-label="Hasil pencarian pesanan" hidden
+                        class="absolute inset-x-0 top-full z-50 mt-2 max-h-80 overflow-y-auto rounded-xl border border-slate-200 bg-white text-slate-800 shadow-2xl"></ul>
                 </div>
             </form>
 

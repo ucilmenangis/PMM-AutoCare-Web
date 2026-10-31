@@ -49,13 +49,7 @@ class PesananController extends Controller
 
         $pesanan = Pesanan::with(['pelanggan', 'mobil', 'slot'])
             ->when($status, fn ($q) => $q->where('status', $status))
-            ->when($pencarian, function ($q) use ($pencarian) {
-                $q->where(function ($sub) use ($pencarian) {
-                    $sub->where('kode_pesanan', 'like', "%{$pencarian}%")
-                        ->orWhereHas('pelanggan', fn ($p) => $p->where('nama', 'like', "%{$pencarian}%"))
-                        ->orWhereHas('mobil', fn ($m) => $m->where('plat_nomor', 'like', "%{$pencarian}%"));
-                });
-            })
+            ->when($pencarian, fn ($q) => $q->cari($pencarian))
             // "Lewat Deadline": hanya pesanan non-terminal yang targetnya sudah lewat.
             ->when($lewatDeadline, function ($q) {
                 $q->whereNotNull('target_selesai_at')

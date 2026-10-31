@@ -106,6 +106,19 @@ class Pesanan extends Model
         return $query->orderByDesc('waktu_pesan');
     }
 
+    /**
+     * Cari pesanan lewat kode pesanan, nama pelanggan, atau plat nomor.
+     * Dipakai daftar pesanan admin dan autocomplete pencarian global.
+     */
+    public function scopeCari(Builder $query, string $kata): Builder
+    {
+        return $query->where(function (Builder $sub) use ($kata) {
+            $sub->where('kode_pesanan', 'like', "%{$kata}%")
+                ->orWhereHas('pelanggan', fn (Builder $p) => $p->where('nama', 'like', "%{$kata}%"))
+                ->orWhereHas('mobil', fn (Builder $m) => $m->where('plat_nomor', 'like', "%{$kata}%"));
+        });
+    }
+
     public function pelanggan(): BelongsTo
     {
         return $this->belongsTo(Pelanggan::class, 'id_pelanggan', 'id_pelanggan');
