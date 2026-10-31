@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\LaporanController;
 use App\Http\Controllers\Admin\MekanikController;
+use App\Http\Controllers\Admin\PelangganController;
 use App\Http\Controllers\Admin\PembayaranController;
 use App\Http\Controllers\Admin\PencarianController;
 use App\Http\Controllers\Admin\PenugasanMekanikController;
@@ -49,6 +50,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ->name('pesanan.show');
         Route::get('/sparepart', [SparepartController::class, 'index'])->name('sparepart.index');
         Route::get('/mekanik', [MekanikController::class, 'index'])->name('mekanik.index');
+        Route::get('/pelanggan', [PelangganController::class, 'index'])->name('pelanggan.index');
         Route::get('/cari', [PencarianController::class, 'index'])->middleware('throttle:60,1')->name('cari');
         Route::get('/profil', [ProfilController::class, 'show'])->name('profil.show');
         // Profil milik sendiri: pemilik juga boleh mengubah data dan password-nya.
@@ -60,6 +62,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
             // mengedit kuota/waktu dan membuka-menutup slot.
             Route::put('/slot/{slot}', [SlotController::class, 'update'])->name('slot.update');
             Route::patch('/slot/{slot}/toggle', [SlotController::class, 'toggle'])->name('slot.toggle');
+            // Pelanggan & Kendaraan: pindah pemilik mobil bekas dan reset password lupa.
+            Route::post('/mobil/{mobil}/pindah', [PelangganController::class, 'pindahMobil'])
+                ->whereNumber('mobil')
+                ->name('mobil.pindah');
+            Route::post('/pelanggan/{pelanggan}/reset-password', [PelangganController::class, 'resetPassword'])
+                ->whereNumber('pelanggan')
+                ->middleware('throttle:10,1')
+                ->name('pelanggan.reset-password');
 
             Route::get('/pesanan/buat', [PesananController::class, 'create'])->name('pesanan.create');
             Route::post('/pesanan', [PesananController::class, 'store'])->name('pesanan.store');

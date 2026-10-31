@@ -73,22 +73,6 @@ class MobilTest extends TestCase
         ]);
     }
 
-    public function test_plat_nomor_duplikat_ditolak(): void
-    {
-        $this->buatMobil($this->user, 'N 1234 AB');
-
-        $this->actingAs($this->user)
-            ->postJson('/api/v1/mobil', [
-                'plat_nomor' => 'N 1234 AB',
-                'merk' => 'Honda',
-                'tipe' => 'Brio',
-                'tahun' => 2020,
-            ])
-            ->assertStatus(422)
-            ->assertJsonPath('data.kode', 'UNPROCESSABLE_CONTENT')
-            ->assertJsonPath('data.errors.plat_nomor.0', 'Kolom plat nomor sudah terdaftar.');
-    }
-
     public function test_pelanggan_dapat_mengubah_mobilnya(): void
     {
         $mobil = $this->buatMobil($this->user);

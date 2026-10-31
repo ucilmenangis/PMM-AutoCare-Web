@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Rules\PlatBelumTerdaftar;
 use App\Support\ValidasiNama;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -15,7 +16,10 @@ class StoreMobilRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'plat_nomor' => ['required', 'string', 'max:20', 'regex:'.ValidasiNama::POLA_PLAT, 'unique:tb_mobil,plat_nomor'],
+            'plat_nomor' => [
+                'required', 'string', 'max:20', 'regex:'.ValidasiNama::POLA_PLAT,
+                new PlatBelumTerdaftar($this->user()->pelanggan->id_pelanggan),
+            ],
             'merk' => ['required', 'string', 'max:50', 'regex:'.ValidasiNama::POLA],
             'tipe' => ['required', 'string', 'max:50', 'regex:'.ValidasiNama::POLA],
             'tahun' => ['required', 'integer', 'digits:4', 'min:1900', 'max:'.(date('Y') + 1)],

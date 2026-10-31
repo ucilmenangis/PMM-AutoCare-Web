@@ -2474,4 +2474,111 @@ document.addEventListener('DOMContentLoaded', () => {
         startTimer();
     }
 
+    // =====================================================================
+    // PELANGGAN & KENDARAAN: pindah pemilik mobil bekas, reset password
+    // =====================================================================
+    const modalPindahMobil = document.getElementById('modal-pindah-mobil');
+    const formPindahMobil = document.getElementById('form-pindah-mobil');
+
+    if (modalPindahMobil && formPindahMobil) {
+        const kartuPindah = document.getElementById('modal-pindah-mobil-card');
+        const inputPemilikBaru = document.getElementById('pindah-id-pelanggan');
+        let semuaPelanggan = [];
+        try {
+            semuaPelanggan = JSON.parse(document.getElementById('data-pelanggan-pindah')?.textContent || '[]');
+        } catch (err) {
+            console.error('Data pelanggan tidak terbaca:', err);
+        }
+        // Isi diganti tiap modal dibuka supaya pemilik saat ini tidak bisa dipilih.
+        const pilihanPemilik = [];
+        const pemilikBaru = pasangPilihCari({
+            id: 'pilih-pemilik-baru',
+            inputNilai: inputPemilikBaru,
+            data: pilihanPemilik,
+            teksCari: p => `${p.nama} ${p.no_hp || ''}`,
+            judul: p => p.nama,
+            info: p => p.no_hp || '',
+            labelTerpilih: p => `${p.nama} · ${p.no_hp || ''}`,
+            teksKosong: 'Pelanggan tidak ditemukan',
+        });
+
+        document.querySelectorAll('.btn-pindah-mobil').forEach(btn => {
+            btn.addEventListener('click', () => {
+                pilihanPemilik.splice(0, pilihanPemilik.length,
+                    ...semuaPelanggan.filter(p => String(p.id) !== btn.dataset.idPemilik));
+                pemilikBaru?.kosongkan();
+                formPindahMobil.reset();
+                formPindahMobil.dataset.url = btn.dataset.url;
+                document.getElementById('pindah-mobil-ringkas').textContent =
+                    `${btn.dataset.plat} · ${btn.dataset.mobil} · pemilik sekarang ${btn.dataset.pemilik}`;
+                bukaModal(modalPindahMobil, kartuPindah);
+            });
+        });
+        document.querySelectorAll('.btn-tutup-pindah-mobil').forEach(btn =>
+            btn.addEventListener('click', () => tutupModal(modalPindahMobil, kartuPindah)));
+
+        formPindahMobil.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!inputPemilikBaru.value) {
+                notify.warning('Pilih pemilik baru terlebih dahulu.', { title: 'Pemilik Belum Dipilih' });
+                return;
+            }
+            const tombol = formPindahMobil.querySelector('button[type="submit"]');
+            if (tombol) tombol.disabled = true;
+            const berhasil = await kirimForm(formPindahMobil, 'Mobil berhasil dipindah.', 'Pemilik Diganti', () => {
+                tutupModal(modalPindahMobil, kartuPindah);
+                reloadAfter();
+            });
+            if (!berhasil && tombol) tombol.disabled = false;
+        });
+    }
+
+    const modalResetPassword = document.getElementById('modal-reset-password');
+
+    if (modalResetPassword) {
+        const kartuReset = document.getElementById('modal-reset-password-card');
+        const tahapKonfirmasi = document.getElementById('reset-password-konfirmasi');
+        const tahapHasil = document.getElementById('reset-password-hasil');
+        const tombolBuat = document.getElementById('btn-buat-password-sementara');
+        let urlReset = '';
+
+        document.querySelectorAll('.btn-reset-password').forEach(btn => {
+            btn.addEventListener('click', () => {
+                urlReset = btn.dataset.url;
+                document.getElementById('reset-password-nama').textContent = btn.dataset.nama;
+                document.getElementById('reset-password-teks').textContent = '';
+                tahapKonfirmasi.classList.remove('hidden');
+                tahapHasil.classList.add('hidden');
+                tombolBuat.disabled = false;
+                bukaModal(modalResetPassword, kartuReset);
+            });
+        });
+        document.querySelectorAll('.btn-tutup-reset-password').forEach(btn =>
+            btn.addEventListener('click', () => tutupModal(modalResetPassword, kartuReset)));
+
+        // Password sementara tampil di modal (bukan toast) agar sempat dibacakan.
+        tombolBuat.addEventListener('click', async () => {
+            tombolBuat.disabled = true;
+            try {
+                const respons = await fetch(urlReset, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
+                });
+                const data = await respons.json().catch(() => ({}));
+                if (!respons.ok) {
+                    notify.error(data.message || 'Password gagal direset.', { title: 'Gagal' });
+                    tombolBuat.disabled = false;
+                    return;
+                }
+                document.getElementById('reset-password-teks').textContent = data.password_sementara;
+                tahapKonfirmasi.classList.add('hidden');
+                tahapHasil.classList.remove('hidden');
+            } catch (err) {
+                console.error('Error reset password:', err);
+                notify.error('Gagal terhubung ke server. Silakan coba lagi.', { title: 'Koneksi Bermasalah' });
+                tombolBuat.disabled = false;
+            }
+        });
+    }
+
 });

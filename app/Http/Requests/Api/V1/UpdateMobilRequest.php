@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Rules\PlatBelumTerdaftar;
 use App\Support\ValidasiNama;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class UpdateMobilRequest extends FormRequest
 {
@@ -18,7 +18,7 @@ class UpdateMobilRequest extends FormRequest
         return [
             'plat_nomor' => [
                 'required', 'string', 'max:20', 'regex:'.ValidasiNama::POLA_PLAT,
-                Rule::unique('tb_mobil', 'plat_nomor')->ignore($this->route('id'), 'id_mobil'),
+                new PlatBelumTerdaftar($this->user()->pelanggan->id_pelanggan, (int) $this->route('id')),
             ],
             'merk' => ['required', 'string', 'max:50', 'regex:'.ValidasiNama::POLA],
             'tipe' => ['required', 'string', 'max:50', 'regex:'.ValidasiNama::POLA],
