@@ -18,6 +18,7 @@
 /.zed
 /test
 /auth.json
+/.opencode
 /node_modules
 /public/build
 /public/fonts-manifest.dev.json

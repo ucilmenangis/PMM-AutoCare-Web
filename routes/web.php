@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\LaporanController;
 use App\Http\Controllers\Admin\MekanikController;
 use App\Http\Controllers\Admin\PembayaranController;
+use App\Http\Controllers\Admin\PencarianController;
 use App\Http\Controllers\Admin\PenugasanMekanikController;
 use App\Http\Controllers\Admin\PesananController;
 use App\Http\Controllers\Admin\PesananKedatanganController;
@@ -48,6 +49,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ->name('pesanan.show');
         Route::get('/sparepart', [SparepartController::class, 'index'])->name('sparepart.index');
         Route::get('/mekanik', [MekanikController::class, 'index'])->name('mekanik.index');
+        Route::get('/cari', [PencarianController::class, 'index'])->middleware('throttle:60,1')->name('cari');
         Route::get('/profil', [ProfilController::class, 'show'])->name('profil.show');
         // Profil milik sendiri: pemilik juga boleh mengubah data dan password-nya.
         Route::put('/profil', [ProfilController::class, 'update'])->name('profil.update');

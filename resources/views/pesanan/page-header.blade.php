@@ -21,29 +21,6 @@
             </a>
         @endcan
 
-        {{-- Pencarian: kode pesanan / nama pelanggan / plat nomor --}}
-        <form action="{{ route('admin.pesanan.index') }}" method="get"
-            class="flex items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200 text-xs font-medium w-full lg:w-auto">
-            @if ($status)
-                <input type="hidden" name="status" value="{{ $status }}">
-            @endif
-            @if ($lewatDeadline)
-                <input type="hidden" name="overdue" value="1">
-            @endif
-            <input type="search" name="q" value="{{ $pencarian }}"
-                placeholder="Cari kode / pelanggan / plat nomor…"
-                class="flex-1 lg:w-64 px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F3864]">
-            <button type="submit"
-                class="px-3 py-2 bg-[#1F3864] text-white rounded-lg font-semibold hover:bg-[#152747] transition-colors cursor-pointer whitespace-nowrap">
-                Cari
-            </button>
-            @if ($pencarian)
-                <a href="{{ route('admin.pesanan.index', array_filter(['status' => $status])) }}"
-                    class="px-3 py-2 bg-white text-slate-600 border border-slate-300 rounded-lg font-semibold hover:bg-slate-100 transition-colors whitespace-nowrap">
-                    Reset
-                </a>
-            @endif
-        </form>
         </div>
     </div>
 
