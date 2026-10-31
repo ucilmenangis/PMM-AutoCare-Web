@@ -43,12 +43,13 @@ Diperbarui 30 Oktober 2026. Dicek langsung ke kode.
 
 - Deadline saat terima pesanan dihitung dari `Pesanan::waktuMulaiSlot()` bila slot masih nanti, atau dari sekarang bila slot sudah mulai atau tanpa slot (`PesananStatusController::simpanPenerimaan`). Pratinjau modal terima (`perbaruiPreviewSelesai` di `app.js`) memakai aturan sama lewat `data-mulai-slot` di tiga tombol Proses Pesanan.
 - Nota API mengirim `waktu_selesai` (riwayat status `selesai` terakhir); aplikasi memakainya sebagai tanggal servis.
-- Verifikasi aplikasi lengkap dengan APK rilis ada di `.docs/SKRIP_DEMO.md` bagian 6. Kasus nyata berstatus `belum` di `.docs/EXCEPTION_FLOW_DAN_UI.md`: mobil bekas (plat terdaftar di akun lain), lupa password, keluhan hilang saat menekan kembali. PMM buka setiap hari, jadi slot hari Minggu memang benar.
+- Verifikasi aplikasi lengkap dengan APK rilis ada di `.docs/SKRIP_DEMO.md` bagian 6. PMM buka setiap hari, jadi slot hari Minggu memang benar.
+- Menu Pelanggan (`PelangganController`, `/admin/pelanggan`): cari nama, HP, email, atau plat, 15 per halaman. Pindah Pemilik (`POST /admin/mobil/{mobil}/pindah`) hanya memindahkan `tb_mobil.id_pelanggan`; pesanan lama tetap memakai `id_pelanggan` pemilik lama, jejak di `tb_pemindahan_mobil`, ditolak bila ada pesanan aktif. Reset Password (`POST /admin/pelanggan/{pelanggan}/reset-password`, throttle 10/menit) membuat password sementara 10 karakter, mencabut semua token Sanctum, dan mengembalikannya sekali di respons. Pemilik hanya melihat. Plat duplikat di API memakai `App\Rules\PlatBelumTerdaftar` dengan pesan berbeda untuk akun sendiri dan akun lain.
 - Pencarian global di navbar (Alif, `PencarianController`, `Pesanan::scopeCari`) di-merge 31 Okt tanpa konflik isi; dicek di browser bersama pratinjau modal terima.
 
 ## Migration
 
-Semua migration bersifat additive. `2026_10_29_010313_add_status_persetujuan_to_tb_detail_sparepart_table`: baris lama otomatis `disetujui`. `2026_10_29_064727_add_peran_dan_dilepas_to_tb_pengerjaan_table`: baris lama menjadi penanggung jawab. `2026_10_30_070929_add_batas_jawab_to_tb_detail_sparepart_table`: kolom baru nullable. Di server: backup, lalu `php artisan migrate`. Jangan pernah `migrate:fresh` di database yang berisi data.
+Semua migration bersifat additive. `2026_10_29_010313_add_status_persetujuan_to_tb_detail_sparepart_table`: baris lama otomatis `disetujui`. `2026_10_29_064727_add_peran_dan_dilepas_to_tb_pengerjaan_table`: baris lama menjadi penanggung jawab. `2026_10_30_070929_add_batas_jawab_to_tb_detail_sparepart_table`: kolom baru nullable. `2026_10_31_061704_create_tb_pemindahan_mobil_table`: tabel baru. Di server: backup, lalu `php artisan migrate`. Jangan pernah `migrate:fresh` di database yang berisi data.
 
 ## Jebakan
 
