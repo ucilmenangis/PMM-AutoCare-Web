@@ -259,17 +259,18 @@ class Pesanan extends Model
             ->lessThanOrEqualTo(WaktuBisnis::sekarang());
     }
 
-    /** Batas pelanggan dianggap terlambat: jam mulai slot + toleransi; null bila tanpa slot. */
-    public function batasTerlambat(): ?Carbon
+    /** Jam mobil dijadwalkan datang (mulai slot, waktu bisnis); null bila tanpa slot. */
+    public function waktuMulaiSlot(): ?Carbon
     {
         $slot = $this->slot;
 
-        if ($slot === null) {
-            return null;
-        }
+        return $slot === null ? null : WaktuBisnis::gabung($slot->tanggal, $slot->jam_mulai);
+    }
 
-        return WaktuBisnis::gabung($slot->tanggal, $slot->jam_mulai)
-            ->addMinutes((int) config('app.toleransi_telat_menit'));
+    /** Batas pelanggan dianggap terlambat: jam mulai slot + toleransi; null bila tanpa slot. */
+    public function batasTerlambat(): ?Carbon
+    {
+        return $this->waktuMulaiSlot()?->addMinutes((int) config('app.toleransi_telat_menit'));
     }
 
     /**

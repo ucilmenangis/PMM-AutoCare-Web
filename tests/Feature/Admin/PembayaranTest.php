@@ -137,6 +137,26 @@ class PembayaranTest extends TestCase
             ->assertJsonStructure(['data' => ['pembayaran' => ['waktu_bayar']]]);
     }
 
+    /**
+     * Nota mencatat kapan servis selesai, bukan jadwal kedatangan: mobil bisa
+     * datang lebih awal, dan pesanan walk-in tidak punya slot sama sekali.
+     */
+    public function test_nota_mencatat_waktu_selesai_servis_walau_tanpa_slot(): void
+    {
+        $this->pesanan->update(['id_slot' => null]);
+        $this->pesanan->riwayatStatus()->create([
+            'status' => Pesanan::STATUS_SELESAI,
+            'keterangan' => 'Pengerjaan selesai.',
+            'waktu' => '2026-09-10 05:30:00',
+        ]);
+
+        $this->actingAs($this->pelanggan)
+            ->getJson("/api/v1/pesanan/{$this->pesanan->id_pesanan}/nota")
+            ->assertOk()
+            ->assertJsonPath('data.tanggal_slot', null)
+            ->assertJsonPath('data.waktu_selesai', '2026-09-10T05:30:00Z');
+    }
+
     private function batalkan(array $data = ['alasan' => 'Salah pilih metode, pelanggan bayar transfer.'], ?User $sebagai = null): TestResponse
     {
         return $this->actingAs($sebagai ?? $this->admin)

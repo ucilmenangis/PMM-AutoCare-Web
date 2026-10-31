@@ -1,6 +1,6 @@
 # Exception Flow dan Skala UI: pegangan menjawab dosen
 
-Diperbarui 30 Oktober 2026. Semua baris dicek ke kode (web `pmmauto-web`, aplikasi `pmmauto_mobile`). Setiap fitur baru menambah baris di sini dalam commit yang sama dengan fiturnya.
+Diperbarui 31 Oktober 2026. Semua baris dicek ke kode (web `pmmauto-web`, aplikasi `pmmauto_mobile`). Setiap fitur baru menambah baris di sini dalam commit yang sama dengan fiturnya.
 
 Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditunda: alasan` (di luar lingkup, sudah disepakati).
 
@@ -20,6 +20,13 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Admin menandai kedatangan sebelum toleransi habis | Ditolak dengan pesan jam batas toleransinya; panel juga belum muncul | ditangani |
 | Koneksi putus atau server lambat di aplikasi | Batas waktu 15 detik, pesan Indonesia lewat `pesanError()`, isian form tidak hilang | ditangani |
 | Token habis | Error 401 membuat pengguna keluar otomatis (`jalankanDenganSesi`) | ditangani |
+| Pelanggan baru menekan Pesan Servis sebelum punya mobil | Tombol lanjut nonaktif, kartu kendaraan memberi jalan pintas "Tambah kendaraan" | ditangani (dilihat di emulator 31 Okt) |
+| Konfirmasi Pesanan ditekan berkali-kali (jaringan lambat) | Tombol berubah "Mengirim…" dan terkunci; tiga ketukan cepat menghasilkan satu pesanan | ditangani (dilihat di emulator 31 Okt) |
+| Mobil bekas: plat sudah terdaftar di akun pelanggan lain | Ditolak "Kolom plat nomor sudah terdaftar." tanpa jalan keluar; pemilik baru tidak bisa mendaftarkan mobilnya, dan pemilik lama tidak bisa menghapus mobil yang punya riwayat | belum: perlu alur pindah pemilik (misalnya admin memindahkan mobil ke akun baru, riwayat lama tetap milik akun lama) |
+| Booking di hari Minggu | Slot dibuat setiap hari termasuk Minggu (`slot:buat-otomatis`) | belum: perlu konfirmasi hari libur PMM `[not verified]` |
+| Pelanggan menekan kembali di form Pesan Servis | Keluhan yang sudah diketik hilang tanpa konfirmasi | belum: usulan dialog "Buang isian?" |
+| Pelanggan lupa password | Tidak ada "Lupa password?" di aplikasi dan admin web tidak mengelola akun pelanggan; pelanggan terkunci | belum: usulan sementara teks "Lupa password? Hubungi bengkel" dan reset oleh admin; reset lewat email atau WhatsApp butuh layanan pengirim |
+| Daftar akun: nomor HP berisi huruf, email sudah terdaftar | Huruf langsung dibuang saat diketik dan pesan "Nomor HP harus 10 sampai 13 angka."; email terdaftar ditolak per kolom | ditangani (dilihat di emulator 31 Okt) |
 
 ### Sparepart tambahan saat dikerjakan
 
@@ -53,6 +60,11 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Target selesai di masa lalu atau lebih dari 30 hari | Ditolak `DEADLINE_INVALID` | ditangani |
 | Dua admin mengubah deadline bersamaan | Versi basi ditolak `DEADLINE_CONFLICT`, admin diminta muat ulang | ditangani |
 | Servis lewat target | Peringatan dan overdue lewat `deadline:pantau`, tanpa mengubah status pesanan | ditangani |
+| Pesanan diterima untuk jadwal besok atau lusa | Target dihitung dari jam mulai slot, bukan dari saat admin menekan Terima; dulu target bisa jatuh hari ini sehingga pesanan "lewat target" sebelum mobil datang. Pratinjau di modal terima memakai aturan yang sama. Aplikasi tidak menampilkan hitung mundur sebelum mobil datang, hanya jam perkiraan selesai dan "Hitung mundur mulai saat mobil datang" | ditangani (`DeadlineSaatTerimaTest`, `pesanan_detail_bagian_test.dart`, dilihat di browser dan emulator 31 Okt) |
+| Nota pesanan walk-in atau mobil dikerjakan di luar jadwal | Tanggal servis di nota adalah tanggal selesai (`waktu_selesai`), bukan jadwal slot; dulu walk-in tertulis "Belum tersedia" | ditangani (`PembayaranTest`, `nota_model_test.dart`) |
+| Pelanggan menambah atau menghapus mobil | Jumlah mobil di beranda ikut berubah tanpa tarik ulang; dulu tetap angka lama | ditangani (`mobil_provider_test.dart`) |
+| Beranda gagal dimuat (server mati, internet putus) | "Beranda belum dapat dimuat" dengan tombol Coba lagi, sama dengan layar lain; dulu hanya bisa tarik ulang | ditangani (dilihat di emulator 31 Okt) |
+| Pesan validasi atau petunjuk kolom yang panjang | Tampil sampai 3 baris; dulu terpotong menjadi "angk…" sehingga pelanggan tidak tahu karakter yang dilarang | ditangani (tema aplikasi, dilihat di emulator 31 Okt) |
 | Pembayaran dicatat dua kali | Ditolak `PEMBAYARAN_LUNAS` | ditangani |
 | Bayar sebagian atau uang muka | Tidak didukung, hanya lunas penuh | ditunda: di luar lingkup |
 | Admin salah pilih metode bayar setelah lunas | Batalkan Pembayaran dengan alasan wajib, status kembali Belum dibayar, lalu catat ulang. Metode, jumlah, waktu, pencatat, dan alasan lama tersimpan di riwayat (`pembayaran_dibatalkan`), mengikuti praktik void di POS | ditangani (`PembayaranTest`) |
@@ -103,3 +115,6 @@ Setiap daftar di atas punya keadaan kosong, gagal muat, dan sedang memuat.
 | Laporan pemilik (web), hasil merge branch Alif | Browser, akun pemilik dan admin | Kartu konsisten (4 pesanan mulai dikerjakan, 3 selesai), pendapatan pada tanggal bayar, 6 baris hari beraktivitas, keadaan kosong, 367 hari ditolak dua kali berturut tanpa loop, 366 hari diterima |
 | Laporan pemilik (aplikasi, APK rilis) | Emulator, 31 Okt | Angka sama dengan web untuk 2 sampai 31 Okt (9 pesanan masuk, Rp 985.000, 3 mulai dikerjakan, 50%). Ditemukan dan diperbaiki: label "Total transaksi" ternyata jumlah pesanan, sumbu grafik "1, 1, 1, 0, 0", Excel terbuka di sheet kosong, pembayaran seed semuanya di tanggal seed. PDF dilihat lewat pratinjau cetak; server mati menampilkan "Laporan belum dapat dimuat" dan Coba lagi memulihkan |
 | File Excel laporan pemilik | LibreOffice (render file dari fungsi ekspor dengan data API asli) | Awalnya kolom sempit sehingga tanggal dan pendapatan tampil "###", jumlah pesanan "1.00". Sudah diperbaiki: lebar kolom, tanggal dd/mm/yyyy, format "Rp", jumlah bilangan bulat, header tebal. Microsoft Excel dan Google Sheets [not verified] |
+| Alur pelanggan lengkap dengan APK rilis (akun baru Dewi) | Emulator dan browser, database demo, 31 Okt | Daftar, tambah mobil (`n1234xy` jadi `N 1234 XY`, plat orang lain ditolak), booking besok 08:30 (slot penuh dan ditutup tidak muncul), E9, diterima dengan Bayu, setujui Busi (total Rp 350.000 jadi Rp 425.000, stok 30 jadi 29), tolak Filter Udara, jawaban terlambat untuk Kampas ditolak otomatis, nota Lunas Tunai, E11, E16 (kuota kembali), server mati di beranda dan daftar pesanan, password salah, pemilik langsung ke laporan |
+| Target selesai pesanan untuk Senin 08:30 | Browser dan emulator, 31 Okt | Modal terima: "Perkiraan selesai: Senin, 2 Nov, 09:15 WIB (dihitung dari jam kedatangan mobil)"; database 2 Nov 09:15; aplikasi: "Selesai sekitar pukul 09:15 WIB 2 November", "Hitung mundur mulai saat mobil datang" tanpa angka 44 jam |
+| Perbaikan tampilan aplikasi | Emulator, 31 Okt | Nota menulis tanggal selesai 31 Oktober; pesan keluhan bersimbol tampil utuh dua baris; petunjuk plat utuh; beranda 2 lalu 1 mobil tanpa tarik ulang; beranda gagal muat punya Coba lagi yang memulihkan |

@@ -157,7 +157,7 @@ Dijalankan 30 Oktober 2026 pukul 17.00 sampai 18.15 WIB pada `PMM_AUTOCARE_DEMO`
 | Panel web langkah 4, 6, 7, 9 | Browser | Lulus: terima dengan tim dan target, Mulai Kerjakan, sparepart menunggu dengan batas 2 menit, disetujui lalu total naik, selesai, lunas |
 | Panel web E3 sampai E8, E12, E14, E15, E18 | Browser | Lulus, pesan sesuai tabel bagian 3 |
 | E1 scheduler | Command manual, lalu `APP_ENV=demo php artisan schedule:work` dari terminal biasa | Lulus: command manual dan putaran otomatis 18:15 sama-sama mengubah sparepart lewat batas menjadi "Ditolak otomatis"; total tidak berubah |
-| Aplikasi di emulator | APK rilis terpasang dan terbuka | Layar masuk tampil; alur lengkap tidak bisa dijalankan karena emulator kehabisan memori `[not verified]` untuk sesi ini. Layar aplikasi yang sama sudah dilihat langsung pada sesi 29 dan 30 Oktober |
+| Aplikasi di emulator | APK rilis, server port 8011 `APP_ENV=demo`, akun baru Dewi, 31 Oktober 12.00 sampai 12.30 WIB | Lulus: langkah 1 sampai 11 dari aplikasi dan web, ditambah E2, E9, E10, E11, E13, E15, E16, tolak sparepart, ketuk Konfirmasi tiga kali (satu pesanan), password salah, email terdaftar. E4 dan E5 di aplikasi dilihat sesi 30 Oktober |
 
 Temuan yang sudah diperbaiki selama verifikasi:
 
@@ -165,5 +165,11 @@ Temuan yang sudah diperbaiki selama verifikasi:
 2. Dashboard admin menampilkan tanggal tetap "Rabu, 16 September 2026", dan dua kartu berlabel "Mekanik Bertugas" dan "Mekanik Tersedia" ternyata berisi jumlah pesanan dikerjakan dan selesai hari ini. Tanggal dibuat dinamis, label disesuaikan dengan isinya, hitungan mekanik bertugas tidak lagi menghitung pembantu yang dilepas.
 3. Seed membuat riwayat dengan waktu acak, sehingga "Dikerjakan" bisa tampil sebelum "Menunggu". Sekarang berurutan: dipesan sehari sebelum jadwal, diputuskan sejam kemudian.
 4. `php artisan serve` membuang `DB_DATABASE=...`, sehingga versi awal skrip ini diam-diam memakai database utama. Diganti dengan `.env.demo` lewat `APP_ENV=demo`.
+5. Target selesai pesanan yang dijadwalkan besok dihitung dari saat admin menekan Terima, sehingga pesanan bisa "lewat target" sebelum mobilnya datang. Sekarang dihitung dari jam mulai slot; aplikasi menunda hitung mundur sampai mobil datang.
+6. Nota menulis tanggal jadwal, bukan tanggal servis selesai; pesanan walk-in tertulis "Belum tersedia". Sekarang memakai `waktu_selesai`.
+7. Beranda aplikasi tetap menulis "0 Mobil terdaftar" setelah mobil ditambah, dan tidak punya tombol Coba lagi saat gagal muat.
+8. Pesan validasi dan petunjuk yang panjang terpotong ("angk…", "Pisahkan denga…").
+
+Kasus nyata yang belum ditangani dan perlu keputusan ada di `.docs/EXCEPTION_FLOW_DAN_UI.md` dengan status `belum`: mobil bekas dengan plat yang sudah terdaftar di akun lain, pelanggan lupa password, slot di hari Minggu, dan keluhan yang hilang saat menekan kembali.
 
 Catatan yang belum diubah: pesan validasi bawaan browser (misalnya alasan pembatalan kosong) mengikuti bahasa Chrome. Di Chrome berbahasa Inggris tertulis "Please fill out this field." Atur bahasa Chrome ke Indonesia sebelum demo.
