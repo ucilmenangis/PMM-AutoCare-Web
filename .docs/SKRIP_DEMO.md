@@ -170,6 +170,6 @@ Temuan yang sudah diperbaiki selama verifikasi:
 7. Beranda aplikasi tetap menulis "0 Mobil terdaftar" setelah mobil ditambah, dan tidak punya tombol Coba lagi saat gagal muat.
 8. Pesan validasi dan petunjuk yang panjang terpotong ("angk…", "Pisahkan denga…").
 
-Kasus nyata yang belum ditangani dan perlu keputusan ada di `.docs/EXCEPTION_FLOW_DAN_UI.md` dengan status `belum`: mobil bekas dengan plat yang sudah terdaftar di akun lain, pelanggan lupa password, slot di hari Minggu, dan keluhan yang hilang saat menekan kembali.
+Kasus nyata yang belum ditangani dan perlu keputusan ada di `.docs/EXCEPTION_FLOW_DAN_UI.md` dengan status `belum`: mobil bekas dengan plat yang sudah terdaftar di akun lain, pelanggan lupa password, dan keluhan yang hilang saat menekan kembali. Slot hari Minggu memang benar karena PMM buka setiap hari.
 
 Catatan yang belum diubah: pesan validasi bawaan browser (misalnya alasan pembatalan kosong) mengikuti bahasa Chrome. Di Chrome berbahasa Inggris tertulis "Please fill out this field." Atur bahasa Chrome ke Indonesia sebelum demo.

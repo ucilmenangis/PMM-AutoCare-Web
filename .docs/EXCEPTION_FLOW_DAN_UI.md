@@ -23,7 +23,7 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Pelanggan baru menekan Pesan Servis sebelum punya mobil | Tombol lanjut nonaktif, kartu kendaraan memberi jalan pintas "Tambah kendaraan" | ditangani (dilihat di emulator 31 Okt) |
 | Konfirmasi Pesanan ditekan berkali-kali (jaringan lambat) | Tombol berubah "Mengirim…" dan terkunci; tiga ketukan cepat menghasilkan satu pesanan | ditangani (dilihat di emulator 31 Okt) |
 | Mobil bekas: plat sudah terdaftar di akun pelanggan lain | Ditolak "Kolom plat nomor sudah terdaftar." tanpa jalan keluar; pemilik baru tidak bisa mendaftarkan mobilnya, dan pemilik lama tidak bisa menghapus mobil yang punya riwayat | belum: perlu alur pindah pemilik (misalnya admin memindahkan mobil ke akun baru, riwayat lama tetap milik akun lama) |
-| Booking di hari Minggu | Slot dibuat setiap hari termasuk Minggu (`slot:buat-otomatis`) | belum: perlu konfirmasi hari libur PMM `[not verified]` |
+| Booking di hari Minggu | Slot dibuat setiap hari termasuk Minggu (`slot:buat-otomatis`), karena PMM buka setiap hari (dikonfirmasi ucil 31 Okt) | sengaja |
 | Pelanggan menekan kembali di form Pesan Servis | Keluhan yang sudah diketik hilang tanpa konfirmasi | belum: usulan dialog "Buang isian?" |
 | Pelanggan lupa password | Tidak ada "Lupa password?" di aplikasi dan admin web tidak mengelola akun pelanggan; pelanggan terkunci | belum: usulan sementara teks "Lupa password? Hubungi bengkel" dan reset oleh admin; reset lewat email atau WhatsApp butuh layanan pengirim |
 | Daftar akun: nomor HP berisi huruf, email sudah terdaftar | Huruf langsung dibuang saat diketik dan pesan "Nomor HP harus 10 sampai 13 angka."; email terdaftar ditolak per kolom | ditangani (dilihat di emulator 31 Okt) |

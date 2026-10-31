@@ -43,7 +43,8 @@ Diperbarui 30 Oktober 2026. Dicek langsung ke kode.
 
 - Deadline saat terima pesanan dihitung dari `Pesanan::waktuMulaiSlot()` bila slot masih nanti, atau dari sekarang bila slot sudah mulai atau tanpa slot (`PesananStatusController::simpanPenerimaan`). Pratinjau modal terima (`perbaruiPreviewSelesai` di `app.js`) memakai aturan sama lewat `data-mulai-slot` di tiga tombol Proses Pesanan.
 - Nota API mengirim `waktu_selesai` (riwayat status `selesai` terakhir); aplikasi memakainya sebagai tanggal servis.
-- Verifikasi aplikasi lengkap dengan APK rilis ada di `.docs/SKRIP_DEMO.md` bagian 6. Kasus nyata berstatus `belum` di `.docs/EXCEPTION_FLOW_DAN_UI.md`: mobil bekas (plat terdaftar di akun lain), lupa password, slot hari Minggu.
+- Verifikasi aplikasi lengkap dengan APK rilis ada di `.docs/SKRIP_DEMO.md` bagian 6. Kasus nyata berstatus `belum` di `.docs/EXCEPTION_FLOW_DAN_UI.md`: mobil bekas (plat terdaftar di akun lain), lupa password, keluhan hilang saat menekan kembali. PMM buka setiap hari, jadi slot hari Minggu memang benar.
+- Pencarian global di navbar (Alif, `PencarianController`, `Pesanan::scopeCari`) di-merge 31 Okt tanpa konflik isi; dicek di browser bersama pratinjau modal terima.
 
 ## Migration
 
