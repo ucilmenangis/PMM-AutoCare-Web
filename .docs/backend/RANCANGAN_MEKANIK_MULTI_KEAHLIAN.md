@@ -1,8 +1,8 @@
 # Rancangan: Mekanik multi-keahlian (tabel pivot)
 
-Status: **disetujui ucil 31 Oktober 2026 dengan revisi**, siap implementasi. Belum ada kode
-yang diubah. Draft awal ditulis Alif 30 Oktober 2026 (`5b9aba2`); revisi ini memasukkan
-hasil review ucil dan melengkapi aturan bisnis, state tampilan, dan exception flow.
+Status: **diimplementasikan** oleh Alif (`9d9e4ab`, 31 Oktober 2026), di-merge ucil
+1 November 2026 bersama test bagian 10 dan perbaikan hitungan batas keahlian di form.
+Draft awal ditulis Alif 30 Oktober 2026 (`5b9aba2`); revisi memasukkan hasil review ucil.
 Task Notion: "Mekanik: multi-Role. Mekanik tidak hanya memiliki satu keahlian".
 
 ## 1. Masalah dan kegunaan nyata
