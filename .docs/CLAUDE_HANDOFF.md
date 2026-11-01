@@ -52,6 +52,8 @@ Diperbarui 30 Oktober 2026. Dicek langsung ke kode.
 
 Semua migration bersifat additive, kecuali satu. `2026_10_29_010313_add_status_persetujuan_to_tb_detail_sparepart_table`: baris lama otomatis `disetujui`. `2026_10_29_064727_add_peran_dan_dilepas_to_tb_pengerjaan_table`: baris lama menjadi penanggung jawab. `2026_10_30_070929_add_batas_jawab_to_tb_detail_sparepart_table`: kolom baru nullable. `2026_10_31_061704_create_tb_pemindahan_mobil_table`: tabel baru. `2026_10_31_000001_create_tb_mekanik_keahlian_table` menyalin `spesialis` ke tabel baru, lalu `2026_10_31_000002_drop_spesialis_from_tb_mekanik_table` **menghapus kolom** `spesialis`; rollback hanya mengembalikan keahlian pertama, jadi `mysqldump` wajib sebelum migrate. Di server: backup, lalu `php artisan migrate`. Jangan pernah `migrate:fresh` di database yang berisi data.
 
+Per 1 November 2026 database lokal dan server hanya berisi data dummy (dikonfirmasi ucil), jadi migration di atas aman dijalankan tanpa backup. Aturan backup sebelum migrate berlaku begitu bengkel mulai memasukkan data asli.
+
 ## Jebakan
 
 - Total biaya, nota, dan laporan hanya menghitung sparepart `disetujui`. Kode baru yang menjumlah `detailSparepart` wajib memakai scope `disetujui()`.
