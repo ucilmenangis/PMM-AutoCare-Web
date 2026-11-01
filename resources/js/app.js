@@ -96,7 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function openModalPesanan(data) {
         if (!modalPesanan) return;
 
-        const { id, kode, pelanggan, terimaUrl, tolakUrl, estimasiMenit, mulaiSlot } = data;
+        const { id, kode, pelanggan, terimaUrl, tolakUrl, estimasiMenit, mulaiSlot, kategori } = data;
 
         if (pesananKodeEl) pesananKodeEl.textContent = kode || `PMM-${id}`;
         if (pesananPelangganEl) pesananPelangganEl.textContent = pelanggan || 'Pelanggan';
@@ -118,6 +118,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Centang pembantu dari pesanan sebelumnya tidak boleh terbawa.
         document.querySelectorAll('#pembantu-mekanik-modal .cek-pembantu').forEach(cek => { cek.checked = false; });
         aturPilihanPembantu();
+        tandaiMekanikCocok(kategori);
 
         if (selectAksi) {
             selectAksi.value = 'terima';
@@ -133,6 +134,34 @@ document.addEventListener('DOMContentLoaded', () => {
                 modalCardPesanan.classList.add('scale-100');
             }
         }, 10);
+    }
+
+    /**
+     * Tandai mekanik yang keahliannya sama dengan kategori layanan pesanan.
+     * Hanya penanda: penugasan tetap bebas (rancangan multi-keahlian B4).
+     */
+    function tandaiMekanikCocok(kategoriCsv) {
+        const kategori = (kategoriCsv || '').split(',').filter(Boolean);
+        const judul = (k) => k.charAt(0).toUpperCase() + k.slice(1);
+        const cocokDengan = (el) => (el.dataset.keahlian || '').split(',')
+            .filter((k) => kategori.includes(k))
+            .map(judul)
+            .join(', ');
+
+        document.querySelectorAll('#select-mekanik-modal option[data-label]').forEach((opsi) => {
+            const cocok = cocokDengan(opsi);
+            opsi.textContent = cocok ? `${opsi.dataset.label} · Cocok: ${cocok}` : opsi.dataset.label;
+        });
+
+        document.querySelectorAll('#pembantu-mekanik-modal label[data-keahlian]').forEach((label) => {
+            const tanda = label.querySelector('.tanda-cocok');
+            if (!tanda) return;
+            const cocok = cocokDengan(label);
+            // Kotak centang sempit: cukup "Cocok", nama keahlian di tooltip.
+            tanda.textContent = cocok ? 'Cocok' : '';
+            tanda.title = cocok ? `Keahlian cocok: ${cocok}` : '';
+            tanda.classList.toggle('hidden', !cocok);
+        });
     }
 
     /**
@@ -364,7 +393,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 terimaUrl: this.dataset.terimaUrl,
                 tolakUrl: this.dataset.tolakUrl,
                 estimasiMenit: this.dataset.estimasiMenit,
-                mulaiSlot: this.dataset.mulaiSlot
+                mulaiSlot: this.dataset.mulaiSlot,
+                kategori: this.dataset.kategori
             };
             openModalPesanan(data);
         });

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\JenisLayanan;
 use App\Models\Mekanik;
 use App\Models\Mobil;
 use App\Models\Pesanan;
@@ -60,7 +61,7 @@ class MekanikMultiKeahlianTest extends TestCase
         return $mekanik->fresh()->keahlian->pluck('keahlian')->all();
     }
 
-    private function bertugas(Mekanik $mekanik): void
+    private function pesanan(string $status): Pesanan
     {
         $pelanggan = User::factory()->pelanggan()->create()->pelanggan;
         $mobil = Mobil::create([
@@ -70,16 +71,22 @@ class MekanikMultiKeahlianTest extends TestCase
             'tipe' => 'Avanza',
             'tahun' => 2018,
         ]);
-        $pesanan = Pesanan::create([
+
+        return Pesanan::create([
             'kode_pesanan' => 'PMM-20261101-001',
             'id_pelanggan' => $pelanggan->id_pelanggan,
             'id_mobil' => $mobil->id_mobil,
             'keluhan' => 'Mesin bergetar saat idling',
-            'status' => Pesanan::STATUS_DIKERJAKAN,
+            'status' => $status,
             'total_biaya' => 0,
             'waktu_pesan' => now(),
         ]);
-        $pesanan->pengerjaan()->create(['id_mekanik' => $mekanik->id_mekanik, 'dicatat_oleh' => $this->admin->id_user]);
+    }
+
+    private function bertugas(Mekanik $mekanik): void
+    {
+        $this->pesanan(Pesanan::STATUS_DIKERJAKAN)
+            ->pengerjaan()->create(['id_mekanik' => $mekanik->id_mekanik, 'dicatat_oleh' => $this->admin->id_user]);
     }
 
     public function test_dua_keahlian_tersimpan_berurutan_dan_jumlahnya_dibatasi(): void
@@ -182,5 +189,22 @@ class MekanikMultiKeahlianTest extends TestCase
             ->assertForbidden();
 
         $this->assertSame(['mesin'], $this->keahlianDari($mekanik));
+    }
+
+    /**
+     * Tanda "Cocok" di modal terima membandingkan keahlian mekanik dengan kategori
+     * layanan pesanan. Perawatan rutin bisa dikerjakan siapa saja, jadi tidak dihitung.
+     */
+    public function test_kategori_keahlian_pesanan_mengabaikan_perawatan_rutin(): void
+    {
+        $pesanan = $this->pesanan(Pesanan::STATUS_MENUNGGU);
+        $this->assertSame([], $pesanan->kategoriKeahlian());
+
+        foreach ([['Servis Kelistrikan', 'Kelistrikan'], ['Tune Up Mesin', 'mesin'], ['Ganti Kampas Kopling', 'mesin'], ['Ganti Filter Udara', 'perawatan rutin']] as [$nama, $kategori]) {
+            $layanan = JenisLayanan::create(['nama_layanan' => $nama, 'kategori' => $kategori, 'harga_jasa' => 100000, 'estimasi_menit' => 60, 'aktif' => true]);
+            $pesanan->detailLayanan()->create(['id_layanan' => $layanan->id_layanan, 'jumlah' => 1, 'harga_jasa' => 100000, 'subtotal' => 100000]);
+        }
+
+        $this->assertSame(['kelistrikan', 'mesin'], $pesanan->fresh()->kategoriKeahlian());
     }
 }

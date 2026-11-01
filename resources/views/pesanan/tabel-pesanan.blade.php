@@ -207,6 +207,7 @@
                                         data-terima-url="{{ route('admin.pesanan.terima', $p) }}"
                                         data-estimasi-menit="{{ $p->totalEstimasiMenit() }}"
                                         data-mulai-slot="{{ $p->waktuMulaiSlot()?->copy()->utc()->toIso8601ZuluString() }}"
+                                        data-kategori="{{ implode(',', $p->kategoriKeahlian()) }}"
                                         data-tolak-url="{{ route('admin.pesanan.tolak', $p) }}">
                                         <svg class="w-3.5 h-3.5 text-[#E5A919]" fill="none" stroke="currentColor"
                                             viewBox="0 0 24 24">
