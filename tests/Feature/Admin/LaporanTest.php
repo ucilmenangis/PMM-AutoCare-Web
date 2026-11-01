@@ -54,7 +54,7 @@ class LaporanTest extends TestCase
         foreach (['Andi Wijaya', 'Joko Susilo'] as $nama) {
             Pengerjaan::create([
                 'id_pesanan' => $pesanan->id_pesanan,
-                'id_mekanik' => Mekanik::create(['nama' => $nama, 'spesialis' => 'mesin'])->id_mekanik,
+                'id_mekanik' => Mekanik::create(['nama' => $nama])->id_mekanik,
                 'waktu_mulai' => '2026-09-10 04:00:00',
                 'waktu_selesai' => '2026-09-10 06:00:00',
             ]);

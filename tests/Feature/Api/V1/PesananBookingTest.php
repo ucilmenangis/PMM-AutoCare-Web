@@ -448,7 +448,6 @@ class PesananBookingTest extends TestCase
             ->json('data.id_pesanan');
         $mekanik = Mekanik::create([
             'nama' => 'Mekanik Timestamp',
-            'spesialis' => 'Mesin',
             'no_hp' => '081234567890',
             'aktif' => true,
         ]);
@@ -473,7 +472,6 @@ class PesananBookingTest extends TestCase
             ->json('data.id_pesanan');
         $mekanik = Mekanik::create([
             'nama' => 'Mekanik Belum Mulai',
-            'spesialis' => 'Mesin',
             'no_hp' => '081234567891',
             'aktif' => true,
         ]);

@@ -69,7 +69,7 @@ class PesananKedaluwarsaTest extends TestCase
     public function test_admin_tidak_dapat_menerima_pesanan_yang_slotnya_berakhir(): void
     {
         $admin = User::factory()->admin()->create();
-        $mekanik = Mekanik::create(['nama' => 'Andi Mekanik', 'spesialis' => 'Mesin', 'no_hp' => '081234567890']);
+        $mekanik = Mekanik::create(['nama' => 'Andi Mekanik', 'no_hp' => '081234567890']);
         $lewat = $this->pesanan($this->slot('08:30', '10:30')->id_slot);
         $nanti = $this->pesanan($this->slot('13:30', '15:30')->id_slot);
 

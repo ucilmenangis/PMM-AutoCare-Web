@@ -146,7 +146,6 @@ abstract class DeadlineTestCase extends TestCase
             'id_pesanan' => $this->pesanan->id_pesanan,
             'id_mekanik' => Mekanik::create([
                 'nama' => 'Andi Wijaya',
-                'spesialis' => 'mesin',
                 'aktif' => true,
             ])->id_mekanik,
             'dicatat_oleh' => $this->admin->id_user,

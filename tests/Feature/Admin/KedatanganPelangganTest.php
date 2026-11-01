@@ -66,7 +66,7 @@ class KedatanganPelangganTest extends TestCase
 
         Pengerjaan::create([
             'id_pesanan' => $this->pesanan->id_pesanan,
-            'id_mekanik' => Mekanik::create(['nama' => 'Andi Wijaya', 'spesialis' => 'mesin', 'aktif' => true])->id_mekanik,
+            'id_mekanik' => Mekanik::create(['nama' => 'Andi Wijaya', 'aktif' => true])->id_mekanik,
             'peran' => Pengerjaan::PERAN_PENANGGUNG_JAWAB,
             'dicatat_oleh' => $this->admin->id_user,
         ]);

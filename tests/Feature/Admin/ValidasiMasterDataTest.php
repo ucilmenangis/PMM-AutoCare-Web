@@ -42,17 +42,17 @@ class ValidasiMasterDataTest extends TestCase
         $this->assertSame(1, Sparepart::count());
     }
 
-    public function test_nama_dan_spesialis_mekanik_wajib_mengandung_huruf(): void
+    public function test_nama_dan_keahlian_mekanik_wajib_mengandung_huruf(): void
     {
         $admin = User::factory()->admin()->create();
 
         $this->actingAs($admin)
-            ->postJson(route('admin.mekanik.store'), ['nama' => '12345', 'spesialis' => '999', 'no_hp' => '081234567890'])
+            ->postJson(route('admin.mekanik.store'), ['nama' => '12345', 'keahlian' => ['999'], 'no_hp' => '081234567890'])
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['nama', 'spesialis']);
+            ->assertJsonValidationErrors(['nama', 'keahlian.0']);
 
         $this->actingAs($admin)
-            ->postJson(route('admin.mekanik.store'), ['nama' => 'Budi 2', 'spesialis' => 'Mesin', 'no_hp' => '081234567890'])
+            ->postJson(route('admin.mekanik.store'), ['nama' => 'Budi 2', 'keahlian' => ['Mesin'], 'no_hp' => '081234567890'])
             ->assertOk();
     }
 
