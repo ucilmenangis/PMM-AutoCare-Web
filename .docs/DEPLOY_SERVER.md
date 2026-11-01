@@ -105,7 +105,7 @@ Isi alamat dasar saja, tanpa `/api/v1`; aplikasi menambahkannya sendiri (`lib/co
 | Izin internet di APK rilis | Sudah ada di `android/app/src/main/AndroidManifest.xml` |
 | Tanda tangan APK | Masih memakai kunci debug (`signingConfigs.debug`). Cukup untuk dibagikan ke penguji, tidak bisa untuk Play Store |
 | `applicationId` | Masih `com.example.pmmauto_mobile`. Harus diganti sebelum Play Store, dan setelah diganti tidak bisa diubah lagi |
-| Nama di launcher | "PMM AutoCare" sejak 2 November 2026 (Android `android:label`, iOS `CFBundleDisplayName`) |
+| Nama di launcher | "PMM AutoCare" sejak 2 November 2026 (`android:label`) |
 | Versi | `1.0.0+1` di `pubspec.yaml` |
 
 ## 7. Cek setelah pasang
