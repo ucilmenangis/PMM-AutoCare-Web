@@ -44,21 +44,7 @@
                     class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
             </div>
 
-            <div>
-                <label for="tambah-spesialis"
-                    class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
-                    Bidang Keahlian / Profesi <span class="text-rose-500">*</span>
-                </label>
-                {{-- Teks bebas: bidang keahlian mekanik tidak terbatas daftar.
-                     datalist hanya memberi saran dari nilai yang pernah dipakai. --}}
-                <input type="text" id="tambah-spesialis" name="spesialis" required minlength="3" maxlength="20"
-                    list="saran-spesialis" autocomplete="off" placeholder="Contoh: Mesin, Kelistrikan, Kaki-kaki"
-                    class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
-                @include('mekanik.datalist-spesialis')
-                <p class="text-[11px] text-slate-400 mt-1">
-                    Bebas diisi sesuai keahlian. Saran muncul dari bidang yang sudah pernah diinput.
-                </p>
-            </div>
+            @include('mekanik.pilih-keahlian', ['idDepan' => 'tambah'])
 
             <div>
                 <label for="tambah-no-hp-mekanik"

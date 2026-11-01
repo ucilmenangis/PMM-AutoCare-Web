@@ -72,7 +72,7 @@ class PesananController extends Controller
             'lewatDeadline' => $lewatDeadline,
             'jumlahPerStatus' => $this->jumlahPerStatus(),
             'jumlahOverdue' => $this->jumlahOverdue(),
-            'daftarMekanik' => Mekanik::where('aktif', true)->orderBy('nama')->get(),
+            'daftarMekanik' => Mekanik::with('keahlian')->where('aktif', true)->orderBy('nama')->get(),
         ]);
     }
 
@@ -80,13 +80,13 @@ class PesananController extends Controller
     {
         $pesanan->load([
             'pelanggan.user', 'mobil', 'slot', 'detailLayanan.layanan',
-            'detailSparepart.sparepart', 'pengerjaan.mekanik',
+            'detailSparepart.sparepart', 'pengerjaan.mekanik.keahlian',
             'keluhanTambahan', 'riwayatStatus.diubahOleh', 'pembayaran.metode',
         ]);
 
         return view('pesanan.show', [
             'pesanan' => $pesanan,
-            'daftarMekanik' => Mekanik::where('aktif', true)->orderBy('nama')->get(),
+            'daftarMekanik' => Mekanik::with('keahlian')->where('aktif', true)->orderBy('nama')->get(),
             'daftarSparepart' => Sparepart::where('stok', '>', 0)->orderBy('nama')->get(),
             'bolehUbahRincian' => in_array($pesanan->status, Pesanan::STATUS_BOLEH_RINCIAN, true)
                 && Gate::allows('kelola-panel'),

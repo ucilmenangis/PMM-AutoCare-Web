@@ -104,7 +104,7 @@
                 <div class="flex flex-col gap-1">
                     <label for="cari-mekanik" class="sr-only">Cari mekanik</label>
                     <input type="search" id="cari-mekanik" name="q" value="{{ $filter['q'] }}" maxlength="100"
-                        placeholder="Cari nama, no. HP, atau spesialis…"
+                        placeholder="Cari nama, no. HP, atau keahlian…"
                         class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F3864]">
                 </div>
 
@@ -119,13 +119,13 @@
                 </div>
 
                 <div class="flex flex-col gap-1">
-                    <label for="filter-spesialis-mekanik" class="sr-only">Filter spesialisasi</label>
-                    <select id="filter-spesialis-mekanik" name="spesialis"
+                    <label for="filter-keahlian-mekanik" class="sr-only">Filter keahlian</label>
+                    <select id="filter-keahlian-mekanik" name="keahlian"
                         class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1F3864] cursor-pointer">
-                        <option value="">Semua spesialis</option>
-                        @foreach ($saranSpesialis as $spesialis)
-                            <option value="{{ $spesialis }}" @selected($filter['spesialis'] === $spesialis)>
-                                {{ ucfirst($spesialis) }}
+                        <option value="">Semua keahlian</option>
+                        @foreach ($kosakataKeahlian as $keahlian)
+                            <option value="{{ $keahlian }}" @selected($filter['keahlian'] === $keahlian)>
+                                {{ ucfirst($keahlian) }}
                             </option>
                         @endforeach
                     </select>
@@ -197,10 +197,14 @@
                                     <div class="min-w-0">
                                         <h3 class="font-bold text-[#1F3864]">{{ $m->nama }}</h3>
                                         <p class="text-xs text-slate-500 mt-0.5">
-                                            Spesialis
-                                            <span class="font-semibold text-slate-700">
-                                                {{ ucfirst($m->spesialis) }}
-                                            </span>
+                                            Keahlian
+                                            @if ($m->keahlian->isEmpty())
+                                                <span class="font-semibold text-amber-600">Belum ada keahlian</span>
+                                            @else
+                                                <span class="font-semibold text-slate-700">
+                                                    {{ $m->labelKeahlian() }}
+                                                </span>
+                                            @endif
                                         </p>
                                         @if ($m->no_hp)
                                             <p class="text-xs text-slate-500 mt-0.5">{{ $m->no_hp }}</p>
@@ -251,7 +255,7 @@
                                     class="btn-edit-mekanik inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-[#1F3864] hover:text-white transition-all cursor-pointer"
                                     title="Edit identitas mekanik"
                                     data-nama="{{ $m->nama }}"
-                                    data-spesialis="{{ $m->spesialis }}"
+                                    data-keahlian="{{ $m->keahlian->pluck('keahlian')->toJson() }}"
                                     data-no-hp="{{ $m->no_hp }}"
                                     data-aktif="{{ $m->aktif ? '1' : '0' }}"
                                     data-url="{{ route('admin.mekanik.update', $m) }}">
@@ -384,7 +388,7 @@
                                     </th>
                                     @endcan
                                     <th scope="col" class="py-3.5 px-3">Mekanik</th>
-                                    <th scope="col" class="py-3.5 px-3">Spesialis</th>
+                                    <th scope="col" class="py-3.5 px-3">Keahlian</th>
                                     <th scope="col" class="py-3.5 px-3">Status</th>
                                     <th scope="col" class="py-3.5 px-3 text-center">Tugas Berjalan</th>
                                     <th scope="col" class="py-3.5 px-3 text-center">Total Penugasan</th>
@@ -417,7 +421,17 @@
                                                 </div>
                                             </div>
                                         </td>
-                                        <td class="py-4 px-3 text-slate-700 whitespace-nowrap">{{ ucfirst($m->spesialis) }}</td>
+                                        <td class="py-4 px-3 text-slate-700">
+                                            @if ($m->keahlian->isEmpty())
+                                                <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                                    Belum ada keahlian
+                                                </span>
+                                            @else
+                                                <span class="block max-w-40 truncate" title="{{ $m->labelKeahlian() }}">
+                                                    {{ $m->labelKeahlian() }}
+                                                </span>
+                                            @endif
+                                        </td>
                                         <td class="py-4 px-3">
                                             <div class="flex flex-wrap items-center gap-1.5">
                                                 <span
@@ -451,7 +465,7 @@
                                                     class="btn-edit-mekanik inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-[#1F3864] hover:text-white transition-all cursor-pointer"
                                                     title="Edit identitas mekanik"
                                                     data-nama="{{ $m->nama }}"
-                                                    data-spesialis="{{ $m->spesialis }}"
+                                                    data-keahlian="{{ $m->keahlian->pluck('keahlian')->toJson() }}"
                                                     data-no-hp="{{ $m->no_hp }}"
                                                     data-aktif="{{ $m->aktif ? '1' : '0' }}"
                                                     data-url="{{ route('admin.mekanik.update', $m) }}">

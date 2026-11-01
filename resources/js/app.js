@@ -1228,10 +1228,104 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => modal.classList.add('hidden'), 200);
     }
 
+    // --- Pilih keahlian mekanik: centang + kolom "Keahlian lain" ---
+    // Satu mekanik boleh punya 1 sampai 4 keahlian (RANCANGAN_MEKANIK_MULTI_KEAHLIAN.md).
+    const BATAS_KEAHLIAN = 4;
+
+    function perbaruiBatasKeahlian(wadah) {
+        const terpilih = wadah.querySelectorAll('.cek-keahlian:checked').length;
+        const lain = wadah.querySelector('[data-input-keahlian-lain]');
+        const penuh = terpilih >= BATAS_KEAHLIAN;
+
+        wadah.querySelectorAll('.cek-keahlian:not(:checked)').forEach((kotak) => {
+            kotak.disabled = penuh;
+        });
+
+        if (lain) lain.disabled = penuh;
+
+        const info = wadah.querySelector('[data-batas-keahlian]');
+        if (info) {
+            info.textContent = penuh
+                ? 'Maksimal 4 keahlian. Lepas salah satu untuk mengganti.'
+                : 'Maksimal 4 keahlian. Keahlian yang sudah ada di daftar tidak perlu ditulis ulang.';
+        }
+    }
+
+    function isiCentangKeahlian(wadah, daftar) {
+        if (!wadah) return;
+
+        const nilai = daftar.map((k) => String(k).toLowerCase());
+
+        wadah.querySelectorAll('.cek-keahlian').forEach((kotak) => {
+            kotak.checked = nilai.includes(kotak.value.toLowerCase());
+        });
+
+        // Keahlian lama yang tidak ada di daftar centang ditulis di kolom "lain".
+        const lain = wadah.querySelector('[data-input-keahlian-lain]');
+        if (lain) {
+            const nilaiCentang = Array.from(wadah.querySelectorAll('.cek-keahlian'))
+                .map((kotak) => kotak.value.toLowerCase());
+            lain.value = daftar.filter((k) => !nilaiCentang.includes(String(k).toLowerCase())).join(', ');
+        }
+
+        perbaruiBatasKeahlian(wadah);
+    }
+
+    function siapkanWadahKeahlian(wadah) {
+        if (!wadah) return;
+
+        wadah.querySelectorAll('.cek-keahlian').forEach((kotak) => {
+            kotak.addEventListener('change', () => perbaruiBatasKeahlian(wadah));
+        });
+
+        perbaruiBatasKeahlian(wadah);
+    }
+
+    function tambahKeahlianLain(form) {
+        form.querySelectorAll('[data-keahlian-tambahan]').forEach((el) => el.remove());
+
+        const lain = form.querySelector('[data-input-keahlian-lain]');
+        const nilai = (lain?.value || '')
+            .split(',')
+            .map((v) => v.trim())
+            .filter(Boolean);
+
+        nilai.forEach((v) => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'keahlian[]';
+            input.value = v;
+            input.dataset.keahlianTambahan = '1';
+            form.appendChild(input);
+        });
+    }
+
+    document.querySelectorAll('[data-pilih-keahlian]').forEach(siapkanWadahKeahlian);
+
+    function keahlianTerisi(form) {
+        tambahKeahlianLain(form);
+
+        const jumlah = form.querySelectorAll('input[name="keahlian[]"]').length;
+        if (jumlah === 0) {
+            notify.error('Pilih minimal satu keahlian mekanik.', { title: 'Keahlian Belum Dipilih' });
+            return false;
+        }
+
+        if (jumlah > BATAS_KEAHLIAN) {
+            notify.error('Maksimal 4 keahlian per mekanik.', { title: 'Keahlian Terlalu Banyak' });
+            return false;
+        }
+
+        return true;
+    }
+
     // --- Modal Tambah ---
     document.querySelectorAll('.btn-open-tambah-mekanik, #btn-open-tambah-mekanik').forEach(btn => {
         btn.addEventListener('click', () => {
-            if (formTambahMekanik) formTambahMekanik.reset();
+            if (formTambahMekanik) {
+                formTambahMekanik.reset();
+                isiCentangKeahlian(formTambahMekanik.querySelector('[data-pilih-keahlian]'), []);
+            }
             bukaModal(modalTambahMekanik, modalTambahMekanikCard);
         });
     });
@@ -1249,6 +1343,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (formTambahMekanik) {
         formTambahMekanik.addEventListener('submit', async (e) => {
             e.preventDefault();
+
+            if (!keahlianTerisi(formTambahMekanik)) return;
 
             const berhasil = await kirimForm(
                 formTambahMekanik,
@@ -1270,14 +1366,20 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!modalEditMekanik) return;
 
         const elNama = document.getElementById('edit-nama-mekanik');
-        const elSpesialis = document.getElementById('edit-spesialis');
         const elNoHp = document.getElementById('edit-no-hp-mekanik');
         const elAktif = document.getElementById('edit-aktif');
 
         if (elNama) elNama.value = data.nama || '';
-        if (elSpesialis) elSpesialis.value = data.spesialis || '';
         if (elNoHp) elNoHp.value = data.noHp || '';
         if (elAktif) elAktif.checked = data.aktif === '1';
+
+        let keahlian = [];
+        try {
+            keahlian = JSON.parse(data.keahlian || '[]');
+        } catch (err) {
+            keahlian = [];
+        }
+        isiCentangKeahlian(formEditMekanik?.querySelector('[data-pilih-keahlian]'), keahlian);
 
         // URL aksi dari route() di sisi server, bukan disusun di JS.
         if (formEditMekanik && data.url) {
@@ -1292,7 +1394,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.addEventListener('click', function () {
             bukaModalEditMekanik({
                 nama: this.dataset.nama,
-                spesialis: this.dataset.spesialis,
+                keahlian: this.dataset.keahlian,
                 noHp: this.dataset.noHp,
                 aktif: this.dataset.aktif,
                 url: this.dataset.url
@@ -1313,6 +1415,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (formEditMekanik) {
         formEditMekanik.addEventListener('submit', async (e) => {
             e.preventDefault();
+
+            if (!keahlianTerisi(formEditMekanik)) return;
 
             await kirimForm(
                 formEditMekanik,

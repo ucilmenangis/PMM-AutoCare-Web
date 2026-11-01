@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['nama', 'spesialis', 'no_hp', 'aktif'])]
+#[Fillable(['nama', 'no_hp', 'aktif'])]
 class Mekanik extends Model
 {
     use SoftDeletes;
@@ -46,6 +46,36 @@ class Mekanik extends Model
     public function pengerjaan(): HasMany
     {
         return $this->hasMany(Pengerjaan::class, 'id_mekanik', 'id_mekanik');
+    }
+
+    /** Urutan tetap: keahlian pertama = yang paling dulu dicatat. */
+    public function keahlian(): HasMany
+    {
+        return $this->hasMany(MekanikKeahlian::class, 'id_mekanik', 'id_mekanik')
+            ->orderBy('id_mekanik_keahlian');
+    }
+
+    /** Label tampilan keahlian, misalnya "Mesin, Kelistrikan". */
+    public function labelKeahlian(): string
+    {
+        return $this->keahlian->pluck('keahlian')->map(fn (string $k): string => ucfirst($k))->join(', ');
+    }
+
+    /**
+     * Buat mekanik sekaligus keahliannya. Dipakai seeder dan test
+     * agar tidak menulis dua langkah di setiap tempat.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  string|array<int, string>  $keahlian
+     */
+    public static function buat(array $data, string|array $keahlian): self
+    {
+        $mekanik = self::create($data);
+        $mekanik->keahlian()->createMany(
+            collect((array) $keahlian)->map(fn (string $nilai): array => ['keahlian' => $nilai])->all()
+        );
+
+        return $mekanik;
     }
 
     /**

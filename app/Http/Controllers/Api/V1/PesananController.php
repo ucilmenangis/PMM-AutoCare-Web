@@ -89,7 +89,7 @@ class PesananController extends Controller
     public function riwayatStatus(Request $request, int $id): JsonResponse
     {
         $pesanan = $this->temukanMilikPelanggan($request, $id);
-        $pesanan->load(['riwayatStatus', 'pengerjaan.mekanik']);
+        $pesanan->load(['riwayatStatus', 'pengerjaan.mekanik.keahlian']);
 
         // Nama tim mekanik disematkan pada entri berstatus dikerjakan (konsep_api.md § 6.4).
         $namaMekanik = $pesanan->namaTimMekanik();
@@ -171,7 +171,7 @@ class PesananController extends Controller
     {
         $pesanan = Pesanan::with([
             'mobil', 'slot', 'detailLayanan.layanan',
-            'detailSparepart.sparepart', 'pengerjaan.mekanik',
+            'detailSparepart.sparepart', 'pengerjaan.mekanik.keahlian',
             'riwayatStatus', 'pembayaran.metode',
         ])->find($id);
 
