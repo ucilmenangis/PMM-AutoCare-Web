@@ -47,12 +47,13 @@ Diperbarui 30 Oktober 2026. Dicek langsung ke kode.
 - Menu Pelanggan (`PelangganController`, `/admin/pelanggan`): cari nama, HP, email, atau plat, 15 per halaman. Pindah Pemilik (`POST /admin/mobil/{mobil}/pindah`) hanya memindahkan `tb_mobil.id_pelanggan`; pesanan lama tetap memakai `id_pelanggan` pemilik lama, jejak di `tb_pemindahan_mobil`, ditolak bila ada pesanan aktif. Reset Password (`POST /admin/pelanggan/{pelanggan}/reset-password`, throttle 10/menit) membuat password sementara 10 karakter, mencabut semua token Sanctum, dan mengembalikannya sekali di respons. Pemilik hanya melihat. Plat duplikat di API memakai `App\Rules\PlatBelumTerdaftar` dengan pesan berbeda untuk akun sendiri dan akun lain.
 - Pencarian global di navbar (Alif, `PencarianController`, `Pesanan::scopeCari`) di-merge 31 Okt tanpa konflik isi; dicek di browser bersama pratinjau modal terima.
 - Mekanik multi-keahlian (Alif, `9d9e4ab`, di-merge 1 Nov): `tb_mekanik_keahlian`, 1 sampai 4 keahlian huruf kecil per mekanik, ejaan disamakan dengan kosakata yang ada. Kolom `tb_mekanik.spesialis` dihapus; API tetap mengirim `spesialis` (keahlian pertama) plus `keahlian` (array). Test lama sudah memakai `keahlian`, test rencana ada di `MekanikMultiKeahlianTest`. Fixture test membuat mekanik dengan keahlian lewat `Mekanik::buat($data, $keahlian)`.
+- Tanda "Cocok" di modal terima (1 Nov): tombol Proses Pesanan membawa `data-kategori` dari `Pesanan::kategoriKeahlian()`, mekanik di modal membawa `data-keahlian`, lalu `tandaiMekanikCocok()` di `app.js` memberi tanda saat modal dibuka. Tidak memblokir penugasan.
 
 ## Migration
 
 Semua migration bersifat additive, kecuali satu. `2026_10_29_010313_add_status_persetujuan_to_tb_detail_sparepart_table`: baris lama otomatis `disetujui`. `2026_10_29_064727_add_peran_dan_dilepas_to_tb_pengerjaan_table`: baris lama menjadi penanggung jawab. `2026_10_30_070929_add_batas_jawab_to_tb_detail_sparepart_table`: kolom baru nullable. `2026_10_31_061704_create_tb_pemindahan_mobil_table`: tabel baru. `2026_10_31_000001_create_tb_mekanik_keahlian_table` menyalin `spesialis` ke tabel baru, lalu `2026_10_31_000002_drop_spesialis_from_tb_mekanik_table` **menghapus kolom** `spesialis`; rollback hanya mengembalikan keahlian pertama, jadi `mysqldump` wajib sebelum migrate. Di server: backup, lalu `php artisan migrate`. Jangan pernah `migrate:fresh` di database yang berisi data.
 
-Per 1 November 2026 database lokal dan server hanya berisi data dummy (dikonfirmasi ucil), jadi migration di atas aman dijalankan tanpa backup. Aturan backup sebelum migrate berlaku begitu bengkel mulai memasukkan data asli.
+Per 1 November 2026 belum ada server sama sekali, dan database lokal hanya berisi data dummy (dikonfirmasi ucil), jadi migration di atas aman dijalankan tanpa backup. Aturan backup sebelum migrate berlaku begitu bengkel mulai memasukkan data asli.
 
 ## Jebakan
 

@@ -55,6 +55,7 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Pembantu dibutuhkan di mobil lain | Bisa dilepas selama `diterima` atau `dikerjakan` | ditangani |
 | Mekanik dinonaktifkan atau dihapus saat bertugas | Ditolak sampai tugasnya selesai | ditangani |
 | Dua admin menugaskan mekanik yang sama bersamaan | Baris mekanik dikunci saat penugasan | ditangani |
+| Mekanik yang keahliannya tidak sesuai layanan ditugaskan | Diizinkan; modal terima memberi tanda "Cocok" pada mekanik yang keahliannya sama dengan kategori layanan pesanan (perawatan rutin tidak dihitung), hanya penanda | sengaja (`MekanikMultiKeahlianTest`, dilihat di browser 1 Nov) |
 
 ### Deadline, pembayaran, data master, peran
 

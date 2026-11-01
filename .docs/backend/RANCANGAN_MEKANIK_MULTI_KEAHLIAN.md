@@ -272,7 +272,7 @@ alasan), `ditunda: alasan`.
 
 | # | Skenario | Perilaku sistem | Status |
 |---|---|---|---|
-| P1 | Admin menugaskan mekanik yang keahliannya tidak sesuai kategori layanan | Diizinkan (B4); label keahlian terlihat di pilihan | sengaja; usulan tanda cocok di bagian 11 |
+| P1 | Admin menugaskan mekanik yang keahliannya tidak sesuai kategori layanan | Diizinkan (B4); mekanik yang cocok diberi tanda "Cocok" di modal terima (bagian 11) | sengaja |
 | P2 | Filter keahlian dari URL lama yang keahliannya sudah tidak ada | Keadaan kosong, bukan error | ditangani |
 | P3 | Pemilik membuka halaman Mekanik atau mengirim request ubah | Tombol ubah tidak tampil; request langsung 403 (B7) | ditangani |
 
@@ -305,13 +305,14 @@ Semua test baru ditulis lebih dulu dan harus gagal sebelum implementasi.
 | `PengerjaanResourceTest` | `spesialis` = keahlian pertama; null bila tanpa keahlian; `keahlian` array lengkap (D5) |
 | Migration test | Data "Mesin"/"mesin"/kosong tersalin sesuai D1 dan D2 |
 
-## 11. Usulan lanjutan (perlu keputusan ucil)
+## 11. Tanda "Cocok" saat menerima pesanan (dibuat 1 November 2026)
 
-**Tanda "cocok" saat menerima pesanan.** Di modal terima, mekanik yang keahliannya sama
-dengan kategori layanan pesanan diberi tanda "Cocok: Kelistrikan". Hanya penanda, tidak
-memblokir (B4). Layanan berkategori `perawatan rutin` tidak memberi tanda karena bisa
-dikerjakan siapa saja. Ini menjawab pertanyaan "keahlian dipakai untuk apa" tanpa aturan
-baru yang kaku. Belum masuk rancangan ini.
+Di modal terima, mekanik yang keahliannya sama dengan kategori layanan pesanan diberi
+tanda: di pilihan penanggung jawab tertulis "· Cocok: Kelistrikan", di kotak centang
+pembantu muncul pil "Cocok" dengan nama keahlian di tooltip. Hanya penanda, tidak
+memblokir (B4). Kategori `perawatan rutin` tidak dihitung karena bisa dikerjakan siapa saja
+(`Pesanan::kategoriKeahlian()`). Pesanan tanpa layanan atau mekanik tanpa keahlian tidak
+memberi tanda. Ini menjawab pertanyaan "keahlian dipakai untuk apa".
 
 ## 12. Bukti visual yang wajib sebelum disebut selesai
 
