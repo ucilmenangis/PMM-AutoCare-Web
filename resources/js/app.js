@@ -1305,7 +1305,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function keahlianTerisi(form) {
         tambahKeahlianLain(form);
 
-        const jumlah = form.querySelectorAll('input[name="keahlian[]"]').length;
+        // Kotak yang tidak dicentang juga bernama keahlian[], jadi hanya hitung yang dicentang.
+        const jumlah = form.querySelectorAll('.cek-keahlian:checked, [data-keahlian-tambahan]').length;
         if (jumlah === 0) {
             notify.error('Pilih minimal satu keahlian mekanik.', { title: 'Keahlian Belum Dipilih' });
             return false;
