@@ -252,7 +252,7 @@ class BookingService
      * Nomor urut dicari dari pesanan dengan prefix tanggal yang sama.
      * Index unik pada kode_pesanan menjadi pengaman terakhir: bila dua
      * transaksi benar-benar bersamaan, UniqueConstraintViolationException
-     * akan menggagalkan salah satunya — pemanggil boleh mencoba lagi.
+     * akan menggagalkan salah satunya, pemanggil boleh mencoba lagi.
      */
     public function generateKodePesanan(\DateTimeInterface $tanggal): string
     {

@@ -49,7 +49,7 @@
                             $sisa === 1 => 'bg-amber-50 text-amber-700 border-amber-200',
                             default => 'bg-blue-50 text-[#1F3864] border-blue-200',
                         };
-                        // Slot dengan pesanan aktif tidak boleh dihapus — datanya
+                        // Slot dengan pesanan aktif tidak boleh dihapus, datanya
                         // dipakai riwayat pesanan. Tutup saja lewat modal edit.
                         $punyaPesananAktif = $s->pesanan()
                             ->whereIn('status', [

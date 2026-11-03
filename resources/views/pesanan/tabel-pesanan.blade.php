@@ -1,7 +1,7 @@
 <!-- ================== TABEL DAFTAR PESANAN ==================
      Satu sumber data, dua presentasi:
        - < md  : setiap baris dirender sebagai kartu bertumpuk
-                 (label kiri, nilai kanan) — tidak perlu geser horizontal.
+                 (label kiri, nilai kanan), tidak perlu geser horizontal.
        - >= md : tabel penuh seperti sebelumnya.
      Kelas `max-md:*` mengubah elemen tabel menjadi blok tanpa
      menduplikasi perulangan data.
@@ -13,7 +13,7 @@
             <h2 id="judul-tabel-pesanan" class="text-lg font-bold text-[#1F3864]">Daftar Pesanan</h2>
             <p class="text-xs text-slate-500 mt-0.5">
                 @if ($pencarian)
-                    Hasil pencarian "<strong>{{ $pencarian }}</strong>" —
+                    Hasil pencarian "<strong>{{ $pencarian }}</strong>".
                 @endif
                 @if ($lewatDeadline)
                     Menampilkan pesanan <strong class="text-rose-700">yang melewati target selesai</strong>,
@@ -91,7 +91,7 @@
                                 </span>
                                 @if ($mobil)
                                     <span class="text-xs text-slate-500">
-                                        {{ $mobil->merk }} {{ $mobil->tipe }} —
+                                        {{ $mobil->merk }} {{ $mobil->tipe }},
                                         <span class="font-semibold text-[#1F3864] whitespace-nowrap">{{ $mobil->plat_nomor }}</span>
                                     </span>
                                 @else

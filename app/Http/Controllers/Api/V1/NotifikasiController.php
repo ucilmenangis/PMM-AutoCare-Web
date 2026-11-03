@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
  * Notifikasi pelanggan (konsep_api.md § 7).
  *
  * tb_notifikasi tidak menyimpan id_user, jadi kepemilikan diturunkan dari
- * pesanan induk — lihat scopeUntukPelanggan() pada model Notifikasi.
+ * pesanan induk, lihat scopeUntukPelanggan() pada model Notifikasi.
  */
 class NotifikasiController extends Controller
 {
@@ -42,7 +42,7 @@ class NotifikasiController extends Controller
     }
 
     /**
-     * PATCH /api/v1/notifikasi/{id}/baca — idempoten.
+     * PATCH /api/v1/notifikasi/{id}/baca: idempoten.
      */
     public function baca(Request $request, int $id): JsonResponse
     {

@@ -9,7 +9,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Slot jadwal (konsep_api.md § 5).
  *
  * `sisa_kuota` dihitung server (kapasitas efektif dikurangi terisi), tidak disimpan di basis
- * data — lihat scopeTersedia() pada model SlotJadwal untuk aturan gate.
+ * data, lihat scopeTersedia() pada model SlotJadwal untuk aturan gate.
  */
 class SlotResource extends JsonResource
 {

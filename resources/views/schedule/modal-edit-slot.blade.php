@@ -13,7 +13,7 @@
                 <div>
                     <h3 id="modal-edit-title" class="font-bold text-base text-white tracking-tight">Edit Kuota &amp; Status Slot</h3>
                     <p class="text-xs text-slate-300 font-normal">
-                        <span id="modal-edit-info-jam" class="font-semibold text-[#E5A919]">08:00 - 10:00</span> — <span id="modal-edit-info-tanggal">16 Sep 2026</span>
+                        <span id="modal-edit-info-jam" class="font-semibold text-[#E5A919]">08:00 - 10:00</span>, <span id="modal-edit-info-tanggal">16 Sep 2026</span>
                     </p>
                 </div>
             </div>
@@ -122,7 +122,7 @@
                     class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
                 <p class="text-[11px] text-slate-500 mt-1">
                     Terisi saat ini: <strong id="edit-terisi-info" class="text-[#1F3864]">0 Mobil</strong>.
-                    Maksimal {{ max(1, \App\Models\Mekanik::where('aktif', true)->count()) }} —
+                    Maksimal {{ max(1, \App\Models\Mekanik::where('aktif', true)->count()) }},
                     disesuaikan dengan jumlah mekanik aktif.
                 </p>
             </div>

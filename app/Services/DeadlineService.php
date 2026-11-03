@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  * Deadline servis: countdown, penetapan, overrun, dan reschedule.
  *
  * Aturan inti (PRD fitur deadline § 3, § 4, § 6):
- * - Countdown adalah nilai TURUNAN — tidak ada status baru di tb_pesanan.
+ * - Countdown adalah nilai TURUNAN, tidak ada status baru di tb_pesanan.
  * - Deadline adalah target informasi, bukan SLA yang memicu kompensasi.
  * - Setiap penetapan/reschedule membuat VERSI BARU; versi lama hanya ditutup
  *   (`berlaku_sampai_at`), tidak pernah ditimpa, agar riwayat dapat diaudit.
@@ -59,7 +59,7 @@ class DeadlineService
     public function __construct(private BookingService $bookingService) {}
 
     // ==================================================================
-    // Pembacaan — countdown
+    // Pembacaan countdown
     // ==================================================================
 
     /**
@@ -90,7 +90,7 @@ class DeadlineService
             'red_threshold_minutes' => $threshold,
             'deadline_version' => (int) $pesanan->deadline_version,
             'state' => $this->tentukanState($pesanan, $selisihDetik, $threshold),
-            // Tidak pernah negatif — mobile boleh menguranginya untuk animasi.
+            // Tidak pernah negatif, mobile boleh menguranginya untuk animasi.
             'remaining_seconds' => max(0, $selisihDetik),
             'server_now' => $serverNow->clone()->utc()->toIso8601ZuluString(),
             'timezone' => config('app.business_timezone'),
@@ -120,7 +120,7 @@ class DeadlineService
         }
 
         // overrun sebagai "waktu server melewati deadline sementara pesanan
-        // belum terminal" — tanpa mensyaratkan pengerjaan sudah dimulai.
+        // belum terminal", tanpa mensyaratkan pengerjaan sudah dimulai.
         // Kalau `pending` dicek lebih dulu, pesanan yang tidak pernah mulai
         // akan selamanya tampak menunggu dan overrun-nya tidak terdeteksi.
         if ($selisihDetik <= 0) {
@@ -132,7 +132,7 @@ class DeadlineService
             return self::STATE_PENDING;
         }
 
-        // Pengerjaan aktif — bandingkan sisa waktu dengan ambang merah.
+        // Pengerjaan aktif, bandingkan sisa waktu dengan ambang merah.
         return $selisihDetik <= ($threshold * 60)
             ? self::STATE_WARNING
             : self::STATE_NORMAL;
@@ -184,7 +184,7 @@ class DeadlineService
     }
 
     /**
-     * Jadwalkan ulang deadline — tutup versi aktif, buat versi baru.
+     * Jadwalkan ulang deadline, tutup versi aktif, buat versi baru.
      * Deadline lama tetap tersimpan di riwayat.
      *
      * @throws ApiException
@@ -211,7 +211,7 @@ class DeadlineService
     }
 
     /**
-     * Inti penetapan & reschedule — dipakai bersama agar invariannya identik.
+     * Inti penetapan & reschedule, dipakai bersama agar invariannya identik.
      *
      * @throws ApiException
      */
@@ -272,7 +272,7 @@ class DeadlineService
                 ? JadwalPesanan::JENIS_MANUAL
                 : $jenis;
 
-            // Tutup versi aktif sebelumnya (bila ada) — riwayat tidak dihapus.
+            // Tutup versi aktif sebelumnya (bila ada), riwayat tidak dihapus.
             $segar->jadwalPesanan()->aktif()->update(['berlaku_sampai_at' => now()]);
 
             $jadwal = $segar->jadwalPesanan()->create([
@@ -356,7 +356,7 @@ class DeadlineService
     }
 
     // ==================================================================
-    // Deteksi overrun — dipakai scheduler
+    // Deteksi overrun, dipakai scheduler
     // ==================================================================
 
     /**
@@ -495,7 +495,7 @@ class DeadlineService
         }
 
         // bila pengerjaan sudah dimulai, target harus setelah
-        // waktu mulai aktual — bukan sekadar setelah `now()`.
+        // waktu mulai aktual, bukan sekadar setelah `now()`.
         $mulai = $pesanan->waktuMulaiAktual();
 
         if ($mulai !== null && $target->lessThanOrEqualTo($mulai)) {
@@ -537,7 +537,7 @@ class DeadlineService
     }
 
     /**
-     * Kirim notifikasi dengan `dedupe_key` — idempoten.
+     * Kirim notifikasi dengan `dedupe_key`, idempoten.
      *
      * @return bool true bila notifikasi baru benar-benar dibuat
      */

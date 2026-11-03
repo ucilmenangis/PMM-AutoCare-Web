@@ -34,7 +34,7 @@ class PesananController extends Controller
     ) {}
 
     /**
-     * POST /api/v1/pesanan — endpoint pusat booking.
+     * POST /api/v1/pesanan: endpoint pusat booking.
      */
     public function store(StorePesananRequest $request): JsonResponse
     {
@@ -51,7 +51,7 @@ class PesananController extends Controller
     }
 
     /**
-     * GET /api/v1/pesanan — riwayat pesanan, terbaru dulu.
+     * GET /api/v1/pesanan: riwayat pesanan, terbaru dulu.
      */
     public function index(IndexPesananRequest $request): JsonResponse
     {
@@ -84,7 +84,7 @@ class PesananController extends Controller
     }
 
     /**
-     * GET /api/v1/pesanan/{id}/riwayat-status — pelacakan status.
+     * GET /api/v1/pesanan/{id}/riwayat-status: pelacakan status.
      */
     public function riwayatStatus(Request $request, int $id): JsonResponse
     {
@@ -112,7 +112,7 @@ class PesananController extends Controller
     }
 
     /**
-     * PATCH /api/v1/pesanan/{id}/batal — pembatalan oleh pelanggan.
+     * PATCH /api/v1/pesanan/{id}/batal: pembatalan oleh pelanggan.
      *
      * Hanya berlaku selama status masih `menunggu`; kuota slot dikembalikan
      * dan perubahan dicatat pada riwayat status.

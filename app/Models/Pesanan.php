@@ -67,7 +67,7 @@ class Pesanan extends Model
     /**
      * Status yang masih boleh diubah RINCIANNYA (layanan & sparepart).
      * Berbeda dari STATUS_BOLEH_DIUBAH: saat dikerjakan, sparepart yang
-     * benar-benar terpakai baru dicatat — praktik wajar di bengkel —
+     * benar-benar terpakai baru dicatat, praktik wajar di bengkel,
      * tapi status pesanannya sendiri tidak lagi bisa diganti bebas.
      */
     public const STATUS_BOLEH_RINCIAN = [

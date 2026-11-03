@@ -1,7 +1,7 @@
 {{-- ================== FILTER TABEL SLOT (DROPDOWN) ==================
      Satu tombol ikon corong yang membuka panel berisi:
-       1. Rentang waktu — preset cepat atau rentang manual.
-       2. Status slot — Semua / Dibuka / Penuh / Ditutup.
+       1. Rentang waktu, preset cepat atau rentang manual.
+       2. Status slot: Semua / Dibuka / Penuh / Ditutup.
      Dikirim via GET agar hasil filter bisa di-bookmark & dibagikan.
 --}}
 

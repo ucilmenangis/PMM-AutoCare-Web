@@ -1,5 +1,5 @@
 /**
- * PMM AutoCare — JavaScript Interaktivitas Dashboard Admin
+ * PMM AutoCare: JavaScript Interaktivitas Dashboard Admin
  * - Logika Modal Popup Terima / Tolak Pesanan & Penugasan Mekanik
  * - Logika Modal Popup Manajemen Slot & Jadwal Servis (Modul Schedule)
  *
@@ -110,7 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Isi kolom durasi dari total estimasi layanan: jadi nilai awal
         // sekaligus batas maksimal. Admin tetap boleh mengubah atau
-        // mengosongkannya — PRD § 2.5 melarang menyimpan estimasi layanan
+        // mengosongkannya: PRD § 2.5 melarang menyimpan estimasi layanan
         // sebagai deadline tanpa koreksi.
         mulaiSlotMs = mulaiSlot ? Date.parse(mulaiSlot) || 0 : 0;
         isiDurasiTarget(parseInt(estimasiMenit || '0', 10));
@@ -137,7 +137,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     /**
      * Batas kolom deadline dibaca dari wrapper (data-*), bukan dari tiap
-     * input — satu sumber kebenaran, diisi Blade dari DeadlineService.
+     * input, satu sumber kebenaran, diisi Blade dari DeadlineService.
      */
     const terimaDurasiWrap = document.getElementById('terima-durasi-wrap');
     const elDurasiJam = document.getElementById('terima-durasi-jam');
@@ -155,7 +155,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * Pangkas angka yang diketik bebas pada pasangan jam : menit.
      *
      * `max` pada <input type="number"> hanya menahan tombol panah dan
-     * validasi submit — pengguna tetap bisa mengetik 999999. Angka di luar
+     * validasi submit, pengguna tetap bisa mengetik 999999. Angka di luar
      * batas dipangkas di sini, sama seperti pemilih Jam Operasional slot.
      */
     function pangkasDurasi() {
@@ -195,7 +195,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return Math.min(BATAS_DURASI, jam * 60 + menit);
     }
 
-    /** Tampilkan menit sebagai "X jam Y menit" — kolom menit sendiri maks 60. */
+    /** Tampilkan menit sebagai "X jam Y menit", kolom menit sendiri maks 60. */
     function formatDurasi(menit) {
         const jam = Math.floor(menit / 60);
         const sisa = menit % 60;
@@ -399,7 +399,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ── Pemilih jam operasional (jam : menit terpisah) ───────────────
     // Batas jam HANYA dibaca dari wrapper #edit-jam-wrap (data-*), bukan
-    // dari tiap input — satu sumber kebenaran, diisi Blade dari config.
+    // dari tiap input, satu sumber kebenaran, diisi Blade dari config.
     const editJamWrap = document.getElementById('edit-jam-wrap');
     const BATAS_JAM = {
         jamMin: parseInt(editJamWrap?.dataset.jamMin || '8', 10),
@@ -453,7 +453,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * Terapkan batas jam-menit + pangkah angka yang diketik bebas.
      *
      * `max` pada <input type="number"> hanya menahan tombol panah dan
-     * validasi submit — pengguna tetap bisa mengetik 99. Angka di luar
+     * validasi submit, pengguna tetap bisa mengetik 99. Angka di luar
      * batas dipangkas di sini, bukan ditunggu server.
      */
     function pasangBatasJamField(tampu) {
@@ -522,7 +522,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * Perbarui durasi & peringatan dari hidden input (bukan field angka),
      * supaya berlaku juga saat modal dibuka dengan nilai dataset.
      * Sinkronisasi angka→hidden selalu di sini, jadi caller cukup
-     * panggil satu fungsi ini — tidak perlu dua panggilan berurutan.
+     * panggil satu fungsi ini, tidak perlu dua panggilan berurutan.
      */
     function perbaruiDurasiSlot() {
         if (!elDurasiSlot) return;
@@ -671,7 +671,7 @@ document.addEventListener('DOMContentLoaded', () => {
     async function kirimForm(form, pesanSukses, judulSukses, onSukses) {
         // Validasi bawaan browser harus dijalankan MANUAL di sini.
         // `fetch()` tidak memicu submit event bawaan, sehingga atribut seperti
-        // required / min / max / maxlength / pattern diabaikan begitu saja —
+        // required / min / max / maxlength / pattern diabaikan begitu saja,
         // nilai di luar batas akan lolos ke server dan berujung galat SQL.
         // `reportValidity()` menampilkan bubble pesan bawaan browser dan
         // mengembalikan false bila ada field yang tidak valid.
@@ -2125,7 +2125,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ============================================================
     /**
      * Buka/tutup panel filter. Hanya satu panel terbuka pada satu waktu,
-     * dan panel menutup saat klik di luar atau menekan Esc — mengikuti
+     * dan panel menutup saat klik di luar atau menekan Esc, mengikuti
      * perilaku modal yang sudah ada agar konsisten.
      */
     const panelFilter = document.querySelectorAll('[data-filter-panel]');

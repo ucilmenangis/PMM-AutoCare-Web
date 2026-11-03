@@ -11,7 +11,7 @@ use Illuminate\Foundation\Http\FormRequest;
  * Reschedule deadline servis (PRD fitur deadline § 7.4).
  *
  * `expected_deadline_version` wajib dikirim agar request yang basi tidak
- * menimpa perubahan yang lebih baru — menghindari lost update.
+ * menimpa perubahan yang lebih baru, menghindari lost update.
  */
 class RescheduleDeadlineRequest extends FormRequest
 {

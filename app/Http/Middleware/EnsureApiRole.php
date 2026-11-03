@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Batasi endpoint API berdasarkan role pengguna.
  *
- * Dipakai pada endpoint operasional yang bukan milik pelanggan — misalnya
+ * Dipakai pada endpoint operasional yang bukan milik pelanggan, misalnya
  * penetapan deadline servis (PRD fitur deadline § 7.3), yang hanya boleh
  * diakses admin.
  *

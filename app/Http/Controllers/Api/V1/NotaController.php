@@ -45,7 +45,7 @@ class NotaController extends Controller
             );
         }
 
-        // total_biaya dibaca dari kolom pesanan (tidak dihitung ulang) —
+        // total_biaya dibaca dari kolom pesanan (tidak dihitung ulang),
         // nilainya dijaga konsisten server saat rincian berubah.
         $subtotalJasa = (float) $pesanan->detailLayanan->sum('subtotal');
         $subtotalSparepart = (float) $pesanan->detailSparepart->sum('subtotal');

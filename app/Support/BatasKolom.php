@@ -7,7 +7,7 @@ namespace App\Support;
  *
  * Angka-angka ini HARUS selaras dengan tipe kolom pada migrasi. Tanpa validasi
  * yang cocok, nilai di luar jangkauan baru ketahuan saat query dijalankan, dan
- * admin hanya melihat "Gagal Menyimpan" disertai SQLSTATE[22003] — bukan pesan
+ * admin hanya melihat "Gagal Menyimpan" disertai SQLSTATE[22003], bukan pesan
  * yang bisa ditindaklanjuti.
  *
  *   decimal(12,2)     -> maksimal 9.999.999.999,99  (10 digit bulat)
@@ -16,7 +16,7 @@ namespace App\Support;
  */
 class BatasKolom
 {
-    /** `decimal(12,2)` — maksimum 10 digit di depan koma. */
+    /** `decimal(12,2)`, maksimum 10 digit di depan koma. */
     public const UANG_MAKS = 9999999999.99;
 
     /** `int unsigned` */

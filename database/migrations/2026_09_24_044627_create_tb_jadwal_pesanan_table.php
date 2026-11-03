@@ -10,7 +10,7 @@ return new class extends Migration
      * Riwayat versi deadline servis (PRD fitur deadline § 5.2).
      *
      * Setiap penetapan/reschedule membuat SATU baris versi baru. Versi lama
-     * TIDAK dihapus — hanya ditutup lewat `berlaku_sampai_at` — sehingga
+     * TIDAK dihapus, hanya ditutup lewat `berlaku_sampai_at`, sehingga
      * riwayat deadline dapat diaudit dan notifikasi versi lama tidak terulang.
      */
     public function up(): void

@@ -131,7 +131,7 @@
                             <dt class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Mobil</dt>
                             <dd class="text-slate-800 font-medium mt-0.5">
                                 @if ($mobil)
-                                    {{ $mobil->merk }} {{ $mobil->tipe }} —
+                                    {{ $mobil->merk }} {{ $mobil->tipe }},
                                     <span class="font-bold text-[#1F3864]">{{ $mobil->plat_nomor }}</span>
                                     ({{ $mobil->tahun }})
                                 @else
@@ -226,7 +226,7 @@
         @endforelse
     </ol>
 
-    {{-- Navigasi antrean (FIFO) — memakai parameter `antrean` agar tidak
+    {{-- Navigasi antrean (FIFO), memakai parameter `antrean` agar tidak
          bentrok dengan filter status/q pada halaman daftar pesanan. --}}
     @if ($pesananMasuk->hasPages())
         <nav class="pagination-antrean flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2"

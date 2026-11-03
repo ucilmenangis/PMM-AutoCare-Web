@@ -47,7 +47,7 @@ class Pengerjaan extends Model
     /**
      * Mekanik yang ditugaskan.
      *
-     * PENTING — withTrashed() bersifat WAJIB, bukan pilihan:
+     * PENTING: withTrashed() bersifat WAJIB, bukan pilihan:
      * mekanik memakai soft delete, sehingga tanpa withTrashed() relasi ini
      * mengembalikan null untuk mekanik yang sudah resign. Akibatnya nama
      * mekanik hilang dari riwayat pengerjaan admin, riwayat status di

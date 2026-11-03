@@ -79,7 +79,7 @@ class DeadlineController extends Controller
     /**
      * GET /api/v1/admin/pesanan/{id}/deadline
      *
-     * Deadline aktif beserta riwayat seluruh versinya — dipakai admin untuk
+     * Deadline aktif beserta riwayat seluruh versinya, dipakai admin untuk
      * menelusuri kenapa sebuah target berubah.
      */
     public function show(Request $request, int $id): JsonResponse

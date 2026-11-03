@@ -24,7 +24,7 @@
     style="background-color: var(--primary)"
     class="relative isolate text-slate-800 antialiased font-sans min-h-screen flex flex-col justify-center selection:bg-[#E5A919]/30 selection:text-[#1F3864]">
 
-    {{-- LATAR FOTO BENGKEL (lapisan 1 — paling belakang)
+    {{-- LATAR FOTO BENGKEL (lapisan 1, paling belakang)
          Foto dibuat memudar (opacity rendah + blur tipis) lalu ditutup lapisan
          biru dari palet :root agar tidak ada warna yang bertabrakan dengan kartu. --}}
     <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#1F3864]" aria-hidden="true">

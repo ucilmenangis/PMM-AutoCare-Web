@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Rute Website — Panel Admin & Pemilik Bengkel
+| Rute Website: Panel Admin & Pemilik Bengkel
 |--------------------------------------------------------------------------
 |
 | Pemilik dapat membaca panel, tetapi seluruh perubahan data operasional
@@ -27,7 +27,6 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('admin.dashboard'));
 Route::get('/pmm-autocare/download/');
-
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('auth.login');
     Route::post('/login', [LoginController::class, 'login'])->name('auth.login.panel');

@@ -37,119 +37,129 @@
             <p class="text-sm text-slate-500">
                 Diajukan
                 <time datetime="{{ $pesanan->waktu_pesan?->toIso8601String() }}" class="font-semibold text-slate-700">
-                    {{ $pesanan->waktu_pesan ? \App\Support\WaktuBisnis::tampil($pesanan->waktu_pesan)->translatedFormat('l, d F Y — H:i') : '' }}
+                    {{ $pesanan->waktu_pesan ? \App\Support\WaktuBisnis::tampil($pesanan->waktu_pesan)->translatedFormat('l, d F Y, H:i') : '' }}
                 </time>
                 <span class="text-slate-400">({{ $pesanan->waktu_pesan ? \App\Support\WaktuBisnis::tampil($pesanan->waktu_pesan)->diffForHumans() : '' }})</span>
             </p>
         </div>
 
-        {{-- Aksi sesuai status --}}
-        <div class="flex flex-wrap items-center gap-2">
+        {{-- Aksi sesuai status. Dibagi dua kelompok supaya saat wrap baris tetap
+             rata kanan dan tidak bergerigi: kelompok sekunder (ubah/hapus/batal
+             datang) lebih dulu, lalu aksi yang memajukan status pesanan.
+             Semua tombol memakai tinggi seragam h-10 + whitespace-nowrap. --}}
+        <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
             @can('kelola-panel')
-            @if ($pesanan->dapatDiubah())
-                <a href="{{ route('admin.pesanan.edit', $pesanan) }}"
-                    class="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-100 text-[#1F3864] border border-slate-300 font-semibold text-xs sm:text-sm rounded-xl transition-all shadow-sm">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z">
-                        </path>
-                    </svg>
-                    <span>Ubah Pesanan</span>
-                </a>
-            @endif
+                <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                    @if ($pesanan->dapatDiubah())
+                        <a href="{{ route('admin.pesanan.edit', $pesanan) }}"
+                            class="inline-flex items-center justify-center gap-2 h-10 px-4 bg-white hover:bg-slate-100 text-[#1F3864] border border-slate-300 font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z">
+                                </path>
+                            </svg>
+                            <span>Ubah Pesanan</span>
+                        </a>
+                    @endif
 
-            @if ($pesanan->dapatDihapus())
-                <button type="button"
-                    class="btn-hapus-pesanan inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs sm:text-sm rounded-xl transition-all shadow-sm cursor-pointer"
-                    data-url="{{ route('admin.pesanan.destroy', $pesanan) }}"
-                    data-kode="{{ $pesanan->kode_pesanan }}">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
-                        </path>
-                    </svg>
-                    <span>Hapus</span>
-                </button>
-            @endif
+                    @if ($pesanan->dapatDihapus())
+                        <button type="button"
+                            class="btn-hapus-pesanan inline-flex items-center justify-center gap-2 h-10 px-4 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                            data-url="{{ route('admin.pesanan.destroy', $pesanan) }}"
+                            data-kode="{{ $pesanan->kode_pesanan }}">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
+                                </path>
+                            </svg>
+                            <span>Hapus</span>
+                        </button>
+                    @endif
 
-            @if ($pesanan->status === 'menunggu')
-                <button type="button"
-                    class="btn-open-modal inline-flex items-center gap-2 px-4 py-2.5 bg-[#1F3864] hover:bg-[#152747] text-white font-semibold text-xs sm:text-sm rounded-xl transition-all shadow-sm cursor-pointer"
-                    data-id="{{ $pesanan->id_pesanan }}"
-                    data-kode="{{ $pesanan->kode_pesanan }}"
-                    data-pelanggan="{{ $pesanan->pelanggan?->nama }}"
-                    data-mobil="{{ $mobil ? trim($mobil->merk.' '.$mobil->tipe).' ('.$mobil->plat_nomor.')' : '' }}"
-                    data-terima-url="{{ route('admin.pesanan.terima', $pesanan) }}"
-                    data-estimasi-menit="{{ $pesanan->totalEstimasiMenit() }}"
-                    data-mulai-slot="{{ $pesanan->waktuMulaiSlot()?->copy()->utc()->toIso8601ZuluString() }}"
-                    data-tolak-url="{{ route('admin.pesanan.tolak', $pesanan) }}">
-                    <svg class="w-4 h-4 text-[#E5A919]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4">
-                        </path>
-                    </svg>
-                    <span>Proses Pesanan (Terima / Tolak)</span>
-                </button>
-            @endif
+                    {{-- Pesanan tanpa slot (misalnya pesan lewat telepon) bisa batal datang kapan saja --}}
+                    @if ($pesanan->status === 'diterima' && $pesanan->id_slot === null)
+                        <button type="button"
+                            class="btn-tidak-datang inline-flex items-center justify-center gap-2 h-10 px-4 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                            data-url="{{ route('admin.pesanan.tidak-datang', $pesanan) }}"
+                            data-kode="{{ $pesanan->kode_pesanan }}">
+                            <span>Tidak Datang</span>
+                        </button>
+                    @endif
+                </div>
 
-            {{-- Diterima → Mulai Kerjakan (mekanik mulai) --}}
-            @if ($pesanan->status === 'diterima')
-                <button type="button"
-                    class="btn-kerjakan-pesanan inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm rounded-xl transition-all shadow-sm cursor-pointer"
-                    data-url="{{ route('admin.pesanan.kerjakan', $pesanan) }}"
-                    data-kode="{{ $pesanan->kode_pesanan }}">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z">
-                        </path>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                    </svg>
-                    <span>Mulai Kerjakan</span>
-                </button>
+                <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                    @if ($pesanan->status === 'menunggu')
+                        <button type="button"
+                            class="btn-open-modal inline-flex items-center justify-center gap-2 h-10 px-4 bg-[#1F3864] hover:bg-[#152747] text-white font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                            data-id="{{ $pesanan->id_pesanan }}"
+                            data-kode="{{ $pesanan->kode_pesanan }}"
+                            data-pelanggan="{{ $pesanan->pelanggan?->nama }}"
+                            data-mobil="{{ $mobil ? trim($mobil->merk.' '.$mobil->tipe).' ('.$mobil->plat_nomor.')' : '' }}"
+                            data-terima-url="{{ route('admin.pesanan.terima', $pesanan) }}"
+                            data-estimasi-menit="{{ $pesanan->totalEstimasiMenit() }}"
+                            data-mulai-slot="{{ $pesanan->waktuMulaiSlot()?->copy()->utc()->toIso8601ZuluString() }}"
+                            data-tolak-url="{{ route('admin.pesanan.tolak', $pesanan) }}">
+                            <svg class="w-4 h-4 shrink-0 text-[#E5A919]" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4">
+                                </path>
+                            </svg>
+                            <span>Proses Pesanan (Terima / Tolak)</span>
+                        </button>
+                    @endif
 
-                {{-- Pesanan tanpa slot (misalnya pesan lewat telepon) bisa batal datang kapan saja --}}
-                @if ($pesanan->id_slot === null)
-                    <button type="button"
-                        class="btn-tidak-datang inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs sm:text-sm rounded-xl transition-all shadow-sm cursor-pointer"
-                        data-url="{{ route('admin.pesanan.tidak-datang', $pesanan) }}"
-                        data-kode="{{ $pesanan->kode_pesanan }}">
-                        <span>Tidak Datang</span>
-                    </button>
-                @endif
-            @endif
+                    {{-- Diterima → Mulai Kerjakan (mekanik mulai) --}}
+                    @if ($pesanan->status === 'diterima')
+                        <button type="button"
+                            class="btn-kerjakan-pesanan inline-flex items-center justify-center gap-2 h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                            data-url="{{ route('admin.pesanan.kerjakan', $pesanan) }}"
+                            data-kode="{{ $pesanan->kode_pesanan }}">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z">
+                                </path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <span>Mulai Kerjakan</span>
+                        </button>
+                    @endif
 
-            {{-- Dikerjakan → Selesaikan --}}
-            @if ($pesanan->status === 'dikerjakan')
-                <button type="button"
-                    class="btn-selesai-pesanan inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm rounded-xl transition-all shadow-sm cursor-pointer"
-                    data-url="{{ route('admin.pesanan.selesai', $pesanan) }}"
-                    data-kode="{{ $pesanan->kode_pesanan }}">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                    </svg>
-                    <span>Tandai Selesai</span>
-                </button>
-            @endif
+                    {{-- Dikerjakan → Selesaikan --}}
+                    @if ($pesanan->status === 'dikerjakan')
+                        <button type="button"
+                            class="btn-selesai-pesanan inline-flex items-center justify-center gap-2 h-10 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                            data-url="{{ route('admin.pesanan.selesai', $pesanan) }}"
+                            data-kode="{{ $pesanan->kode_pesanan }}">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M5 13l4 4L19 7"></path>
+                            </svg>
+                            <span>Tandai Selesai</span>
+                        </button>
+                    @endif
 
-            {{-- Jadwalkan ulang deadline — hanya pesanan aktif yang sudah punya
-                 deadline (PRD § 7.4). Tombol tersembunyi di status terminal. --}}
-            @if (in_array($pesanan->status, ['diterima', 'dikerjakan']) && $pesanan->target_selesai_at)
-                <button type="button"
-                    class="btn-open-modal-reschedule inline-flex items-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-[#1F3864] font-semibold text-xs sm:text-sm rounded-xl transition-all shadow-sm cursor-pointer"
-                    data-id="{{ $pesanan->id_pesanan }}"
-                    data-kode="{{ $pesanan->kode_pesanan }}"
-                    data-versi="{{ $pesanan->deadline_version }}"
-                    data-target-sekarang="{{ \App\Support\WaktuBisnis::tampil($pesanan->target_selesai_at)->translatedFormat('d M Y, H:i') }}"
-                    data-target-iso="{{ \App\Support\WaktuBisnis::tampil($pesanan->target_selesai_at)->format('Y-m-d\TH:i') }}"
-                    data-ambang="{{ $pesanan->red_threshold_minutes }}">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
-                    </svg>
-                    <span>Jadwalkan Ulang</span>
-                </button>
-            @endif
+                    {{-- Jadwalkan ulang deadline, hanya pesanan aktif yang sudah punya
+                         deadline (PRD § 7.4). Tombol tersembunyi di status terminal. --}}
+                    @if (in_array($pesanan->status, ['diterima', 'dikerjakan']) && $pesanan->target_selesai_at)
+                        <button type="button"
+                            class="btn-open-modal-reschedule inline-flex items-center justify-center gap-2 h-10 px-4 bg-amber-500 hover:bg-amber-600 text-[#1F3864] font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                            data-id="{{ $pesanan->id_pesanan }}"
+                            data-kode="{{ $pesanan->kode_pesanan }}"
+                            data-versi="{{ $pesanan->deadline_version }}"
+                            data-target-sekarang="{{ \App\Support\WaktuBisnis::tampil($pesanan->target_selesai_at)->translatedFormat('d M Y, H:i') }}"
+                            data-target-iso="{{ \App\Support\WaktuBisnis::tampil($pesanan->target_selesai_at)->format('Y-m-d\TH:i') }}"
+                            data-ambang="{{ $pesanan->red_threshold_minutes }}">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15">
+                                </path>
+                            </svg>
+                            <span>Jadwalkan Ulang</span>
+                        </button>
+                    @endif
+                </div>
             @endcan
         </div>
     </div>

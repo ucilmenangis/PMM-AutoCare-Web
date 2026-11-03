@@ -110,7 +110,7 @@ class ApiException extends Exception
     // =========================================================
 
     /**
-     * Pesanan sudah final — selesai, ditolak, atau dibatalkan.
+     * Pesanan sudah final, selesai, ditolak, atau dibatalkan.
      */
     public static function pesananTerminal(string $kodePesanan, string $status): self
     {
@@ -123,7 +123,7 @@ class ApiException extends Exception
     }
 
     /**
-     * Versi deadline berubah oleh request lain — admin perlu muat ulang.
+     * Versi deadline berubah oleh request lain, admin perlu muat ulang.
      */
     public static function deadlineKonflik(int $versiTerkini): self
     {

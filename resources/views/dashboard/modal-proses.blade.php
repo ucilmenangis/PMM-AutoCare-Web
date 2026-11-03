@@ -15,7 +15,7 @@
                 <div>
                     <h3 id="modal-title" class="font-bold text-base text-white tracking-tight">Proses Pesanan</h3>
                     <p class="text-xs text-slate-300 font-normal">
-                        <span id="modal-pesanan-kode" class="font-semibold text-[#E5A919]">PMM-20260916-001</span> — <span id="modal-pesanan-pelanggan">Budi Santoso</span>
+                        <span id="modal-pesanan-kode" class="font-semibold text-[#E5A919]">PMM-20260916-001</span>, <span id="modal-pesanan-pelanggan">Budi Santoso</span>
                     </p>
                 </div>
             </div>
@@ -65,13 +65,13 @@
                     </label>
                     <select id="select-mekanik-modal" name="id_mekanik" required
                         class="w-full text-xs sm:text-sm bg-white border border-emerald-300 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-semibold shadow-sm">
-                        <option value="">— Pilih Penanggung Jawab —</option>
+                        <option value="">Pilih Penanggung Jawab</option>
                         @forelse ($daftarMekanik as $mekanik)
                             <option value="{{ $mekanik->id_mekanik }}">
-                                {{ $mekanik->nama }} — (Keahlian {{ $mekanik->labelKeahlian() ?: 'belum ada' }})
+                                {{ $mekanik->nama }}, (Keahlian {{ $mekanik->labelKeahlian() ?: 'belum ada' }})
                             </option>
                         @empty
-                            <option value="" disabled>Belum ada mekanik aktif — tambahkan dulu di menu Mekanik</option>
+                            <option value="" disabled>Belum ada mekanik aktif, tambahkan dulu di menu Mekanik</option>
                         @endforelse
                     </select>
 
@@ -160,9 +160,9 @@
                     </div>
 
                     <p class="text-[11px] text-slate-600 leading-relaxed">
-                        Maksimal <strong>{{ intdiv($durasiMaks, 60) }} jam</strong> — isi kolom jam
+                        Maksimal <strong>{{ intdiv($durasiMaks, 60) }} jam</strong>, isi kolom jam
                         (0–{{ intdiv($durasiMaks, 60) }}) dan menit (0–60).
-                        Boleh <strong>dikosongkan</strong> — pesanan tetap diterima, hanya saja aplikasi
+                        Boleh <strong>dikosongkan</strong>, pesanan tetap diterima, hanya saja aplikasi
                         mobile belum menampilkan hitungan waktu.
                     </p>
                 </div>

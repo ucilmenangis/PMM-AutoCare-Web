@@ -140,7 +140,7 @@
         </div>
     </div>
 
-    <!-- Bar pencarian mobile — tersembunyi sampai tombol cari ditekan -->
+    <!-- Bar pencarian mobile, tersembunyi sampai tombol cari ditekan -->
     <div id="pencarian-global-mobile" hidden class="md:hidden border-t border-white/15 bg-[#152747]">
         <form role="search" action="/admin/pesanan" method="get" class="px-4 py-3">
             <label class="sr-only" for="cari-pesanan-mobile">Cari pesanan, pelanggan, atau plat nomor</label>

@@ -10,7 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Detail lengkap satu pesanan (konsep_api.md § 6.3).
  *
  * `deadline` berisi countdown dari server (PRD fitur deadline § 7.1) dan
- * bernilai null bila pesanan belum diberi deadline — app harus menampilkan
+ * bernilai null bila pesanan belum diberi deadline, app harus menampilkan
  * fallback informatif, bukan countdown palsu.
  *
  * `pembayaran` berisi data bila admin sudah mencatat pembayaran, dan null bila belum dibayar.

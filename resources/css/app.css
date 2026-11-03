@@ -59,7 +59,7 @@ body {
 }
 
 /* ============================================================
-   Popup / Alert Global — dipakai resources/views/popup/alert.blade.php
+   Popup / Alert Global, dipakai resources/views/popup/alert.blade.php
    - pmm-toast-in  : muncul naik halus dengan sedikit overshoot
    - pmm-shake     : getaran singkat setelah muncul (smooth settle)
    - pmm-toast-out : keluar turun + mengecil

@@ -8,7 +8,7 @@ use Carbon\Carbon;
  * Waktu bisnis bengkel (Asia/Jakarta).
  *
  * Timezone aplikasi sengaja tetap UTC (konvensi penyimpanan Laravel), tetapi
- * SEMUA keputusan bisnis — gate slot, "hari ini", rentang laporan — harus
+ * SEMUA keputusan bisnis, gate slot, "hari ini", rentang laporan, harus
  * memakai kalender Jakarta. Memakai `today()` polos akan salah antara pukul
  * 00:00–07:00 WIB, karena UTC masih menunjuk hari kemarin (PRD § 9).
  *

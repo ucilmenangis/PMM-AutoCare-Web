@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * Materialisasi peristiwa deadline: warning & overdue (PRD § 6.3, § 14.1).
  *
- * PENTING — command ini BUKAN sumber kebenaran. State countdown selalu
+ * PENTING: command ini BUKAN sumber kebenaran. State countdown selalu
  * dihitung ulang dari `server_now` saat API dibaca, sehingga scheduler yang
  * telat atau mati tidak pernah membuat data deadline salah; ia hanya
  * "membukukan" notifikasi dan entri riwayat agar pelanggan menerima kabar

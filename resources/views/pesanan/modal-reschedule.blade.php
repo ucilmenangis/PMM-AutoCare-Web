@@ -1,7 +1,7 @@
 {{-- ================== MODAL JADWALKAN ULANG DEADLINE (PRD § 7.4) ==================
       Hanya untuk pesanan aktif (diterima/dikerjakan) yang sudah punya deadline.
       Target baru WAJIB lebih besar dari deadline lama (keputusan PO no.6) dan
-      alasan WAJIB diisi — pelanggan melihatnya di aplikasi mobile. --}}
+      alasan WAJIB diisi, pelanggan melihatnya di aplikasi mobile. --}}
 <div id="modal-reschedule" class="fixed inset-0 m-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-all duration-200 hidden opacity-0"
     aria-labelledby="modal-reschedule-title" role="dialog" aria-modal="true">
     <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden transform transition-all duration-200 scale-95"
@@ -21,7 +21,7 @@
                         Jadwalkan Ulang Deadline
                     </h3>
                     <p class="text-xs text-slate-300 font-normal">
-                        <span id="reschedule-kode" class="font-semibold text-[#E5A919]">—</span> —
+                        <span id="reschedule-kode" class="font-semibold text-[#E5A919]">—</span>,
                         target saat ini <span id="reschedule-target-sekarang" class="font-semibold text-white">—</span>
                     </p>
                 </div>

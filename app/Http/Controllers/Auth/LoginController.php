@@ -16,7 +16,7 @@ use Illuminate\View\View;
 /**
  * Autentikasi panel website (admin & pemilik).
  *
- * Pelanggan tidak boleh masuk lewat sini — mereka memakai aplikasi mobile
+ * Pelanggan tidak boleh masuk lewat sini, mereka memakai aplikasi mobile
  * melalui POST /api/v1/auth/login (konsep_pemrograman.md § 1).
  */
 class LoginController extends Controller

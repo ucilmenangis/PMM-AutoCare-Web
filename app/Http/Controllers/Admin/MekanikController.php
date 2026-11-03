@@ -62,8 +62,7 @@ class MekanikController extends Controller
 
     /**
      * Aksi massal dari tampilan tabel: aktifkan, nonaktifkan, atau hapus.
-     * Mekanik yang masih memegang pesanan aktif selalu dilewati, sama
-     * seperti aturan tombol aksi satuan.
+     * Mekanik yang masih memegang pesanan aktif selalu dilewati
      */
     public function bulk(Request $request): JsonResponse
     {

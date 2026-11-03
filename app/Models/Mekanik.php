@@ -13,7 +13,7 @@ class Mekanik extends Model
     use SoftDeletes;
 
     /**
-     * Mekanik tidak memiliki akun login — seluruh input atas namanya
+     * Mekanik tidak memiliki akun login, seluruh input atas namanya
      * dicatat oleh admin (lihat kolom dicatat_oleh pada tb_pengerjaan).
      *
      * Soft delete dipakai agar mekanik yang sudah resign dapat dihapus dari

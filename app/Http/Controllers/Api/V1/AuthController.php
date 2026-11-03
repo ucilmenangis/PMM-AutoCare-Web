@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Pelanggan memakai API untuk aplikasi mobile. Admin & pemilik memakai
  * session pada website, TETAPI juga dapat memperoleh token Sanctum di sini
- * agar endpoint operasional (mis. penetapan deadline servis — PRD § 7.3)
+ * agar endpoint operasional (mis. penetapan deadline servis: PRD § 7.3)
  * dapat dipakai dari klien non-browser.
  *
  * Registrasi publik tetap hanya untuk role `pelanggan` (PRD § 8.3), sedangkan
@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 class AuthController extends Controller
 {
     /**
-     * POST /api/v1/auth/register — buat akun + profil pelanggan sekaligus.
+     * POST /api/v1/auth/register: buat akun + profil pelanggan sekaligus.
      */
     public function register(RegisterRequest $request): JsonResponse
     {
@@ -110,7 +110,7 @@ class AuthController extends Controller
     }
 
     /**
-     * POST /api/v1/auth/logout — cabut token yang sedang dipakai.
+     * POST /api/v1/auth/logout: cabut token yang sedang dipakai.
      */
     public function logout(Request $request): JsonResponse
     {

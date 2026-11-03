@@ -7,7 +7,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Slot ringkas untuk disematkan di dalam objek pesanan
- * (konsep_api.md § 6.1 dan § 6.3) — tanpa kapasitas/terisi.
+ * (konsep_api.md § 6.1 dan § 6.3), tanpa kapasitas/terisi.
  */
 class SlotRingkasResource extends JsonResource
 {

@@ -15,8 +15,8 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Manajemen slot & jadwal servis. Slot tidak dibuat/dihapus di sini —
- * command `slot:buat-otomatis` yang menggenerate jadwal harian.
+ * Manajemen slot & jadwal servis. Slot tidak dibuat/dihapus di sini,
+ * melainkan lewat command `slot:buat-otomatis` yang menggenerate jadwal harian.
  */
 class SlotController extends Controller
 {
@@ -35,14 +35,14 @@ class SlotController extends Controller
     public function index(Request $request): View
     {
         // Rentang default memakai kalender bisnis (WIB), bukan `today()` yang
-        // berbasis UTC — antara 00:00–07:00 WIB keduanya berbeda hari.
+        // berbasis UTC, antara 00:00–07:00 WIB keduanya berbeda hari.
         $hariIni = WaktuBisnis::hariIni();
 
         $presetAktif = $request->query('preset');
         $status = $request->query('status');
 
         // Filter berasal dari link/URL yang bisa diketik manual, jadi nilai asing
-        // diabaikan (bukan error) — tabel kembali ke rentang default.
+        // diabaikan (bukan error), tabel kembali ke rentang default.
         if (! is_string($presetAktif) || ! isset(self::PRESET[$presetAktif])) {
             $presetAktif = null;
         }
@@ -185,7 +185,7 @@ class SlotController extends Controller
             'jam_selesai.after' => 'Jam selesai harus lebih besar dari jam mulai.',
             'kuota.required' => 'Kuota wajib diisi.',
             'kuota.min' => 'Kuota minimal 1.',
-            'kuota.max' => 'Kuota maksimal :max — sesuaikan dengan jumlah mekanik aktif.',
+            'kuota.max' => 'Kuota maksimal :max, sesuaikan dengan jumlah mekanik aktif.',
             'status.required' => 'Status slot wajib dipilih.',
             'status.in' => 'Status slot tidak valid.',
         ]);
@@ -212,7 +212,7 @@ class SlotController extends Controller
     }
 
     /**
-     * Buka/tutup slot tanpa menghapusnya — data booking yang sudah
+     * Buka/tutup slot tanpa menghapusnya, data booking yang sudah
      * terdaftar tetap aman.
      */
     public function toggle(SlotJadwal $slot): JsonResponse

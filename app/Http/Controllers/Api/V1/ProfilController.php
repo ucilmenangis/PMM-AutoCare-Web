@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 /**
  * Profil pelanggan (konsep_api.md § 2.4, § 2.5).
  *
- * Email disimpan di tb_user, data lain di tb_pelanggan — responsnya
+ * Email disimpan di tb_user, data lain di tb_pelanggan, responsnya
  * digabung oleh PelangganResource.
  */
 class ProfilController extends Controller

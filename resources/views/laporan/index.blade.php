@@ -1,4 +1,4 @@
-<x-layout-admin title="Laporan Bengkel — PMM AutoCare"
+<x-layout-admin title="Laporan Bengkel | PMM AutoCare"
     description="Laporan owner PMM AutoCare - rekap transaksi, produktivitas, dan rasio non-tunai"
     :jumlah-menunggu="$jumlahMenunggu ?? 0">
 

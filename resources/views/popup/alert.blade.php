@@ -1,5 +1,5 @@
 <!-- ============================================================
-     POPUP / ALERT GLOBAL — PMM AutoCare
+     POPUP / ALERT GLOBAL: PMM AutoCare
      Toast notifikasi ringan: muncul dengan sedikit shake halus,
      bertahan 4 detik, lalu menghilang sendiri.
 
@@ -37,7 +37,7 @@
     window.PMMAlert = (function () {
         'use strict';
 
-        /** Durasi tampil bawaan (ms) — sinkron dengan --animate-pmm-progress di app.css */
+        /** Durasi tampil bawaan (ms), sinkron dengan --animate-pmm-progress di app.css */
         const DEFAULT_DURATION = 4000;
         const EXIT_DURATION = 200;
 

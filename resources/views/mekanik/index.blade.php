@@ -14,7 +14,7 @@
             <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1F3864] tracking-tight">Data Mekanik Bengkel
             </h1>
             <p class="text-slate-500 text-sm mt-1">
-                Mekanik tidak memiliki akun login — seluruh penugasan dan progres dicatat oleh admin
+                Mekanik tidak memiliki akun login, seluruh penugasan dan progres dicatat oleh admin
                 berdasarkan laporan lisan di lokasi.
             </p>
         </div>

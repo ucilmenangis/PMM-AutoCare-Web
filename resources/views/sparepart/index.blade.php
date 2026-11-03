@@ -1,4 +1,4 @@
-<x-layout-admin title="Master Data Sparepart — PMM AutoCare"
+<x-layout-admin title="Master Data Sparepart | PMM AutoCare"
     description="Master Data Sparepart PMM AutoCare - Sistem Informasi Pelayanan dan Penjadwalan Servis Mobil"
     :jumlah-menunggu="$jumlahMenunggu ?? 0">
 

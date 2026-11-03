@@ -1,4 +1,4 @@
-<x-layout-admin :title="'Detail ' . $pesanan->kode_pesanan . ' — PMM AutoCare'"
+<x-layout-admin :title="'Detail ' . $pesanan->kode_pesanan . ' | PMM AutoCare'"
     description="Detail Pesanan Servis PMM AutoCare - Sistem Informasi Pelayanan dan Penjadwalan Servis Mobil"
     :jumlah-menunggu="$jumlahMenunggu ?? 0">
 

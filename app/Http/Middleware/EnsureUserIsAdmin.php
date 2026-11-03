@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Batasi panel admin hanya untuk role admin & pemilik bengkel.
  *
- * Pelanggan tidak punya akses ke website — seluruh interaksinya
+ * Pelanggan tidak punya akses ke website, seluruh interaksinya
  * hanya lewat aplikasi mobile (konsep_pemrograman.md § 1).
  */
 class EnsureUserIsAdmin

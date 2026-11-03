@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| API Mobile — PMM AutoCare (v1)
+| API Mobile: PMM AutoCare (v1)
 |--------------------------------------------------------------------------
 |
 | Kontrak lengkap: .docs/backend/konsep_api.md

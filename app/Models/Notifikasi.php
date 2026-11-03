@@ -22,7 +22,7 @@ class Notifikasi extends Model
     public const JENIS_PEMBAYARAN_LUNAS = 'pembayaran_lunas';
 
     /**
-     * Notifikasi tidak menyimpan id_user — kepemilikannya diturunkan dari
+     * Notifikasi tidak menyimpan id_user, kepemilikannya diturunkan dari
      * pesanan induk (lihat kamus data). Karena itu scoping pelanggan selalu
      * lewat relasi pesanan, bukan kolom langsung.
      */

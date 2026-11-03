@@ -4,7 +4,7 @@
     <header class="border-b border-slate-100 pb-4">
         <h2 id="judul-riwayat" class="text-lg font-bold text-[#1F3864]">Riwayat Status Pesanan</h2>
         <p class="text-xs text-slate-500 mt-0.5">
-            Jejak audit setiap perubahan status — juga dikirim ke aplikasi mobile pelanggan
+            Jejak audit setiap perubahan status, juga dikirim ke aplikasi mobile pelanggan
         </p>
     </header>
 

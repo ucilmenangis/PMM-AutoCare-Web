@@ -39,7 +39,7 @@ class SlotJadwal extends Model
     }
 
     /**
-     * Apakah slot sudah lewat — dibanding waktu bisnis, bukan tanggal saja.
+     * Apakah slot sudah lewat, dibanding waktu bisnis, bukan tanggal saja.
      *
      * Aturan PRD § 9 no.1: gate memakai "waktu mulai GABUNGAN lebih besar
      * ketat dari waktu bisnis". Membandingkan tanggal saja akan meloloskan
@@ -71,7 +71,7 @@ class SlotJadwal extends Model
      *   tanggal = hari_ini AND jam_mulai > jam   → slot hari ini yang belum lewat
      *
      * `whereDate()` dipakai untuk bagian tanggal karena tiap driver menyimpan
-     * kolom DATE dengan cara berbeda — MySQL `2026-09-27`, SQLite
+     * kolom DATE dengan cara berbeda: MySQL `2026-09-27`, SQLite
      * `2026-09-27 00:00:00`. Perbandingan string mentah akan salah di SQLite:
      * `'2026-09-27 00:00:00' > '2026-09-27'` bernilai BENAR, sehingga slot
      * hari ini lolos seolah-olah berada di hari berikutnya.
@@ -114,7 +114,7 @@ class SlotJadwal extends Model
         }
 
         // Bandingkan waktu mulai GABUNGAN terhadap waktu bisnis, bukan
-        // tanggal saja — slot hari ini yang jamnya sudah lewat juga lewat.
+        // tanggal saja, slot hari ini yang jamnya sudah lewat juga lewat.
         if ($this->waktuMulai()->lessThanOrEqualTo(self::sekarang())) {
             return self::ALASAN_LEWAT;
         }

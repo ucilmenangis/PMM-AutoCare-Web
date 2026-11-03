@@ -180,7 +180,7 @@ class PesananStatusController extends Controller
             'alasan.min' => 'Alasan penjadwalan ulang minimal :min karakter.',
             'alasan.max' => 'Alasan maksimal :max karakter.',
             'alasan.regex' => 'Alasan hanya boleh berisi huruf, angka, spasi, dan tanda baca wajar.',
-            'expected_deadline_version.required' => 'Versi deadline tidak terbaca — muat ulang halaman.',
+            'expected_deadline_version.required' => 'Versi deadline tidak terbaca, muat ulang halaman.',
         ]);
 
         // Target baru harus di masa depan (pengecekan lintas-field).

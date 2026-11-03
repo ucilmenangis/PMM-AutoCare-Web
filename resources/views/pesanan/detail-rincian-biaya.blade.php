@@ -115,7 +115,7 @@
         @endif
     </div>
 
-    {{-- Total akhir — dibaca dari kolom pesanan, tidak dihitung ulang --}}
+    {{-- Total akhir, dibaca dari kolom pesanan, tidak dihitung ulang --}}
     <div class="px-5 sm:px-6 py-5 bg-[#1F3864]/5 border-t border-[#1F3864]/10 flex flex-wrap items-center justify-between gap-3">
         <div>
             <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Biaya Servis</p>
@@ -160,7 +160,7 @@
                         <label for="bayar-id-metode" class="block text-xs font-semibold text-slate-600 mb-1.5">Metode</label>
                         <select id="bayar-id-metode" name="id_metode" required
                             class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-semibold shadow-sm">
-                            <option value="">— Pilih Metode —</option>
+                            <option value="">Pilih Metode</option>
                             @foreach ($daftarMetodeBayar as $metode)
                                 <option value="{{ $metode->id_metode }}">{{ $metode->nama_metode }}</option>
                             @endforeach

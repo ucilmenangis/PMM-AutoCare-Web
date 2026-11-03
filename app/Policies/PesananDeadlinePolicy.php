@@ -52,7 +52,7 @@ class PesananDeadlinePolicy
     /**
      * Mengubah deadline hanya untuk admin operasional.
      *
-     * Pemilik sengaja TIDAK diikutkan — default least-privilege PRD § 8.3.
+     * Pemilik sengaja TIDAK diikutkan, default least-privilege PRD § 8.3.
      */
     private function admin(User $user): bool
     {

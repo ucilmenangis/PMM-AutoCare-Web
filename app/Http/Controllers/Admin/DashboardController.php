@@ -54,7 +54,7 @@ class DashboardController extends Controller
                     ->where('waktu', '>=', $mulaiUtc)
                     ->where('waktu', '<', $berikutnyaUtc))
                 ->count(),
-            // PRD § 4.4: pesanan aktif yang deadline-nya terlewat — angka ini
+            // pesanan aktif yang deadline-nya terlewat, angka ini
             // yang memicu tindakan reschedule, bukan sekadar statistik.
             'lewat_deadline' => Pesanan::whereNotNull('target_selesai_at')
                 ->whereNotIn('status', [
