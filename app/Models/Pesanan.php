@@ -226,6 +226,27 @@ class Pesanan extends Model
     }
 
     /**
+     * Kategori layanan pesanan yang butuh keahlian khusus, untuk tanda "Cocok"
+     * di modal terima. Perawatan rutin dilewati karena bisa dikerjakan siapa saja.
+     *
+     * @return array<int, string>
+     */
+    public function kategoriKeahlian(): array
+    {
+        $detail = $this->relationLoaded('detailLayanan')
+            ? $this->detailLayanan
+            : $this->detailLayanan()->with('layanan')->get();
+
+        return $detail
+            ->map(fn ($d) => mb_strtolower(trim((string) $d->layanan?->kategori)))
+            ->filter(fn (string $kategori): bool => $kategori !== '' && $kategori !== 'perawatan rutin')
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
+    }
+
+    /**
      * Waktu mekanik benar-benar mulai bekerja, dibaca dari penugasan pertama.
      *
      * Berbeda dari `waktu_pesan` (kapan pelanggan memesan) dan dari awal slot

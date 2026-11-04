@@ -27,7 +27,7 @@ class SlotGateTest extends TestCase
         // Kuota efektif dibatasi jumlah mekanik aktif; 5 mekanik membuat
         // kapasitas slot di test ini tidak terpotong.
         foreach (range(1, 5) as $i) {
-            Mekanik::create(['nama' => "Mekanik Uji {$i}", 'spesialis' => 'Umum', 'no_hp' => '08123456789'.$i]);
+            Mekanik::create(['nama' => "Mekanik Uji {$i}", 'no_hp' => '08123456789'.$i]);
         }
     }
 

@@ -37,7 +37,7 @@ class TampilanPerRoleTest extends TestCase
 
         Carbon::setTestNow(Carbon::parse('2026-09-30 03:00:00', 'UTC'));
 
-        Mekanik::create(['nama' => 'Andi Mekanik', 'spesialis' => 'Mesin', 'no_hp' => '081234567890']);
+        Mekanik::create(['nama' => 'Andi Mekanik', 'no_hp' => '081234567890']);
         Sparepart::create(['nama' => 'Busi Iridium', 'satuan' => 'pcs', 'harga' => 50000, 'stok' => 10, 'stok_minimal' => 2]);
         SlotJadwal::create([
             'tanggal' => '2026-10-01', 'jam_mulai' => '08:30', 'jam_selesai' => '10:30',

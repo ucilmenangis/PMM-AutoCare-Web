@@ -28,8 +28,8 @@ class SlotKapasitasJamTest extends TestCase
         $this->actingAs(User::factory()->admin()->create());
 
         // Dua mekanik aktif → kuota maksimal 2.
-        Mekanik::create(['nama' => 'Andi Wijaya', 'spesialis' => 'mesin', 'aktif' => true]);
-        Mekanik::create(['nama' => 'Joko Susilo', 'spesialis' => 'kaki-kaki', 'aktif' => true]);
+        Mekanik::create(['nama' => 'Andi Wijaya', 'aktif' => true]);
+        Mekanik::create(['nama' => 'Joko Susilo', 'aktif' => true]);
     }
 
     private function besok(): string
@@ -101,7 +101,7 @@ class SlotKapasitasJamTest extends TestCase
         // Awalnya maksimal 2.
         $this->putKuota($slot, 3)->assertStatus(422);
 
-        Mekanik::create(['nama' => 'Hendra Gunawan', 'spesialis' => 'mesin', 'aktif' => true]);
+        Mekanik::create(['nama' => 'Hendra Gunawan', 'aktif' => true]);
 
         // Sekarang maksimal 3 — kuota 3 diterima.
         $this->putKuota($slot, 3)->assertOk();
@@ -109,7 +109,7 @@ class SlotKapasitasJamTest extends TestCase
 
     public function test_mekanik_nonaktif_tidak_menambah_kuota(): void
     {
-        Mekanik::create(['nama' => 'Bayu Setiawan', 'spesialis' => 'mesin', 'aktif' => false]);
+        Mekanik::create(['nama' => 'Bayu Setiawan', 'aktif' => false]);
 
         // Masih 2 mekanik AKTIF → kuota 3 tetap ditolak.
         $this->putKuota($this->slotBesok(), 3)->assertStatus(422);

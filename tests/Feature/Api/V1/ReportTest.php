@@ -209,7 +209,7 @@ class ReportTest extends TestCase
         foreach (['Mekanik Dua', 'Mekanik Tiga'] as $nama) {
             Pengerjaan::create([
                 'id_pesanan' => $order->id_pesanan,
-                'id_mekanik' => Mekanik::create(['nama' => $nama, 'spesialis' => 'Mesin'])->id_mekanik,
+                'id_mekanik' => Mekanik::create(['nama' => $nama])->id_mekanik,
                 'peran' => Pengerjaan::PERAN_PEMBANTU,
                 'waktu_mulai' => '2026-09-10 11:30:00',
             ]);
@@ -239,7 +239,6 @@ class ReportTest extends TestCase
         ]);
         $mechanic = Mekanik::create([
             'nama' => 'Mekanik Satu',
-            'spesialis' => 'Mesin',
         ]);
         $transfer = MetodeBayar::create(['nama_metode' => 'Transfer Bank', 'jenis' => 'transfer']);
         $cash = MetodeBayar::create(['nama_metode' => 'Tunai', 'jenis' => 'tunai']);

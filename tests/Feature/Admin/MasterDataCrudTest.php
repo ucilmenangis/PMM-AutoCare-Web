@@ -31,7 +31,7 @@ class MasterDataCrudTest extends TestCase
 
     private function mekanik(bool $aktif = true): Mekanik
     {
-        return Mekanik::create(['nama' => 'Andi Wijaya', 'spesialis' => 'mesin', 'no_hp' => '081255500011', 'aktif' => $aktif]);
+        return Mekanik::buat(['nama' => 'Andi Wijaya', 'no_hp' => '081255500011', 'aktif' => $aktif], 'mesin');
     }
 
     private function pesanan(string $status): Pesanan
@@ -73,17 +73,17 @@ class MasterDataCrudTest extends TestCase
     public function test_admin_menambah_mengubah_dan_menghapus_mekanik(): void
     {
         $this->actingAs($this->admin)
-            ->postJson('/admin/mekanik', ['nama' => 'Andi Wijaya', 'spesialis' => 'mesin', 'no_hp' => '081255500011'])
+            ->postJson('/admin/mekanik', ['nama' => 'Andi Wijaya', 'keahlian' => ['mesin'], 'no_hp' => '081255500011'])
             ->assertOk();
         $mekanik = Mekanik::firstOrFail();
         $this->assertTrue($mekanik->aktif);
 
         $this->actingAs($this->admin)
             ->putJson("/admin/mekanik/{$mekanik->id_mekanik}", [
-                'nama' => 'Andi Wijaya', 'spesialis' => 'kelistrikan', 'no_hp' => '081255500011', 'aktif' => true,
+                'nama' => 'Andi Wijaya', 'keahlian' => ['kelistrikan'], 'no_hp' => '081255500011', 'aktif' => true,
             ])
             ->assertOk();
-        $this->assertSame('kelistrikan', $mekanik->fresh()->spesialis);
+        $this->assertSame(['kelistrikan'], $mekanik->fresh()->keahlian->pluck('keahlian')->all());
 
         $this->actingAs($this->admin)->deleteJson("/admin/mekanik/{$mekanik->id_mekanik}")->assertOk();
         $this->assertSoftDeleted('tb_mekanik', ['id_mekanik' => $mekanik->id_mekanik]);
@@ -97,7 +97,7 @@ class MasterDataCrudTest extends TestCase
         $this->actingAs($this->admin)->patchJson("/admin/mekanik/{$mekanik->id_mekanik}/toggle")->assertStatus(422);
         $this->actingAs($this->admin)
             ->putJson("/admin/mekanik/{$mekanik->id_mekanik}", [
-                'nama' => 'Andi Wijaya', 'spesialis' => 'mesin', 'no_hp' => '081255500011', 'aktif' => false,
+                'nama' => 'Andi Wijaya', 'keahlian' => ['mesin'], 'no_hp' => '081255500011', 'aktif' => false,
             ])
             ->assertStatus(422);
         $this->actingAs($this->admin)->deleteJson("/admin/mekanik/{$mekanik->id_mekanik}")->assertStatus(422);

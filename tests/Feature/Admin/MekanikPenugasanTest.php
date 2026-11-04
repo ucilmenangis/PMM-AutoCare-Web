@@ -53,7 +53,7 @@ class MekanikPenugasanTest extends TestCase
 
     private function mekanik(string $nama): Mekanik
     {
-        return Mekanik::create(['nama' => $nama, 'spesialis' => 'mesin', 'aktif' => true]);
+        return Mekanik::create(['nama' => $nama, 'aktif' => true]);
     }
 
     private function slotBesok(string $mulai, string $selesai): SlotJadwal
@@ -287,14 +287,20 @@ class MekanikPenugasanTest extends TestCase
 
     public function test_api_menampilkan_seluruh_tim_dengan_peran(): void
     {
+        $this->andi->keahlian()->createMany([['keahlian' => 'mesin'], ['keahlian' => 'kelistrikan']]);
         $pesanan = $this->pesanan(Pesanan::STATUS_DIKERJAKAN, $this->slot->id_slot, [$this->andi, $this->budi]);
 
+        // Aplikasi versi lama membaca `spesialis`: keahlian pertama, null bila belum ada.
         $this->actingAs($this->pelanggan->user)
             ->getJson("/api/v1/pesanan/{$pesanan->id_pesanan}")
             ->assertOk()
             ->assertJsonPath('data.penugasan.0.nama_mekanik', 'Andi Wijaya')
             ->assertJsonPath('data.penugasan.0.peran', Pengerjaan::PERAN_PENANGGUNG_JAWAB)
+            ->assertJsonPath('data.penugasan.0.spesialis', 'mesin')
+            ->assertJsonPath('data.penugasan.0.keahlian', ['mesin', 'kelistrikan'])
             ->assertJsonPath('data.penugasan.1.peran', Pengerjaan::PERAN_PEMBANTU)
+            ->assertJsonPath('data.penugasan.1.spesialis', null)
+            ->assertJsonPath('data.penugasan.1.keahlian', [])
             ->assertJsonPath('data.penugasan.1.dilepas', false);
     }
 

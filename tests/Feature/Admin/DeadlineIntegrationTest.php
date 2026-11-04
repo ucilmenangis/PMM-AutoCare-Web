@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Models\Mobil;
 use App\Models\Mekanik;
+use App\Models\Mobil;
 use App\Models\Pesanan;
 use App\Models\User;
 use App\Services\DeadlineService;
@@ -51,7 +51,6 @@ class DeadlineIntegrationTest extends TestCase
         $customer = User::factory()->pelanggan()->create();
         $mekanik = Mekanik::create([
             'nama' => 'Mekanik Valid',
-            'spesialis' => 'Mesin',
             'no_hp' => '081234567890',
             'aktif' => true,
         ]);

@@ -195,8 +195,10 @@ class MekanikController extends Controller
 
         $keahlian = $data['keahlian'];
 
-        // Ganti seluruh keahlian dalam satu transaksi agar tidak tersimpan separuh.
+        // Ganti seluruh keahlian dalam satu transaksi. Baris mekanik dikunci dulu
+        // supaya dua admin yang menyimpan bersamaan berjalan bergantian.
         DB::transaction(function () use ($mekanik, $data, $keahlian): void {
+            Mekanik::whereKey($mekanik->id_mekanik)->lockForUpdate()->first();
             $mekanik->update($data);
             $mekanik->keahlian()->delete();
             $mekanik->keahlian()->createMany($this->barisKeahlian($keahlian));

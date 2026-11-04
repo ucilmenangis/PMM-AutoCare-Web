@@ -67,8 +67,13 @@
                         class="w-full text-xs sm:text-sm bg-white border border-emerald-300 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-semibold shadow-sm">
                         <option value="">Pilih Penanggung Jawab</option>
                         @forelse ($daftarMekanik as $mekanik)
-                            <option value="{{ $mekanik->id_mekanik }}">
-                                {{ $mekanik->nama }}, (Keahlian {{ $mekanik->labelKeahlian() ?: 'belum ada' }})
+                            @php
+                                $labelMekanik = $mekanik->nama.' (Keahlian '.($mekanik->labelKeahlian() ?: 'belum ada').')';
+                            @endphp
+                            {{-- Tanda "Cocok" ditambahkan JS saat modal dibuka, sesuai kategori layanan pesanan. --}}
+                            <option value="{{ $mekanik->id_mekanik }}" data-label="{{ $labelMekanik }}"
+                                data-keahlian="{{ $mekanik->keahlian->pluck('keahlian')->implode(',') }}">
+                                {{ $labelMekanik }}
                             </option>
                         @empty
                             <option value="" disabled>Belum ada mekanik aktif, tambahkan dulu di menu Mekanik</option>
@@ -84,10 +89,12 @@
                             </legend>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                                 @foreach ($daftarMekanik as $mekanik)
-                                    <label class="flex items-center gap-2 text-xs text-slate-700 bg-white border border-emerald-200 rounded-lg px-2.5 py-2 cursor-pointer has-[:disabled]:opacity-50 has-[:disabled]:cursor-not-allowed">
+                                    <label data-keahlian="{{ $mekanik->keahlian->pluck('keahlian')->implode(',') }}"
+                                        class="flex items-center gap-2 text-xs text-slate-700 bg-white border border-emerald-200 rounded-lg px-2.5 py-2 cursor-pointer has-[:disabled]:opacity-50 has-[:disabled]:cursor-not-allowed">
                                         <input type="checkbox" name="id_mekanik_pembantu[]" value="{{ $mekanik->id_mekanik }}"
                                             class="cek-pembantu rounded border-emerald-300 text-emerald-600 focus:ring-emerald-500">
-                                        <span class="font-semibold">{{ $mekanik->nama }}</span>
+                                        <span class="font-semibold truncate">{{ $mekanik->nama }}</span>
+                                        <span class="tanda-cocok hidden ml-auto shrink-0 whitespace-nowrap rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-[10px] font-semibold"></span>
                                     </label>
                                 @endforeach
                             </div>

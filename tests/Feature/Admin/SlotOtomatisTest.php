@@ -29,7 +29,7 @@ class SlotOtomatisTest extends TestCase
         ]);
 
         foreach (range(1, 3) as $i) {
-            Mekanik::create(['nama' => "Mekanik Uji {$i}", 'spesialis' => 'Umum', 'no_hp' => '08123456789'.$i]);
+            Mekanik::create(['nama' => "Mekanik Uji {$i}", 'no_hp' => '08123456789'.$i]);
         }
     }
 

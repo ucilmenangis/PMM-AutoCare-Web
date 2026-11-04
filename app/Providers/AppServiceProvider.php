@@ -79,6 +79,7 @@ class AppServiceProvider extends ServiceProvider
             'pesanan.index',
             'pesanan.show',
             'mekanik.index',
+            'pelanggan.index',
             'profil.index',
         ], function (View $view) {
             $view->with([

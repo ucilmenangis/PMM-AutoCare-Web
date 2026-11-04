@@ -34,7 +34,7 @@ class MekanikValidasiTest extends TestCase
     {
         return array_merge([
             'nama' => 'Andi Wijaya',
-            'spesialis' => 'mesin',
+            'keahlian' => ['mesin'],
             'no_hp' => '081255500011',
         ], $ganti);
     }
@@ -48,9 +48,9 @@ class MekanikValidasiTest extends TestCase
 
         $this->assertDatabaseHas('tb_mekanik', [
             'nama' => 'Andi Wijaya',
-            'spesialis' => 'mesin',
             'no_hp' => '081255500011',
         ]);
+        $this->assertDatabaseHas('tb_mekanik_keahlian', ['keahlian' => 'mesin']);
     }
 
     public function test_nama_wajib_diisi(): void
@@ -94,28 +94,28 @@ class MekanikValidasiTest extends TestCase
             ->assertJsonValidationErrors(['nama']);
     }
 
-    public function test_spesialis_wajib_diisi(): void
+    public function test_keahlian_wajib_diisi(): void
     {
         $this->actingAs($this->admin)
-            ->postJson('/admin/mekanik', $this->payload(['spesialis' => '']))
+            ->postJson('/admin/mekanik', $this->payload(['keahlian' => []]))
             ->assertStatus(422)
-            ->assertJsonPath('errors.spesialis.0', 'Field spesialis harus diisi!');
+            ->assertJsonPath('errors.keahlian.0', 'Pilih minimal satu keahlian mekanik.');
     }
 
-    public function test_spesialis_terlalu_pendek_ditolak(): void
+    public function test_keahlian_terlalu_pendek_ditolak(): void
     {
         $this->actingAs($this->admin)
-            ->postJson('/admin/mekanik', $this->payload(['spesialis' => 'ab']))
+            ->postJson('/admin/mekanik', $this->payload(['keahlian' => ['ab']]))
             ->assertStatus(422)
-            ->assertJsonPath('errors.spesialis.0', 'Spesialis minimal 3 karakter!');
+            ->assertJsonValidationErrors(['keahlian.0' => 'Keahlian minimal 3 karakter.']);
     }
 
-    public function test_spesialis_terlalu_panjang_ditolak(): void
+    public function test_keahlian_terlalu_panjang_ditolak(): void
     {
         $this->actingAs($this->admin)
-            ->postJson('/admin/mekanik', $this->payload(['spesialis' => str_repeat('a', 21)]))
+            ->postJson('/admin/mekanik', $this->payload(['keahlian' => [str_repeat('a', 21)]]))
             ->assertStatus(422)
-            ->assertJsonPath('errors.spesialis.0', 'Spesialis maksimal 20 karakter!');
+            ->assertJsonValidationErrors(['keahlian.0' => 'Keahlian maksimal 20 karakter.']);
     }
 
     public function test_no_hp_wajib_diisi(): void
@@ -165,17 +165,16 @@ class MekanikValidasiTest extends TestCase
 
     public function test_update_mekanik_memakai_aturan_yang_sama(): void
     {
-        $mekanik = Mekanik::create([
+        $mekanik = Mekanik::buat([
             'nama' => 'Joko Susilo',
-            'spesialis' => 'kelistrikan',
             'no_hp' => '081255500022',
             'aktif' => true,
-        ]);
+        ], 'kelistrikan');
 
         $this->actingAs($this->admin)
             ->putJson("/admin/mekanik/{$mekanik->id_mekanik}", [
                 'nama' => 'Jo',
-                'spesialis' => 'kelistrikan',
+                'keahlian' => ['kelistrikan'],
                 'no_hp' => '081255500022',
                 'aktif' => 1,
             ])

@@ -113,6 +113,9 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | E16 | Pelanggan membatalkan pesanan | Pesanan Menunggu, Batalkan di aplikasi | Dibatalkan, kuota kembali; setelah diterima tombol batal hilang |
 | E17 | Data banyak | Master Sparepart: ketik di kotak cari, pindah halaman | Cari dan 15 per halaman; pilih sparepart di detail pesanan bisa dicari |
 | E18 | Anggota tim masih mengerjakan mobil lain | Terima pesanan dengan Andi (sedang mengerjakan mobil Siti), lalu Mulai Kerjakan | Ditolak: "Andi Wijaya (penanggung jawab) masih mengerjakan (kode Siti). Selesaikan pesanan itu dulu..."; atasi dengan Ganti Penanggung Jawab (E8) |
+| E19 | Mobil bekas dibeli pelanggan lain | Siti tambah mobil baru di aplikasi (misalnya N 7000 ZZ); akun baru menambah plat yang sama; admin menu Pelanggan, cari plat, Pindah Pemilik ke akun baru dengan alasan | Aplikasi: "terdaftar di akun lain ... datang ke bengkel membawa STNK"; setelah dipindah, mobil muncul di Mobil Saya akun baru; mobil berpesanan aktif berlabel "Pesanan aktif" |
+| E20 | Pelanggan lupa password | Aplikasi: Lupa password?; admin menu Pelanggan, Reset Password | Dialog mengarahkan ke admin; password sementara tampil sekali; password lama ditolak, password sementara bisa masuk |
+| E21 | Pelanggan menekan kembali saat mengisi Pesan Servis | Tulis keluhan, tekan kembali | "Keluar dari Pesan Servis?" dengan Lanjut mengisi dan Keluar; tanpa isian langsung keluar |
 
 ## 4. Pertanyaan dosen yang mungkin muncul
 

@@ -32,7 +32,7 @@ class DuplikatMasterTest extends TestCase
     {
         return array_merge([
             'nama' => 'Andi Wijaya',
-            'spesialis' => 'mesin',
+            'keahlian' => ['mesin'],
             'no_hp' => '081255500011',
         ], $ganti);
     }
@@ -121,13 +121,13 @@ class DuplikatMasterTest extends TestCase
         $this->actingAs($this->admin)
             ->putJson("/admin/mekanik/{$mekanik->id_mekanik}", [
                 'nama' => 'Andi Wijaya',
-                'spesialis' => 'kelistrikan',
+                'keahlian' => ['kelistrikan'],
                 'no_hp' => '081255500011',
                 'aktif' => 1,
             ])
             ->assertOk();
 
-        $this->assertSame('kelistrikan', $mekanik->fresh()->spesialis);
+        $this->assertSame(['kelistrikan'], $mekanik->fresh()->keahlian->pluck('keahlian')->all());
     }
 
     public function test_mekanik_edit_ke_nama_milik_mekanik_lain_ditolak(): void
@@ -142,7 +142,7 @@ class DuplikatMasterTest extends TestCase
         $this->actingAs($this->admin)
             ->putJson("/admin/mekanik/{$joko->id_mekanik}", [
                 'nama' => 'andi wijaya',
-                'spesialis' => 'mesin',
+                'keahlian' => ['mesin'],
                 'no_hp' => '081255500022',
                 'aktif' => 1,
             ])

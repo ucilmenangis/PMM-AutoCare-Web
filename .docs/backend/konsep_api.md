@@ -371,7 +371,7 @@ Revoke token yang dipakai.
 }
 ```
 
-Error: `UNPROCESSABLE_CONTENT` (422, termasuk saat `plat_nomor` duplikat).
+Error: `UNPROCESSABLE_CONTENT` (422, termasuk saat `plat_nomor` duplikat). Pesan plat duplikat membedakan dua kasus: plat milik akun sendiri ("Plat N 9999 EF sudah ada di Mobil Saya.") dan plat milik akun lain, biasanya mobil bekas ("Plat N 9999 EF terdaftar di akun lain. Kalau mobil ini sudah Anda beli, datang ke bengkel membawa STNK untuk pindah pemilik."). Pindah pemilik dilakukan admin di panel web (`POST /admin/mobil/{id}/pindah`); hanya data mobil yang pindah, pesanan dan nota lama tetap milik pemilik lama. `PUT` (§ 3.3) memakai aturan yang sama.
 
 ### 3.3 `PUT /api/v1/mobil/{id}`
 
@@ -1004,3 +1004,4 @@ Berikut hal yang belum terkunci dan perlu keputusan (mungkin dari dosen/tim). Ja
 | 2026-10-30 | Persetujuan sparepart punya batas waktu: `batas_jawab_at`, `ditolak_otomatis`, error `PERSETUJUAN_KEDALUWARSA` (§ 8.2). |
 | 2026-10-30 | Riwayat status mengirim `judul`; pesanan diterima bisa dibatalkan karena pelanggan tidak datang atau dijadikan walk-in saat terlambat (§ 6.4); catatan pembayaran yang salah bisa dibatalkan admin dengan alasan, jejaknya di riwayat `pembayaran_dibatalkan` (§ 8.3). |
 | 2026-10-31 | Nota mengirim `waktu_selesai` (§ 8.1). Deadline yang ditetapkan saat pesanan diterima dihitung dari jam mulai slot bila slot masih nanti, atau dari sekarang bila slot sudah mulai atau tanpa slot; `target_selesai_at` tidak lagi bisa jatuh sebelum mobil datang. |
+| 2026-10-31 | Pesan plat duplikat membedakan akun sendiri dan akun lain (§ 3.2); mobil bekas dipindah admin di panel web, pesanan lama tetap milik pemilik lama. Lupa password ditangani admin (password sementara, semua token dicabut), bukan lewat email. |

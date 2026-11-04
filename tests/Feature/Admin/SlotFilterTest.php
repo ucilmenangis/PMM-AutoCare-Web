@@ -29,8 +29,8 @@ class SlotFilterTest extends TestCase
         $this->actingAs(User::factory()->admin()->create());
 
         // Kuota maksimal diikat ke jumlah mekanik aktif (temuan BA #6).
-        Mekanik::create(['nama' => 'Andi Wijaya', 'spesialis' => 'mesin', 'aktif' => true]);
-        Mekanik::create(['nama' => 'Joko Susilo', 'spesialis' => 'kaki-kaki', 'aktif' => true]);
+        Mekanik::create(['nama' => 'Andi Wijaya', 'aktif' => true]);
+        Mekanik::create(['nama' => 'Joko Susilo', 'aktif' => true]);
     }
 
     protected function tearDown(): void

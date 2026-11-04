@@ -30,7 +30,6 @@ class DeadlineSaatTerimaTest extends DeadlineTestCase
 
         $this->mekanik = Mekanik::create([
             'nama' => 'Andi Wijaya',
-            'spesialis' => 'mesin',
             'aktif' => true,
         ]);
     }
