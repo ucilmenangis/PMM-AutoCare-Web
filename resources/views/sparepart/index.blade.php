@@ -8,7 +8,6 @@
         </x-sidebar-info>
     </x-slot:info>
 
-    {{-- Header Halaman + Tombol Tambah --}}
     <header
         class="page-header bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
@@ -32,7 +31,6 @@
         @endcan
     </header>
 
-    {{-- Ringkasan --}}
     <section aria-labelledby="judul-ringkasan-sparepart">
         <h2 id="judul-ringkasan-sparepart" class="sr-only">Ringkasan persediaan sparepart</h2>
         <ul class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 list-none p-0 m-0">
@@ -67,7 +65,6 @@
         </ul>
     </section>
 
-    {{-- Tabel sparepart --}}
     @include('sparepart.tabel-sparepart')
 
     <x-slot:modal>

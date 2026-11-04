@@ -14,8 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
- * Pembayaran pesanan selesai dicatat admin saat pelanggan membayar di bengkel.
- * Catatan yang salah dibatalkan dengan alasan, lalu dicatat ulang; data lama
+ * Pembayaran dicatat admin saat pelanggan membayar di bengkel; koreksi
  * disimpan di riwayat status sebagai jejak audit.
  */
 class PembayaranController extends Controller

@@ -4,7 +4,6 @@
         ->sum('subtotal');
 @endphp
 
-<!-- ================== PEMAKAIAN SPAREPART PADA PESANAN ================== -->
 <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-4"
     aria-labelledby="judul-sparepart-pesanan">
     <header class="border-b border-slate-100 pb-4">
@@ -15,7 +14,6 @@
         </p>
     </header>
 
-    {{-- Daftar sparepart yang sudah dipakai --}}
     @if ($pesanan->detailSparepart->isEmpty())
         <p class="text-sm text-slate-500 italic py-4 text-center">
             Belum ada sparepart yang dicatat untuk pesanan ini.

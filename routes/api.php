@@ -18,14 +18,8 @@ use Illuminate\Support\Facades\Route;
 | API Mobile: PMM AutoCare (v1)
 |--------------------------------------------------------------------------
 |
-| Kontrak lengkap: .docs/backend/konsep_api.md
-|
-| Satu backend dipakai bersama aplikasi mobile (role pelanggan) dan website
-| (role admin/pemilik). Prefix versi menjaga kompatibilitas app lama saat
-| struktur berubah. Endpoint admin/pemilik ditambahkan pada fase website.
-|
-| Route publik: auth/register, auth/login, layanan, slot (baca).
-| Sisanya wajib menyertakan Bearer token Sanctum.
+| Prefix versi menjaga kompatibilitas app lama. Route publik: auth/register,
+| auth/login, layanan, slot (baca). Sisanya wajib Bearer token Sanctum.
 |
 */
 
@@ -50,9 +44,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
         // Logout berlaku untuk semua role yang sudah punya token.
         Route::post('auth/logout', [AuthController::class, 'logout']);
 
-        // --- Endpoint aplikasi mobile (khusus pelanggan) ---------------
-        // Seluruh endpoint di bawah mengasumsikan profil pelanggan ada,
-        // sehingga admin/pemilik tidak boleh memakainya.
+        // Endpoint mobile khusus pelanggan; admin/pemilik tidak boleh memakainya.
         Route::middleware('api.role:pelanggan')->group(function () {
             Route::get('dashboard', [DashboardController::class, 'index']);
 
@@ -79,10 +71,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
             Route::patch('notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])->whereNumber('id');
         });
 
-        // --- Operasional admin (PRD fitur deadline § 7.3, § 7.4) ----------
-        // Middleware hanya menyaring "staf bengkel" (admin/pemilik); siapa
-        // yang boleh MENGUBAH ditentukan policy, karena pemilik bersifat
-        // read-only sedangkan pelanggan tidak boleh masuk sama sekali.
+        // Operasional admin: akses diatur policy (pemilik read-only).
         Route::prefix('admin')->middleware('api.role:admin,pemilik')->group(function () {
             // Didaftarkan SEBELUM pesanan/{id} agar "overdue" tidak
             // tertangkap sebagai id pesanan.
@@ -90,8 +79,8 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
 
             Route::get('pesanan/{id}/deadline', [DeadlineController::class, 'show'])->whereNumber('id');
             Route::post('pesanan/{id}/deadline', [DeadlineController::class, 'store'])->whereNumber('id');
-            // Path persis PRD § 7.4 (tanpa segmen `deadline`), agar kontrak
-            // yang dipegang mobile tidak menyimpang dari dokumen.
+            // Path tanpa segmen `deadline` agar kontrak yang dipegang mobile
+            // tidak menyimpang dari dokumen.
             Route::post('pesanan/{id}/reschedule', [DeadlineController::class, 'reschedule'])->whereNumber('id');
         });
 

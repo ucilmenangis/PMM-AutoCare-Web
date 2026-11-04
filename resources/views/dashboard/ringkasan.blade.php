@@ -1,4 +1,3 @@
-<!-- ================== A. RINGKASAN ANGKA ================== -->
 <section id="ringkasan" aria-labelledby="judul-ringkasan" class="space-y-4">
     <div class="flex items-center justify-between">
         <h2 id="judul-ringkasan" class="text-lg font-bold text-[#1F3864] flex items-center gap-2">
@@ -7,10 +6,8 @@
         </h2>
     </div>
 
-    <!-- Baris 1: 3 Kartu Utama -->
     <ul class="kartu-statistik grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 list-none p-0 m-0">
 
-        <!-- Total Booking -->
         <li
             class="kartu border-blue-500 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-[#1F3864]/30 transition-all duration-200 flex flex-col justify-between group">
             <div class="flex items-center justify-between mb-3">
@@ -33,7 +30,6 @@
             </div>
         </li>
 
-        <!-- Menunggu Antrean -->
         <li
             class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-[#E5A919]/50 transition-all duration-200 flex flex-col justify-between group">
             <div class="flex items-center justify-between mb-3">
@@ -55,7 +51,6 @@
             </div>
         </li>
 
-        <!-- Sedang Dikerjakan -->
         <li
             class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-[#1F3864]/30 transition-all duration-200 flex flex-col justify-between group">
             <div class="flex items-center justify-between mb-3">
@@ -80,7 +75,6 @@
             </div>
         </li>
 
-        <!-- Selesai Hari Ini -->
         <li
             class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-emerald-500/30 transition-all duration-200 flex flex-col justify-between group">
             <div class="flex items-center justify-between mb-3">
@@ -101,7 +95,6 @@
             </div>
         </li>
 
-        <!-- Lewat Deadline (PRD § 4.4) -->
         <li
             class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-rose-400/50 transition-all duration-200 flex flex-col justify-between group">
             <div class="flex items-center justify-between mb-3">

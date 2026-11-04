@@ -5,7 +5,6 @@
     $subtotalSparepart = (float) $sparepartTagihan->sum('subtotal');
 @endphp
 
-<!-- ================== RINCIAN BIAYA (JASA & SPAREPART) ================== -->
 <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden"
     aria-labelledby="judul-rincian-biaya">
     <header class="section-header p-5 sm:p-6 border-b border-slate-100">
@@ -13,7 +12,6 @@
         <p class="text-xs text-slate-500 mt-0.5">Layanan yang dipilih pelanggan dan sparepart yang dipakai</p>
     </header>
 
-    {{-- Layanan / Jasa --}}
     <div class="p-5 sm:p-6 space-y-3">
         <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Layanan (Jasa)</h3>
 
@@ -62,7 +60,6 @@
         @endif
     </div>
 
-    {{-- Sparepart --}}
     <div class="p-5 sm:p-6 pt-0 space-y-3">
         <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Sparepart</h3>
 

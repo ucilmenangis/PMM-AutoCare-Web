@@ -1,4 +1,3 @@
-<!-- ================== PENUGASAN MEKANIK & PENGERJAAN ================== -->
 <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-4"
     aria-labelledby="judul-pengerjaan">
     <header class="border-b border-slate-100 pb-4">

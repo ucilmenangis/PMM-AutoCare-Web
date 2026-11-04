@@ -25,7 +25,6 @@
         </p>
     </header>
 
-    {{-- Pesan sukses --}}
     @if (session('sukses'))
         <div class="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-4" role="status">
             <svg class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -38,7 +37,6 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-        {{-- Kartu identitas --}}
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
             <div class="text-center space-y-3">
                 <div class="w-20 h-20 mx-auto rounded-2xl bg-[#1F3864] text-[#E5A919] flex items-center justify-center font-extrabold text-2xl tracking-tight">
@@ -84,7 +82,6 @@
             </form>
         </div>
 
-        {{-- Form edit profil --}}
         <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-5">
             <header class="border-b border-slate-100 pb-4">
                 <h2 class="text-lg font-bold text-[#1F3864]">Ubah Data Profil</h2>

@@ -3,16 +3,8 @@
 namespace App\Support;
 
 /**
- * Batas nilai kolom numerik di database.
- *
- * Angka-angka ini HARUS selaras dengan tipe kolom pada migrasi. Tanpa validasi
- * yang cocok, nilai di luar jangkauan baru ketahuan saat query dijalankan, dan
- * admin hanya melihat "Gagal Menyimpan" disertai SQLSTATE[22003], bukan pesan
- * yang bisa ditindaklanjuti.
- *
- *   decimal(12,2)     -> maksimal 9.999.999.999,99  (10 digit bulat)
- *   int unsigned      -> maksimal 4.294.967.295
- *   smallint unsigned -> maksimal 65.535
+ * Batas nilai kolom numerik; angka ini harus selaras dengan tipe kolom migrasi agar
+ * nilai di luar jangkauan ditolak sebagai pesan validasi, bukan SQLSTATE[22003].
  */
 class BatasKolom
 {

@@ -8,25 +8,8 @@ use Carbon\Carbon;
 use Illuminate\Console\Command;
 
 /**
- * SATU-SATUNYA jalan lahir slot jadwal.
- *
- * Jam tiap slot dibentuk otomatis: rentang jam operasional
- * (config app.jam_buka s.d. app.jam_tutup) dibagi menjadi
- * `app.template_slot_harian` slot, masing-masing berdurasi
- * `app.template_slot_durasi` menit, berurutan mulai jam buka.
- * Slot terakhir dipangkas tepat di jam tutup.
- *
- * Contoh bawaan (08:30–17:30, 5 slot × 120 menit):
- *   08:30–10:30, 10:30–12:30, 12:30–14:30, 14:30–16:30, 16:30–17:30
- *
- * Dijadwalkan jalan tiap 00:00 waktu bisnis (lihat routes/console.php).
- * Yang digenerate HANYA hari yang sedang berjalan: tiap pergantian hari
- * slot hari baru dibuka dengan kuota penuh, jadi admin tidak pernah
- * membuat slot manual dan tidak ada jadwal yang menumpuk ke depan.
- *
- * Idempoten: slot yang bentrok dengan slot yang sudah ada dilewati, jadi
- * aman dijalankan berulang (mis. saat hari ini slotnya belum dibuat).
- * Slot yang sudah diedit admin tidak pernah ditimpa.
+ * Satu-satunya jalan lahir slot jadwal; jam dibagi dari config jam buka-tutup,
+ * idempoten (slot bentrok dilewati), dan hanya hari berjalan yang digenerate.
  */
 class BuatSlotOtomatis extends Command
 {
@@ -34,11 +17,6 @@ class BuatSlotOtomatis extends Command
 
     protected $description = 'Buat slot jadwal otomatis dari jumlah dan durasi template';
 
-    /**
-     * Bangun pasangan jam template (H:i:s) dari jumlah slot + durasi.
-     *
-     * @return array<int, array{0: string, 1: string}>
-     */
     public function handle(): int
     {
         $jumlahHari = max(1, (int) $this->option('hari'));
@@ -54,10 +32,8 @@ class BuatSlotOtomatis extends Command
                 $mulai = $this->normalkan($mulai);
                 $selesai = $this->normalkan($selesai);
 
-                // Jadwal hari itu selalu dibuat penuh walau jamnya sudah
-                // lewat. Slot lewat tetap tertutup bagi pelanggan lewat
-                // gate (SlotJadwal::scopeTersedia), jadi tidak ada booking
-                // yang lolos, tapi tabel admin tidak pernah kosong.
+                // Jadwal tetap dibuat penuh walau jamnya sudah lewat; slot lewat
+                // tertutup oleh gate SlotJadwal::scopeTersedia, jadi tidak ada booking yang lolos.
                 $bentrok = $slotAda->contains(
                     fn (SlotJadwal $slot) => $this->normalkan($slot->jam_mulai) < $selesai
                         && $mulai < $this->normalkan($slot->jam_selesai)
@@ -90,12 +66,8 @@ class BuatSlotOtomatis extends Command
     }
 
     /**
-     * Bagi jam operasional menjadi slot berurutan tanpa jeda.
-     *
-     * Mulai dari jam_buka, berturut-turut sepanjang template_slot_durasi,
-     * sebanyak template_slot_harian slot. Slot yang melewati jam_tutup
-     * dipangkas sampai jam_tutup; kalau tidak tersisa waktu sama sekali,
-     * pembagian berhenti.
+     * Bagi jam operasional menjadi slot berurutan tanpa jeda; slot yang melewati
+     * jam tutup dipangkas, dan pembagian berhenti bila tidak ada sisa waktu.
      */
     private function bungkusan(): array
     {

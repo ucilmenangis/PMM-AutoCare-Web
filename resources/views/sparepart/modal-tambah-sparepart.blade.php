@@ -1,11 +1,9 @@
-<!-- ================== MODAL TAMBAH SPAREPART ================== -->
 <div id="modal-tambah-sparepart"
     class="fixed inset-0 m-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-all duration-200 hidden opacity-0"
     aria-labelledby="modal-tambah-sparepart-title" role="dialog" aria-modal="true">
     <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden transform transition-all duration-200 scale-95"
         id="modal-tambah-sparepart-card">
 
-        <!-- Header -->
         <div class="bg-[#1F3864] text-white px-6 py-4 flex items-center justify-between">
             <div class="flex items-center gap-3">
                 <div
@@ -32,7 +30,6 @@
             </button>
         </div>
 
-        <!-- Body Form -->
         <form id="form-tambah-sparepart" action="{{ route('admin.sparepart.store') }}" method="post"
             class="p-6 space-y-4">
             @csrf
@@ -77,8 +74,7 @@
                         class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                         Harga Satuan <span class="text-rose-500">*</span>
                     </label>
-                    {{-- max disamakan dengan batas kolom decimal(12,2), agar
-                         nilai di luar jangkauan tertangkap di sisi klien. --}}
+                    {{-- max disamakan dengan batas kolom decimal(12,2) agar nilai di luar jangkauan tertangkap di klien. --}}
                     <input type="number" id="tambah-harga" name="harga" required min="{{ \App\Models\Sparepart::HARGA_MIN }}" max="{{ \App\Models\Sparepart::HARGA_MAKS }}"
                         step="0.01" placeholder="85000"
                         class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">

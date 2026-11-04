@@ -1,4 +1,3 @@
-<!-- ================== TABEL LAPORAN HARIAN ================== -->
 <section id="tabel-laporan" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden space-y-4">
     <header class="p-5 sm:p-6 border-b border-slate-100">
         <h2 class="text-lg font-bold text-[#1F3864]">Rincian Harian</h2>

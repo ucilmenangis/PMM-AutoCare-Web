@@ -7,11 +7,8 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Validasi permintaan booking (konsep_api.md § 6.1).
- *
- * Hanya memeriksa bentuk & keberadaan data. Seluruh aturan gate slot,
- * kepemilikan mobil, dan perhitungan biaya divalidasi ulang di service
- * di dalam satu transaksi, karena data bisa berubah sejak app memuatnya.
+ * Validasi bentuk dan keberadaan data booking; aturan gate slot, kepemilikan
+ * mobil, dan biaya divalidasi ulang di service dalam satu transaksi.
  */
 class StorePesananRequest extends FormRequest
 {

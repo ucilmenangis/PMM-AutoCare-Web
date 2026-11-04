@@ -8,19 +8,14 @@
         </x-sidebar-info>
     </x-slot:info>
 
-    {{-- Header Halaman --}}
     @include('dashboard.page-header')
 
-    {{-- A. Ringkasan Statistik --}}
     @include('dashboard.ringkasan')
 
-    {{-- B. Jadwal Booking Hari Ini --}}
     @include('dashboard.jadwal-booking')
 
-    {{-- C. Pesanan Masuk --}}
     @include('dashboard.pesanan-masuk')
 
-    {{-- D. Penugasan / Status Mekanik --}}
     @include('dashboard.penugasan-mekanik')
 
     <x-slot:modal>

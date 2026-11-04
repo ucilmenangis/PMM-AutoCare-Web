@@ -8,17 +8,15 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Perhitungan laporan owner: rekap transaksi, produktivitas, dan rasio
- * transaksi non-tunai. Dipakai bersama oleh API mobile dan halaman web.
+ * Perhitungan laporan owner: rekap transaksi, produktivitas, dan rasio non-tunai;
+ * dipakai bersama oleh API mobile dan halaman web.
  */
 class ReportService
 {
     public const RENTANG_MAKS_HARI = 366;
 
     /**
-     * Ubah tanggal input menjadi rentang hari bisnis inklusif (WIB).
-     *
-     * Default: awal bulan berjalan sampai hari ini. Batas UTC dipakai
+     * Ubah tanggal input jadi rentang hari bisnis inklusif (WIB); batas UTC dipakai
      * untuk query kolom timestamp yang disimpan dalam UTC.
      *
      * @return array{start: CarbonImmutable, end: CarbonImmutable, start_utc: CarbonImmutable, end_utc: CarbonImmutable, timezone: string}
@@ -71,9 +69,8 @@ class ReportService
     }
 
     /**
-     * Rekap transaksi. Jumlah pesanan per status dihitung dari pesanan yang
-     * masuk (tanggal pesan); pendapatan dari pembayaran lunas menurut tanggal
-     * bayar, jadi pesanan selesai yang belum dibayar bukan pendapatan.
+     * Rekap transaksi: pesanan per status dari tanggal pesan, pendapatan dari pembayaran
+     * lunas menurut tanggal bayar, jadi pesanan selesai yang belum dibayar bukan pendapatan.
      *
      * @param  array{start: CarbonImmutable, end: CarbonImmutable, start_utc: CarbonImmutable, end_utc: CarbonImmutable, timezone: string}  $rentang
      * @return array<string, mixed>
@@ -132,8 +129,8 @@ class ReportService
     }
 
     /**
-     * Produktivitas: jumlah pesanan yang mulai dikerjakan, menurut waktu mulai
-     * mekanik pertama. Satu mobil yang dikerjakan tim tetap dihitung satu.
+     * Produktivitas: jumlah pesanan yang mulai dikerjakan menurut waktu mulai mekanik pertama;
+     * satu mobil yang dikerjakan tim tetap dihitung satu.
      *
      * @param  array{start: CarbonImmutable, end: CarbonImmutable, start_utc: CarbonImmutable, end_utc: CarbonImmutable, timezone: string}  $rentang
      * @return array<string, mixed>

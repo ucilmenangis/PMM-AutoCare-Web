@@ -11,19 +11,14 @@ use App\Support\WaktuBisnis;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Pencatatan pemakaian sparepart pada pesanan.
- *
- * Sesuai konsep_pemrograman.md § 4.5: server yang memvalidasi dan mengurangi
- * stok. Seluruh perubahan dibungkus transaksi dan mengunci baris sparepart
- * agar dua pencatatan bersamaan tidak membuat stok menjadi minus.
+ * Pencatatan pemakaian sparepart; server memvalidasi dan mengurangi stok.
+ * Seluruh perubahan dibungkus transaksi dan mengunci baris agar stok tidak minus.
  */
 class SparepartService
 {
     /**
      * Catat pemakaian sparepart pada pesanan.
-     *
-     * Sebelum dikerjakan, sparepart langsung masuk tagihan dan stok berkurang.
-     * Saat dikerjakan, baris menunggu persetujuan pelanggan dan stok baru berkurang setelah disetujui.
+     * Sebelum dikerjakan langsung masuk tagihan; saat dikerjakan menunggu persetujuan pelanggan sebelum stok berkurang.
      *
      * @throws ApiException bila sparepart tidak ada atau stok tidak cukup
      */
@@ -43,8 +38,7 @@ class SparepartService
             $detail = $pesanan->detailSparepart()->create([
                 'id_sparepart' => $sparepart->id_sparepart,
                 'jumlah' => $jumlah,
-                // Snapshot harga saat dipakai, agar perubahan harga master
-                // tidak mengubah nota pesanan yang sudah berjalan.
+                // Snapshot harga agar perubahan master tidak mengubah nota berjalan.
                 'harga' => $sparepart->harga,
                 'subtotal' => (float) $sparepart->harga * $jumlah,
                 'status_persetujuan' => $perluPersetujuan
@@ -233,11 +227,8 @@ class SparepartService
     }
 
     /**
-     * Hitung ulang total_biaya pesanan dari seluruh rinciannya.
-     *
-     * Sengaja dihitung ulang dari sumbernya, bukan increment/decrement,
-     * supaya nilainya tidak pernah melenceng bila ada operasi yang gagal
-     * di tengah jalan.
+     * Hitung ulang total_biaya dari rincian sumbernya, bukan increment/decrement,
+     * agar tidak melenceng bila ada operasi yang gagal di tengah jalan.
      */
     public function hitungUlangTotal(Pesanan $pesanan): void
     {

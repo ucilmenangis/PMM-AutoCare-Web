@@ -9,7 +9,6 @@
         </x-sidebar-info>
     </x-slot:info>
 
-    {{-- Header Halaman --}}
     <header id="header-laporan"
         class="page-header bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>

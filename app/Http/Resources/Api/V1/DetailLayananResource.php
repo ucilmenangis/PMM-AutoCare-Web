@@ -6,10 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Rincian layanan pada pesanan (konsep_api.md § 6.1, § 6.3).
- *
- * `harga_jasa` dibaca dari snapshot di tb_detail_layanan, bukan dari master
- * jenis_layanan, agar nilai pesanan lama tidak ikut berubah bila tarif naik.
+ * Rincian layanan pada pesanan; `harga_jasa` diambil dari snapshot
+ * tb_detail_layanan agar nilai pesanan lama tidak berubah saat tarif naik.
  */
 class DetailLayananResource extends JsonResource
 {

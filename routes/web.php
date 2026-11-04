@@ -21,8 +21,8 @@ use Illuminate\Support\Facades\Route;
 | Rute Website: Panel Admin & Pemilik Bengkel
 |--------------------------------------------------------------------------
 |
-| Pemilik dapat membaca panel, tetapi seluruh perubahan data operasional
-| dibatasi untuk admin. Pelanggan hanya memakai REST API /api/v1.
+| Pemilik hanya membaca panel; perubahan data operasional dibatasi admin.
+| Pelanggan hanya memakai REST API /api/v1.
 |
 */
 
@@ -56,9 +56,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::put('/profil', [ProfilController::class, 'update'])->name('profil.update');
 
         Route::middleware('admin.only')->group(function () {
-            // Slot TIDAK dibuat/dihapus manual: jadwal harian digenerate
-            // command `slot:buat-otomatis` tiap 00:00 WIB. Admin hanya
-            // mengedit kuota/waktu dan membuka-menutup slot.
+            // Slot digenerate command `slot:buat-otomatis` tiap 00:00 WIB;
+            // admin hanya mengedit kuota/waktu dan membuka-menutup slot.
             Route::put('/slot/{slot}', [SlotController::class, 'update'])->name('slot.update');
             Route::patch('/slot/{slot}/toggle', [SlotController::class, 'toggle'])->name('slot.toggle');
             // Pelanggan & Kendaraan: pindah pemilik mobil bekas dan reset password lupa.

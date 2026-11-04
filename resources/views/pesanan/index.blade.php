@@ -5,10 +5,8 @@
         <x-sidebar-filter-status :jumlah-per-status="$jumlahPerStatus" :aktif="$status" />
     </x-slot:extra>
 
-    {{-- Header Halaman + Filter --}}
     @include('pesanan.page-header')
 
-    {{-- Tabel Daftar Pesanan --}}
     @include('pesanan.tabel-pesanan')
 
     <x-slot:modal>

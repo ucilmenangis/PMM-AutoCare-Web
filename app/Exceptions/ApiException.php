@@ -8,9 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Exception domain yang membawa kode error stabil sesuai tabel
- * konsep_api.md § 1.5. Kode ini dipakai app mobile sebagai penanda,
- * sedangkan `message` boleh berubah bahasa.
+ * Exception domain dengan kode error stabil untuk app mobile; `message` boleh berubah bahasa.
  */
 class ApiException extends Exception
 {
@@ -105,9 +103,7 @@ class ApiException extends Exception
         );
     }
 
-    // =========================================================
-    // Deadline servis (PRD fitur deadline § 7.7)
-    // =========================================================
+    // Deadline servis
 
     /**
      * Pesanan sudah final, selesai, ditolak, atau dibatalkan.

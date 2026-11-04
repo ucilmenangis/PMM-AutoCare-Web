@@ -6,10 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Penugasan mekanik (konsep_api.md § 6.3).
- *
- * Model Pengerjaan dipetakan menjadi `id_penugasan` + data mekanik, karena
- * dokumen menyebutnya "penugasan" pada level API.
+ * Penugasan mekanik: model Pengerjaan dipetakan menjadi `id_penugasan`
+ * beserta data mekanik.
  */
 class PengerjaanResource extends JsonResource
 {

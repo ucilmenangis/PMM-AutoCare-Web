@@ -1,4 +1,3 @@
-<!-- ================== B. JADWAL BOOKING HARI INI ================== -->
 <section id="jadwal-booking" aria-labelledby="judul-jadwal"
     class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
     <header class="section-header p-5 sm:p-6 border-b border-slate-100 flex items-center justify-between">

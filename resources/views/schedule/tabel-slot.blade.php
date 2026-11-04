@@ -1,4 +1,3 @@
-<!-- ================== TABEL MANAJEMEN SLOT JADWAL ================== -->
 <section id="tabel-kelola-slot" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden space-y-4">
     <header class="section-header p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -109,8 +108,7 @@
                                     <span>Edit</span>
                                 </button>
                                 @endcan
-                                {{-- Slot tidak bisa dihapus: jadwal digenerate
-                                     otomatis system. Buka/tutup lewat tombol Edit. --}}
+                                {{-- Slot tidak bisa dihapus karena jadwal digenerate otomatis; buka/tutup lewat Edit. --}}
                             </div>
                         </td>
                     </tr>

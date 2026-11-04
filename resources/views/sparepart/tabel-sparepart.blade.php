@@ -1,4 +1,3 @@
-<!-- ================== TABEL MASTER DATA SPAREPART ================== -->
 <section id="tabel-sparepart" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden"
     aria-labelledby="judul-tabel-sparepart">
     <header class="p-5 sm:p-6 border-b border-slate-100 flex flex-col lg:flex-row lg:items-end justify-between gap-3">
@@ -115,7 +114,6 @@
                             </td>
                             <td class="py-4 px-6">
                                 <div class="flex items-center justify-end gap-1.5">
-                                    {{-- Edit --}}
                                     @can('kelola-panel')
                                     <button type="button"
                                         class="btn-edit-sparepart inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-[#1F3864] hover:text-white transition-all cursor-pointer"
@@ -136,8 +134,7 @@
                                     </button>
                                     @endcan
 
-                                    {{-- Hapus: dinonaktifkan bila sudah pernah dipakai agar
-                                         riwayat nota pelanggan tetap utuh. --}}
+                                    {{-- Hapus dinonaktifkan bila sudah dipakai agar riwayat nota pelanggan tetap utuh. --}}
                                     @can('kelola-panel')
                                     @if ($dipakai)
                                         <button type="button" disabled

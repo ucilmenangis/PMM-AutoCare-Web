@@ -8,10 +8,8 @@ use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Reschedule deadline servis (PRD fitur deadline § 7.4).
- *
- * `expected_deadline_version` wajib dikirim agar request yang basi tidak
- * menimpa perubahan yang lebih baru, menghindari lost update.
+ * Reschedule deadline servis; `expected_deadline_version` mencegah request
+ * basi menimpa perubahan yang lebih baru (lost update).
  */
 class RescheduleDeadlineRequest extends FormRequest
 {

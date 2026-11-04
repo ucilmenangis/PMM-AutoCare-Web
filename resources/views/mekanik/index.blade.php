@@ -7,7 +7,6 @@
         </x-sidebar-info>
     </x-slot:info>
 
-    {{-- Header Halaman --}}
     <header
         class="page-header bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
@@ -19,7 +18,6 @@
             </p>
         </div>
 
-        {{-- Tombol Tambah Mekanik --}}
         @can('kelola-panel')
         <button type="button" id="btn-open-tambah-mekanik"
             class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#E5A919] text-[#1F3864] text-xs sm:text-sm font-bold rounded-xl hover:bg-[#c48e0f] transition-all shadow-md hover:shadow-lg cursor-pointer shrink-0">
@@ -31,7 +29,6 @@
         @endcan
     </header>
 
-    {{-- Ringkasan --}}
     <section aria-labelledby="judul-ringkasan-mekanik">
         <h2 id="judul-ringkasan-mekanik" class="sr-only">Ringkasan mekanik</h2>
         <ul class="grid grid-cols-1 sm:grid-cols-3 gap-4 list-none p-0 m-0">
@@ -59,7 +56,6 @@
         </ul>
     </section>
 
-    {{-- Daftar mekanik --}}
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden"
         aria-labelledby="judul-daftar-mekanik">
         <header class="p-5 sm:p-6 border-b border-slate-100 flex flex-col gap-4">
@@ -181,7 +177,6 @@
                 @endif
             </div>
         @else
-            {{-- ============ TAMPILAN KARTU: ringkasan cepat per mekanik ============ --}}
             <div id="tampilan-kartu-mekanik" data-tampilan-panel="kartu">
                 <ul class="flex flex-col gap-4 p-4 sm:p-5 list-none m-0">
                     @foreach ($mekanik as $m)
@@ -213,7 +208,6 @@
                                 </div>
 
                                 <div class="flex flex-wrap items-center gap-2">
-                                    {{-- Status ketersediaan --}}
                                     <span
                                         class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border {{ $bertugas ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200' }}">
                                         <span
@@ -221,7 +215,6 @@
                                         {{ $bertugas ? 'Bertugas' : 'Tersedia' }}
                                     </span>
 
-                                    {{-- Status aktif/nonaktif --}}
                                     @if (! $m->aktif)
                                         <span
                                             class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border bg-slate-100 text-slate-600 border-slate-200">
@@ -248,7 +241,6 @@
                                 </div>
                             </dl>
 
-                            {{-- Aksi CRUD --}}
                             <div class="flex flex-wrap items-center justify-end gap-1.5 mt-4 pt-4 border-t border-slate-100">
                                 @can('kelola-panel')
                                 <button type="button"
@@ -292,8 +284,7 @@
                                 </button>
                                 @endcan
 
-                                {{-- Hapus (soft delete). Dinonaktifkan selama masih bertugas
-                                     agar aturan server juga terlihat di antarmuka. --}}
+                                {{-- Hapus (soft delete) dinonaktifkan selama masih bertugas agar aturan server terlihat di UI. --}}
                                 @can('kelola-panel')
                                 @if ($bertugas)
                                     <button type="button" disabled
@@ -328,13 +319,11 @@
                 </ul>
             </div>
 
-            {{-- ============ TAMPILAN TABEL: detail angka, tanggal, dan aksi massal ============ --}}
             <div id="tampilan-tabel-mekanik" data-tampilan-panel="tabel" class="hidden">
                 <form id="form-bulk-mekanik" method="post" action="{{ route('admin.mekanik.bulk') }}">
                     @csrf
 
                     @can('kelola-panel')
-                    {{-- Bilah aksi massal --}}
                     <div class="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-slate-50/80 border-b border-slate-100">
                         <p class="text-xs text-slate-600 font-semibold">
                             <span id="jumlah-dipilih-mekanik">0</span> mekanik dipilih

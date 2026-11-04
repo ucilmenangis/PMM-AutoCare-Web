@@ -6,29 +6,14 @@ use Closure;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Aturan validasi nama data master (mekanik, sparepart, layanan).
- *
- * Dipakai bersama oleh Store dan Update Request agar aturannya tidak
- * menyimpang antar form. Dua hal yang dijaga:
- *
- * 1. Nama hanya boleh huruf, angka, spasi, dan tanda baca wajar. Karakter
- *    seperti `#`, `$`, `%`, `@`, `{`, `}` ditolak karena hampir selalu
- *    berasal dari salah ketik, bukan nama barang yang sah.
- * 2. Perbandingan duplikat mengabaikan kapitalisasi dan spasi berlebih
- *    ("Oli Mesin" = "oli mesin" = "  OLI MESIN ").
+ * Aturan validasi nama data master (mekanik, sparepart, layanan), dipakai bersama
+ * Store & Update Request: hanya karakter wajar, dan duplikat mengabaikan kapitalisasi/spasi.
  */
 class ValidasiNama
 {
     /**
-     * Pola nama yang diterima.
-     *
-     * Diizinkan: huruf (termasuk beraksen), angka, spasi, dan tanda baca yang
-     * lazim pada nama barang/jasa/orang.
-     *
-     * Contoh sah:
-     *   "Oli Mesin 5W-30", "Filter Udara", "Kaki-kaki",
-     *   "Busi Iridium (NGK)", "Body & Cat", "Andi Wijaya, S.T.",
-     *   "Ban 185/65 R15", "Minyak Rem DOT 4"
+     * Pola nama yang diterima: huruf (termasuk beraksen), angka, spasi, dan tanda baca lazim,
+     * contoh "Oli Mesin 5W-30", "Busi Iridium (NGK)", "Ban 185/65 R15".
      */
     public const POLA = "/^[\p{L}\p{N}\s.,\-\_\/()&'\"°]+$/u";
 
@@ -39,8 +24,8 @@ class ValidasiNama
     public const ATURAN_NO_HP = 'digits_between:10,13';
 
     /**
-     * Seragamkan plat ke huruf besar dengan satu spasi antar bagian, sehingga
-     * "n1234ab" dan "N  1234 AB" tersimpan sama: "N 1234 AB".
+     * Seragamkan plat ke huruf besar dengan satu spasi antar bagian,
+     * sehingga "n1234ab" dan "N  1234 AB" tersimpan sama: "N 1234 AB".
      */
     public static function normalkanPlat(?string $plat): string
     {
@@ -55,10 +40,8 @@ class ValidasiNama
     }
 
     /**
-     * Rapikan teks bebas sebelum divalidasi: buang spasi tepi dan spasi ganda.
-     *
-     * Dipakai `prepareForValidation()` agar " minta   ganti oli " tersimpan
-     * sebagai "minta ganti oli" dan cek panjang tidak dihitung dari spasi.
+     * Rapikan teks bebas: buang spasi tepi dan spasi ganda, dipakai `prepareForValidation()`
+     * agar " minta   ganti oli " tersimpan "minta ganti oli" dan panjang tidak dihitung dari spasi.
      */
     public static function rapikan(?string $teks): string
     {
@@ -66,10 +49,8 @@ class ValidasiNama
     }
 
     /**
-     * Aturan "nama belum dipakai" untuk data master (mekanik, sparepart).
-     *
-     * `$kecualiId` diisi saat mengubah data agar baris itu tidak bentrok
-     * dengan namanya sendiri. Soft delete tetap dihormati model.
+     * Aturan "nama belum dipakai" untuk data master; `$kecualiId` diisi saat mengubah
+     * agar baris itu tidak bentrok dengan namanya sendiri.
      *
      * @param  class-string<Model>  $model
      */

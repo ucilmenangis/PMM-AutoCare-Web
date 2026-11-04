@@ -10,9 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Profil pelanggan (konsep_api.md § 2.4, § 2.5).
- *
- * Email disimpan di tb_user, data lain di tb_pelanggan, responsnya
+ * Profil pelanggan: email dari tb_user, data lain dari tb_pelanggan,
  * digabung oleh PelangganResource.
  */
 class ProfilController extends Controller
@@ -45,7 +43,6 @@ class ProfilController extends Controller
             'no_hp' => $data['no_hp'],
         ]);
 
-        // Password hanya diubah bila dikirim (opsional).
         if (! empty($data['password'])) {
             $user->password = $data['password'];
         }

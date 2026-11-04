@@ -17,9 +17,8 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Pelanggan & Kendaraan. Akun pelanggan tetap dibuat dari aplikasi; panel ini
- * hanya membantu dua hal yang tidak bisa dilakukan pelanggan sendiri: pindah
- * pemilik mobil bekas dan reset password yang lupa.
+ * Pelanggan & Kendaraan: pindah pemilik mobil bekas dan reset password lupa,
+ * dua hal yang tidak bisa dilakukan pelanggan sendiri dari aplikasi.
  */
 class PelangganController extends Controller
 {
@@ -106,9 +105,8 @@ class PelangganController extends Controller
     }
 
     /**
-     * Reset password pelanggan yang lupa. Reset lewat email butuh layanan
-     * pengirim, jadi admin memberi password sementara secara langsung dan
-     * semua sesi lama dicabut.
+     * Reset password lupa: admin memberi password sementara langsung dan
+     * mencabut semua sesi lama, karena reset lewat email butuh layanan pengirim.
      */
     public function resetPassword(Pelanggan $pelanggan): JsonResponse
     {

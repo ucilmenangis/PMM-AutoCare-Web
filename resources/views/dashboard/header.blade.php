@@ -1,8 +1,3 @@
-<!-- ============================================================
-     HEADER / BAR ATAS
-     Mobile  : tombol menu (drawer) + logo + cari + menu akun
-     Desktop : logo + pencarian global + info & menu pengguna
-============================================================ -->
 <header id="app-header"
     class="sticky top-0 z-30 bg-[#1F3864] text-white shadow-md border-b border-[#152747]">
     <div class="px-4 sm:px-6 lg:px-8">
@@ -18,7 +13,6 @@
                 </svg>
             </button>
 
-            <!-- Brand / Logo Bengkel -->
             <a class="brand flex items-center gap-2 sm:gap-3 group focus:outline-none focus:ring-2 focus:ring-[#E5A919] rounded-lg p-1 shrink-0"
                 href="/admin/dashboard" aria-label="Kembali ke Dashboard PMM AutoCare">
                 {{-- Logo resmi. Latar putih dibuat agar logo tetap terbaca di
@@ -58,7 +52,6 @@
                 </div>
             </form>
 
-            <!-- Menu Pengguna / Profil Admin -->
             <div id="user-menu" class="flex items-center gap-2 sm:gap-4">
                 <div class="hidden md:flex flex-col text-right">
                     <span class="text-xs text-slate-300 font-medium">Selamat Datang,</span>

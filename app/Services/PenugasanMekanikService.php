@@ -9,15 +9,13 @@ use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Penugasan tim mekanik pada pesanan: 1 penanggung jawab dan maksimal 2 pembantu.
- *
- * Satu mekanik tidak boleh memegang dua mobil di slot yang sama, dan tidak boleh
- * memegang dua mobil yang sedang dikerjakan (pesanan walk-in tidak punya slot).
+ * Penugasan tim mekanik: 1 penanggung jawab, maksimal 2 pembantu.
+ * Satu mekanik tidak boleh memegang dua mobil di slot sama atau dua mobil yang sedang dikerjakan.
  */
 class PenugasanMekanikService
 {
     /**
-     * Simpan tim saat pesanan diterima. Dipanggil di dalam transaksi.
+     * Simpan tim saat pesanan diterima; wajib dipanggil di dalam transaksi.
      *
      * @param  array<int, int>  $idPembantu
      *
@@ -72,8 +70,7 @@ class PenugasanMekanikService
     }
 
     /**
-     * Lepas pembantu. Sebelum dikerjakan barisnya dihapus; setelah mulai,
-     * barisnya disimpan dengan `dilepas_at` supaya riwayat kerja tetap ada.
+     * Lepas pembantu: sebelum mulai baris dihapus, setelah mulai disimpan dengan `dilepas_at` agar riwayat kerja tetap ada.
      *
      * @throws ValidationException bila yang dilepas penanggung jawab
      */
@@ -89,9 +86,8 @@ class PenugasanMekanikService
     }
 
     /**
-     * Ganti penanggung jawab, misalnya karena sakit (alih tugas). Mekanik baru boleh
-     * pembantu di tim ini (dinaikkan perannya) atau mekanik lain yang tidak bentrok.
-     * Dipanggil di dalam transaksi.
+     * Ganti penanggung jawab (misalnya sakit): pembantu bisa dinaikkan, atau mekanik lain yang tidak bentrok.
+     * Wajib dipanggil di dalam transaksi.
      *
      * @throws ValidationException bila mekanik sama atau bentrok
      */

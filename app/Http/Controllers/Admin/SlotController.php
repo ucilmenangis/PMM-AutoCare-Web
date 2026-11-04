@@ -59,8 +59,7 @@ class SlotController extends Controller
         }
 
         // Penuh = kondisi turunan (terisi >= kapasitas), bukan status tersimpan.
-        // whereDate() wajib: SQLite menyimpan DATE dengan jam 00:00:00, sehingga
-        // whereBetween membuang slot di batas akhir rentang.
+        // whereDate() wajib karena SQLite menyimpan DATE dengan jam 00:00:00.
         $slot = SlotJadwal::query()
             ->whereDate('tanggal', '>=', $dari->toDateString())
             ->whereDate('tanggal', '<=', $sampai->toDateString())
@@ -231,7 +230,7 @@ class SlotController extends Controller
         ]);
     }
 
-    /** Kuota maksimal diikat ke jumlah mekanik aktif (temuan BA #6). */
+    /** Kuota maksimal diikat ke jumlah mekanik aktif. */
     private function kuotaMaksimal(): int
     {
         return max(1, Mekanik::where('aktif', true)->count());
@@ -278,7 +277,7 @@ class SlotController extends Controller
         ];
     }
 
-    /** Jam slot yang sudah dipesan tidak boleh dipindah (temuan BA #3). */
+    /** Jam slot yang sudah dipesan tidak boleh dipindah. */
     private function masalahJamSudahDipesan(SlotJadwal $slot, string $jamMulai, string $jamSelesai): ?array
     {
         $jamBerubah = $jamMulai !== $this->normalkanJam($slot->jam_mulai)

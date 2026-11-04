@@ -14,10 +14,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Data mobil pelanggan (konsep_api.md § 3).
- *
- * Seluruh endpoint menscope ke pelanggan yang login: mobil milik pelanggan
- * lain tidak boleh terlihat maupun terubah (dijaga lewat scopePelanggan()).
+ * Data mobil pelanggan yang login; mobil milik pelanggan lain tidak boleh
+ * terlihat maupun terubah.
  */
 class MobilController extends Controller
 {
@@ -118,7 +116,7 @@ class MobilController extends Controller
 
     /**
      * Ambil mobil milik pelanggan login, atau lempar FORBIDDEN bila ada
-     * tapi bukan miliknya (sesuai konsep_api.md § 3.3).
+     * tapi bukan miliknya.
      */
     private function temukanMilikPelanggan(Request $request, int $id): Mobil
     {

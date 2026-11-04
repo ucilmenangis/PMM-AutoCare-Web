@@ -52,7 +52,6 @@ class ProfilController extends Controller
             'no_hp' => $data['no_hp'] ?? null,
         ]);
 
-        // Password hanya diubah bila diisi (opsional).
         if (! empty($data['password'])) {
             $user->password = $data['password'];
         }

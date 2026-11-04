@@ -10,7 +10,6 @@
     {{-- Ikon tab browser memakai logo resmi, bukan favicon bawaan Laravel. --}}
     <link rel="icon" type="image/png" href="{{ asset('assets/image/logo-pmm-autocare.png') }}">
 
-    <!-- Google Font: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
@@ -24,9 +23,7 @@
     style="background-color: var(--primary)"
     class="relative isolate text-slate-800 antialiased font-sans min-h-screen flex flex-col justify-center selection:bg-[#E5A919]/30 selection:text-[#1F3864]">
 
-    {{-- LATAR FOTO BENGKEL (lapisan 1, paling belakang)
-         Foto dibuat memudar (opacity rendah + blur tipis) lalu ditutup lapisan
-         biru dari palet :root agar tidak ada warna yang bertabrakan dengan kartu. --}}
+    {{-- Foto bengkel dibuat memudar lalu ditutup lapisan biru palet agar tidak bertabrakan dengan kartu. --}}
     <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#1F3864]" aria-hidden="true">
         <img src="{{ asset('assets/image/background-pmmauto.jpg') }}" alt="" width="1440" height="1824"
             fetchpriority="low" decoding="async"
@@ -46,20 +43,14 @@
     </div>
 
     <main class="flex-1 min-h-screen flex items-center justify-center p-4 sm:p-6 lg:p-8">
-        <!-- Container Utama Inline Layout 2 Kolom -->
         <div
             class="w-full max-w-5xl bg-white rounded-3xl shadow-2xl shadow-[#0B1B33]/50 ring-1 ring-white/20 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[580px]">
 
-            <!-- ============================================================
-                 SISI KIRI: CARD INFORMASI ADMIN PMM AUTOCARE
-            ============================================================ -->
             <div
                 class="lg:col-span-6 bg-gradient-to-br from-[#1F3864]/97 via-[#152747]/95 to-[#1F3864]/97 p-8 sm:p-10 text-white flex flex-col justify-between relative overflow-hidden">
-                <!-- Elemen Dekorasi Background Blur (hanya warna palet) -->
                 <div class="absolute -top-24 -right-24 w-60 h-60 rounded-full bg-[#E5A919]/10 blur-3xl pointer-events-none"></div>
                 <div class="absolute -bottom-20 -left-20 w-60 h-60 rounded-full bg-[#2c4c82]/40 blur-3xl pointer-events-none"></div>
 
-                <!-- Judul Panel: memberi jangkar hierarki visual sebelum daftar fitur -->
                 <div class="relative z-10 space-y-2 pt-2">
                     <span class="inline-block text-[11px] font-bold uppercase tracking-[0.22em] text-[#E5A919]">
                         Sistem Operasional Bengkel
@@ -69,10 +60,8 @@
                     </p>
                 </div>
 
-                <!-- Card Carousel Features -->
                 <div id="login-carousel" class="relative z-10 my-6 space-y-3">
                     <div class="relative h-[96px] overflow-hidden rounded-2xl">
-                        <!-- Slide 1 -->
                         <div data-carousel-slide
                             class="carousel-slide absolute inset-0 transition-all duration-500 ease-in-out opacity-100 translate-x-0">
                             <div
@@ -92,7 +81,6 @@
                             </div>
                         </div>
 
-                        <!-- Slide 2 -->
                         <div data-carousel-slide
                             class="carousel-slide absolute inset-0 transition-all duration-500 ease-in-out opacity-0 translate-x-8 pointer-events-none">
                             <div
@@ -111,7 +99,6 @@
                             </div>
                         </div>
 
-                        <!-- Slide 3 -->
                         <div data-carousel-slide
                             class="carousel-slide absolute inset-0 transition-all duration-500 ease-in-out opacity-0 translate-x-8 pointer-events-none">
                             <div
@@ -132,7 +119,6 @@
                         </div>
                     </div>
 
-                    <!-- Carousel Pagination Bar (Dots & Counter) -->
                     <div class="flex items-center justify-between px-1 pt-1">
                         <div class="flex items-center gap-1.5" id="carousel-dots">
                             <button type="button" data-carousel-dot="0" class="h-2 rounded-full transition-all duration-300 w-6 bg-[#E5A919] cursor-pointer" aria-label="Slide 1"></button>
@@ -145,24 +131,18 @@
                     </div>
                 </div>
 
-                <!-- Footer Informasi -->
                 <div class="relative z-10 pt-4 border-t border-white/15 flex items-center justify-between text-xs text-slate-300/80">
                     <span>&copy; 2026 PMM AutoCare</span>
                     <span class="text-slate-300 font-medium"></span>
                 </div>
             </div>
 
-            <!-- ============================================================
-                 SISI KANAN: CARD FORM LOGIN ADMIN
-            ============================================================ -->
             <div class="lg:col-span-6 p-8 sm:p-10 flex flex-col justify-between bg-white/[0.97] space-y-6">
                 <div class="space-y-6">
-                     <!-- Brand Header -->
                 <div class="relative z-10 space-y-4">
                     <a href="/"
                         class="inline-flex items-center gap-3.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A919] rounded-2xl p-2 -m-2 transition-colors hover:bg-slate-50">
-                        {{-- Logo diletakkan dalam wadah berlatar lembut + border abu tipis,
-                             supaya tidak menyatu dengan latar putih card login. --}}
+                        {{-- Logo diberi wadah berlatar lembut agar tidak menyatu dengan card putih. --}}
                         <div
                             class="w-14 h-14 rounded-2xl bg-gradient-to-br from-white to-slate-100 border-2 border-gray-500 flex items-center justify-center shrink-0 shadow-md shadow-[#1F3864]/5 group-hover:border-[#E5A919] group-hover:scale-105 transition-all duration-200">
                             <img src="{{ asset('assets/image/logo-pmm-autocare.png') }}" alt="Logo PMM AutoCare"
@@ -186,7 +166,6 @@
                         </p>
                     </div>
 
-                    {{-- Pesan sukses (mis. setelah logout) --}}
                     @if (session('sukses'))
                         <div class="flex items-start gap-2.5 rounded-md border border-emerald-200 bg-emerald-50 p-3.5"
                             role="status">
@@ -199,7 +178,6 @@
                         </div>
                     @endif
 
-                    {{-- Pesan kesalahan autentikasi --}}
                     @if ($errors->has('email'))
                         <div class="flex items-start gap-2.5 rounded-md border border-rose-200 bg-rose-50 p-3.5"
                             role="alert">
@@ -212,7 +190,6 @@
                         </div>
                     @endif
 
-                    <!-- Form Login -->
                     <form action="{{ route('auth.login.panel') }}" method="POST" class="space-y-4">
                         @csrf
 
@@ -236,14 +213,12 @@
                                 <button type="button" id="btn-toggle-password"
                                     class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none focus:text-[#1F3864] transition-colors p-1"
                                     title="Tampilkan password" aria-label="Tampilkan password">
-                                    {{-- Eye Icon (Tampilkan) --}}
                                     <svg id="icon-eye-show" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
                                     </svg>
-                                    {{-- Eye Off Icon (Sembunyikan) --}}
                                     <svg id="icon-eye-hide" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M17.94 17.94A10.07 10.07 0 0112 19c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22"></path>

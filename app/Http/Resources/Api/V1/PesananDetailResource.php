@@ -7,14 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Detail lengkap satu pesanan (konsep_api.md § 6.3).
- *
- * `deadline` berisi countdown dari server (PRD fitur deadline § 7.1) dan
- * bernilai null bila pesanan belum diberi deadline, app harus menampilkan
- * fallback informatif, bukan countdown palsu.
- *
- * `pembayaran` berisi data bila admin sudah mencatat pembayaran, dan null bila belum dibayar.
- * `detail_sparepart` memuat semua baris beserta `status_persetujuan`; total hanya dari yang disetujui.
+ * Detail lengkap satu pesanan; `deadline` null berarti belum ada deadline,
+ * dan total hanya dihitung dari sparepart yang disetujui.
  */
 class PesananDetailResource extends JsonResource
 {

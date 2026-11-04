@@ -13,12 +13,8 @@ class Mekanik extends Model
     use SoftDeletes;
 
     /**
-     * Mekanik tidak memiliki akun login, seluruh input atas namanya
-     * dicatat oleh admin (lihat kolom dicatat_oleh pada tb_pengerjaan).
-     *
-     * Soft delete dipakai agar mekanik yang sudah resign dapat dihapus dari
-     * daftar aktif tanpa menghilangkan namanya dari riwayat pengerjaan dan
-     * nota pelanggan yang pernah dikerjakan.
+     * Mekanik tidak punya akun login, seluruh input atas namanya dicatat admin lewat `dicatat_oleh`.
+     * Soft delete agar mekanik resign tetap muncul di riwayat pengerjaan dan nota lama.
      */
     protected $table = 'tb_mekanik';
 
@@ -32,11 +28,8 @@ class Mekanik extends Model
     }
 
     /**
-     * Normalkan nama untuk perbandingan duplikat.
-     * Dipakai validasi form (StoreMekanikRequest/UpdateMekanikRequest):
-     *
-     * Pencegahan duplikat dilakukan di lapisan validasi, bukan lewat kolom
-     * tambahan di database.
+     * Normalkan nama untuk perbandingan duplikat yang dilakukan di lapisan validasi,
+     * bukan lewat kolom tambahan di database.
      */
     public static function normalkanNama(?string $nama): string
     {
@@ -79,10 +72,8 @@ class Mekanik extends Model
     }
 
     /**
-     * Jumlah penugasan yang masih berjalan (pesanan sudah diterima tetapi
-     * belum selesai/ditolak).
-     *
-     * Dipakai untuk menolak penghapusan mekanik yang sedang bertugas.
+     * Jumlah penugasan yang masih berjalan; dipakai menolak penghapusan mekanik
+     * yang sedang bertugas.
      */
     public function jumlahTugasBerjalan(): int
     {

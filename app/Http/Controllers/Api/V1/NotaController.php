@@ -13,12 +13,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Nota digital pesanan (konsep_api.md § 8.1).
- *
- * Rincian tagihan: jasa, sparepart yang disetujui, total, dan status pembayaran.
- * Pembayaran dicatat admin di bengkel, tidak ada payment gateway.
- * `waktu_selesai` adalah kapan servis selesai; tanggal nota memakai ini, bukan
- * jadwal slot, karena mobil bisa datang lebih awal dan walk-in tidak punya slot.
+ * Nota digital: tanggalnya memakai waktu selesai servis, bukan jadwal slot,
+ * karena mobil bisa datang lebih awal dan walk-in tidak punya slot.
  */
 class NotaController extends Controller
 {

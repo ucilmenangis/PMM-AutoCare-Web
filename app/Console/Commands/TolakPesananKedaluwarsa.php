@@ -8,10 +8,8 @@ use App\Support\WaktuBisnis;
 use Illuminate\Console\Command;
 
 /**
- * Tolak otomatis pesanan `menunggu` yang jendela slotnya sudah berakhir,
- * agar antrean tidak menumpuk pesanan yang tidak mungkin dilayani.
- *
- * Idempoten: pesanan yang sudah ditolak tidak diproses ulang.
+ * Tolak otomatis pesanan `menunggu` yang jendela slotnya berakhir agar antrean
+ * tidak menumpuk; idempoten karena pesanan yang sudah ditolak tidak diproses ulang.
  */
 class TolakPesananKedaluwarsa extends Command
 {

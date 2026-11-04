@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['id_pesanan', 'judul', 'jenis', 'dedupe_key', 'pesan', 'data', 'waktu_kirim', 'dibaca', 'dibaca_at'])]
 class Notifikasi extends Model
 {
-    /** Jenis notifikasi peristiwa deadline (PRD § 4.3). */
+    /** Jenis notifikasi peristiwa deadline. */
     public const JENIS_WARNING = 'deadline_warning';
 
     public const JENIS_OVERDUE = 'deadline_overdue';
@@ -22,9 +22,8 @@ class Notifikasi extends Model
     public const JENIS_PEMBAYARAN_LUNAS = 'pembayaran_lunas';
 
     /**
-     * Notifikasi tidak menyimpan id_user, kepemilikannya diturunkan dari
-     * pesanan induk (lihat kamus data). Karena itu scoping pelanggan selalu
-     * lewat relasi pesanan, bukan kolom langsung.
+     * Notifikasi tidak menyimpan `id_user`; kepemilikan diturunkan dari pesanan induk,
+     * jadi scoping pelanggan selalu lewat relasi pesanan.
      */
     protected $table = 'tb_notifikasi';
 
@@ -41,8 +40,8 @@ class Notifikasi extends Model
     }
 
     /**
-     * Bangun kunci idempotensi agar satu peristiwa per versi deadline hanya
-     * menghasilkan satu notifikasi, walau scheduler berjalan berulang.
+     * Kunci idempotensi: satu peristiwa per versi deadline hanya menghasilkan satu
+     * notifikasi walau scheduler berjalan berulang.
      */
     public static function dedupeKey(int $idPesanan, int $versi, string $jenis): string
     {

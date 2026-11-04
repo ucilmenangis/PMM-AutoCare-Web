@@ -5,15 +5,8 @@ namespace App\Support;
 use Carbon\Carbon;
 
 /**
- * Waktu bisnis bengkel (Asia/Jakarta).
- *
- * Timezone aplikasi sengaja tetap UTC (konvensi penyimpanan Laravel), tetapi
- * SEMUA keputusan bisnis, gate slot, "hari ini", rentang laporan, harus
- * memakai kalender Jakarta. Memakai `today()` polos akan salah antara pukul
- * 00:00–07:00 WIB, karena UTC masih menunjuk hari kemarin (PRD § 9).
- *
- * Kelas ini satu-satunya sumber waktu bisnis; jangan menulis
- * `Carbon::now('Asia/Jakarta')` tersebar di dalam aplikasi.
+ * Waktu bisnis bengkel (Asia/Jakarta); timezone aplikasi tetap UTC, tetapi semua
+ * keputusan bisnis memakai kalender Jakarta. Ini satu-satunya sumber waktu bisnis.
  */
 class WaktuBisnis
 {
@@ -63,10 +56,8 @@ class WaktuBisnis
     }
 
     /**
-     * Gabungkan tanggal + jam menjadi satu waktu bisnis.
-     *
-     * Dipakai gate slot: aturan PRD § 9 no.1 membandingkan "waktu mulai
-     * GABUNGAN", bukan tanggal saja.
+     * Gabungkan tanggal + jam menjadi satu waktu bisnis; gate slot membandingkan
+     * "waktu mulai GABUNGAN", bukan tanggal saja.
      */
     public static function gabung(string|Carbon $tanggal, string $jam): Carbon
     {
@@ -78,35 +69,28 @@ class WaktuBisnis
     }
 
     /**
-     * Parse datetime-local submitted by the admin web form.
-     *
-     * Browser input has no offset by design; interpret it in business
-     * timezone, then normalize before persistence.
+     * Parse datetime-local dari form admin web: tanpa offset, ditafsirkan dalam
+     * timezone bisnis lalu dinormalkan sebelum disimpan.
      */
     public static function parseWebDateTime(string $value): Carbon
     {
         return Carbon::createFromFormat('!Y-m-d\TH:i', $value, self::timezone())->utc();
     }
 
-    /**
-     * Parse API datetime that already carries an explicit offset or Z.
-     */
+    /** Parse API datetime yang sudah membawa offset atau Z. */
     public static function parseApiDateTime(string $value): Carbon
     {
         return Carbon::parse($value)->utc();
     }
 
-    /**
-     * Convert stored UTC timestamp for web display in business timezone.
-     */
+    /** Ubah timestamp UTC tersimpan ke timezone bisnis untuk tampilan web. */
     public static function tampil(Carbon $value): Carbon
     {
         return $value->copy()->setTimezone(self::timezone());
     }
 
     /**
-     * Return [inclusive start, exclusive next-day start] in UTC for one
-     * business calendar date.
+     * Rentang [awal hari, awal hari berikutnya) dalam UTC untuk satu tanggal bisnis.
      *
      * @return array{0: Carbon, 1: Carbon}
      */

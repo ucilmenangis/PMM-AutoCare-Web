@@ -7,8 +7,8 @@ use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
- * Plat nomor unik, dengan pesan yang memberi jalan keluar: plat yang terdaftar
- * di akun lain biasanya mobil bekas, jadi pelanggan diarahkan ke pindah pemilik.
+ * Plat nomor unik dengan pesan yang memberi jalan keluar: plat terdaftar di akun lain
+ * biasanya mobil bekas, jadi pelanggan diarahkan ke pindah pemilik.
  */
 class PlatBelumTerdaftar implements ValidationRule
 {

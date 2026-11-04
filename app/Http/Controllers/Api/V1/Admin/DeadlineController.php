@@ -15,12 +15,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Pengelolaan deadline servis oleh admin (PRD fitur deadline § 7.3, § 7.4).
- * Berada di bawah /api/v1/admin dan dijaga middleware `api.role:admin,pemilik`,
- * karena pelanggan tidak boleh menetapkan atau mengubah deadline.
- *
- * Otorisasi tetap memakai policy (bukan sekadar cek role) supaya aturan
- * kepemilikan dan status pesanan ikut ditegakkan di satu tempat.
+ * Pengelolaan deadline servis oleh admin; middleware menyaring staf bengkel,
+ * sedangkan policy menegakkan kepemilikan dan status pesanan.
  */
 class DeadlineController extends Controller
 {
@@ -77,10 +73,7 @@ class DeadlineController extends Controller
     }
 
     /**
-     * GET /api/v1/admin/pesanan/{id}/deadline
-     *
-     * Deadline aktif beserta riwayat seluruh versinya, dipakai admin untuk
-     * menelusuri kenapa sebuah target berubah.
+     * GET /api/v1/admin/pesanan/{id}/deadline: deadline aktif dan riwayat versinya.
      */
     public function show(Request $request, int $id): JsonResponse
     {
@@ -112,10 +105,7 @@ class DeadlineController extends Controller
     }
 
     /**
-     * GET /api/v1/admin/pesanan/overdue
-     *
-     * Overdue adalah kondisi TURUNAN: status non-terminal + deadline lewat.
-     * Dipaginasi agar tidak pernah menarik seluruh tabel (PRD § 7.5).
+     * GET /api/v1/admin/pesanan/overdue: status non-terminal yang deadline-nya lewat.
      */
     public function overdue(Request $request): JsonResponse
     {
@@ -161,7 +151,7 @@ class DeadlineController extends Controller
     }
 
     /**
-     * Bentuk payload respons yang sama untuk set & reschedule (PRD § 7.3).
+     * Bentuk payload respons yang sama untuk set & reschedule.
      *
      * @return array<string, mixed>
      */

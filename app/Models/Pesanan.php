@@ -55,9 +55,8 @@ class Pesanan extends Model
     ];
 
     /**
-     * Status yang data pesanannya masih boleh diubah admin. Setelah
-     * dikerjakan, identitas pesanan dikunci; rincian layanan/sparepart
-     * tetap boleh ditambah lewat STATUS_BOLEH_RINCIAN.
+     * Status yang data pesanannya masih boleh diubah admin; setelah dikerjakan identitas dikunci,
+     * tetapi rincian layanan/sparepart tetap bisa ditambah lewat STATUS_BOLEH_RINCIAN.
      */
     public const STATUS_BOLEH_DIUBAH = [
         self::STATUS_MENUNGGU,
@@ -65,10 +64,8 @@ class Pesanan extends Model
     ];
 
     /**
-     * Status yang masih boleh diubah RINCIANNYA (layanan & sparepart).
-     * Berbeda dari STATUS_BOLEH_DIUBAH: saat dikerjakan, sparepart yang
-     * benar-benar terpakai baru dicatat, praktik wajar di bengkel,
-     * tapi status pesanannya sendiri tidak lagi bisa diganti bebas.
+     * Status yang masih boleh diubah RINCIANNYA (layanan & sparepart), berbeda dari STATUS_BOLEH_DIUBAH;
+     * saat dikerjakan sparepart yang terpakai baru dicatat, tetapi status pesanan tidak bisa diganti bebas.
      */
     public const STATUS_BOLEH_RINCIAN = [
         self::STATUS_MENUNGGU,
@@ -210,11 +207,8 @@ class Pesanan extends Model
     }
 
     /**
-     * Total `estimasi_menit` seluruh layanan pada pesanan ini.
-     *
-     * Dipakai HANYA sebagai saran nilai awal pada form penetapan deadline.
-     * PRD § 2.5 menegaskan estimasi layanan bukan deadline order, sehingga
-     * nilainya tidak pernah disimpan otomatis tanpa koreksi admin.
+     * Total `estimasi_menit` seluruh layanan; hanya saran awal form deadline,
+     * tidak pernah disimpan otomatis tanpa koreksi admin.
      */
     public function totalEstimasiMenit(): int
     {
@@ -226,8 +220,8 @@ class Pesanan extends Model
     }
 
     /**
-     * Kategori layanan pesanan yang butuh keahlian khusus, untuk tanda "Cocok"
-     * di modal terima. Perawatan rutin dilewati karena bisa dikerjakan siapa saja.
+     * Kategori layanan yang butuh keahlian khusus, untuk tanda "Cocok" di modal terima;
+     * perawatan rutin dilewati karena bisa dikerjakan siapa saja.
      *
      * @return array<int, string>
      */
@@ -247,10 +241,8 @@ class Pesanan extends Model
     }
 
     /**
-     * Waktu mekanik benar-benar mulai bekerja, dibaca dari penugasan pertama.
-     *
-     * Berbeda dari `waktu_pesan` (kapan pelanggan memesan) dan dari awal slot
-     * booking. Dipakai menentukan state countdown `pending` vs aktif.
+     * Waktu mekanik benar-benar mulai bekerja dari penugasan pertama; berbeda dari
+     * `waktu_pesan` dan awal slot, dipakai menentukan state countdown `pending` vs aktif.
      */
     public function waktuMulaiAktual(): ?Carbon
     {
@@ -265,9 +257,7 @@ class Pesanan extends Model
             ->first();
     }
 
-    /**
-     * Pesanan yang sudah final tidak menerima perubahan deadline (PRD § 6.4).
-     */
+    /** Pesanan yang sudah final tidak menerima perubahan deadline. */
     public function statusTerminal(): bool
     {
         return in_array($this->status, [
@@ -278,8 +268,8 @@ class Pesanan extends Model
     }
 
     /**
-     * Jendela slot sudah berakhir menurut waktu bisnis (WIB). Pesanan walk in
-     * (tanpa slot) tidak pernah dianggap lewat.
+     * Jendela slot sudah berakhir menurut waktu bisnis (WIB); pesanan walk-in tanpa slot
+     * tidak pernah dianggap lewat.
      */
     public function slotSudahBerakhir(): bool
     {
@@ -308,8 +298,8 @@ class Pesanan extends Model
     }
 
     /**
-     * Pesanan diterima yang boleh ditandai "Tidak Datang": tanpa slot kapan
-     * saja, dengan slot setelah toleransi keterlambatan habis.
+     * Pesanan diterima yang boleh ditandai "Tidak Datang": tanpa slot kapan saja,
+     * dengan slot setelah toleransi keterlambatan habis.
      */
     public function bolehTandaiKedatangan(): bool
     {
@@ -328,9 +318,8 @@ class Pesanan extends Model
     }
 
     /**
-     * Hanya pesanan buatan admin yang belum diproses. Pesanan dari mobile
-     * ditolak lewat alur tolak agar tidak hilang diam-diam dari aplikasi
-     * pelanggan.
+     * Hanya pesanan buatan admin yang belum diproses; pesanan mobile ditolak lewat
+     * alur tolak agar tidak hilang diam-diam dari aplikasi pelanggan.
      */
     public function dapatDihapus(): bool
     {

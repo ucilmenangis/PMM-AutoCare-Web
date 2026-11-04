@@ -1,36 +1,5 @@
-<!-- ============================================================
-     POPUP / ALERT GLOBAL: PMM AutoCare
-     Toast notifikasi ringan: muncul dengan sedikit shake halus,
-     bertahan 4 detik, lalu menghilang sendiri.
-
-     Include sekali per halaman (tulis direktif include seperti biasa,
-     tanpa tanda kurung siku di dalam komentar ini).
-
-     Pemakaian dari mana saja (termasuk resources/js/app.js):
-         PMMAlert.success('Slot berhasil dibuka', { title: 'Berhasil Disimpan' })
-         PMMAlert.error('Gagal menyimpan slot')
-         PMMAlert.warning('Kuota tersisa 1 slot')
-         PMMAlert.info('Data dimuat ulang')
-         PMMAlert.dismissAll()
-         PMMAlert.setDuration(6000)          // ubah durasi global (ms)
-
-     Konfirmasi (pengganti confirm() bawaan browser):
-         const ok = await PMMAlert.confirm('Tutup slot ini?', {
-             title: 'Konfirmasi Penutupan',
-             confirmText: 'Ya, Tutup',
-             cancelText: 'Batal',
-             danger: true,
-         })
-         if (ok) { ... }
-
-     Varian: success · error · warning · info
-     Durasi bawaan 4 detik (dapat diubah lewat meta pmm-alert-config).
-     Kartu otomatis berhenti menghitung saat kursor berhenti di atasnya.
-
-     Pesan flash Laravel otomatis tampil bila halaman mencetak:
-         <span data-pmm-flash="success" data-pmm-flash-title="Berhasil"
-               data-pmm-flash-text="{{ session('success') }}"></span>
-============================================================ -->
+{{-- Popup global PMMAlert: toast notifikasi (4 detik, berhenti saat kursor di atasnya) dan dialog konfirmasi.
+     API: PMMAlert.success/error/warning/info, PMMAlert.confirm, PMMAlert.setDuration. --}}
 <meta name="pmm-alert-config" content="{{ json_encode(['duration' => 4000]) }}">
 
 <script>
@@ -410,14 +379,7 @@
         }
 
         /**
-         * Tampilkan pesan flash Laravel saat halaman selesai dimuat.
-         *
-         * Cetak penanda berikut di halaman (biasanya dari layout):
-         *     <span data-pmm-flash="success"
-         *           data-pmm-flash-title="Berhasil"
-         *           data-pmm-flash-text="{{ session('success') }}"></span>
-         *
-         * Varian yang dikenali: success · error · warning · info.
+         * Tampilkan pesan dari `[data-pmm-flash]` (success/error/warning/info).
          */
         function flushPendingMessages() {
             document.querySelectorAll('[data-pmm-flash]').forEach((el) => {

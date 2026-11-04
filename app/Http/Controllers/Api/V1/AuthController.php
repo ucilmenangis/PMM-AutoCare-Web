@@ -14,15 +14,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Autentikasi API (konsep_api.md § 2).
- *
- * Pelanggan memakai API untuk aplikasi mobile. Admin & pemilik memakai
- * session pada website, TETAPI juga dapat memperoleh token Sanctum di sini
- * agar endpoint operasional (mis. penetapan deadline servis: PRD § 7.3)
- * dapat dipakai dari klien non-browser.
- *
- * Registrasi publik tetap hanya untuk role `pelanggan` (PRD § 8.3), sedangkan
- * pemilik juga memakai token untuk endpoint laporan owner.
+ * Autentikasi API: registrasi publik hanya untuk pelanggan; admin & pemilik
+ * memakai token Sanctum untuk endpoint operasional dan laporan owner.
  */
 class AuthController extends Controller
 {
@@ -72,7 +65,7 @@ class AuthController extends Controller
         }
 
         // Admin & pemilik boleh memperoleh token agar dapat memakai endpoint
-        // API operasional (PRD § 7.3). Registrasi publik tetap pelanggan saja.
+        // API operasional; registrasi publik tetap pelanggan saja.
         if (! in_array($user->role, [User::ROLE_PELANGGAN, User::ROLE_ADMIN, User::ROLE_PEMILIK], true)) {
             return ApiResponse::error(
                 'Role akun ini tidak dapat mengakses API',

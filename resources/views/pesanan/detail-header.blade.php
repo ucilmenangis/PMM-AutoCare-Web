@@ -10,7 +10,6 @@
     };
 @endphp
 
-<!-- Header Detail Pesanan -->
 <header class="page-header bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 space-y-5">
     <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
         <div class="space-y-2">
@@ -43,10 +42,8 @@
             </p>
         </div>
 
-        {{-- Aksi sesuai status. Dibagi dua kelompok supaya saat wrap baris tetap
-             rata kanan dan tidak bergerigi: kelompok sekunder (ubah/hapus/batal
-             datang) lebih dulu, lalu aksi yang memajukan status pesanan.
-             Semua tombol memakai tinggi seragam h-10 + whitespace-nowrap. --}}
+        {{-- Dua kelompok aksi agar saat wrap tetap rata kanan: sekunder dulu, lalu aksi pemaju status.
+             Semua tombol tinggi seragam h-10 + whitespace-nowrap. --}}
         <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
             @can('kelola-panel')
                 <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
@@ -141,8 +138,7 @@
                         </button>
                     @endif
 
-                    {{-- Jadwalkan ulang deadline, hanya pesanan aktif yang sudah punya
-                         deadline (PRD § 7.4). Tombol tersembunyi di status terminal. --}}
+                    {{-- Jadwalkan ulang deadline, hanya pesanan aktif yang sudah punya deadline (PRD § 7.4). --}}
                     @if (in_array($pesanan->status, ['diterima', 'dikerjakan']) && $pesanan->target_selesai_at)
                         <button type="button"
                             class="btn-open-modal-reschedule inline-flex items-center justify-center gap-2 h-10 px-4 bg-amber-500 hover:bg-amber-600 text-[#1F3864] font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
@@ -198,7 +194,6 @@
         @endif
     @endcan
 
-    {{-- Alasan penolakan, bila ada --}}
     @if ($pesanan->status === 'ditolak' && $pesanan->alasan_tolak)
         <div class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5" role="alert">
             <svg class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

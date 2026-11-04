@@ -18,8 +18,8 @@ class Pengerjaan extends Model
     public const MEKANIK_PER_MOBIL_MAKS = 3;
 
     /**
-     * Mewakili penugasan mekanik + progres servis. Seluruh baris di sini
-     * dicatat admin (dicatat_oleh), karena mekanik tidak punya akun.
+     * Penugasan mekanik + progres servis; seluruh baris dicatat admin (`dicatat_oleh`)
+     * karena mekanik tidak punya akun.
      */
     protected $table = 'tb_pengerjaan';
 
@@ -45,13 +45,8 @@ class Pengerjaan extends Model
     }
 
     /**
-     * Mekanik yang ditugaskan.
-     *
-     * PENTING: withTrashed() bersifat WAJIB, bukan pilihan:
-     * mekanik memakai soft delete, sehingga tanpa withTrashed() relasi ini
-     * mengembalikan null untuk mekanik yang sudah resign. Akibatnya nama
-     * mekanik hilang dari riwayat pengerjaan admin, riwayat status di
-     * aplikasi mobile, dan nota pelanggan lama.
+     * Mekanik yang ditugaskan; `withTrashed()` wajib karena mekanik memakai soft delete,
+     * agar nama tetap muncul di riwayat dan nota untuk mekanik yang sudah resign.
      */
     public function mekanik(): BelongsTo
     {

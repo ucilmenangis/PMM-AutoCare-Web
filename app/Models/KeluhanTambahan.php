@@ -10,8 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class KeluhanTambahan extends Model
 {
     /**
-     * Temuan baru yang muncul saat pengerjaan berlangsung. Entitas lemah:
-     * tidak punya arti tanpa pesanan induknya.
+     * Temuan baru saat pengerjaan; entitas lemah yang tidak punya arti tanpa
+     * pesanan induknya.
      */
     protected $table = 'tb_keluhan_tambahan';
 
