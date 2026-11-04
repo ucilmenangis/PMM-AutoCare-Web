@@ -1,19 +1,18 @@
-<x-layout-admin title="Pelanggan & Kendaraan — PMM AutoCare"
-    description="Pelanggan dan kendaraan PMM AutoCare: pindah pemilik mobil bekas dan reset password"
+<x-layout-admin title="Pelanggan — PMM AutoCare"
+    description="Data akun pelanggan PMM AutoCare"
     :jumlah-menunggu="$jumlahMenunggu ?? 0">
 
     <x-slot:info>
         <x-sidebar-info judul="Akun Dibuat dari Aplikasi">
-            Pelanggan mendaftar sendiri lewat aplikasi. Di sini admin hanya memindahkan mobil bekas ke
-            pemilik baru dan memberi password sementara untuk pelanggan yang lupa.
+            Pelanggan mendaftar sendiri lewat aplikasi. Di sini admin melihat, mengubah, dan menghapus
+            data akun. Mobil dikelola pelanggan dari aplikasi.
         </x-sidebar-info>
     </x-slot:info>
 
     <header class="page-header bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1F3864] tracking-tight">Pelanggan &amp; Kendaraan</h1>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1F3864] tracking-tight">Pelanggan</h1>
         <p class="text-slate-500 text-sm mt-1">
-            Mobil bekas dipindah setelah STNK atas nama pemilik baru dicek. Riwayat servis dan nota lama tetap milik
-            pemilik lama.
+            Data akun pelanggan yang mendaftar lewat aplikasi. Akun yang sudah punya riwayat pesanan tidak bisa dihapus.
         </p>
     </header>
 
@@ -67,35 +66,38 @@
                                         <li class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs">
                                             <span class="font-bold text-slate-800">{{ $m->plat_nomor }}</span>
                                             <span class="text-slate-500">{{ trim($m->merk.' '.$m->tipe) }}</span>
-                                            @can('kelola-panel')
-                                                @if ($m->pesanan_aktif > 0)
-                                                    <span class="text-amber-700" title="Mobil dengan pesanan aktif tidak bisa dipindah">
-                                                        Pesanan aktif
-                                                    </span>
-                                                @else
-                                                    <button type="button"
-                                                        class="btn-pindah-mobil font-semibold text-[#1F3864] underline underline-offset-2 hover:text-[#E5A919] cursor-pointer"
-                                                        data-url="{{ route('admin.mobil.pindah', $m) }}"
-                                                        data-plat="{{ $m->plat_nomor }}"
-                                                        data-mobil="{{ trim($m->merk.' '.$m->tipe) }}"
-                                                        data-pemilik="{{ $p->nama }}"
-                                                        data-id-pemilik="{{ $p->id_pelanggan }}">
-                                                        Pindah Pemilik
-                                                    </button>
-                                                @endif
-                                            @endcan
                                         </li>
                                     @endforeach
                                 </ul>
                             @endif
                         </div>
                         @can('kelola-panel')
-                            <button type="button"
-                                class="btn-reset-password shrink-0 self-start px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer"
-                                data-url="{{ route('admin.pelanggan.reset-password', $p) }}"
-                                data-nama="{{ $p->nama }}">
-                                Reset Password
-                            </button>
+                            <div class="shrink-0 self-start flex items-center gap-2">
+                                <button type="button"
+                                    class="btn-edit-pelanggan px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer"
+                                    data-url="{{ route('admin.pelanggan.update', $p) }}"
+                                    data-nama="{{ $p->nama }}"
+                                    data-email="{{ $p->user?->email }}"
+                                    data-no-hp="{{ $p->no_hp }}"
+                                    data-alamat="{{ $p->alamat }}">
+                                    Ubah
+                                </button>
+                                @if ($p->pesanan_count > 0)
+                                    <button type="button" disabled
+                                        title="Sudah punya {{ $p->pesanan_count }} riwayat pesanan"
+                                        class="px-3 py-2 text-xs font-semibold text-slate-400 bg-slate-50 border border-slate-200 rounded-lg cursor-not-allowed">
+                                        Hapus
+                                    </button>
+                                @else
+                                    <button type="button"
+                                        class="btn-hapus-pelanggan px-3 py-2 text-xs font-semibold text-rose-700 bg-white border border-rose-200 rounded-lg hover:bg-rose-50 cursor-pointer"
+                                        data-url="{{ route('admin.pelanggan.destroy', $p) }}"
+                                        data-nama="{{ $p->nama }}"
+                                        data-jumlah-mobil="{{ $p->mobil->count() }}">
+                                        Hapus
+                                    </button>
+                                @endif
+                            </div>
                         @endcan
                     </li>
                 @endforeach
@@ -106,16 +108,7 @@
 
     <x-slot:modal>
         @can('kelola-panel')
-            @php
-                $daftarPemilikBaru = $pilihanPelanggan->map(fn ($p) => [
-                    'id' => $p->id_pelanggan,
-                    'nama' => $p->nama,
-                    'no_hp' => $p->no_hp,
-                ])->values();
-            @endphp
-            <script type="application/json" id="data-pelanggan-pindah">@json($daftarPemilikBaru)</script>
-            @include('pelanggan.modal-pindah-mobil')
-            @include('pelanggan.modal-reset-password')
+            @include('pelanggan.modal-edit-pelanggan')
         @endcan
     </x-slot:modal>
 

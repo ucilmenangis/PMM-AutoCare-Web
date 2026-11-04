@@ -62,14 +62,13 @@ Route::prefix('admin')->name('admin.')->group(function () {
             // mengedit kuota/waktu dan membuka-menutup slot.
             Route::put('/slot/{slot}', [SlotController::class, 'update'])->name('slot.update');
             Route::patch('/slot/{slot}/toggle', [SlotController::class, 'toggle'])->name('slot.toggle');
-            // Pelanggan & Kendaraan: pindah pemilik mobil bekas dan reset password lupa.
-            Route::post('/mobil/{mobil}/pindah', [PelangganController::class, 'pindahMobil'])
-                ->whereNumber('mobil')
-                ->name('mobil.pindah');
-            Route::post('/pelanggan/{pelanggan}/reset-password', [PelangganController::class, 'resetPassword'])
+            // Pelanggan: hanya ubah dan hapus info akun; akun dibuat dari aplikasi.
+            Route::put('/pelanggan/{pelanggan}', [PelangganController::class, 'update'])
                 ->whereNumber('pelanggan')
-                ->middleware('throttle:10,1')
-                ->name('pelanggan.reset-password');
+                ->name('pelanggan.update');
+            Route::delete('/pelanggan/{pelanggan}', [PelangganController::class, 'destroy'])
+                ->whereNumber('pelanggan')
+                ->name('pelanggan.destroy');
 
             Route::get('/pesanan/buat', [PesananController::class, 'create'])->name('pesanan.create');
             Route::post('/pesanan', [PesananController::class, 'store'])->name('pesanan.store');

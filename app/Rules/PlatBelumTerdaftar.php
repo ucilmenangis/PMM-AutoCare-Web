@@ -7,8 +7,8 @@ use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
- * Plat nomor unik, dengan pesan yang memberi jalan keluar: plat yang terdaftar
- * di akun lain biasanya mobil bekas, jadi pelanggan diarahkan ke pindah pemilik.
+ * Plat nomor unik, dengan pesan berbeda untuk plat milik akun sendiri dan
+ * plat milik akun pelanggan lain (paling sering salah ketik).
  */
 class PlatBelumTerdaftar implements ValidationRule
 {
@@ -29,6 +29,6 @@ class PlatBelumTerdaftar implements ValidationRule
 
         $fail($mobil->id_pelanggan === $this->idPelanggan
             ? "Plat {$value} sudah ada di Mobil Saya."
-            : "Plat {$value} terdaftar di akun lain. Kalau mobil ini sudah Anda beli, datang ke bengkel membawa STNK untuk pindah pemilik.");
+            : "Plat {$value} sudah terdaftar di akun pelanggan lain. Periksa kembali plat nomornya.");
     }
 }

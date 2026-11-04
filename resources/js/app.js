@@ -2610,110 +2610,75 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // =====================================================================
-    // PELANGGAN & KENDARAAN: pindah pemilik mobil bekas, reset password
+    // PELANGGAN: ubah dan hapus data akun pelanggan
     // =====================================================================
-    const modalPindahMobil = document.getElementById('modal-pindah-mobil');
-    const formPindahMobil = document.getElementById('form-pindah-mobil');
+    const modalEditPelanggan = document.getElementById('modal-edit-pelanggan');
+    const formEditPelanggan = document.getElementById('form-edit-pelanggan');
 
-    if (modalPindahMobil && formPindahMobil) {
-        const kartuPindah = document.getElementById('modal-pindah-mobil-card');
-        const inputPemilikBaru = document.getElementById('pindah-id-pelanggan');
-        let semuaPelanggan = [];
-        try {
-            semuaPelanggan = JSON.parse(document.getElementById('data-pelanggan-pindah')?.textContent || '[]');
-        } catch (err) {
-            console.error('Data pelanggan tidak terbaca:', err);
-        }
-        // Isi diganti tiap modal dibuka supaya pemilik saat ini tidak bisa dipilih.
-        const pilihanPemilik = [];
-        const pemilikBaru = pasangPilihCari({
-            id: 'pilih-pemilik-baru',
-            inputNilai: inputPemilikBaru,
-            data: pilihanPemilik,
-            teksCari: p => `${p.nama} ${p.no_hp || ''}`,
-            judul: p => p.nama,
-            info: p => p.no_hp || '',
-            labelTerpilih: p => `${p.nama} · ${p.no_hp || ''}`,
-            teksKosong: 'Pelanggan tidak ditemukan',
-        });
+    if (modalEditPelanggan && formEditPelanggan) {
+        const kartuEditPelanggan = document.getElementById('modal-edit-pelanggan-card');
 
-        document.querySelectorAll('.btn-pindah-mobil').forEach(btn => {
+        document.querySelectorAll('.btn-edit-pelanggan').forEach(btn => {
             btn.addEventListener('click', () => {
-                pilihanPemilik.splice(0, pilihanPemilik.length,
-                    ...semuaPelanggan.filter(p => String(p.id) !== btn.dataset.idPemilik));
-                pemilikBaru?.kosongkan();
-                formPindahMobil.reset();
-                formPindahMobil.dataset.url = btn.dataset.url;
-                document.getElementById('pindah-mobil-ringkas').textContent =
-                    `${btn.dataset.plat} · ${btn.dataset.mobil} · pemilik sekarang ${btn.dataset.pemilik}`;
-                bukaModal(modalPindahMobil, kartuPindah);
+                formEditPelanggan.dataset.url = btn.dataset.url;
+                formEditPelanggan.elements.nama.value = btn.dataset.nama || '';
+                formEditPelanggan.elements.email.value = btn.dataset.email || '';
+                formEditPelanggan.elements.no_hp.value = btn.dataset.noHp || '';
+                formEditPelanggan.elements.alamat.value = btn.dataset.alamat || '';
+                bukaModal(modalEditPelanggan, kartuEditPelanggan);
             });
         });
-        document.querySelectorAll('.btn-tutup-pindah-mobil').forEach(btn =>
-            btn.addEventListener('click', () => tutupModal(modalPindahMobil, kartuPindah)));
+        document.querySelectorAll('.btn-close-edit-pelanggan').forEach(btn =>
+            btn.addEventListener('click', () => tutupModal(modalEditPelanggan, kartuEditPelanggan)));
 
-        formPindahMobil.addEventListener('submit', async (e) => {
+        formEditPelanggan.addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (!inputPemilikBaru.value) {
-                notify.warning('Pilih pemilik baru terlebih dahulu.', { title: 'Pemilik Belum Dipilih' });
-                return;
-            }
-            const tombol = formPindahMobil.querySelector('button[type="submit"]');
+            const tombol = formEditPelanggan.querySelector('button[type="submit"]');
             if (tombol) tombol.disabled = true;
-            const berhasil = await kirimForm(formPindahMobil, 'Mobil berhasil dipindah.', 'Pemilik Diganti', () => {
-                tutupModal(modalPindahMobil, kartuPindah);
+            const berhasil = await kirimForm(formEditPelanggan, 'Data pelanggan diperbarui.', 'Tersimpan', () => {
+                tutupModal(modalEditPelanggan, kartuEditPelanggan);
                 reloadAfter();
             });
             if (!berhasil && tombol) tombol.disabled = false;
         });
     }
 
-    const modalResetPassword = document.getElementById('modal-reset-password');
+    document.querySelectorAll('.btn-hapus-pelanggan').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const nama = btn.dataset.nama || 'pelanggan ini';
+            const jumlahMobil = parseInt(btn.dataset.jumlahMobil || '0', 10);
+            const pesan = jumlahMobil > 0
+                ? `Akun ${nama} beserta ${jumlahMobil} mobil terdaftarnya akan dihapus. Pelanggan harus mendaftar ulang untuk memakai aplikasi.`
+                : `Akun ${nama} akan dihapus. Pelanggan harus mendaftar ulang untuk memakai aplikasi.`;
 
-    if (modalResetPassword) {
-        const kartuReset = document.getElementById('modal-reset-password-card');
-        const tahapKonfirmasi = document.getElementById('reset-password-konfirmasi');
-        const tahapHasil = document.getElementById('reset-password-hasil');
-        const tombolBuat = document.getElementById('btn-buat-password-sementara');
-        let urlReset = '';
-
-        document.querySelectorAll('.btn-reset-password').forEach(btn => {
-            btn.addEventListener('click', () => {
-                urlReset = btn.dataset.url;
-                document.getElementById('reset-password-nama').textContent = btn.dataset.nama;
-                document.getElementById('reset-password-teks').textContent = '';
-                tahapKonfirmasi.classList.remove('hidden');
-                tahapHasil.classList.add('hidden');
-                tombolBuat.disabled = false;
-                bukaModal(modalResetPassword, kartuReset);
+            const disetujui = await notify.confirm(pesan, {
+                title: 'Hapus Akun Pelanggan?',
+                confirmText: 'Ya, Hapus',
+                cancelText: 'Batal',
+                danger: true,
             });
-        });
-        document.querySelectorAll('.btn-tutup-reset-password').forEach(btn =>
-            btn.addEventListener('click', () => tutupModal(modalResetPassword, kartuReset)));
+            if (!disetujui) return;
 
-        // Password sementara tampil di modal (bukan toast) agar sempat dibacakan.
-        tombolBuat.addEventListener('click', async () => {
-            tombolBuat.disabled = true;
+            btn.disabled = true;
             try {
-                const respons = await fetch(urlReset, {
-                    method: 'POST',
+                const respons = await fetch(btn.dataset.url, {
+                    method: 'DELETE',
                     headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
                 });
                 const data = await respons.json().catch(() => ({}));
                 if (!respons.ok) {
-                    notify.error(data.message || 'Password gagal direset.', { title: 'Gagal' });
-                    tombolBuat.disabled = false;
+                    notify.error(data.message || 'Akun gagal dihapus.', { title: 'Gagal' });
+                    btn.disabled = false;
                     return;
                 }
-                document.getElementById('reset-password-teks').textContent = data.password_sementara;
-                tahapKonfirmasi.classList.add('hidden');
-                tahapHasil.classList.remove('hidden');
+                notify.success(data.message || 'Akun dihapus.', { title: 'Akun Dihapus' });
+                reloadAfter();
             } catch (err) {
-                console.error('Error reset password:', err);
+                console.error('Error menghapus pelanggan:', err);
                 notify.error('Gagal terhubung ke server. Silakan coba lagi.', { title: 'Koneksi Bermasalah' });
-                tombolBuat.disabled = false;
+                btn.disabled = false;
             }
         });
-    }
+    });
 
 });

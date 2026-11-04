@@ -3,23 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Mobil;
 use App\Models\Pelanggan;
-use App\Models\PemindahanMobil;
-use App\Models\Pesanan;
 use App\Support\ValidasiNama;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Pelanggan & Kendaraan. Akun pelanggan tetap dibuat dari aplikasi; panel ini
- * hanya membantu dua hal yang tidak bisa dilakukan pelanggan sendiri: pindah
- * pemilik mobil bekas dan reset password yang lupa.
+ * Kelola informasi akun pelanggan: lihat, ubah, dan hapus. Akun hanya dibuat
+ * pelanggan sendiri dari aplikasi, dan mobil hanya ditampilkan.
  */
 class PelangganController extends Controller
 {
@@ -30,9 +24,8 @@ class PelangganController extends Controller
         $pencarian = mb_substr(trim((string) $request->query('q')), 0, 100);
 
         // Pelanggan terus bertambah: cari nama, HP, email, atau plat, per halaman.
-        $pelanggan = Pelanggan::with(['user', 'mobil' => fn ($q) => $q->withCount([
-            'pesanan as pesanan_aktif' => fn ($p) => $p->whereIn('status', Pesanan::STATUS_AKTIF),
-        ])])
+        $pelanggan = Pelanggan::with(['user', 'mobil'])
+            ->withCount('pesanan')
             ->when($pencarian !== '', fn ($q) => $q->where(fn ($sub) => $sub
                 ->where('nama', 'like', "%{$pencarian}%")
                 ->orWhere('no_hp', 'like', "%{$pencarian}%")
@@ -45,85 +38,71 @@ class PelangganController extends Controller
         return view('pelanggan.index', [
             'pelanggan' => $pelanggan,
             'pencarian' => $pencarian,
-            'pilihanPelanggan' => Pelanggan::orderBy('nama')->get(['id_pelanggan', 'nama', 'no_hp']),
         ]);
     }
 
-    /**
-     * Pindah pemilik mobil bekas. Hanya data mobil yang pindah; pesanan dan nota
-     * lama tetap milik pemilik lama karena menyimpan id_pelanggan sendiri.
-     */
-    public function pindahMobil(Request $request, Mobil $mobil): JsonResponse
+    /** Nama dan no HP disimpan di tb_user dan tb_pelanggan, jadi keduanya diubah bersama. */
+    public function update(Request $request, Pelanggan $pelanggan): JsonResponse
     {
-        $request->merge(['alasan' => ValidasiNama::rapikan($request->input('alasan'))]);
+        $request->merge([
+            'nama' => ValidasiNama::rapikan($request->input('nama')),
+            'email' => is_string($request->email) ? mb_strtolower(trim($request->email)) : $request->email,
+            'no_hp' => is_string($request->no_hp) ? preg_replace('/[\s-]+/', '', $request->no_hp) : $request->no_hp,
+            'alamat' => ValidasiNama::rapikan($request->input('alamat')),
+        ]);
 
         $data = $request->validate([
-            'id_pelanggan_baru' => ['required', 'integer', 'exists:tb_pelanggan,id_pelanggan'],
-            'alasan' => ['required', 'string', 'min:5', 'max:255', 'regex:'.ValidasiNama::POLA],
+            'nama' => ['required', 'string', 'max:100', 'regex:'.ValidasiNama::POLA, 'regex:/\p{L}/u'],
+            'email' => ['required', 'string', 'email', 'max:150', Rule::unique('tb_user', 'email')->ignore($pelanggan->id_user, 'id_user')],
+            'no_hp' => ['required', ValidasiNama::ATURAN_NO_HP],
+            'alamat' => ['nullable', 'string', 'max:500', 'regex:'.ValidasiNama::POLA],
         ], [
-            'id_pelanggan_baru.required' => 'Pilih pemilik baru.',
-            'id_pelanggan_baru.exists' => 'Pemilik baru tidak ditemukan.',
-            'alasan.required' => 'Alasan wajib diisi, misalnya "Dijual, STNK sudah dicek".',
-            'alasan.min' => 'Alasan minimal :min karakter.',
-            'alasan.max' => 'Alasan maksimal :max karakter.',
-            'alasan.regex' => 'Alasan hanya boleh berisi huruf, angka, spasi, dan tanda baca wajar.',
+            'nama.regex' => 'Nama harus mengandung huruf dan hanya boleh berisi huruf, angka, spasi, dan tanda baca wajar.',
+            'email.unique' => 'Email ini sudah dipakai akun lain.',
+            'alamat.regex' => 'Alamat hanya boleh berisi huruf, angka, spasi, dan tanda baca wajar.',
         ]);
 
-        $jejak = DB::transaction(function () use ($request, $mobil, $data) {
-            $segar = Mobil::whereKey($mobil->id_mobil)->lockForUpdate()->firstOrFail();
-
-            if ((int) $data['id_pelanggan_baru'] === $segar->id_pelanggan) {
-                throw ValidationException::withMessages([
-                    'id_pelanggan_baru' => 'Mobil ini sudah milik pelanggan tersebut.',
-                ]);
-            }
-
-            $kodeAktif = $segar->pesanan()->whereIn('status', Pesanan::STATUS_AKTIF)->value('kode_pesanan');
-            if ($kodeAktif !== null) {
-                throw ValidationException::withMessages([
-                    'id_pelanggan_baru' => "Mobil {$segar->plat_nomor} masih punya pesanan aktif ({$kodeAktif}). Selesaikan atau batalkan pesanan itu dulu.",
-                ]);
-            }
-
-            $jejak = PemindahanMobil::create([
-                'id_mobil' => $segar->id_mobil,
-                'id_pelanggan_lama' => $segar->id_pelanggan,
-                'id_pelanggan_baru' => (int) $data['id_pelanggan_baru'],
-                'alasan' => $data['alasan'],
-                'dipindah_oleh' => $request->user()->id_user,
+        DB::transaction(function () use ($pelanggan, $data) {
+            $pelanggan->user->update([
+                'name' => $data['nama'],
+                'email' => $data['email'],
+                'no_hp' => $data['no_hp'],
             ]);
-            $segar->update(['id_pelanggan' => $jejak->id_pelanggan_baru]);
-
-            return $jejak;
+            $pelanggan->update([
+                'nama' => $data['nama'],
+                'no_hp' => $data['no_hp'],
+                'alamat' => $data['alamat'] ?? null,
+            ]);
         });
-
-        $baru = $jejak->pelangganBaru->nama;
 
         return response()->json([
             'status' => 'success',
-            'message' => "Mobil {$mobil->plat_nomor} sekarang milik {$baru}. Riwayat servis lama tetap milik pemilik lama.",
+            'message' => "Data akun {$data['nama']} diperbarui.",
         ]);
     }
 
-    /**
-     * Reset password pelanggan yang lupa. Reset lewat email butuh layanan
-     * pengirim, jadi admin memberi password sementara secara langsung dan
-     * semua sesi lama dicabut.
-     */
-    public function resetPassword(Pelanggan $pelanggan): JsonResponse
+    /** Hanya akun tanpa riwayat pesanan, supaya riwayat servis dan nota tidak hilang. */
+    public function destroy(Pelanggan $pelanggan): JsonResponse
     {
-        $sementara = Str::password(10, symbols: false);
-        $user = $pelanggan->user;
+        $jumlahPesanan = $pelanggan->pesanan()->count();
 
-        DB::transaction(function () use ($user, $sementara) {
-            $user->update(['password' => Hash::make($sementara)]);
-            $user->tokens()->delete();
+        if ($jumlahPesanan > 0) {
+            return response()->json([
+                'status' => 'error',
+                'message' => "{$pelanggan->nama} sudah punya {$jumlahPesanan} riwayat pesanan, jadi akunnya tidak bisa dihapus. "
+                    .'Riwayat servis dan nota tetap harus tersimpan.',
+            ], 422);
+        }
+
+        // Menghapus user ikut menghapus pelanggan dan mobilnya (cascade); sesi aplikasi dicabut dulu.
+        DB::transaction(function () use ($pelanggan) {
+            $pelanggan->user->tokens()->delete();
+            $pelanggan->user->delete();
         });
 
         return response()->json([
             'status' => 'success',
-            'message' => "Password sementara untuk {$pelanggan->nama} dibuat. Sampaikan langsung ke pelanggan, lalu minta ganti lewat Profil.",
-            'password_sementara' => $sementara,
+            'message' => "Akun {$pelanggan->nama} dihapus.",
         ]);
     }
 }
