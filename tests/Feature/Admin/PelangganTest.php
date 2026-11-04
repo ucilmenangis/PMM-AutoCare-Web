@@ -7,6 +7,7 @@ use App\Models\Pelanggan;
 use App\Models\Pesanan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -123,6 +124,37 @@ class PelangganTest extends TestCase
     public function test_ubah_tanpa_mengganti_email_tetap_bisa(): void
     {
         $this->ubah(['email' => 'siti@example.com'])->assertOk();
+    }
+
+    public function test_admin_mengisi_password_baru_untuk_pelanggan_yang_lupa(): void
+    {
+        $this->siti->user->createToken('mobile');
+
+        $this->ubah(['password' => 'barubaru123'])->assertOk();
+
+        $user = $this->siti->user->fresh();
+        $this->assertTrue(Hash::check('barubaru123', $user->password));
+        $this->assertSame(0, $user->tokens()->count());
+    }
+
+    public function test_password_kosong_tidak_mengganti_password_lama(): void
+    {
+        $lama = $this->siti->user->password;
+        $this->siti->user->createToken('mobile');
+
+        $this->ubah(['password' => ''])->assertOk();
+
+        $this->assertSame($lama, $this->siti->user->fresh()->password);
+        $this->assertSame(1, $this->siti->user->tokens()->count());
+    }
+
+    public function test_password_baru_terlalu_pendek_ditolak(): void
+    {
+        $lama = $this->siti->user->password;
+
+        $this->ubah(['password' => 'pendek'])->assertStatus(422)->assertJsonValidationErrors('password');
+
+        $this->assertSame($lama, $this->siti->user->fresh()->password);
     }
 
     public function test_hapus_akun_tanpa_pesanan_ikut_menghapus_mobil_dan_sesi(): void

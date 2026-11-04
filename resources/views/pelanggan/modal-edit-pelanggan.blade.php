@@ -60,6 +60,20 @@
                     class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white shadow-sm"></textarea>
             </div>
 
+            {{-- Untuk pelanggan yang lupa password: kosong berarti tidak diganti. --}}
+            <div>
+                <label for="edit-password-pelanggan" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                    Password Baru
+                </label>
+                <input type="text" id="edit-password-pelanggan" name="password" minlength="8" maxlength="72"
+                    autocomplete="new-password" spellcheck="false"
+                    class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white shadow-sm">
+                <p class="text-[11px] text-slate-400 mt-1">
+                    Isi hanya bila pelanggan lupa password, minimal 8 karakter. Kosongkan bila tidak diganti.
+                    Pelanggan keluar dari aplikasi dan masuk lagi dengan password ini.
+                </p>
+            </div>
+
             <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
                 <button type="button"
                     class="btn-close-edit-pelanggan px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-xs sm:text-sm font-semibold hover:bg-slate-100 transition-colors">

@@ -2543,6 +2543,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 formEditPelanggan.elements.email.value = btn.dataset.email || '';
                 formEditPelanggan.elements.no_hp.value = btn.dataset.noHp || '';
                 formEditPelanggan.elements.alamat.value = btn.dataset.alamat || '';
+                // Password lama tidak pernah dikirim ke halaman; kolom ini selalu mulai kosong.
+                formEditPelanggan.elements.password.value = '';
                 bukaModal(modalEditPelanggan, kartuEditPelanggan);
             });
         });

@@ -4,16 +4,19 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pelanggan;
+use App\Rules\MaxPasswordBytes;
 use App\Support\ValidasiNama;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 /**
  * Kelola informasi akun pelanggan: lihat, ubah, dan hapus. Akun hanya dibuat
- * pelanggan sendiri dari aplikasi, dan mobil hanya ditampilkan.
+ * pelanggan sendiri dari aplikasi, dan mobil hanya ditampilkan. Pelanggan yang
+ * lupa password menghubungi admin, lalu admin mengisi password baru di form Ubah.
  */
 class PelangganController extends Controller
 {
@@ -41,7 +44,10 @@ class PelangganController extends Controller
         ]);
     }
 
-    /** Nama dan no HP disimpan di tb_user dan tb_pelanggan, jadi keduanya diubah bersama. */
+    /**
+     * Nama dan no HP disimpan di tb_user dan tb_pelanggan, jadi keduanya diubah bersama.
+     * Password baru opsional; bila diisi, semua sesi aplikasi lama dicabut.
+     */
     public function update(Request $request, Pelanggan $pelanggan): JsonResponse
     {
         $request->merge([
@@ -56,18 +62,28 @@ class PelangganController extends Controller
             'email' => ['required', 'string', 'email', 'max:150', Rule::unique('tb_user', 'email')->ignore($pelanggan->id_user, 'id_user')],
             'no_hp' => ['required', ValidasiNama::ATURAN_NO_HP],
             'alamat' => ['nullable', 'string', 'max:500', 'regex:'.ValidasiNama::POLA],
+            'password' => ['nullable', 'string', Password::min(8), new MaxPasswordBytes],
         ], [
             'nama.regex' => 'Nama harus mengandung huruf dan hanya boleh berisi huruf, angka, spasi, dan tanda baca wajar.',
             'email.unique' => 'Email ini sudah dipakai akun lain.',
             'alamat.regex' => 'Alamat hanya boleh berisi huruf, angka, spasi, dan tanda baca wajar.',
+            'password.min' => 'Password baru minimal :min karakter.',
         ]);
 
-        DB::transaction(function () use ($pelanggan, $data) {
-            $pelanggan->user->update([
+        $gantiPassword = filled($data['password'] ?? null);
+
+        DB::transaction(function () use ($pelanggan, $data, $gantiPassword) {
+            $user = $pelanggan->user;
+            $user->fill([
                 'name' => $data['nama'],
                 'email' => $data['email'],
                 'no_hp' => $data['no_hp'],
             ]);
+            if ($gantiPassword) {
+                $user->password = $data['password'];
+                $user->tokens()->delete();
+            }
+            $user->save();
             $pelanggan->update([
                 'nama' => $data['nama'],
                 'no_hp' => $data['no_hp'],
@@ -77,7 +93,9 @@ class PelangganController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => "Data akun {$data['nama']} diperbarui.",
+            'message' => $gantiPassword
+                ? "Data akun {$data['nama']} diperbarui. Password baru berlaku, sampaikan langsung ke pelanggan."
+                : "Data akun {$data['nama']} diperbarui.",
         ]);
     }
 
