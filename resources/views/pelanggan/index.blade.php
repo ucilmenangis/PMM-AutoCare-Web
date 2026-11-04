@@ -1,4 +1,4 @@
-<x-layout-admin title="Pelanggan & Kendaraan — PMM AutoCare"
+<x-layout-admin title="Pelanggan & Kendaraan | PMM AutoCare"
     description="Pelanggan dan kendaraan PMM AutoCare: pindah pemilik mobil bekas dan reset password"
     :jumlah-menunggu="$jumlahMenunggu ?? 0">
 
