@@ -113,8 +113,8 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | E16 | Pelanggan membatalkan pesanan | Pesanan Menunggu, Batalkan di aplikasi | Dibatalkan, kuota kembali; setelah diterima tombol batal hilang |
 | E17 | Data banyak | Master Sparepart: ketik di kotak cari, pindah halaman | Cari dan 15 per halaman; pilih sparepart di detail pesanan bisa dicari |
 | E18 | Anggota tim masih mengerjakan mobil lain | Terima pesanan dengan Andi (sedang mengerjakan mobil Siti), lalu Mulai Kerjakan | Ditolak: "Andi Wijaya (penanggung jawab) masih mengerjakan (kode Siti). Selesaikan pesanan itu dulu..."; atasi dengan Ganti Penanggung Jawab (E8) |
-| E19 | Mobil bekas dibeli pelanggan lain | Siti tambah mobil baru di aplikasi (misalnya N 7000 ZZ); akun baru menambah plat yang sama; admin menu Pelanggan, cari plat, Pindah Pemilik ke akun baru dengan alasan | Aplikasi: "terdaftar di akun lain ... datang ke bengkel membawa STNK"; setelah dipindah, mobil muncul di Mobil Saya akun baru; mobil berpesanan aktif berlabel "Pesanan aktif" |
-| E20 | Pelanggan lupa password | Aplikasi: Lupa password?; admin menu Pelanggan, Reset Password | Dialog mengarahkan ke admin; password sementara tampil sekali; password lama ditolak, password sementara bisa masuk |
+| E19 | Plat sudah dipakai akun lain | Akun baru menambah N 4321 EF (milik Siti) di aplikasi | Ditolak: "Plat N 4321 EF sudah terdaftar di akun pelanggan lain. Periksa kembali plat nomornya." Mobil berganti pemilik ditunda (lihat bagian 4) |
+| E20 | Admin mengelola akun pelanggan | Menu Pelanggan: Ubah Rian ke email Budi, lalu Hapus Budi | Email ditolak "Email ini sudah dipakai akun lain."; Hapus Budi nonaktif karena punya riwayat pesanan; akun tanpa pesanan bisa dihapus setelah konfirmasi |
 | E21 | Pelanggan menekan kembali saat mengisi Pesan Servis | Tulis keluhan, tekan kembali | "Keluar dari Pesan Servis?" dengan Lanjut mengisi dan Keluar; tanpa isian langsung keluar |
 
 ## 4. Pertanyaan dosen yang mungkin muncul
@@ -138,6 +138,9 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | Notifikasinya real time? | Notifikasi dibaca saat aplikasi dibuka (polling); push notification di luar lingkup, karena itu setiap alur yang menunggu manusia punya batas waktu | `.docs/EXCEPTION_FLOW_DAN_UI.md` |
 | Pemilik bisa apa? | Melihat semua data dan laporan, tidak bisa mengubah | Langkah 11 |
 | Kenapa tidak bisa kelola layanan dan harga dari web? | Ditunda sesuai `.docs/PRD_FITUR_TERTUNDA.md`; master layanan diisi lewat seeder | |
+| Admin bisa mengelola data pelanggan? | Menu Pelanggan: cari dan 15 per halaman, ubah nama, email, HP, alamat; hapus hanya akun tanpa riwayat pesanan. Akun dibuat pelanggan sendiri dari aplikasi | E20 |
+| Pelanggan lupa password? | Belum ada. Reset lewat email butuh layanan pengirim email, dan hosting belum ditentukan | `.docs/EXCEPTION_FLOW_DAN_UI.md` |
+| Mobil dijual ke orang lain? | Belum ada alur pindah pemilik; plat yang sudah terdaftar di akun lain ditolak dengan pesan untuk memeriksa plat | E19 |
 
 ## 5. Kalau ada yang macet saat demo
 
@@ -173,6 +176,6 @@ Temuan yang sudah diperbaiki selama verifikasi:
 7. Beranda aplikasi tetap menulis "0 Mobil terdaftar" setelah mobil ditambah, dan tidak punya tombol Coba lagi saat gagal muat.
 8. Pesan validasi dan petunjuk yang panjang terpotong ("angk…", "Pisahkan denga…").
 
-Kasus nyata yang belum ditangani dan perlu keputusan ada di `.docs/EXCEPTION_FLOW_DAN_UI.md` dengan status `belum`: mobil bekas dengan plat yang sudah terdaftar di akun lain, pelanggan lupa password, dan keluhan yang hilang saat menekan kembali. Slot hari Minggu memang benar karena PMM buka setiap hari.
+Kasus nyata yang sengaja ditunda ada di `.docs/EXCEPTION_FLOW_DAN_UI.md`: mobil berganti pemilik dan pelanggan lupa password (halaman Pelanggan hanya mengelola data akun sejak 4 November). Slot hari Minggu memang benar karena PMM buka setiap hari.
 
 Catatan yang belum diubah: pesan validasi bawaan browser (misalnya alasan pembatalan kosong) mengikuti bahasa Chrome. Di Chrome berbahasa Inggris tertulis "Please fill out this field." Atur bahasa Chrome ke Indonesia sebelum demo.

@@ -23,7 +23,7 @@ Keterangan status: ✅ = sudah dikerjakan, ⬜ = belum dikerjakan
 | ⬜ | 14 | Alur tidak tuntas | Tidak ada alih tugas mekanik, padahal pesan error menyuruh "alihkan" | "Mekanik sakit, mobilnya gimana?" | `MekanikController@destroy` | Siapkan jawaban |
 | ⬜ | 15 | Alur tidak tuntas | Mekanik yang masih bertugas bisa dinonaktifkan | "Mekanik nonaktif tapi masih kerja?" | `MekanikController@toggle` | Tinggi |
 | ⬜ | 16 | Alur tidak tuntas | Tabel keluhan tambahan ada, tapi fiturnya tidak ada | "Tabel ini dipakai di mana?" | `tb_keluhan_tambahan` | Rendah |
-| ⬜ | 17 | Alur tidak tuntas | Admin tidak bisa melihat daftar pelanggan dan mobil di web | "Admin cari data pelanggan di mana?" | `routes/web.php` | Sedang |
+| ✅ | 17 | Alur tidak tuntas | Admin tidak bisa melihat daftar pelanggan dan mobil di web | "Admin cari data pelanggan di mana?" | `routes/web.php` | Sedang |
 | ⬜ | 18 | Validitas data | No HP pelanggan tidak divalidasi ("abc" diterima), tidak konsisten dengan no HP mekanik | "No HP isinya huruf?" | `RegisterRequest`, `UpdateProfilRequest` | Sedang |
 | ⬜ | 19 | Validitas data | Format plat bebas; edit plat ikut mengubah nota lama | "Nota lama kok platnya berubah?" | `StoreMobilRequest`, `UpdateMobilRequest` | Sedang |
 | ⬜ | 20 | Kualitas | CRUD mekanik dan sparepart web tidak punya test | "Buktinya fitur ini jalan?" | `tests/Feature/Admin/` | Rendah |
@@ -54,7 +54,7 @@ Keterangan status: ✅ = sudah dikerjakan, ⬜ = belum dikerjakan
 | 15 | Tinggi | **Teman klaim sudah, tapi belum terverifikasi** — `MekanikController@toggle` masih `update(['aktif' => ...])` tanpa cek `jumlahTugasBerjalan()` |
 | 7 | Sedang | `TerimaPesananRequest` belum cek apakah mekanik sudah pegang tugas lain |
 | 10 | Sedang | `CatatSparepartRequest` masih `max:999` |
-| 17 | Sedang | Belum ada route pelanggan/mobil di `routes/web.php` |
+| 17 | Sedang | Selesai 4 Nov 2026: menu Pelanggan (`PelangganController`) untuk lihat, cari, ubah, dan hapus akun pelanggan; mobil ditampilkan |
 | 18 | Sedang | `no_hp` pelanggan masih `nullable\|string\|max:20` (tanpa `digits_between`) |
 | 19 | Sedang | Plat bebas + edit plat mengubah nota lama |
 | 11 | Rendah | Deadline belum punya batas atas |
