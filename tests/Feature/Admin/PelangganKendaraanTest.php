@@ -153,7 +153,15 @@ class PelangganKendaraanTest extends TestCase
     {
         $pemilik = User::factory()->pemilik()->create();
 
-        $this->actingAs($pemilik)->get('/admin/pelanggan')->assertOk()->assertDontSee('Pindah Pemilik');
+        // Kolom Aksi tidak dirender sama sekali untuk peran baca-saja, jadi tidak
+        // ada kolom kosong maupun tombol tindakan di tabel pelanggan. Tombol aksi
+        // admin dibuktikan oleh tes pindah pemilik dan tes reset password.
+        $this->actingAs($pemilik)->get('/admin/pelanggan')
+            ->assertOk()
+            ->assertDontSee('Pindah Pemilik')
+            ->assertDontSee('Reset Password')
+            ->assertDontSee('Aksi');
+
         $this->actingAs($pemilik)->postJson("/admin/mobil/{$this->mobil->id_mobil}/pindah", [
             'id_pelanggan_baru' => $this->baru->id_pelanggan,
             'alasan' => 'Dijual, STNK sudah dicek',
