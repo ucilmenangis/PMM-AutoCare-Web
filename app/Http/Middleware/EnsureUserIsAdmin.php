@@ -7,10 +7,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Batasi panel admin hanya untuk role admin & pemilik bengkel.
- *
- * Pelanggan tidak punya akses ke website — seluruh interaksinya
- * hanya lewat aplikasi mobile (konsep_pemrograman.md § 1).
+ * Batasi panel admin hanya untuk role admin & pemilik; pelanggan hanya
+ * berinteraksi lewat aplikasi mobile.
  */
 class EnsureUserIsAdmin
 {

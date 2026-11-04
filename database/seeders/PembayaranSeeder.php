@@ -12,7 +12,7 @@ use Illuminate\Database\Seeder;
 /**
  * Isi tb_pembayaran untuk pesanan yang sudah selesai.
  *
- * Tanpa data di sini, `nonCashRatio` selalu 0 karena query-nya benar —
+ * Tanpa data di sini, `nonCashRatio` selalu 0 karena query-nya benar,
  * hanya tabelnya yang kosong (temuan BA #2). Seeder ini memberi campuran
  * tunai + transfer agar rasio menunjukkan angka nyata.
  */

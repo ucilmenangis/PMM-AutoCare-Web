@@ -9,28 +9,22 @@ use App\Support\WaktuBisnis;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Perubahan status pesanan di luar alur terima/kerjakan/selesai: pembatalan
- * oleh pelanggan, penolakan otomatis, dan kedatangan pelanggan (tidak datang
- * atau terlambat) yang ditandai admin.
+ * Perubahan status pesanan di luar alur terima/kerjakan/selesai: pembatalan pelanggan,
+ * penolakan otomatis, dan penandaan kedatangan (tidak datang atau terlambat).
  */
 class PesananService
 {
     public function __construct(private BookingService $bookingService) {}
 
     /**
-     * Batalkan pesanan milik pelanggan.
-     *
-     * Hanya diizinkan selama status masih `menunggu` (sebelum admin menerima).
-     * Bersifat idempoten: memanggil ulang pesanan yang sudah `dibatalkan`
-     * tetap mengembalikan sukses, sehingga klik ganda di app tidak error.
+     * Batalkan pesanan pelanggan selama masih `menunggu`; idempoten agar klik ganda tetap sukses.
      *
      * @throws ApiException
      */
     public function batalkan(Pesanan $pesanan, ?int $idUser = null): Pesanan
     {
         return DB::transaction(function () use ($pesanan, $idUser) {
-            // Kunci baris agar dua permintaan batal bersamaan tidak
-            // sama-sama mengembalikan kuota slot.
+            // Kunci baris agar dua permintaan batal tidak sama-sama mengembalikan kuota.
             $segar = Pesanan::whereKey($pesanan->id_pesanan)->lockForUpdate()->firstOrFail();
 
             if ($segar->status === Pesanan::STATUS_DIBATALKAN) {
@@ -66,11 +60,8 @@ class PesananService
     public const ALASAN_KEDALUWARSA = 'Kedaluwarsa: pesanan tidak diproses hingga jadwal servis berakhir.';
 
     /**
-     * Tolak otomatis pesanan `menunggu` yang jendela slotnya sudah berakhir.
-     *
-     * Status `ditolak` dipilih (bukan `dibatalkan`) karena pembatalan berarti
-     * keputusan pelanggan, dan aplikasi mobile sudah menampilkan alasan
-     * penolakan. Riwayat dicatat tanpa aktor karena ini tindakan sistem.
+     * Tolak otomatis pesanan `menunggu` yang jendela slotnya berakhir; status `ditolak`
+     * dipilih karena pembatalan berarti keputusan pelanggan, dan riwayat dicatat tanpa aktor.
      *
      * @return bool true bila pesanan benar-benar ditolak pada panggilan ini
      */
@@ -109,8 +100,8 @@ class PesananService
     }
 
     /**
-     * Pelanggan tidak datang pada jadwal pesanan yang sudah diterima: pesanan
-     * dibatalkan, kuota slot kembali, dan mekanik yang belum mulai dibebaskan.
+     * Pelanggan tidak datang: pesanan dibatalkan, kuota slot kembali,
+     * dan mekanik yang belum mulai dibebaskan.
      *
      * @return bool false bila status sudah berubah lebih dulu (klik ganda)
      */
@@ -148,8 +139,8 @@ class PesananService
     }
 
     /**
-     * Pelanggan datang terlambat: slot dilepas (kuota kembali) dan pesanan
-     * dilayani sebagai antrean langsung (walk-in) tanpa mengubah tim mekanik.
+     * Pelanggan terlambat: slot dilepas (kuota kembali) dan pesanan dilayani
+     * sebagai walk-in tanpa mengubah tim mekanik.
      *
      * @return bool false bila pesanan sudah tidak diterima, tanpa slot, atau belum lewat toleransi
      */

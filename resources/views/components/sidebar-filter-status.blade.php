@@ -1,18 +1,5 @@
-{{--
-============================================================================
- FILTER STATUS PESANAN (SIDEBAR)
-============================================================================
- Daftar pintasan status pesanan beserta jumlahnya. Dipakai pada halaman
- pesanan memakai slot seksi tambahan sidebar:
-
-     <x-sidebar>
-         <x-sidebar-filter-status :jumlah-per-status="$jumlahPerStatus" :aktif="$status" />
-         ...
-     </x-sidebar>
-
- `$aktif` bernilai null saat menampilkan seluruh pesanan.
-============================================================================
---}}
+{{-- Daftar pintasan status pesanan di sidebar beserta jumlahnya.
+     `$aktif` bernilai null saat menampilkan seluruh pesanan. --}}
 
 @props(['jumlahPerStatus' => [], 'aktif' => null])
 

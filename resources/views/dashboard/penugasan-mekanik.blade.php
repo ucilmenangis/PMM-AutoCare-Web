@@ -1,4 +1,3 @@
-<!-- ================== D. PENUGASAN / STATUS MEKANIK ================== -->
 <section id="penugasan-mekanik" aria-labelledby="judul-mekanik"
     class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-4">
     <header class="section-header flex items-center justify-between border-b border-slate-100 pb-4">
@@ -17,9 +16,8 @@
         </a>
     </header>
 
-    {{-- Status mekanik: tersedia / bertugas (tb_mekanik + relasi tb_pengerjaan).
-         Hanya mekanik aktif yang ditampilkan; yang sudah dihapus (resign)
-         tidak muncul di sini, tetapi namanya tetap tersimpan di riwayat. --}}
+    {{-- Status dari tb_mekanik + relasi tb_pengerjaan; hanya mekanik aktif yang tampil,
+         yang sudah dihapus (resign) tetap tersimpan di riwayat. --}}
     <ul class="daftar-mekanik grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 list-none p-0 m-0">
         @forelse ($daftarMekanik as $mekanik)
             @php

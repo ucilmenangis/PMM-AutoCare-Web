@@ -10,17 +10,8 @@ use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Materialisasi peristiwa deadline: warning & overdue (PRD § 6.3, § 14.1).
- *
- * PENTING — command ini BUKAN sumber kebenaran. State countdown selalu
- * dihitung ulang dari `server_now` saat API dibaca, sehingga scheduler yang
- * telat atau mati tidak pernah membuat data deadline salah; ia hanya
- * "membukukan" notifikasi dan entri riwayat agar pelanggan menerima kabar
- * dan admin punya jejak audit.
- *
- * Idempotensi dijaga `tb_notifikasi.dedupe_key` (unique) dengan pola
- * `pesanan-{id}-v{versi}-{jenis}`, sehingga aman dijalankan tiap menit
- * maupun berulang kali secara manual.
+ * Materialisasi warning & overdue; command ini bukan sumber kebenaran (state dihitung
+ * ulang dari `server_now`), hanya membukukan notifikasi/riwayat secara idempoten.
  */
 class PantauDeadlineServis extends Command
 {
@@ -31,12 +22,8 @@ class PantauDeadlineServis extends Command
     protected $description = 'Catat peristiwa deadline (warning/overdue) secara idempoten';
 
     /**
-     * Batas jendela pencarian ke belakang, dalam hari.
-     *
-     * Pesanan yang deadline-nya lewat lebih dari sekian hari tidak lagi
-     * dipindai, agar instalasi lama tidak memindai seluruh tabel tiap menit.
-     * Overdue yang terlewat tetap terbaca dari API (state turunan); hanya
-     * notifikasinya yang tidak dibuat retroaktif.
+     * Batas jendela pencarian ke belakang; overdue yang lebih lama tetap terbaca dari API,
+     * hanya notifikasinya yang tidak dibuat retroaktif.
      */
     private const JENDELA_HARI = 7;
 
@@ -88,10 +75,8 @@ class PantauDeadlineServis extends Command
     }
 
     /**
-     * Pesanan non-terminal yang deadline-nya berada dalam jendela pantau.
-     *
-     * Query memakai index `(status, target_selesai_at)` yang dibuat pada
-     * migrasi deadline.
+     * Pesanan non-terminal yang deadline-nya berada dalam jendela pantau;
+     * memakai index `(status, target_selesai_at)`.
      *
      * @return Builder<Pesanan>
      */

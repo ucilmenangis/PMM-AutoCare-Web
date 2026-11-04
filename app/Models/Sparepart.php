@@ -33,11 +33,8 @@ class Sparepart extends Model
     }
 
     /**
-     * Normalkan nama untuk perbandingan duplikat.
-     *
-     * Dipakai validasi form (StoreSparepartRequest/UpdateSparepartRequest):
-     * "Oli Mesin" dan "  oli mesin " dianggap satu nama. Pencegahan duplikat
-     * dilakukan di lapisan validasi.
+     * Normalkan nama untuk perbandingan duplikat di lapisan validasi; "Oli Mesin" dan
+     * "  oli mesin " dianggap satu nama.
      */
     public static function normalkanNama(?string $nama): string
     {

@@ -1,6 +1,3 @@
-<!-- ============================================================
-     NAVIGASI SAMPING (SIDEBAR) — MANAJEMEN SLOT
-============================================================ -->
 <aside id="sidebar" aria-label="Navigasi panel admin" class="w-full lg:w-64 shrink-0">
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sticky top-24">
         <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-3 mb-2">

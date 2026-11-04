@@ -49,7 +49,7 @@
                 <input type="text" id="edit-no-hp-pelanggan" name="no_hp" required
                     inputmode="numeric" pattern="[0-9]{10,13}" minlength="10" maxlength="13"
                     class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white shadow-sm">
-                <p class="text-[11px] text-slate-400 mt-1">Angka saja, 10–13 digit.</p>
+                <p class="text-[11px] text-slate-400 mt-1">Angka saja, 10 sampai 13 digit.</p>
             </div>
 
             <div>

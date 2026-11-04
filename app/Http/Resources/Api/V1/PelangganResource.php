@@ -6,10 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Profil pelanggan. Bentuknya dipakai oleh register, login, GET /profil,
- * dan PUT /profil (konsep_api.md § 2.1, 2.2, 2.4, 2.5).
- *
- * `id` di sini adalah id_pelanggan, sesuai contoh dokumen.
+ * Profil pelanggan untuk register, login, GET /profil, dan PUT /profil;
+ * `id` di sini adalah id_pelanggan.
  */
 class PelangganResource extends JsonResource
 {

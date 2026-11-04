@@ -1,4 +1,3 @@
-<!-- ================== TABEL MANAJEMEN SLOT JADWAL ================== -->
 <section id="tabel-kelola-slot" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden space-y-4">
     <header class="section-header p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -49,7 +48,7 @@
                             $sisa === 1 => 'bg-amber-50 text-amber-700 border-amber-200',
                             default => 'bg-blue-50 text-[#1F3864] border-blue-200',
                         };
-                        // Slot dengan pesanan aktif tidak boleh dihapus — datanya
+                        // Slot dengan pesanan aktif tidak boleh dihapus, datanya
                         // dipakai riwayat pesanan. Tutup saja lewat modal edit.
                         $punyaPesananAktif = $s->pesanan()
                             ->whereIn('status', [
@@ -109,8 +108,7 @@
                                     <span>Edit</span>
                                 </button>
                                 @endcan
-                                {{-- Slot tidak bisa dihapus: jadwal digenerate
-                                     otomatis system. Buka/tutup lewat tombol Edit. --}}
+                                {{-- Slot tidak bisa dihapus karena jadwal digenerate otomatis; buka/tutup lewat Edit. --}}
                             </div>
                         </td>
                     </tr>

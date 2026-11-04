@@ -18,9 +18,8 @@ class LaporanController extends Controller
     public function __construct(private ReportService $reportService) {}
 
     /**
-     * Filter yang ditolak ditampilkan di halaman yang sama dengan periode
-     * bawaan, bukan redirect: redirect ke "URL sebelumnya" bisa berputar ke
-     * URL yang sama saat halaman dibuka ulang.
+     * Filter ditolak ditampilkan di halaman yang sama dengan periode bawaan;
+     * redirect bisa berputar ke URL yang sama saat halaman dibuka ulang.
      */
     public function index(Request $request): View
     {

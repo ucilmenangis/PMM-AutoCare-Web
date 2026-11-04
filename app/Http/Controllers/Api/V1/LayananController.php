@@ -10,8 +10,8 @@ use App\Models\JenisLayanan;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Daftar layanan bengkel (konsep_api.md § 4) — dapat dibaca tanpa token,
- * karena dibutuhkan saat pelanggan menjelajah sebelum mendaftar.
+ * Daftar layanan bengkel, dapat dibaca tanpa token karena dibutuhkan
+ * saat pelanggan menjelajah sebelum mendaftar.
  */
 class LayananController extends Controller
 {

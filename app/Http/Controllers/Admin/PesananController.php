@@ -351,7 +351,7 @@ class PesananController extends Controller
         return $lengkap;
     }
 
-    /** Jumlah pesanan non-terminal yang sudah melewati deadline (PRD § 7.5). */
+    /** Jumlah pesanan non-terminal yang sudah melewati deadline. */
     private function jumlahOverdue(): int
     {
         return Pesanan::whereNotNull('target_selesai_at')

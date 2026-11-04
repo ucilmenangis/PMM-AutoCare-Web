@@ -42,7 +42,7 @@ class UserSeeder extends Seeder
             ]);
         }
 
-        // Pelanggan demo — kredensial dipakai untuk mencoba aplikasi mobile.
+        // Pelanggan demo, kredensial dipakai untuk mencoba aplikasi mobile.
         $pelanggan = [
             ['Budi Santoso', 'budi@example.com', '081234567890', 'Jl. Melati No. 12, Malang'],
             ['Siti Aminah', 'siti@example.com', '081298765432', 'Jl. Anggrek No. 3, Malang'],

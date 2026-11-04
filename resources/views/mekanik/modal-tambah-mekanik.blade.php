@@ -1,11 +1,9 @@
-<!-- ================== MODAL TAMBAH MEKANIK ================== -->
 <div id="modal-tambah-mekanik"
     class="fixed inset-0 m-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-all duration-200 hidden opacity-0"
     aria-labelledby="modal-tambah-mekanik-title" role="dialog" aria-modal="true">
     <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden transform transition-all duration-200 scale-95"
         id="modal-tambah-mekanik-card">
 
-        <!-- Header -->
         <div class="bg-[#1F3864] text-white px-6 py-4 flex items-center justify-between">
             <div class="flex items-center gap-3">
                 <div class="w-9 h-9 rounded-xl bg-[#E5A919] text-[#1F3864] flex items-center justify-center font-bold shadow-md">
@@ -30,7 +28,6 @@
             </button>
         </div>
 
-        <!-- Body Form -->
         <form id="form-tambah-mekanik" action="{{ route('admin.mekanik.store') }}" method="post" class="p-6 space-y-4">
             @csrf
 
@@ -51,9 +48,8 @@
                     class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                     Nomor HP <span class="text-rose-500">*</span>
                 </label>
-                {{-- `type="text"` + inputmode numeric, BUKAN type="number":
-                     maxlength dan pattern diabaikan browser pada type="number",
-                     sehingga batas 10–13 digit tidak akan ditegakkan. --}}
+                {{-- type="text" + inputmode numeric, bukan type="number": maxlength/pattern diabaikan
+                     browser pada type="number", sehingga batas 10–13 digit tidak ditegakkan. --}}
                 <input type="text" id="tambah-no-hp-mekanik" name="no_hp" required
                     inputmode="numeric" pattern="[0-9]{10,13}" minlength="10" maxlength="13"
                     placeholder="081234567890"

@@ -6,36 +6,26 @@ use App\Models\Pesanan;
 use App\Models\User;
 
 /**
- * Otorisasi deadline servis (PRD fitur deadline § 8.1).
- *
- * Prinsip yang dijaga:
- * - Aktor diambil dari auth context, BUKAN dari ID di request.
- * - Hanya admin operasional yang boleh mengubah deadline (keputusan PO no.4);
- *   pemilik bersifat read-only.
- * - Pelanggan hanya boleh MELIHAT deadline pesanannya sendiri.
+ * Otorisasi deadline servis: aktor dari auth context, hanya admin yang boleh mengubah,
+ * pemilik read-only, pelanggan hanya melihat pesanannya sendiri.
  */
 class PesananDeadlinePolicy
 {
-    /**
-     * Menetapkan deadline pertama.
-     */
+    /** Menetapkan deadline pertama. */
     public function setDeadline(User $user, Pesanan $pesanan): bool
     {
         return $this->admin($user);
     }
 
-    /**
-     * Menjadwalkan ulang deadline.
-     */
+    /** Menjadwalkan ulang deadline. */
     public function reschedule(User $user, Pesanan $pesanan): bool
     {
         return $this->admin($user);
     }
 
     /**
-     * Melihat deadline & riwayat versinya.
-     *
-     * Admin dan pemilik boleh melihat semua; pelanggan hanya pesanannya sendiri.
+     * Melihat deadline & riwayat versinya; admin/pemilik boleh semua,
+     * pelanggan hanya pesanannya sendiri.
      */
     public function lihat(User $user, Pesanan $pesanan): bool
     {
@@ -50,9 +40,8 @@ class PesananDeadlinePolicy
     }
 
     /**
-     * Mengubah deadline hanya untuk admin operasional.
-     *
-     * Pemilik sengaja TIDAK diikutkan — default least-privilege PRD § 8.3.
+     * Mengubah deadline hanya untuk admin operasional; pemilik sengaja tidak
+     * diikutkan (least-privilege).
      */
     private function admin(User $user): bool
     {

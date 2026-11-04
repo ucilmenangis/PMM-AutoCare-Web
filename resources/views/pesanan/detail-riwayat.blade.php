@@ -1,10 +1,9 @@
-<!-- ================== RIWAYAT STATUS (JEJAK AUDIT) ================== -->
 <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-4"
     aria-labelledby="judul-riwayat">
     <header class="border-b border-slate-100 pb-4">
         <h2 id="judul-riwayat" class="text-lg font-bold text-[#1F3864]">Riwayat Status Pesanan</h2>
         <p class="text-xs text-slate-500 mt-0.5">
-            Jejak audit setiap perubahan status — juga dikirim ke aplikasi mobile pelanggan
+            Jejak audit setiap perubahan status, juga dikirim ke aplikasi mobile pelanggan
         </p>
     </header>
 
@@ -26,7 +25,6 @@
                     $terakhir = $loop->last;
                 @endphp
                 <li class="relative">
-                    {{-- Titik penanda pada garis waktu --}}
                     <span
                         class="absolute -left-6 top-1.5 w-4 h-4 rounded-full border-2 border-white shadow-sm {{ $warna }} {{ $terakhir ? 'ring-2 ring-offset-1 ring-slate-300' : '' }}"></span>
 

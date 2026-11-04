@@ -2,6 +2,7 @@
 
 use App\Exceptions\ApiException;
 use App\Http\Middleware\EnsureApiRole;
+use App\Http\Middleware\EnsureUserCanViewReports;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\EnsureUserIsAdminOnly;
 use App\Http\Responses\ApiResponse;
@@ -21,7 +22,6 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 /**
  * Bentuk respons error API dipusatkan di sini agar seluruh endpoint
  * mengembalikan envelope {success, message, data} dengan kode stabil
- * (konsep_api.md § 1.5).
  */
 $renderApiError = function (string $message, string $code, int $status, array|string|null $data = null) {
     return ApiResponse::error($message, $status, is_array($data)
@@ -42,12 +42,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin.only' => EnsureUserIsAdminOnly::class,
             // Batasi endpoint API berdasarkan role (mis. api.role:admin).
             'api.role' => EnsureApiRole::class,
-            'reports' => App\Http\Middleware\EnsureUserCanViewReports::class,
+            'reports' => EnsureUserCanViewReports::class,
         ]);
 
         // Tamu yang membuka halaman admin diarahkan ke form login milik kita.
-        // Tanpa ini, Laravel mencari route bernama `login` dan gagal dengan
-        // "Route [login] not defined".
         $middleware->redirectGuestsTo(fn () => route('auth.login'));
 
         // Pengguna yang sudah login tidak perlu melihat form login lagi.
@@ -59,9 +57,6 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         // Envelope {success, message, data} adalah KONTRAK API MOBILE
-        // (konsep_api.md § 1.2), jadi hanya diterapkan pada rute api/*.
-        // Rute admin memakai bentuk bawaan Laravel {message, errors} agar
-        // JavaScript panel admin dapat membacanya langsung.
         $hanyaApi = fn (Request $request) => ! $request->is('api/*');
 
         // 422 — validasi gagal. `data.errors` berupa OBJEK {field: [pesan]},
@@ -121,7 +116,6 @@ return Application::configure(basePath: dirname(__DIR__))
             );
         });
 
-        // 500 — jaring terakhir. Saat APP_DEBUG aktif, biarkan Laravel
         // menampilkan detail asli agar mudah didiagnosis.
         $exceptions->render(function (Throwable $e, Request $request) use ($renderApiError) {
             if (! $request->is('api/*') && ! $request->expectsJson()) {

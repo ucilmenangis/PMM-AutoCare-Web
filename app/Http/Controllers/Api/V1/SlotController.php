@@ -14,21 +14,18 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Slot jadwal servis (konsep_api.md § 5) — hanya baca.
- *
- * Slot dibuat dan diatur Admin lewat website; API mobile tidak pernah
- * membuat atau mengubah slot. Seluruh endpoint di sini memakai scope
- * tersedia() sehingga aturan gate § 1.4 konsisten dengan validasi booking.
+ * Slot jadwal servis, hanya baca: slot dibuat Admin lewat website; semua
+ * endpoint memakai scope tersedia() agar gate konsisten dengan booking.
  */
 class SlotController extends Controller
 {
     /**
-     * GET /api/v1/slot/tanggal-tersedia — tanggal yang masih punya slot lolos gate.
+     * GET /api/v1/slot/tanggal-tersedia: tanggal yang masih punya slot lolos gate.
      */
     public function tanggalTersedia(TanggalTersediaRequest $request): JsonResponse
     {
         $data = $request->validated();
-        // Rentang default memakai kalender bisnis (WIB) — `today()` polos
+        // Rentang default memakai kalender bisnis (WIB), `today()` polos
         // berbasis UTC dan berbeda hari antara 00:00–07:00 WIB.
         $hariIni = WaktuBisnis::hariIni();
 
@@ -71,10 +68,7 @@ class SlotController extends Controller
     }
 
     /**
-     * GET /api/v1/slot/{id}
-     *
-     * Slot yang ada tetapi tidak lolos gate (ditutup/lewat/penuh) tetap
-     * ditolak dengan SLOT_TIDAK_TERSEDIA, bukan dikembalikan.
+     * GET /api/v1/slot/{id}: slot yang gagal gate tetap ditolak SLOT_TIDAK_TERSEDIA.
      */
     public function show(int $id): JsonResponse
     {

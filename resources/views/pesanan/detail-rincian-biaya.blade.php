@@ -5,7 +5,6 @@
     $subtotalSparepart = (float) $sparepartTagihan->sum('subtotal');
 @endphp
 
-<!-- ================== RINCIAN BIAYA (JASA & SPAREPART) ================== -->
 <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden"
     aria-labelledby="judul-rincian-biaya">
     <header class="section-header p-5 sm:p-6 border-b border-slate-100">
@@ -13,7 +12,6 @@
         <p class="text-xs text-slate-500 mt-0.5">Layanan yang dipilih pelanggan dan sparepart yang dipakai</p>
     </header>
 
-    {{-- Layanan / Jasa --}}
     <div class="p-5 sm:p-6 space-y-3">
         <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Layanan (Jasa)</h3>
 
@@ -62,7 +60,6 @@
         @endif
     </div>
 
-    {{-- Sparepart --}}
     <div class="p-5 sm:p-6 pt-0 space-y-3">
         <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Sparepart</h3>
 
@@ -115,7 +112,7 @@
         @endif
     </div>
 
-    {{-- Total akhir — dibaca dari kolom pesanan, tidak dihitung ulang --}}
+    {{-- Total akhir, dibaca dari kolom pesanan, tidak dihitung ulang --}}
     <div class="px-5 sm:px-6 py-5 bg-[#1F3864]/5 border-t border-[#1F3864]/10 flex flex-wrap items-center justify-between gap-3">
         <div>
             <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Biaya Servis</p>
@@ -160,7 +157,7 @@
                         <label for="bayar-id-metode" class="block text-xs font-semibold text-slate-600 mb-1.5">Metode</label>
                         <select id="bayar-id-metode" name="id_metode" required
                             class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-semibold shadow-sm">
-                            <option value="">— Pilih Metode —</option>
+                            <option value="">Pilih Metode</option>
                             @foreach ($daftarMetodeBayar as $metode)
                                 <option value="{{ $metode->id_metode }}">{{ $metode->nama_metode }}</option>
                             @endforeach

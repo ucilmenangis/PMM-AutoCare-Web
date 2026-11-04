@@ -1,9 +1,5 @@
-{{-- ================== FILTER TABEL SLOT (DROPDOWN) ==================
-     Satu tombol ikon corong yang membuka panel berisi:
-       1. Rentang waktu — preset cepat atau rentang manual.
-       2. Status slot — Semua / Dibuka / Penuh / Ditutup.
-     Dikirim via GET agar hasil filter bisa di-bookmark & dibagikan.
---}}
+{{-- Panel filter slot: rentang waktu (preset/manual) dan status slot.
+     Dikirim via GET agar hasil filter bisa di-bookmark & dibagikan. --}}
 
 @php
     $adaFilter = $preset !== null || $statusFilter !== null;
@@ -20,7 +16,6 @@
 @endphp
 
 <div class="relative" data-filter-panel>
-    {{-- Tombol pemicu: ikon corong + label + penanda filter aktif --}}
     <button type="button" data-filter-toggle aria-expanded="false" aria-controls="panel-filter-slot"
         class="inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-xl border transition-all cursor-pointer
             {{ $adaFilter
@@ -45,11 +40,9 @@
         </svg>
     </button>
 
-    {{-- Panel filter --}}
     <div id="panel-filter-slot" data-filter-menu hidden
         class="absolute right-0 mt-2 z-20 w-80 max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
 
-        {{-- Preset rentang waktu --}}
         <div class="p-4 border-b border-slate-100">
             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">Rentang Waktu</p>
             <div class="grid grid-cols-2 gap-2">
@@ -63,7 +56,6 @@
             </div>
         </div>
 
-        {{-- Rentang manual --}}
         <form action="{{ route('admin.slot.index') }}" method="get" class="p-4 border-b border-slate-100 space-y-3">
             @if ($statusFilter)
                 <input type="hidden" name="status" value="{{ $statusFilter }}">
@@ -90,7 +82,6 @@
             </button>
         </form>
 
-        {{-- Status slot --}}
         <div class="p-4">
             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">Status Slot</p>
             <div class="grid grid-cols-2 gap-2">
@@ -109,7 +100,6 @@
             </div>
         </div>
 
-        {{-- Ringkasan + reset --}}
         <div class="flex items-center justify-between gap-2 px-4 py-3 bg-slate-50 border-t border-slate-100">
             <span class="text-[11px] text-slate-500">
                 <strong class="text-[#1F3864]">{{ $slot->count() }}</strong> slot ·

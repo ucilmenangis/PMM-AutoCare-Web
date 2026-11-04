@@ -39,11 +39,8 @@ class SlotJadwal extends Model
     }
 
     /**
-     * Apakah slot sudah lewat — dibanding waktu bisnis, bukan tanggal saja.
-     *
-     * Aturan PRD § 9 no.1: gate memakai "waktu mulai GABUNGAN lebih besar
-     * ketat dari waktu bisnis". Membandingkan tanggal saja akan meloloskan
-     * slot hari ini yang jamnya sudah lewat.
+     * Apakah slot sudah lewat, dibanding waktu bisnis, bukan tanggal saja; membandingkan
+     * tanggal saja akan meloloskan slot hari ini yang jamnya sudah lewat.
      */
     public function waktuMulai(): Carbon
     {
@@ -59,25 +56,8 @@ class SlotJadwal extends Model
     }
 
     /**
-     * Gate ketersediaan slot (konsep_api.md § 1.4).
-     *
-     * Scope ini adalah SATU-SATUNYA sumber aturan gate, dipakai bersama oleh
-     * endpoint baca (GET /slot) dan validasi booking (POST /pesanan) supaya
-     * keduanya tidak pernah berbeda.
-     *
-     * Perbandingan memakai tanggal+jam GABUNGAN terhadap waktu bisnis:
-     *
-     *   tanggal > hari_ini                       → semua slot hari berikutnya
-     *   tanggal = hari_ini AND jam_mulai > jam   → slot hari ini yang belum lewat
-     *
-     * `whereDate()` dipakai untuk bagian tanggal karena tiap driver menyimpan
-     * kolom DATE dengan cara berbeda — MySQL `2026-09-27`, SQLite
-     * `2026-09-27 00:00:00`. Perbandingan string mentah akan salah di SQLite:
-     * `'2026-09-27 00:00:00' > '2026-09-27'` bernilai BENAR, sehingga slot
-     * hari ini lolos seolah-olah berada di hari berikutnya.
-     *
-     * Cabang kedua inilah yang menutup slot hari ini yang jamnya sudah lewat,
-     * sesuai aturan PRD § 9 no.1 ("waktu mulai gabungan lebih besar ketat").
+     * Gate ketersediaan slot: satu-satunya sumber aturan gate untuk endpoint baca dan booking.
+     * Membandingkan tanggal+jam gabungan; `whereDate()` dipakai karena format DATE beda antar driver.
      */
     public function scopeTersedia(Builder $query): Builder
     {
@@ -102,10 +82,8 @@ class SlotJadwal extends Model
     }
 
     /**
-     * Tentukan alasan kegagalan gate, atau null bila slot tersedia.
-     *
-     * Urutan pengecekan mengikuti konsep_api.md § 1.4 (status, lalu tanggal,
-     * lalu kuota) agar `alasan` yang dikembalikan konsisten.
+     * Tentukan alasan kegagalan gate, atau null bila tersedia; urutan status, tanggal,
+     * lalu kuota agar `alasan` yang dikembalikan konsisten.
      */
     public function alasanTidakTersedia(): ?string
     {
@@ -113,8 +91,7 @@ class SlotJadwal extends Model
             return self::ALASAN_DITUTUP;
         }
 
-        // Bandingkan waktu mulai GABUNGAN terhadap waktu bisnis, bukan
-        // tanggal saja — slot hari ini yang jamnya sudah lewat juga lewat.
+        // Bandingkan waktu mulai gabungan, bukan tanggal saja, agar slot hari ini yang jamnya lewat ikut tertolak.
         if ($this->waktuMulai()->lessThanOrEqualTo(self::sekarang())) {
             return self::ALASAN_LEWAT;
         }
@@ -127,9 +104,7 @@ class SlotJadwal extends Model
     }
 
     /**
-     * Apakah slot ini lolos gate ketersediaan.
-     *
-     * Sengaja tidak dinamai `tersedia()` agar tidak bentrok dengan
+     * Apakah slot lolos gate; tidak dinamai `tersedia()` agar tidak bentrok dengan
      * pemanggilan statis `SlotJadwal::tersedia()` (scopeTersedia).
      */
     public function lolosGate(): bool
@@ -143,8 +118,8 @@ class SlotJadwal extends Model
     }
 
     /**
-     * Kuota yang benar-benar bisa dipakai: tidak melebihi jumlah mekanik aktif
-     * saat ini, walaupun kapasitas slot disimpan lebih besar ketika dibuat.
+     * Kuota yang benar-benar bisa dipakai: tidak melebihi jumlah mekanik aktif,
+     * walaupun kapasitas slot disimpan lebih besar saat dibuat.
      */
     public function kapasitasEfektif(): int
     {
@@ -152,8 +127,8 @@ class SlotJadwal extends Model
     }
 
     /**
-     * Minimal 1, sama dengan batas kuota saat slot dibuat, agar bengkel tanpa
-     * data mekanik tetap bisa menerima booking.
+     * Minimal 1, sama dengan batas kuota saat slot dibuat, agar bengkel tanpa data
+     * mekanik tetap bisa menerima booking.
      */
     public static function jumlahMekanikAktif(): int
     {

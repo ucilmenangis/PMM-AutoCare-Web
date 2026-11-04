@@ -1,7 +1,5 @@
-{{--
-    Daftar centang keahlian dari kosakata yang sudah ada, ditambah satu
-    kolom "Keahlian lain". Batas 4 centang diatur di resources/js/app.js.
---}}
+{{-- Daftar centang keahlian yang sudah ada plus kolom "Keahlian lain".
+     Batas 4 centang diatur di resources/js/app.js. --}}
 @php
     $idDepan = $idDepan ?? 'tambah';
 @endphp

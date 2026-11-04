@@ -7,19 +7,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Batasi endpoint API berdasarkan role pengguna.
- *
- * Dipakai pada endpoint operasional yang bukan milik pelanggan — misalnya
- * penetapan deadline servis (PRD fitur deadline § 7.3), yang hanya boleh
- * diakses admin.
- *
- * Pemakaian di route:
- *
- *     ->middleware('api.role:admin')
- *     ->middleware('api.role:admin,pemilik')
- *
- * Role diambil dari auth context, BUKAN dari request, sehingga tidak bisa
- * dipalsukan lewat body/query.
+ * Batasi endpoint API berdasarkan role dari auth context (bukan request),
+ * misalnya `->middleware('api.role:admin')`.
  */
 class EnsureApiRole
 {

@@ -1,8 +1,6 @@
-<!-- ================== RINGKASAN SLOT JADWAL ================== -->
 <section id="ringkasan-slot" class="space-y-4">
     <ul class="kartu-statistik grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 list-none p-0 m-0">
 
-        <!-- Total Slot Dibuka -->
         <li class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-[#1F3864]/30 transition-all duration-200 flex flex-col justify-between group">
             <div class="flex items-center justify-between mb-3">
                 <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Slot Dibuka</h3>
@@ -18,7 +16,6 @@
             </div>
         </li>
 
-        <!-- Total Kapasitas Kuota -->
         <li class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-emerald-500/30 transition-all duration-200 flex flex-col justify-between group">
             <div class="flex items-center justify-between mb-3">
                 <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Kuota Kapasitas</h3>
@@ -34,7 +31,6 @@
             </div>
         </li>
 
-        <!-- Slot Terisi -->
         <li class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-[#E5A919]/50 transition-all duration-200 flex flex-col justify-between group">
             <div class="flex items-center justify-between mb-3">
                 <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Kapasitas Terisi</h3>
@@ -50,7 +46,6 @@
             </div>
         </li>
 
-        <!-- Slot Non-Aktif / Ditutup -->
         <li class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col justify-between group">
             <div class="flex items-center justify-between mb-3">
                 <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Slot Ditutup</h3>

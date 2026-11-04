@@ -5,7 +5,7 @@ namespace App\Http\Resources\Api\V1;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** Satu baris notifikasi pelanggan (konsep_api.md § 7.1). */
+/** Satu baris notifikasi pelanggan. */
 class NotifikasiResource extends JsonResource
 {
     public function toArray(Request $request): array

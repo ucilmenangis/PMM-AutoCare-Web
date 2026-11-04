@@ -1,4 +1,3 @@
-<!-- Header Halaman Daftar Pesanan -->
 <header class="page-header bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 space-y-5">
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
@@ -24,7 +23,6 @@
         </div>
     </div>
 
-    {{-- Tab filter status --}}
     <nav aria-label="Filter status pesanan" class="border-t border-slate-100 pt-4">
         <ul class="flex flex-wrap items-center gap-1.5 text-xs font-medium">
             <li>

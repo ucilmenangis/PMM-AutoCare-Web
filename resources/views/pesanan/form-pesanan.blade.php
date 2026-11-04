@@ -16,7 +16,6 @@
     class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 space-y-6">
     @csrf
 
-    {{-- Pelanggan & mobil --}}
     <section class="space-y-4">
         <h2 class="text-sm font-extrabold text-[#1F3864] uppercase tracking-wider">Pelanggan &amp; Kendaraan</h2>
 
@@ -73,7 +72,6 @@
         </div>
     </section>
 
-    {{-- Jadwal --}}
     <section class="space-y-4 border-t border-slate-100 pt-5">
         <h2 class="text-sm font-extrabold text-[#1F3864] uppercase tracking-wider">Jadwal Servis</h2>
 
@@ -99,7 +97,6 @@
         </div>
     </section>
 
-    {{-- Layanan --}}
     <section class="space-y-4 border-t border-slate-100 pt-5">
         <h2 class="text-sm font-extrabold text-[#1F3864] uppercase tracking-wider">
             Layanan Servis <span class="text-slate-400 normal-case font-semibold tracking-normal">(opsional)</span>
@@ -143,7 +140,6 @@
         @endif
     </section>
 
-    {{-- Keluhan --}}
     <section class="space-y-4 border-t border-slate-100 pt-5">
         <div>
             <label for="pesanan-keluhan" class="{{ $kelasLabel }}">

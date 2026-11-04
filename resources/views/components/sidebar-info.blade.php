@@ -1,18 +1,4 @@
-{{--
-============================================================================
- KOTAK INFORMASI SIDEBAR
-============================================================================
- Kotak bergradasi di bagian bawah sidebar untuk memberi konteks singkat
- tentang halaman yang sedang dibuka.
-
- Pemakaian:
-     <x-sidebar-info judul="Status Bengkel Aktif">
-         PMM AutoCare beroperasi normal.
-     </x-sidebar-info>
-
- Slot default berisi teks penjelasan (boleh memuat variabel Blade).
-============================================================================
---}}
+{{-- Kotak info bergradasi di bawah sidebar untuk konteks halaman. Slot default berisi teks penjelasan. --}}
 
 @props(['judul' => 'Informasi'])
 

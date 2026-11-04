@@ -6,18 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Histori perubahan status pesanan (konsep_api.md § 6.4, PRD fitur
- * deadline § 7.2).
- *
- * Sejak fitur deadline ada, satu timeline memuat dua jenis baris:
- * perubahan status biasa dan peristiwa deadline. Field `jenis_peristiwa`
- * dan `metadata` membedakannya.
- *
- * Keduanya bersifat OPSIONAL dan hanya dikirim bila ada, sehingga app versi
- * lama yang belum mengenalnya tetap dapat men-decode respons ini.
- *
- * `mekanik` hanya diisi bila perubahan status berkaitan dengan penugasan
- * mekanik (mis. saat pesanan mulai dikerjakan).
+ * Histori perubahan status pesanan; `jenis_peristiwa` dan `metadata` hanya
+ * dikirim bila ada agar app lama tetap dapat men-decode respons ini.
  */
 class RiwayatStatusResource extends JsonResource
 {

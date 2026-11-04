@@ -1,8 +1,6 @@
-<!-- ================== RINGKASAN LAPORAN ================== -->
 <section id="ringkasan-laporan" class="space-y-4">
     <ul class="kartu-statistik grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 list-none p-0 m-0">
 
-        <!-- Total Pesanan -->
         <li class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-[#1F3864]/30 transition-all duration-200">
             <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pesanan Masuk</h3>
             <p class="angka text-2xl font-extrabold text-[#1F3864] tracking-tight mt-2">
@@ -14,7 +12,6 @@
             </span>
         </li>
 
-        <!-- Pendapatan -->
         <li class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-emerald-500/30 transition-all duration-200">
             <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pendapatan Servis</h3>
             <p class="angka text-2xl font-extrabold text-emerald-600 tracking-tight mt-2">
@@ -25,7 +22,6 @@
             </span>
         </li>
 
-        <!-- Produktivitas -->
         <li class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-indigo-500/30 transition-all duration-200">
             <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Mulai Dikerjakan</h3>
             <p class="angka text-2xl font-extrabold text-indigo-600 tracking-tight mt-2">
@@ -36,7 +32,6 @@
             </span>
         </li>
 
-        <!-- Rasio Non-Tunai -->
         <li class="kartu bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 hover:shadow-md hover:border-[#E5A919]/50 transition-all duration-200">
             <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Rasio Non-Tunai</h3>
             <p class="angka text-2xl font-extrabold text-[#E5A919] tracking-tight mt-2">
@@ -49,7 +44,6 @@
         </li>
     </ul>
 
-    {{-- Rincian jumlah pesanan per status --}}
     <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
         <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">
             Pesanan per Status

@@ -6,9 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Ringkasan beranda mobile: nama pelanggan, servis aktif (jika ada,
- * dengan mobil + jejak riwayat_status), riwayat servis selesai, dan
- * jumlah mobil terdaftar.
+ * Ringkasan beranda mobile: nama pelanggan, servis aktif dengan jejak
+ * riwayat_status, riwayat servis selesai, dan jumlah mobil.
  */
 class DashboardResource extends JsonResource
 {

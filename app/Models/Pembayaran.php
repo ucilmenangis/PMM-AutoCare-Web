@@ -28,8 +28,8 @@ class Pembayaran extends Model
     public const STATUS_DITOLAK = 'ditolak';
 
     /**
-     * Pembayaran manual tanpa payment gateway. Perubahan ke `lunas` adalah
-     * hak admin lewat verifikasi (lihat konsep_pemrograman.md § 4.6).
+     * Pembayaran manual tanpa payment gateway; perubahan ke `lunas` adalah hak admin
+     * lewat verifikasi.
      */
     protected $table = 'tb_pembayaran';
 

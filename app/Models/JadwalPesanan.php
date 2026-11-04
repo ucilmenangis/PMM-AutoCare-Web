@@ -23,11 +23,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class JadwalPesanan extends Model
 {
     /**
-     * Riwayat versi deadline servis.
-     *
-     * Satu baris = satu versi deadline. Versi lama tidak dihapus, hanya
-     * ditutup lewat `berlaku_sampai_at`, sehingga penetapan dan reschedule
-     * dapat diaudit dan notifikasi versi lama tidak terulang.
+     * Riwayat versi deadline; versi lama tidak dihapus, hanya ditutup lewat `berlaku_sampai_at`,
+     * sehingga penetapan dan reschedule dapat diaudit.
      */
     public const JENIS_INITIAL = 'initial';
 

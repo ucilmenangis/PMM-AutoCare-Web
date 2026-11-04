@@ -20,10 +20,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Modul pesanan / booking servis (konsep_api.md § 6).
- *
- * Semua akses di-scope ke pesanan milik pelanggan yang login. Baris milik
- * pelanggan lain menghasilkan 403 FORBIDDEN (bukan 404), sesuai kontrak.
+ * Modul pesanan / booking servis; semua akses di-scope ke pelanggan login,
+ * pesanan milik orang lain menghasilkan 403 FORBIDDEN (bukan 404).
  */
 class PesananController extends Controller
 {
@@ -34,7 +32,7 @@ class PesananController extends Controller
     ) {}
 
     /**
-     * POST /api/v1/pesanan — endpoint pusat booking.
+     * POST /api/v1/pesanan: endpoint pusat booking.
      */
     public function store(StorePesananRequest $request): JsonResponse
     {
@@ -51,7 +49,7 @@ class PesananController extends Controller
     }
 
     /**
-     * GET /api/v1/pesanan — riwayat pesanan, terbaru dulu.
+     * GET /api/v1/pesanan: riwayat pesanan, terbaru dulu.
      */
     public function index(IndexPesananRequest $request): JsonResponse
     {
@@ -84,14 +82,14 @@ class PesananController extends Controller
     }
 
     /**
-     * GET /api/v1/pesanan/{id}/riwayat-status — pelacakan status.
+     * GET /api/v1/pesanan/{id}/riwayat-status: pelacakan status.
      */
     public function riwayatStatus(Request $request, int $id): JsonResponse
     {
         $pesanan = $this->temukanMilikPelanggan($request, $id);
         $pesanan->load(['riwayatStatus', 'pengerjaan.mekanik.keahlian']);
 
-        // Nama tim mekanik disematkan pada entri berstatus dikerjakan (konsep_api.md § 6.4).
+        // Nama tim mekanik disematkan pada entri berstatus dikerjakan.
         $namaMekanik = $pesanan->namaTimMekanik();
 
         $riwayat = $pesanan->riwayatStatus->map(function ($r) use ($namaMekanik) {
@@ -112,10 +110,7 @@ class PesananController extends Controller
     }
 
     /**
-     * PATCH /api/v1/pesanan/{id}/batal — pembatalan oleh pelanggan.
-     *
-     * Hanya berlaku selama status masih `menunggu`; kuota slot dikembalikan
-     * dan perubahan dicatat pada riwayat status.
+     * PATCH /api/v1/pesanan/{id}/batal: hanya saat `menunggu`, kuota slot dikembalikan.
      */
     public function batal(Request $request, int $id): JsonResponse
     {

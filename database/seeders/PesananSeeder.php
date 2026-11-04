@@ -22,7 +22,7 @@ class PesananSeeder extends Seeder
 
     /**
      * Pesanan contoh lintas status, lengkap dengan rincian layanan,
-     * riwayat status, penugasan mekanik, dan notifikasi — agar setiap
+     * riwayat status, penugasan mekanik, dan notifikasi, agar setiap
      * layar aplikasi mobile punya data untuk ditampilkan.
      */
     public function run(): void
@@ -116,7 +116,7 @@ class PesananSeeder extends Seeder
         $this->tambahSparepart($selesai, 'Oli Mesin 5W-30', 2);
         $this->tambahSparepart($selesai, 'Filter Oli', 1);
 
-        // 4b. Pesanan selesai kedua — supaya laporan punya lebih dari satu
+        // 4b. Pesanan selesai kedua, supaya laporan punya lebih dari satu
         // titik data dan rasio non-tunai (temuan BA #2) menunjukkan angka
         // yang bermakna, bukan 0% atau 100%.
         $selesaiKedua = $this->buatPesanan(

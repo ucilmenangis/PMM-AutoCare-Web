@@ -1,11 +1,9 @@
-<!-- ================== MODAL EDIT MEKANIK ================== -->
 <div id="modal-edit-mekanik"
     class="fixed inset-0 m-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-all duration-200 hidden opacity-0"
     aria-labelledby="modal-edit-mekanik-title" role="dialog" aria-modal="true">
     <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 overflow-hidden transform transition-all duration-200 scale-95"
         id="modal-edit-mekanik-card">
 
-        <!-- Header -->
         <div class="bg-[#1F3864] text-white px-6 py-4 flex items-center justify-between">
             <div class="flex items-center gap-3">
                 <div class="w-9 h-9 rounded-xl bg-[#E5A919] text-[#1F3864] flex items-center justify-center font-bold shadow-md">
@@ -32,9 +30,7 @@
             </button>
         </div>
 
-        <!-- Body Form -->
-        {{-- action & method diisi dari JS (data-url pada tombol edit),
-             karena setiap mekanik punya URL berbeda. --}}
+        {{-- action & method diisi JS (data-url tombol edit) karena tiap mekanik punya URL berbeda. --}}
         <form id="form-edit-mekanik" action="#" method="post" data-method="put" class="p-6 space-y-4">
             @csrf
 
@@ -63,7 +59,6 @@
                 </p>
             </div>
 
-            {{-- Status ketersediaan --}}
             <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
                 <label class="flex items-start gap-3 cursor-pointer select-none">
                     <input type="checkbox" id="edit-aktif" name="aktif" value="1"

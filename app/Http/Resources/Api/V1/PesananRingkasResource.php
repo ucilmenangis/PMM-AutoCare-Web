@@ -6,10 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Baris daftar riwayat pesanan (konsep_api.md § 6.2).
- *
- * Data slot diratakan ke tingkat atas (tanggal_slot, jam_mulai, jam_selesai)
- * sesuai contoh dokumen, bukan sebagai objek bersarang.
+ * Baris daftar riwayat pesanan; data slot diratakan ke tingkat atas,
+ * bukan sebagai objek bersarang.
  */
 class PesananRingkasResource extends JsonResource
 {

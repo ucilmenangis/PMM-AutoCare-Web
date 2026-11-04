@@ -9,13 +9,10 @@
         </x-sidebar-info>
     </x-slot:info>
 
-    {{-- Header Halaman Manajemen Slot --}}
     @include('schedule.page-header')
 
-    {{-- Ringkasan Statistik Slot --}}
     @include('schedule.ringkasan-slot')
 
-    {{-- Tabel Manajemen & Pengaturan Slot --}}
     @include('schedule.tabel-slot')
 
     <x-slot:modal>

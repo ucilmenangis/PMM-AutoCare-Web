@@ -12,17 +12,8 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Deadline servis: countdown, penetapan, overrun, dan reschedule.
- *
- * Aturan inti (PRD fitur deadline § 3, § 4, § 6):
- * - Countdown adalah nilai TURUNAN — tidak ada status baru di tb_pesanan.
- * - Deadline adalah target informasi, bukan SLA yang memicu kompensasi.
- * - Setiap penetapan/reschedule membuat VERSI BARU; versi lama hanya ditutup
- *   (`berlaku_sampai_at`), tidak pernah ditimpa, agar riwayat dapat diaudit.
- * - Overrun tidak mengubah status bisnis apa pun.
- *
- * Seluruh timestamp disimpan UTC. `server_now` selalu dihitung server agar
- * jam perangkat tidak pernah menjadi sumber kebenaran.
+ * Deadline servis: countdown turunan tanpa status baru, tiap penetapan/reschedule membuat versi baru yang bisa diaudit.
+ * Timestamp UTC dan `server_now` selalu dari server; overrun tidak mengubah status bisnis.
  */
 class DeadlineService
 {
@@ -58,14 +49,10 @@ class DeadlineService
 
     public function __construct(private BookingService $bookingService) {}
 
-    // ==================================================================
-    // Pembacaan — countdown
-    // ==================================================================
+    // --- Pembacaan countdown -------------------------------------------
 
     /**
-     * Hitung blok countdown untuk sebuah pesanan.
-     *
-     * Mengembalikan null bila pesanan belum punya deadline, sehingga mobile
+     * Hitung blok countdown; null bila pesanan belum punya deadline agar mobile
      * menampilkan fallback informatif alih-alih countdown palsu.
      *
      * @return array<string, mixed>|null
@@ -90,7 +77,7 @@ class DeadlineService
             'red_threshold_minutes' => $threshold,
             'deadline_version' => (int) $pesanan->deadline_version,
             'state' => $this->tentukanState($pesanan, $selisihDetik, $threshold),
-            // Tidak pernah negatif — mobile boleh menguranginya untuk animasi.
+            // Tidak pernah negatif, mobile boleh menguranginya untuk animasi.
             'remaining_seconds' => max(0, $selisihDetik),
             'server_now' => $serverNow->clone()->utc()->toIso8601ZuluString(),
             'timezone' => config('app.business_timezone'),
@@ -119,10 +106,8 @@ class DeadlineService
             return self::STATE_NOT_APPLICABLE;
         }
 
-        // overrun sebagai "waktu server melewati deadline sementara pesanan
-        // belum terminal" — tanpa mensyaratkan pengerjaan sudah dimulai.
-        // Kalau `pending` dicek lebih dulu, pesanan yang tidak pernah mulai
-        // akan selamanya tampak menunggu dan overrun-nya tidak terdeteksi.
+        // Overrun = server melewati deadline saat pesanan belum terminal, tanpa syarat pengerjaan dimulai.
+        // Cek ini dulu agar pesanan yang tidak pernah mulai tetap terdeteksi overrun.
         if ($selisihDetik <= 0) {
             return self::STATE_OVERDUE;
         }
@@ -132,7 +117,7 @@ class DeadlineService
             return self::STATE_PENDING;
         }
 
-        // Pengerjaan aktif — bandingkan sisa waktu dengan ambang merah.
+        // Pengerjaan aktif, bandingkan sisa waktu dengan ambang merah.
         return $selisihDetik <= ($threshold * 60)
             ? self::STATE_WARNING
             : self::STATE_NORMAL;
@@ -155,9 +140,7 @@ class DeadlineService
         return ($mulai ?? now())->copy()->addMinutes($totalMenit);
     }
 
-    // ==================================================================
-    // Penetapan deadline
-    // ==================================================================
+    // --- Penetapan deadline --------------------------------------------
 
     /**
      * Tetapkan deadline pertama.
@@ -184,7 +167,7 @@ class DeadlineService
     }
 
     /**
-     * Jadwalkan ulang deadline — tutup versi aktif, buat versi baru.
+     * Jadwalkan ulang deadline, tutup versi aktif, buat versi baru.
      * Deadline lama tetap tersimpan di riwayat.
      *
      * @throws ApiException
@@ -211,7 +194,7 @@ class DeadlineService
     }
 
     /**
-     * Inti penetapan & reschedule — dipakai bersama agar invariannya identik.
+     * Inti penetapan & reschedule, dipakai bersama agar invariannya identik.
      *
      * @throws ApiException
      */
@@ -247,8 +230,7 @@ class DeadlineService
             $this->pastikanBolehDiubah($segar);
             $this->pastikanTargetValid($segar, $target);
 
-            // Reschedule wajib memundurkan target (keputusan PO no.6),
-            // kecuali untuk penetapan pertama.
+            // Reschedule wajib memundurkan target, kecuali untuk penetapan pertama.
             if ($jenis === JadwalPesanan::JENIS_RESCHEDULE) {
                 $this->pastikanTargetMemundurkan($segar, $target);
             }
@@ -266,13 +248,12 @@ class DeadlineService
             $versiBaru = ((int) $segar->deadline_version) + 1;
             $targetLama = $segar->target_selesai_at;
 
-            // Penetapan ulang (bukan reschedule) pada pesanan yang sudah punya
-            // deadline dicatat sebagai koreksi manual, bukan `initial` lagi.
+            // Penetapan ulang pada pesanan berdeadline dicatat sebagai koreksi manual, bukan `initial`.
             $jenisTercatat = ($jenis === JadwalPesanan::JENIS_INITIAL && $versiBaru > 1)
                 ? JadwalPesanan::JENIS_MANUAL
                 : $jenis;
 
-            // Tutup versi aktif sebelumnya (bila ada) — riwayat tidak dihapus.
+            // Tutup versi aktif sebelumnya (bila ada), riwayat tidak dihapus.
             $segar->jadwalPesanan()->aktif()->update(['berlaku_sampai_at' => now()]);
 
             $jadwal = $segar->jadwalPesanan()->create([
@@ -313,11 +294,8 @@ class DeadlineService
     }
 
     /**
-     * Catat peristiwa deadline ke tb_riwayat_status.
-     *
-     * Memakai BookingService::catatRiwayat agar format riwayat tetap identik
-     * dengan yang ditulis sisi lain, lalu melengkapi `jenis_peristiwa` dan
-     * `metadata` sebagai detail domain deadline.
+     * Catat peristiwa deadline ke tb_riwayat_status lewat BookingService agar format
+     * riwayat identik dengan sisi lain, lalu lengkapi jenis peristiwa dan metadata.
      */
     private function catatRiwayatDeadline(
         Pesanan $pesanan,
@@ -355,15 +333,11 @@ class DeadlineService
         ]);
     }
 
-    // ==================================================================
-    // Deteksi overrun — dipakai scheduler
-    // ==================================================================
+    // --- Deteksi overrun, dipakai scheduler ----------------------------
 
     /**
-     * Materialisasi peristiwa warning/overdue untuk satu pesanan.
-     *
-     * Idempoten lewat `dedupe_key`: satu peristiwa per versi deadline hanya
-     * menghasilkan satu notifikasi walau dipanggil berulang.
+     * Materialisasi peristiwa warning/overdue; idempoten lewat `dedupe_key`,
+     * satu peristiwa per versi deadline hanya menghasilkan satu notifikasi.
      *
      * @return array<int, string> jenis peristiwa yang BARU dicatat
      */
@@ -436,9 +410,7 @@ class DeadlineService
         ]);
     }
 
-    // ==================================================================
-    // Helper
-    // ==================================================================
+    // --- Helper ---------------------------------------------------------
 
     /**
      * Pastikan status pesanan masih boleh menerima perubahan deadline.
@@ -495,7 +467,7 @@ class DeadlineService
         }
 
         // bila pengerjaan sudah dimulai, target harus setelah
-        // waktu mulai aktual — bukan sekadar setelah `now()`.
+        // waktu mulai aktual, bukan sekadar setelah `now()`.
         $mulai = $pesanan->waktuMulaiAktual();
 
         if ($mulai !== null && $target->lessThanOrEqualTo($mulai)) {
@@ -510,9 +482,7 @@ class DeadlineService
     }
 
     /**
-     * Reschedule wajib memundurkan, bukan memajukan (keputusan PO no.6).
-     *
-     * Dipanggil hanya pada jalur reschedule, bukan penetapan pertama.
+     * Reschedule wajib memundurkan, bukan memajukan; hanya dipanggil pada jalur reschedule.
      *
      * @throws ApiException
      */
@@ -537,7 +507,7 @@ class DeadlineService
     }
 
     /**
-     * Kirim notifikasi dengan `dedupe_key` — idempoten.
+     * Kirim notifikasi dengan `dedupe_key`, idempoten.
      *
      * @return bool true bila notifikasi baru benar-benar dibuat
      */
@@ -553,8 +523,7 @@ class DeadlineService
             $jenis,
         );
 
-        // Unique index pada dedupe_key adalah pengaman terakhir; pemeriksaan
-        // ini yang membuat pemanggilan berulang tidak menggandakan notifikasi.
+        // Cek ini mencegah notifikasi ganda; unique index `dedupe_key` jadi pengaman terakhir.
         if (Notifikasi::where('dedupe_key', $key)->exists()) {
             return false;
         }

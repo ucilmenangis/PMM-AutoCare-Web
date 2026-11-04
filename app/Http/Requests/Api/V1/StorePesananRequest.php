@@ -7,11 +7,8 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Validasi permintaan booking (konsep_api.md § 6.1).
- *
- * Hanya memeriksa bentuk & keberadaan data. Seluruh aturan gate slot,
- * kepemilikan mobil, dan perhitungan biaya divalidasi ulang di service
- * di dalam satu transaksi, karena data bisa berubah sejak app memuatnya.
+ * Validasi bentuk dan keberadaan data booking; aturan gate slot, kepemilikan
+ * mobil, dan biaya divalidasi ulang di service dalam satu transaksi.
  */
 class StorePesananRequest extends FormRequest
 {
@@ -31,8 +28,8 @@ class StorePesananRequest extends FormRequest
         return [
             'id_mobil' => ['required', 'integer', 'min:1', 'exists:tb_mobil,id_mobil'],
             'id_slot' => ['required', 'integer', 'min:1', 'exists:tb_slot_jadwal,id_slot'],
-            // Keluhan hanya boleh huruf, angka, spasi, dan tanda baca wajar —
-            // simbol seperti < > # $ % @ ditolak agar data tetap bersih.
+            // Keluhan hanya boleh huruf, angka, spasi, dan tanda baca wajar.
+            // Simbol seperti < > # $ % @ ditolak agar data tetap bersih.
             'keluhan' => [
                 'required', 'string', 'min:10', 'max:2000',
                 'regex:'.ValidasiNama::POLA,

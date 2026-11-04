@@ -7,8 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Satu baris keahlian milik mekanik. Satu mekanik bisa punya
- * beberapa baris, jadi keahlian tidak disimpan di tabel mekanik.
+ * Satu baris keahlian milik mekanik; satu mekanik bisa punya beberapa baris,
+ * jadi keahlian tidak disimpan di tabel mekanik.
  */
 #[Fillable(['id_mekanik', 'keahlian'])]
 class MekanikKeahlian extends Model

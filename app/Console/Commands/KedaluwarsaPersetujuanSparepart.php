@@ -7,8 +7,8 @@ use App\Services\SparepartService;
 use Illuminate\Console\Command;
 
 /**
- * Persetujuan sparepart yang belum dijawab: kirim pengingat sekali, lalu tolak
- * otomatis setelah batas waktu. Idempoten, aman dijalankan berulang.
+ * Persetujuan sparepart belum dijawab: kirim pengingat sekali, lalu tolak otomatis
+ * setelah batas waktu; idempoten dan aman dijalankan berulang.
  */
 class KedaluwarsaPersetujuanSparepart extends Command
 {

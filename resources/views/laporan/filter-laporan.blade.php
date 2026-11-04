@@ -19,7 +19,6 @@
     ];
 @endphp
 
-<!-- ================== FILTER PERIODE LAPORAN ================== -->
 <section id="filter-laporan" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
     <form method="GET" action="{{ route('admin.laporan.index') }}"
         class="flex flex-col lg:flex-row lg:items-end gap-4">

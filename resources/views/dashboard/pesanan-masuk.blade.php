@@ -1,4 +1,3 @@
-<!-- ================== C. PESANAN MASUK ================== -->
 <section id="pesanan-masuk" aria-labelledby="judul-pesanan" class="space-y-4">
     <header class="section-header flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h2 id="judul-pesanan" class="text-lg font-bold text-[#1F3864] flex items-center gap-2">
@@ -11,7 +10,6 @@
             @endif
         </h2>
 
-        <!-- Pindah tab filter status (GET /admin/pesanan?status=...) -->
         <nav class="filter-status" aria-label="Filter status pesanan">
             <ul
                 class="flex flex-wrap items-center gap-1.5 bg-white p-1 rounded-xl border border-slate-200/80 shadow-sm text-xs font-medium">
@@ -83,7 +81,6 @@
                     <header
                         class="pesanan-head flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
                         <div class="flex flex-wrap items-center gap-3">
-                            {{-- Nomor antrean FIFO --}}
                             <span
                                 class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#1F3864] text-white text-xs font-bold shrink-0"
                                 title="Nomor antrean servis">
@@ -117,7 +114,6 @@
                         </p>
                     </header>
 
-                    <!-- Detail Rincian Pesanan -->
                     <dl
                         class="detail-pesanan grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm bg-slate-50/75 p-4 rounded-xl border border-slate-100">
                         <div>
@@ -131,7 +127,7 @@
                             <dt class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Mobil</dt>
                             <dd class="text-slate-800 font-medium mt-0.5">
                                 @if ($mobil)
-                                    {{ $mobil->merk }} {{ $mobil->tipe }} —
+                                    {{ $mobil->merk }} {{ $mobil->tipe }},
                                     <span class="font-bold text-[#1F3864]">{{ $mobil->plat_nomor }}</span>
                                     ({{ $mobil->tahun }})
                                 @else
@@ -227,8 +223,7 @@
         @endforelse
     </ol>
 
-    {{-- Navigasi antrean (FIFO) — memakai parameter `antrean` agar tidak
-         bentrok dengan filter status/q pada halaman daftar pesanan. --}}
+    {{-- Navigasi antrean memakai parameter `antrean` agar tidak bentrok dengan filter status/q. --}}
     @if ($pesananMasuk->hasPages())
         <nav class="pagination-antrean flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2"
             aria-label="Navigasi antrean pesanan">
@@ -240,7 +235,6 @@
             </p>
 
             <div class="flex items-center gap-2">
-                {{-- Halaman sebelumnya --}}
                 @if ($pesananMasuk->onFirstPage())
                     <span
                         class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 text-slate-400 cursor-not-allowed"
@@ -262,7 +256,6 @@
                     </a>
                 @endif
 
-                {{-- Nomor halaman --}}
                 @foreach ($pesananMasuk->getUrlRange(max(1, $pesananMasuk->currentPage() - 2), min($pesananMasuk->lastPage(), $pesananMasuk->currentPage() + 2)) as $halaman => $url)
                     @if ($halaman === $pesananMasuk->currentPage())
                         <span aria-current="page"
@@ -277,7 +270,6 @@
                     @endif
                 @endforeach
 
-                {{-- Halaman berikutnya --}}
                 @if ($pesananMasuk->hasMorePages())
                     <a href="{{ $pesananMasuk->nextPageUrl() }}" rel="next"
                         class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-white text-[#1F3864] border border-slate-200 hover:bg-[#1F3864] hover:text-white transition-all">

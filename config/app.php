@@ -74,7 +74,7 @@ return [
     |
     | Zona waktu operasional bengkel. Seluruh timestamp TETAP disimpan dalam
     | UTC (lihat 'timezone' di atas), dan zona ini hanya dipakai untuk
-    | perhitungan yang menyangkut tanggal bisnis — misalnya gate ketersediaan
+    | perhitungan yang menyangkut tanggal bisnis, misalnya gate ketersediaan
     | slot dan penentuan "hari ini" pada laporan.
     |
     | PRD fitur deadline § 3.1 dan § 9 menetapkan pemisahan ini agar mobile

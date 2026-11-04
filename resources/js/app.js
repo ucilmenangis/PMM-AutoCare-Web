@@ -1,11 +1,6 @@
 /**
- * PMM AutoCare — JavaScript Interaktivitas Dashboard Admin
- * - Logika Modal Popup Terima / Tolak Pesanan & Penugasan Mekanik
- * - Logika Modal Popup Manajemen Slot & Jadwal Servis (Modul Schedule)
- *
- * Notifikasi & konfirmasi memakai komponen global `PMMAlert`
- * (resources/views/popup/alert.blade.php). Bila partial itu belum
- * di-include di halaman, otomatis jatuh kembali ke dialog bawaan browser.
+ * PMM AutoCare: interaktivitas dashboard admin (modal pesanan, slot, master data, pencarian).
+ * Notifikasi memakai `PMMAlert`; bila partial alert belum di-include, jatuh ke dialog browser.
  */
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -29,12 +24,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 document.addEventListener('DOMContentLoaded', () => {
 
-    /**
-     * Token CSRF dari <meta name="csrf-token"> di layout.
-     *
-     * Dipakai bersama oleh seluruh permintaan fetch (form pesanan, modal slot,
-     * dan toggle slot). Tanpa token ini Laravel membalas 419.
-     */
+    /** Token CSRF dari <meta name="csrf-token">; tanpa token ini Laravel membalas 419. */
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
     /**
@@ -64,18 +54,13 @@ document.addEventListener('DOMContentLoaded', () => {
         window.alert(message);
     }
 
-    /**
-     * Muat ulang halaman setelah popup sempat terbaca pengguna.
-     *
-     * @param {number} [delay] jeda sebelum reload (ms)
-     */
+    /** Muat ulang halaman setelah popup sempat terbaca pengguna.
+     * @param {number} [delay] jeda sebelum reload (ms) */
     function reloadAfter(delay = 1100) {
         window.setTimeout(() => window.location.reload(), delay);
     }
 
-    // ============================================================
     // 1. MODAL PROSES PESANAN (TERIMA / TOLAK)
-    // ============================================================
     const modalPesanan = document.getElementById('modal-proses-pesanan');
     const modalCardPesanan = document.getElementById('modal-card');
     const btnCloseModalPesanan = document.getElementById('btn-close-modal');
@@ -108,10 +93,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (formTerima && terimaUrl) formTerima.action = terimaUrl;
         if (formTolak && tolakUrl) formTolak.action = tolakUrl;
 
-        // Isi kolom durasi dari total estimasi layanan: jadi nilai awal
-        // sekaligus batas maksimal. Admin tetap boleh mengubah atau
-        // mengosongkannya — PRD § 2.5 melarang menyimpan estimasi layanan
-        // sebagai deadline tanpa koreksi.
+        // Durasi awal = estimasi layanan dan sekaligus batas maksimalnya;
+        // admin tetap boleh mengubah karena estimasi bukan deadline final.
         mulaiSlotMs = mulaiSlot ? Date.parse(mulaiSlot) || 0 : 0;
         isiDurasiTarget(parseInt(estimasiMenit || '0', 10));
 
@@ -166,7 +149,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     /**
      * Batas kolom deadline dibaca dari wrapper (data-*), bukan dari tiap
-     * input — satu sumber kebenaran, diisi Blade dari DeadlineService.
+     * input, satu sumber kebenaran, diisi Blade dari DeadlineService.
      */
     const terimaDurasiWrap = document.getElementById('terima-durasi-wrap');
     const elDurasiJam = document.getElementById('terima-durasi-jam');
@@ -180,13 +163,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Batas asli ambang dibaca sekali, sebelum JS menimpa atribut `max`.
     const BATAS_AMBANG = parseInt(elAmbangMerah?.getAttribute('max') || '120', 10);
 
-    /**
-     * Pangkas angka yang diketik bebas pada pasangan jam : menit.
-     *
-     * `max` pada <input type="number"> hanya menahan tombol panah dan
-     * validasi submit — pengguna tetap bisa mengetik 999999. Angka di luar
-     * batas dipangkas di sini, sama seperti pemilih Jam Operasional slot.
-     */
+    /** Pangkas angka di luar batas; `max` input number tetap bisa dilewati lewat ketikan. */
     function pangkasDurasi() {
         if (elDurasiJam) {
             const nilai = parseInt(elDurasiJam.value, 10);
@@ -224,7 +201,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return Math.min(BATAS_DURASI, jam * 60 + menit);
     }
 
-    /** Tampilkan menit sebagai "X jam Y menit" — kolom menit sendiri maks 60. */
+    /** Tampilkan menit sebagai "X jam Y menit", kolom menit sendiri maks 60. */
     function formatDurasi(menit) {
         const jam = Math.floor(menit / 60);
         const sisa = menit % 60;
@@ -262,12 +239,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
-     * Isi kolom DURASI dari saran estimasi layanan, atur batas
-     * maksimalnya, dan hitung preview jam selesai.
-     *
-     * Input berupa pasangan jam : menit (bukan datetime). Server menghitung
-     * target dari jam mulai slot bila masih nanti, atau dari sekarang.
-     *
+     * Isi durasi dari estimasi layanan, atur batas maksimal, dan hitung preview selesai.
      * @param {number} estimasiMenit total estimasi layanan; 0 = belum ada saran
      */
     function isiDurasiTarget(estimasiMenit) {
@@ -415,21 +387,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ============================================================
-    // 2. MODAL SLOT (EDIT SLOT)
-    // ============================================================
-    // Slot tidak dibuat/dihapus manual: jadwal digenerate otomatis oleh
-    // command `slot:buat-otomatis` (00:00 WIB). Admin hanya mengedit kuota,
-    // jam & status lewat modal ini.
+    // 2. MODAL SLOT (EDIT SLOT) — slot digenerate otomatis oleh command
+    // `slot:buat-otomatis` (00:00 WIB); admin hanya mengedit kuota, jam & status.
 
     const modalEditSlot = document.getElementById('modal-edit-slot');
     const modalEditCard = document.getElementById('modal-edit-card');
     const btnsCloseEditSlot = document.querySelectorAll('.btn-close-edit-slot');
     const formEditSlot = document.getElementById('form-edit-slot');
 
-    // ── Pemilih jam operasional (jam : menit terpisah) ───────────────
-    // Batas jam HANYA dibaca dari wrapper #edit-jam-wrap (data-*), bukan
-    // dari tiap input — satu sumber kebenaran, diisi Blade dari config.
+    // ── Pemilih jam operasional (jam : menit terpisah) ──
+    // Batas jam hanya dibaca dari wrapper #edit-jam-wrap (data-*), diisi Blade dari config.
     const editJamWrap = document.getElementById('edit-jam-wrap');
     const BATAS_JAM = {
         jamMin: parseInt(editJamWrap?.dataset.jamMin || '8', 10),
@@ -463,10 +430,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
-     * Susun "HH:MM" dari pasangan jam & menit yang terisi benar.
-     *
-     * Mengembalikan null bila belum lengkap, sehingga hidden input tidak
-     * pernah terisi setengah (mis. "8:" ) dan lolos validasi H:i server.
+     * Susun "HH:MM" dari pasangan jam & menit; null bila belum lengkap agar
+     * hidden input tidak terisi setengah dan lolos validasi H:i server.
      */
     function gabungHhmm(tampu) {
         const h = tampu.jam?.value;
@@ -479,13 +444,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return `${String(parseInt(h, 10)).padStart(2, '0')}:${String(parseInt(m, 10)).padStart(2, '0')}`;
     }
 
-    /**
-     * Terapkan batas jam-menit + pangkah angka yang diketik bebas.
-     *
-     * `max` pada <input type="number"> hanya menahan tombol panah dan
-     * validasi submit — pengguna tetap bisa mengetik 99. Angka di luar
-     * batas dipangkas di sini, bukan ditunggu server.
-     */
+    /** Terapkan batas jam-menit dan pangkas angka; `max` input tetap bisa dilewati ketikan. */
     function pasangBatasJamField(tampu) {
         const { jam, menit } = tampu;
         if (!jam || !menit) return;
@@ -515,9 +474,8 @@ document.addEventListener('DOMContentLoaded', () => {
         jam.addEventListener('input', () => {
             clampJam();
 
-            // Jam berubah → batas menit ikut berubah; nilai yang sudah
-            // terisi (mis. 45) harus dicek ulang agar tidak meloloskan
-            // 17:45 setelah admin menggeser jam ke 17.
+            // Jam berubah → batas menit ikut berubah; nilai terisi dicek ulang
+            // agar tidak meloloskan 17:45 setelah admin menggeser jam ke 17.
             if (menit.value !== '') clampMenit();
         });
         menit.addEventListener('input', () => {
@@ -531,10 +489,8 @@ document.addEventListener('DOMContentLoaded', () => {
     Object.values(TIMES).forEach(pasangBatasJamField);
 
     /**
-     * Salin nilai gabungan JJ:MM ke hidden input yang benar-benar
-     * dikirim ke controller. Field angka hanya pemandu di layar.
-     * Kosongkan hidden bila pasangan belum lengkap, agar tidak
-     * mengirim nilai basi dari bukaan modal sebelumnya.
+     * Salin gabungan JJ:MM ke hidden input; kosongkan bila belum lengkap agar
+     * tidak mengirim nilai basi dari bukaan modal sebelumnya.
      */
     function segarkanHiddenJam() {
         Object.values(TIMES).forEach((tampu) => {
@@ -549,10 +505,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     /**
-     * Perbarui durasi & peringatan dari hidden input (bukan field angka),
-     * supaya berlaku juga saat modal dibuka dengan nilai dataset.
-     * Sinkronisasi angka→hidden selalu di sini, jadi caller cukup
-     * panggil satu fungsi ini — tidak perlu dua panggilan berurutan.
+     * Perbarui durasi & peringatan dari hidden input (bukan field angka), agar
+     * berlaku juga saat modal dibuka; sinkronisasi angka→hidden selalu di sini.
      */
     function perbaruiDurasiSlot() {
         if (!elDurasiSlot) return;
@@ -699,12 +653,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Kirim form apa pun dan tampilkan hasilnya lewat PMMAlert.
     async function kirimForm(form, pesanSukses, judulSukses, onSukses) {
-        // Validasi bawaan browser harus dijalankan MANUAL di sini.
-        // `fetch()` tidak memicu submit event bawaan, sehingga atribut seperti
-        // required / min / max / maxlength / pattern diabaikan begitu saja —
-        // nilai di luar batas akan lolos ke server dan berujung galat SQL.
-        // `reportValidity()` menampilkan bubble pesan bawaan browser dan
-        // mengembalikan false bila ada field yang tidak valid.
+        // fetch() tidak memicu validasi browser, jadi jalankan reportValidity()
+        // manual agar required/min/max tidak lolos ke server dan berujung galat SQL.
         if (! form.reportValidity()) {
             return false;
         }
@@ -757,7 +707,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Buka Modal Edit Slot
     function openModalEditSlot(data) {
         if (!modalEditSlot) return;
 
@@ -843,7 +792,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Submit Form Edit Slot
     if (formEditSlot) {
         formEditSlot.addEventListener('submit', async function (e) {
             e.preventDefault();
@@ -864,7 +812,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Global Keydown ESC untuk menutup semua modal yang aktif
+    // ESC menutup modal yang aktif.
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             if (modalPesanan && !modalPesanan.classList.contains('hidden')) closeModalPesanan();
@@ -898,9 +846,7 @@ document.addEventListener('DOMContentLoaded', () => {
     pilihPenanggungJawab?.addEventListener('change', aturPilihanPembantu);
     aturPilihanPembantu();
 
-    // ============================================================
     // 3. SUBMIT HANDLER FORM TERIMA & TOLAK PESANAN
-    // ============================================================
     [formTerima, formTolak].forEach(form => {
         if (!form) return;
 
@@ -977,14 +923,10 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // ============================================================
     // 6. AKSI ALUR PESANAN (Kerjakan → Selesaikan)
-    // ============================================================
     /**
-     * Kirim aksi PATCH ke server setelah dikonfirmasi pengguna.
-     *
-     * Dipakai bersama oleh tombol "Kerjakan" dan "Selesaikan" agar alur
-     * konfirmasi dan penanganan galatnya konsisten.
+     * Kirim aksi ke server setelah dikonfirmasi pengguna; dipakai bersama tombol
+     * Kerjakan, Selesaikan, dan aksi pesanan lain agar alurnya konsisten.
      */
     async function kirimAksiPesanan(btn, opsi) {
         const tujuan = btn.dataset.url;
@@ -1153,9 +1095,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // ============================================================
-    // 7. MODAL JADWALKAN ULANG DEADLINE (PRD § 7.4)
-    // ============================================================
+    // 7. MODAL JADWALKAN ULANG DEADLINE
     const modalReschedule = document.getElementById('modal-reschedule');
     const modalRescheduleCard = document.getElementById('modal-reschedule-card');
     const formReschedule = document.getElementById('form-reschedule');
@@ -1170,8 +1110,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function bukaModalReschedule(btn) {
         if (!modalReschedule) return;
 
-        // `data-target-iso` is a WIB wall-clock value. Parse it as a
-        // timezone-neutral value so browser timezone cannot shift the form.
+        // `data-target-iso` adalah jam dinding WIB; diurai netral zona waktu
+        // agar zona waktu browser tidak menggeser isi form.
         const targetMs = btn.dataset.targetIso
             ? Date.parse(`${btn.dataset.targetIso}:00Z`)
             : Date.now();
@@ -1220,9 +1160,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ============================================================
     // 5. CRUD MASTER DATA MEKANIK
-    // ============================================================
     const modalTambahMekanik = document.getElementById('modal-tambah-mekanik');
     const modalTambahMekanikCard = document.getElementById('modal-tambah-mekanik-card');
     const formTambahMekanik = document.getElementById('form-tambah-mekanik');
@@ -1258,8 +1196,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => modal.classList.add('hidden'), 200);
     }
 
-    // --- Pilih keahlian mekanik: centang + kolom "Keahlian lain" ---
-    // Satu mekanik boleh punya 1 sampai 4 keahlian (RANCANGAN_MEKANIK_MULTI_KEAHLIAN.md).
+    // --- Pilih keahlian mekanik: centang + kolom "Keahlian lain"; maksimal 4. ---
     const BATAS_KEAHLIAN = 4;
 
     function perbaruiBatasKeahlian(wadah) {
@@ -1393,7 +1330,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Modal Edit ---
     function bukaModalEditMekanik(data) {
-      //  console.log(data)
         if (!modalEditMekanik) return;
 
         const elNama = document.getElementById('edit-nama-mekanik');
@@ -1732,7 +1668,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     segarkanAksiBulkMekanik();
 
-    // ESC menutup modal mekanik juga
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
 
@@ -1744,9 +1679,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // ============================================================
     // 6. MASTER DATA SPAREPART & PEMAKAIANNYA PADA PESANAN
-    // ============================================================
     const modalTambahSparepart = document.getElementById('modal-tambah-sparepart');
     const modalTambahSparepartCard = document.getElementById('modal-tambah-sparepart-card');
     const formTambahSparepart = document.getElementById('form-tambah-sparepart');
@@ -2028,7 +1961,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // ESC menutup modal sparepart juga
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
 
@@ -2040,9 +1972,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // ============================================================
     // FORM BUAT / UBAH PESANAN (halaman pesanan.create & pesanan.edit)
-    // ============================================================
     const formPesanan = document.getElementById('form-pesanan');
 
     if (formPesanan) {
@@ -2151,13 +2081,10 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ============================================================
     // 4. FILTER PANEL (DROPDOWN IKON PADA TABEL)
-    // ============================================================
     /**
-     * Buka/tutup panel filter. Hanya satu panel terbuka pada satu waktu,
-     * dan panel menutup saat klik di luar atau menekan Esc — mengikuti
-     * perilaku modal yang sudah ada agar konsisten.
+     * Buka/tutup panel filter: hanya satu terbuka, menutup saat klik di luar
+     * atau Esc, mengikuti perilaku modal yang sudah ada.
      */
     const panelFilter = document.querySelectorAll('[data-filter-panel]');
 
@@ -2206,12 +2133,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ============================================================
-    // 5. KONTROL HEADER MOBILE
-    //    Drawer sidebar · bar pencarian · menu akun (dropdown)
-    //    Semua memakai atribut data-* agar markup jadi satu-satunya
-    //    sumber kebenaran; tidak ada id yang di-hardcode di JS.
-    // ============================================================
+    // 5. KONTROL HEADER MOBILE: drawer sidebar, bar pencarian, menu akun.
     const sidebar = document.getElementById('sidebar');
     const sidebarOverlay = document.getElementById('sidebar-overlay');
     const tombolSidebar = document.getElementById('btn-buka-sidebar');
@@ -2538,9 +2460,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // ============================================================
     // 4. CAROUSEL INFORMASI FITUR LOGIN
-    // ============================================================
     const carouselContainer = document.getElementById('login-carousel');
     if (carouselContainer) {
         const slides = carouselContainer.querySelectorAll('[data-carousel-slide]');
@@ -2609,9 +2529,7 @@ document.addEventListener('DOMContentLoaded', () => {
         startTimer();
     }
 
-    // =====================================================================
     // PELANGGAN: ubah dan hapus data akun pelanggan
-    // =====================================================================
     const modalEditPelanggan = document.getElementById('modal-edit-pelanggan');
     const formEditPelanggan = document.getElementById('form-edit-pelanggan');
 

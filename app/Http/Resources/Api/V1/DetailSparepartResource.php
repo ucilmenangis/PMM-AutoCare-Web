@@ -5,7 +5,7 @@ namespace App\Http\Resources\Api\V1;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** Rincian sparepart pada pesanan dan nota (konsep_api.md § 8.1). */
+/** Rincian sparepart pada pesanan dan nota. */
 class DetailSparepartResource extends JsonResource
 {
     public function toArray(Request $request): array

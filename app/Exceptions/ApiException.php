@@ -8,9 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Exception domain yang membawa kode error stabil sesuai tabel
- * konsep_api.md § 1.5. Kode ini dipakai app mobile sebagai penanda,
- * sedangkan `message` boleh berubah bahasa.
+ * Exception domain dengan kode error stabil untuk app mobile; `message` boleh berubah bahasa.
  */
 class ApiException extends Exception
 {
@@ -105,12 +103,10 @@ class ApiException extends Exception
         );
     }
 
-    // =========================================================
-    // Deadline servis (PRD fitur deadline § 7.7)
-    // =========================================================
+    // Deadline servis
 
     /**
-     * Pesanan sudah final — selesai, ditolak, atau dibatalkan.
+     * Pesanan sudah final, selesai, ditolak, atau dibatalkan.
      */
     public static function pesananTerminal(string $kodePesanan, string $status): self
     {
@@ -123,7 +119,7 @@ class ApiException extends Exception
     }
 
     /**
-     * Versi deadline berubah oleh request lain — admin perlu muat ulang.
+     * Versi deadline berubah oleh request lain, admin perlu muat ulang.
      */
     public static function deadlineKonflik(int $versiTerkini): self
     {

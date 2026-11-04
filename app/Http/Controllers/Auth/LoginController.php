@@ -14,10 +14,8 @@ use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
- * Autentikasi panel website (admin & pemilik).
- *
- * Pelanggan tidak boleh masuk lewat sini — mereka memakai aplikasi mobile
- * melalui POST /api/v1/auth/login (konsep_pemrograman.md § 1).
+ * Autentikasi panel website (admin & pemilik); pelanggan hanya masuk lewat
+ * aplikasi mobile melalui POST /api/v1/auth/login.
  */
 class LoginController extends Controller
 {
@@ -58,7 +56,6 @@ class LoginController extends Controller
 
         // Tolak lebih awal bila akun tidak ada atau bukan admin/pemilik.
         if ($user === null || ! in_array($user->role, [User::ROLE_ADMIN, User::ROLE_PEMILIK], true)) {
-            // Pelanggan hanya dilayani lewat aplikasi mobile.
             $pesan = $user !== null && $user->role === User::ROLE_PELANGGAN
                 ? 'Akun pelanggan hanya dapat mengakses aplikasi mobile.'
                 : 'Email atau password salah.';

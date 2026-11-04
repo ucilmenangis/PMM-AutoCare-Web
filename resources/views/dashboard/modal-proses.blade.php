@@ -1,10 +1,7 @@
-<!-- ================== POPUP / MODAL TERIMA & TOLAK PESANAN ================== -->
 <div id="modal-proses-pesanan" class="fixed inset-0 m-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-all duration-200 hidden opacity-0" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-    <!-- Outer Modal Card -->
     {{-- Tinggi kartu dibatasi layar dan isinya bisa di-scroll, supaya tombol Terima selalu terjangkau di layar pendek. --}}
     <div class="bg-white w-full max-w-lg max-h-[calc(100dvh-2rem)] flex flex-col rounded-2xl shadow-2xl border border-slate-200 overflow-hidden transform transition-all duration-200 scale-95" id="modal-card">
 
-        <!-- Modal Header -->
         <div class="bg-[#1F3864] text-white px-6 py-4 flex items-center justify-between shrink-0">
             <div class="flex items-center gap-3">
                 <div class="w-9 h-9 rounded-xl bg-[#E5A919] text-[#1F3864] flex items-center justify-center font-bold shadow-md">
@@ -15,7 +12,7 @@
                 <div>
                     <h3 id="modal-title" class="font-bold text-base text-white tracking-tight">Proses Pesanan</h3>
                     <p class="text-xs text-slate-300 font-normal">
-                        <span id="modal-pesanan-kode" class="font-semibold text-[#E5A919]">PMM-20260916-001</span> — <span id="modal-pesanan-pelanggan">Budi Santoso</span>
+                        <span id="modal-pesanan-kode" class="font-semibold text-[#E5A919]">PMM-20260916-001</span>, <span id="modal-pesanan-pelanggan">Budi Santoso</span>
                     </p>
                 </div>
             </div>
@@ -26,9 +23,7 @@
             </button>
         </div>
 
-        <!-- Modal Body -->
         <div class="p-6 space-y-5 overflow-y-auto">
-            <!-- Select Keputusan / Aksi: Terima Atau Tolak -->
             <div>
                 <label for="select-aksi-pesanan" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
                     Pilih Keputusan Admin <span class="text-rose-500">*</span>
@@ -46,7 +41,6 @@
                 </div>
             </div>
 
-            <!-- Panel 1: Content untuk Terima Pesanan (Pemilihan Mekanik) -->
             {{-- action diisi dari JS (data-terima-url pada tombol) agar sesuai
                  pesanan yang dipilih; nilai default di bawah hanya jaga-jaga. --}}
             <form id="form-terima-modal" action="#" method="post" class="space-y-4">
@@ -65,10 +59,10 @@
                     </label>
                     <select id="select-mekanik-modal" name="id_mekanik" required
                         class="w-full text-xs sm:text-sm bg-white border border-emerald-300 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-semibold shadow-sm">
-                        <option value="">— Pilih Penanggung Jawab —</option>
+                        <option value="">Pilih Penanggung Jawab</option>
                         @forelse ($daftarMekanik as $mekanik)
                             @php
-                                $labelMekanik = $mekanik->nama.' — (Keahlian '.($mekanik->labelKeahlian() ?: 'belum ada').')';
+                                $labelMekanik = $mekanik->nama.' (Keahlian '.($mekanik->labelKeahlian() ?: 'belum ada').')';
                             @endphp
                             {{-- Tanda "Cocok" ditambahkan JS saat modal dibuka, sesuai kategori layanan pesanan. --}}
                             <option value="{{ $mekanik->id_mekanik }}" data-label="{{ $labelMekanik }}"
@@ -76,7 +70,7 @@
                                 {{ $labelMekanik }}
                             </option>
                         @empty
-                            <option value="" disabled>Belum ada mekanik aktif — tambahkan dulu di menu Mekanik</option>
+                            <option value="" disabled>Belum ada mekanik aktif, tambahkan dulu di menu Mekanik</option>
                         @endforelse
                     </select>
 
@@ -102,11 +96,8 @@
                     @endif
                 </div>
 
-                {{-- Penetapan deadline servis (PRD fitur deadline § 7.3).
-                     Admin mengisi DURASI menit, bukan tanggal: bengkel tidak
-                     menetapkan selesai di hari lain. Nilai awalnya saran dari
-                     total estimasi layanan dan sekaligus jadi batas maksimal,
-                     lalu boleh dikosongkan untuk menerima tanpa deadline. --}}
+                {{-- Deadline diisi DURASI menit, bukan tanggal, karena bengkel tidak menetapkan selesai di hari lain.
+                     Nilai awal = saran total estimasi sekaligus batas maksimal; boleh dikosongkan. --}}
                 @php
                     $durasiMaks = \App\Services\DeadlineService::DURASI_MAKS;
                 @endphp
@@ -120,8 +111,7 @@
                         <span>Perkiraan Selesai Servis</span>
                     </div>
 
-                    {{-- Satu-satunya sumber plafon ada di wrapper ini (data-*).
-                         JS membaca dari sini, bukan dari tiap input. --}}
+                    {{-- Satu-satunya sumber plafon ada di wrapper data-* yang dibaca JS. --}}
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="terima-durasi-wrap"
                         data-durasi-max="{{ $durasiMaks }}"
                         data-jam-max="{{ intdiv($durasiMaks, 60) }}"
@@ -130,8 +120,7 @@
                             <label for="terima-durasi-jam" class="block text-xs text-slate-600 font-medium mb-1">
                                 Perkiraan Selesai (jam : menit)
                             </label>
-                            {{-- JJ : MM terpisah; hidden `durasi_target_menit`
-                                 yang benar-benar dikirim ke server. --}}
+                            {{-- JJ : MM terpisah; hidden `durasi_target_menit` yang dikirim ke server. --}}
                             <div class="flex items-center gap-1.5">
                                 <input type="number" id="terima-durasi-jam" min="0"
                                     max="{{ intdiv($durasiMaks, 60) }}" value="0"
@@ -167,9 +156,9 @@
                     </div>
 
                     <p class="text-[11px] text-slate-600 leading-relaxed">
-                        Maksimal <strong>{{ intdiv($durasiMaks, 60) }} jam</strong> — isi kolom jam
+                        Maksimal <strong>{{ intdiv($durasiMaks, 60) }} jam</strong>, isi kolom jam
                         (0–{{ intdiv($durasiMaks, 60) }}) dan menit (0–60).
-                        Boleh <strong>dikosongkan</strong> — pesanan tetap diterima, hanya saja aplikasi
+                        Boleh <strong>dikosongkan</strong>, pesanan tetap diterima, hanya saja aplikasi
                         mobile belum menampilkan hitungan waktu.
                     </p>
                 </div>
@@ -188,7 +177,6 @@
                 </div>
             </form>
 
-            <!-- Panel 2: Content untuk Tolak Pesanan (Alasan Penolakan) -->
             {{-- action diisi dari JS (data-tolak-url pada tombol). --}}
             <form id="form-tolak-modal" action="#" method="post" class="space-y-4 hidden">
                 @csrf

@@ -4,7 +4,6 @@
     $pelanggan = $pesanan->pelanggan;
 @endphp
 
-<!-- ================== RINGKASAN: PELANGGAN, MOBIL, SLOT ================== -->
 <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-4"
     aria-labelledby="judul-ringkasan-detail">
     <header class="border-b border-slate-100 pb-4">
@@ -13,7 +12,6 @@
     </header>
 
     <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 text-sm">
-        {{-- Pelanggan --}}
         <div class="space-y-1">
             <dt class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Nama Pelanggan</dt>
             <dd class="text-slate-800 font-bold">{{ $pelanggan?->nama ?? '—' }}</dd>
@@ -25,13 +23,11 @@
             @endif
         </div>
 
-        {{-- Alamat --}}
         <div class="space-y-1 sm:col-span-2">
             <dt class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Alamat</dt>
             <dd class="text-slate-700 leading-relaxed">{{ $pelanggan?->alamat ?? '—' }}</dd>
         </div>
 
-        {{-- Mobil --}}
         <div class="space-y-1">
             <dt class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Kendaraan</dt>
             @if ($mobil)
@@ -45,7 +41,6 @@
             @endif
         </div>
 
-        {{-- Slot --}}
         <div class="space-y-1">
             <dt class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Slot Servis</dt>
             @if ($slot)
@@ -61,7 +56,6 @@
             @endif
         </div>
 
-        {{-- Kanal & total --}}
         <div class="space-y-1">
             <dt class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Kanal Pemesanan</dt>
             <dd class="text-slate-700 font-medium">{{ ucfirst($pesanan->kanal_pesan) }}</dd>
@@ -69,14 +63,12 @@
                 {{ number_format((float) $pesanan->total_biaya, 0, ',', '.') }}</dd>
         </div>
 
-        {{-- Keluhan --}}
         <div class="space-y-1 sm:col-span-2 lg:col-span-3 pt-3 border-t border-slate-100">
             <dt class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Keluhan Pelanggan</dt>
             <dd class="text-slate-700 leading-relaxed">{{ $pesanan->keluhan }}</dd>
         </div>
     </dl>
 
-    {{-- Keluhan tambahan dari mekanik (bila ada) --}}
     @if ($pesanan->keluhanTambahan->isNotEmpty())
         <div class="pt-4 border-t border-slate-100 space-y-2">
             <p class="text-xs font-semibold text-amber-700 uppercase tracking-wide flex items-center gap-1.5">

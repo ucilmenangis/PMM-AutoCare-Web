@@ -1,15 +1,14 @@
 <?php
 
 namespace App\Http\Requests\Api\V1\Admin;
+
 use App\Services\DeadlineService;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Penetapan deadline servis (PRD fitur deadline § 7.3).
- *
- * `target_selesai_at` wajib berupa datetime eksplisit dengan offset atau UTC
- * — server tidak boleh menebak dari jam perangkat mobile.
+ * Penetapan deadline servis; `target_selesai_at` wajib memuat offset atau
+ * UTC agar server tidak menebak dari jam perangkat mobile.
  */
 class StoreDeadlineRequest extends FormRequest
 {

@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Respons pembuatan pesanan (konsep_api.md § 6.1).
+ * Respons pembuatan pesanan.
  */
 class PesananDibuatResource extends JsonResource
 {

@@ -5,7 +5,7 @@ namespace App\Http\Resources\Api\V1;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** Daftar layanan bengkel (konsep_api.md § 4). */
+/** Daftar layanan bengkel. */
 class LayananResource extends JsonResource
 {
     public function toArray(Request $request): array

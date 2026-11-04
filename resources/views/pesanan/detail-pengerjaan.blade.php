@@ -1,4 +1,3 @@
-<!-- ================== PENUGASAN MEKANIK & PENGERJAAN ================== -->
 <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-4"
     aria-labelledby="judul-pengerjaan">
     <header class="border-b border-slate-100 pb-4">
@@ -119,9 +118,9 @@
                 <label for="tambah-pembantu" class="block text-xs font-semibold text-slate-600 mb-1.5">Tambah mekanik pembantu</label>
                 <select id="tambah-pembantu" name="id_mekanik" required
                     class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-semibold shadow-sm">
-                    <option value="">— Pilih Mekanik —</option>
+                    <option value="">Pilih Mekanik</option>
                     @foreach ($calonPembantu as $mekanik)
-                        <option value="{{ $mekanik->id_mekanik }}">{{ $mekanik->nama }} — {{ $mekanik->labelKeahlian() ?: 'belum ada keahlian' }}</option>
+                        <option value="{{ $mekanik->id_mekanik }}">{{ $mekanik->nama }}, {{ $mekanik->labelKeahlian() ?: 'belum ada keahlian' }}</option>
                     @endforeach
                 </select>
             </div>
@@ -144,7 +143,7 @@
                 </label>
                 <select id="ganti-penanggung-jawab" name="id_mekanik" required
                     class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-semibold shadow-sm">
-                    <option value="">— Pilih Penanggung Jawab Baru —</option>
+                    <option value="">Pilih Penanggung Jawab Baru</option>
                     @foreach ($calonPenanggungJawab as $mekanik)
                         <option value="{{ $mekanik->id_mekanik }}">
                             {{ $mekanik->nama }}{{ $idTim->contains($mekanik->id_mekanik) ? ' (pembantu di tim ini)' : '' }}

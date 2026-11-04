@@ -17,17 +17,11 @@ use Illuminate\View\View;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         //
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         $this->configureRateLimiting();
@@ -37,18 +31,15 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Policy deadline servis (PRD fitur deadline § 8.1).
-     *
-     * Otorisasi berbasis role + ownership, bukan ID dari request. Hanya admin
-     * operasional yang boleh mengubah deadline; pemilik read-only.
+     * Policy deadline servis: otorisasi berbasis role + ownership, bukan ID request;
+     * hanya admin operasional yang boleh mengubah, pemilik read-only.
      */
     private function configurePolicyDeadline(): void
     {
         Gate::policy(Pesanan::class, PesananDeadlinePolicy::class);
 
-        // Panel web: pemilik hanya membaca, admin yang mengubah data. Dipakai
-        // view untuk menyembunyikan tombol yang pasti ditolak middleware
-        // admin.only, sehingga pemilik tidak melihat aksi yang gagal.
+        // Panel web: pemilik hanya membaca, admin yang mengubah. View memakai gate ini
+        // untuk menyembunyikan tombol yang pasti ditolak middleware admin.only.
         Gate::define('kelola-panel', fn (User $user): bool => $user->role === User::ROLE_ADMIN);
     }
 
@@ -61,12 +52,8 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Angka yang dipakai bersama seluruh halaman panel admin: badge antrean
-     * pada blueprint sidebar dan status mekanik pada kotak informasi.
-     *
-     * Didaftarkan sebagai view composer agar tidak perlu diulang di setiap
-     * controller: DashboardController, SlotController, PesananController,
-     * MekanikController, dan ProfilController.
+     * Data bersama panel admin (badge antrean sidebar, status mekanik) lewat view composer,
+     * agar tidak diulang di setiap controller.
      */
     private function configureDataBersamaSidebar(): void
     {
@@ -93,9 +80,7 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Batas permintaan API. Melebihi batas ini menghasilkan 429 dengan
-     * kode RATE_LIMIT (konsep_api.md § 1.5).
-     *
+     * Batas permintaan API; melebihi batas menghasilkan 429 dengan kode RATE_LIMIT.
      * Endpoint auth dibatasi lebih ketat karena rawan percobaan berulang.
      */
     private function configureRateLimiting(): void

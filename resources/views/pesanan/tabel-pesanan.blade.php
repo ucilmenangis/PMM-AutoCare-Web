@@ -1,11 +1,5 @@
-<!-- ================== TABEL DAFTAR PESANAN ==================
-     Satu sumber data, dua presentasi:
-       - < md  : setiap baris dirender sebagai kartu bertumpuk
-                 (label kiri, nilai kanan) — tidak perlu geser horizontal.
-       - >= md : tabel penuh seperti sebelumnya.
-     Kelas `max-md:*` mengubah elemen tabel menjadi blok tanpa
-     menduplikasi perulangan data.
-============================================================ -->
+{{-- Satu sumber data, dua presentasi: kartu bertumpuk di bawah md, tabel penuh di md ke atas.
+     Kelas `max-md:*` mengubah elemen tabel tanpa menduplikasi perulangan. --}}
 <section id="tabel-pesanan" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden"
     aria-labelledby="judul-tabel-pesanan">
     <header class="section-header p-5 sm:p-6 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
@@ -13,7 +7,7 @@
             <h2 id="judul-tabel-pesanan" class="text-lg font-bold text-[#1F3864]">Daftar Pesanan</h2>
             <p class="text-xs text-slate-500 mt-0.5">
                 @if ($pencarian)
-                    Hasil pencarian "<strong>{{ $pencarian }}</strong>" —
+                    Hasil pencarian "<strong>{{ $pencarian }}</strong>".
                 @endif
                 @if ($lewatDeadline)
                     Menampilkan pesanan <strong class="text-rose-700">yang melewati target selesai</strong>,
@@ -61,7 +55,6 @@
                     @endphp
                     <tr
                         class="hover:bg-slate-50/60 transition-colors max-md:block max-md:bg-white max-md:rounded-2xl max-md:border max-md:border-slate-200/80 max-md:shadow-sm max-md:p-4 max-md:hover:bg-white">
-                        {{-- Kode & waktu --}}
                         <td
                             class="py-3.5 px-5 align-middle max-md:flex max-md:items-start max-md:justify-between max-md:gap-3 max-md:px-0 max-md:py-0 max-md:pb-3 max-md:border-b max-md:border-slate-100">
                             <span
@@ -80,7 +73,6 @@
                             </div>
                         </td>
 
-                        {{-- Pelanggan & mobil --}}
                         <td
                             class="py-3.5 px-5 align-middle max-md:flex max-md:items-start max-md:justify-between max-md:gap-3 max-md:px-0 max-md:py-2">
                             <span
@@ -91,7 +83,7 @@
                                 </span>
                                 @if ($mobil)
                                     <span class="text-xs text-slate-500">
-                                        {{ $mobil->merk }} {{ $mobil->tipe }} —
+                                        {{ $mobil->merk }} {{ $mobil->tipe }},
                                         <span class="font-semibold text-[#1F3864] whitespace-nowrap">{{ $mobil->plat_nomor }}</span>
                                     </span>
                                 @else
@@ -100,7 +92,6 @@
                             </div>
                         </td>
 
-                        {{-- Slot servis --}}
                         <td
                             class="py-3.5 px-5 align-middle max-md:flex max-md:items-start max-md:justify-between max-md:gap-3 max-md:px-0 max-md:py-2">
                             <span
@@ -119,7 +110,6 @@
                             @endif
                         </td>
 
-                        {{-- Total biaya --}}
                         <td
                             class="py-3.5 px-5 align-middle font-bold text-[#1F3864] whitespace-nowrap max-md:flex max-md:items-center max-md:justify-between max-md:gap-3 max-md:px-0 max-md:py-2">
                             <span
@@ -127,7 +117,6 @@
                             <span>Rp {{ number_format((float) $p->total_biaya, 0, ',', '.') }}</span>
                         </td>
 
-                        {{-- Target selesai / deadline (PRD § 4.4) --}}
                         <td
                             class="py-3.5 px-5 align-middle max-md:flex max-md:items-start max-md:justify-between max-md:gap-3 max-md:px-0 max-md:py-2">
                             <span
@@ -154,7 +143,6 @@
                             @endif
                         </td>
 
-                        {{-- Status --}}
                         <td
                             class="py-3.5 px-5 align-middle max-md:flex max-md:items-start max-md:justify-between max-md:gap-3 max-md:px-0 max-md:py-2">
                             <span
@@ -175,12 +163,10 @@
                             </div>
                         </td>
 
-                        {{-- Aksi sesuai alur status --}}
                         <td
                             class="py-3.5 px-5 align-middle text-right max-md:block max-md:px-0 max-md:pt-3 max-md:text-left max-md:border-t max-md:border-slate-100">
                             <div
                                 class="flex items-center justify-end gap-1.5 whitespace-nowrap max-md:flex-col max-md:items-stretch max-md:gap-2 max-md:whitespace-normal">
-                                {{-- Detail selalu tersedia --}}
                                 <a href="{{ route('admin.pesanan.show', $p) }}"
                                     class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-[#1F3864] hover:text-white transition-all max-md:justify-center max-md:min-h-11 max-md:text-sm"
                                     title="Lihat detail pesanan">
@@ -195,7 +181,6 @@
                                 </a>
 
                                 @can('kelola-panel')
-                                {{-- Menunggu → Terima / Tolak --}}
                                 @if ($p->status === 'menunggu')
                                     <button type="button"
                                         class="btn-open-modal inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-[#1F3864] text-white hover:bg-[#152747] transition-all cursor-pointer max-md:justify-center max-md:min-h-11 max-md:text-sm"
@@ -219,7 +204,6 @@
                                     </button>
                                 @endif
 
-                                {{-- Diterima → Mulai Kerjakan (mekanik mulai) --}}
                                 @if ($p->status === 'diterima')
                                     <button type="button"
                                         class="btn-kerjakan-pesanan inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 transition-all cursor-pointer max-md:justify-center max-md:min-h-11 max-md:text-sm"
@@ -237,7 +221,6 @@
                                     </button>
                                 @endif
 
-                                {{-- Dikerjakan → Selesaikan (pengerjaan tuntas) --}}
                                 @if ($p->status === 'dikerjakan')
                                     <button type="button"
                                         class="btn-selesai-pesanan inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition-all cursor-pointer max-md:justify-center max-md:min-h-11 max-md:text-sm"

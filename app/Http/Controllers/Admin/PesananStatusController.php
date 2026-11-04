@@ -18,10 +18,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Aksi perubahan status pesanan: terima, tolak, mulai kerjakan, selesai,
- * dan jadwal ulang deadline.
- *
- * Setiap aksi menulis tb_riwayat_status dan tb_notifikasi lewat BookingService.
+ * Aksi perubahan status pesanan: terima, tolak, kerjakan, selesai, dan
+ * jadwal ulang deadline; riwayat & notifikasi ditulis lewat BookingService.
  */
 class PesananStatusController extends Controller
 {
@@ -161,7 +159,7 @@ class PesananStatusController extends Controller
         ]);
     }
 
-    /** Jadwalkan ulang deadline servis (PRD § 7.4). */
+    /** Jadwalkan ulang deadline servis. */
     public function rescheduleDeadline(Request $request, Pesanan $pesanan): JsonResponse
     {
         $request->merge(['alasan' => ValidasiNama::rapikan($request->input('alasan'))]);
@@ -180,7 +178,7 @@ class PesananStatusController extends Controller
             'alasan.min' => 'Alasan penjadwalan ulang minimal :min karakter.',
             'alasan.max' => 'Alasan maksimal :max karakter.',
             'alasan.regex' => 'Alasan hanya boleh berisi huruf, angka, spasi, dan tanda baca wajar.',
-            'expected_deadline_version.required' => 'Versi deadline tidak terbaca — muat ulang halaman.',
+            'expected_deadline_version.required' => 'Versi deadline tidak terbaca, muat ulang halaman.',
         ]);
 
         // Target baru harus di masa depan (pengecekan lintas-field).
