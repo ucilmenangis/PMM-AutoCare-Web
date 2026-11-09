@@ -85,23 +85,23 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | 4 | Admin, web | Dashboard, pesanan baru muncul; Proses Pesanan, Terima: penanggung jawab **Bayu** (satu satunya yang bebas setelah seed), pembantu boleh kosong, isi perkiraan selesai | Status Diterima; pelanggan dapat notifikasi |
 | 5 | Pelanggan, aplikasi | Buka detail pesanan | Hitung mundur target selesai, nama tim mekanik |
 | 6 | Admin, web | Ubah Pesanan: tambah layanan; Mulai Kerjakan | Status Dikerjakan |
-| 7 | Admin, web | Catat Pemakaian Sparepart: ketik "busi" di kotak cari. Langsung lanjut ke langkah 8, batas jawab saat demo hanya 2 menit | Baris "Menunggu persetujuan" dengan jam batas; total belum berubah |
-| 8 | Pelanggan, aplikasi | Kartu kuning "Perlu persetujuan Anda", Setujui | Total bertambah, stok berkurang |
+| 7 | Admin, web | Catat Pemakaian Sparepart: ketik "busi" di kotak cari, isi Alasan untuk pelanggan (contoh "Elektroda busi sudah aus"). Langsung lanjut ke langkah 8, batas jawab saat demo hanya 2 menit | Baris "Menunggu persetujuan" dengan jam batas dan alasannya; total belum berubah |
+| 8 | Pelanggan, aplikasi | Kartu kuning "Perlu persetujuan Anda", Lihat dan putuskan, lalu Setuju | Layar Persetujuan Tambahan: pemeriksa, alasan, estimasi sebelumnya + tambahan = estimasi baru. Setelah Setuju kembali ke detail, total bertambah, stok berkurang |
 | 9 | Admin, web | Tandai Selesai, lalu Catat Pembayaran (Tunai) | Status Selesai, Lunas |
-| 10 | Pelanggan, aplikasi | Lihat Nota | Rincian jasa, sparepart disetujui, Lunas dengan metode dan waktu |
+| 10 | Pelanggan, aplikasi | Lihat Nota, lalu Unduh Nota PDF | Satu kartu nota: kode, pelanggan, mobil, mekanik, waktu selesai, rincian, Lunas dengan metode dan waktu; PDF terbuka di lembar bagikan |
 | 11 | Pemilik, web lalu aplikasi | Masuk sebagai pemilik | Web tanpa tombol ubah; aplikasi langsung ke laporan |
 
 ## 3. Skenario exception (pilih sesuai pertanyaan dosen)
 
 | # | Skenario | Cara demo | Yang harus terlihat |
 |---|---|---|---|
-| E1 | Pelanggan tidak menjawab persetujuan sparepart | Admin catat sparepart baru di pesanan Siti, jangan dijawab. Command berjalan tiap 5 menit, jadi setelah 2 menit jalankan di terminal 3: `APP_ENV=demo php artisan sparepart:kedaluwarsa`. Sparepart hasil seed memakai batas asli 120 menit | Terminal: "Ditolak otomatis: 1"; admin: "Ditolak otomatis (tidak dijawab)"; total tidak berubah |
-| E2 | Pelanggan menjawab terlambat | Setujui setelah batas di aplikasi | Pesan "Batas waktu persetujuan sudah lewat", kartu hilang |
+| E1 | Pelanggan tidak menjawab persetujuan sparepart | Admin catat sparepart baru (dengan alasan) di pesanan Siti, jangan dijawab. Command berjalan tiap 5 menit, jadi setelah 2 menit jalankan di terminal 3: `APP_ENV=demo php artisan sparepart:kedaluwarsa`. Sparepart hasil seed memakai batas asli 120 menit | Terminal: "Ditolak otomatis: 1" (bisa juga "Pengingat dikirim: 2" untuk dua sparepart hasil seed); admin: "Ditolak otomatis (tidak dijawab)"; total tidak berubah |
+| E2 | Pelanggan menjawab terlambat | Buka layar persetujuan, tekan Setuju setelah batas | Pesan "Batas waktu persetujuan sudah lewat", sparepart tercatat ditolak otomatis |
 | E3 | Admin menyelesaikan saat masih ada sparepart menunggu | Tandai Selesai pada pesanan Siti sebelum dijawab | Ditolak dengan pesan jumlah sparepart yang menunggu |
 | E4 | Pelanggan tidak datang | Pesanan Rian Xpander: panel "Pelanggan belum datang?", Tidak Datang | Dibatalkan, kuota slot kembali, mekanik yang belum mulai dibebaskan, notifikasi di aplikasi Rian |
 | E5 | Pelanggan datang terlambat | Pesanan Rian Ertiga: panel "Pelanggan belum datang?", Jadikan Walk-in | Jadwal jadi "Antrean langsung", kuota slot kembali, riwayat "Pesanan Diubah" |
 | E6 | Admin salah pilih metode bayar | Pesanan selesai Budi: Salah catat? Batalkan pembayaran (alasan kosong dulu) | Alasan wajib; setelah benar status Belum dibayar, riwayat "Pembayaran Dibatalkan", lalu catat ulang |
-| E7 | Mekanik bentrok | Setelah langkah 4, Rian memesan Xpander (setelah E4) di slot besok 08:30; admin coba terima dengan Bayu | Ditolak: "Bayu Setiawan sudah memegang pesanan lain di jadwal yang sama (kode). Pilih mekanik lain." |
+| E7 | Mekanik bentrok | Terima pesanan Budi besok 08:30 dengan Andi (sama dengan E18). Rian memesan Xpander (setelah E4) di slot besok 08:30; admin coba terima dengan Andi. Jangan memakai Bayu: setelah langkah 9 pesanan Bayu sudah selesai, jadi Bayu bebas lagi | Ditolak: "Andi Wijaya sudah memegang pesanan lain di jadwal yang sama (kode Budi). Pilih mekanik lain." |
 | E8 | Penanggung jawab sakit | Detail pesanan diterima: Ganti Penanggung Jawab | Yang baru jadi penanggung jawab |
 | E9 | Mobil masih punya pesanan aktif | Budi booking N 1234 AB | Ditolak, tombol "Lihat Pesanan Aktif" |
 | E10 | Slot penuh | Pilih tanggal besok di aplikasi | Slot 10:30 tidak muncul; dipaksa lewat API pun ditolak `SLOT_TIDAK_TERSEDIA` (kuota_penuh) |
@@ -164,6 +164,7 @@ Dijalankan 30 Oktober 2026 pukul 17.00 sampai 18.15 WIB pada `PMM_AUTOCARE_DEMO`
 | Panel web E3 sampai E8, E12, E14, E15, E18 | Browser | Lulus, pesan sesuai tabel bagian 3 |
 | E1 scheduler | Command manual, lalu `APP_ENV=demo php artisan schedule:work` dari terminal biasa | Lulus: command manual dan putaran otomatis 18:15 sama-sama mengubah sparepart lewat batas menjadi "Ditolak otomatis"; total tidak berubah |
 | Aplikasi di emulator | APK rilis, server port 8011 `APP_ENV=demo`, akun baru Dewi, 31 Oktober 12.00 sampai 12.30 WIB | Lulus: langkah 1 sampai 11 dari aplikasi dan web, ditambah E2, E9, E10, E11, E13, E15, E16, tolak sparepart, ketuk Konfirmasi tiga kali (satu pesanan), password salah, email terdaftar. E4 dan E5 di aplikasi dilihat sesi 30 Oktober |
+| Gladi penuh 9 November | Seed segar, server 8011 `APP_ENV=demo` dan `schedule:work`, emulator APK rilis, browser; 20.45 sampai 21.35 WIB | Lulus semua: langkah 1 sampai 11 (termasuk layar persetujuan 08 dan nota 09 dengan PDF) dan E1 sampai E21. E2 di layar 08: setuju sesudah batas ditolak dengan pesan dan layar berubah "sudah diputuskan". Satu temuan di skrip: E7 sebelumnya menyebut Bayu, padahal setelah langkah 9 Bayu sudah bebas; baris E7 diganti memakai Andi |
 
 Temuan yang sudah diperbaiki selama verifikasi:
 
