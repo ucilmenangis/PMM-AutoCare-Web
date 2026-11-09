@@ -100,6 +100,7 @@ class GerbangStatusRincianTest extends TestCase
             ->postJson("/admin/pesanan/{$this->pesanan->id_pesanan}/sparepart", [
                 'id_sparepart' => $this->sparepart->id_sparepart,
                 'jumlah' => 2,
+                'alasan' => 'Oli sudah hitam dan di bawah batas minimum.',
             ])
             ->assertOk()
             ->assertJsonPath('status', 'success');

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['id_pesanan', 'id_sparepart', 'jumlah', 'harga', 'subtotal', 'status_persetujuan', 'batas_jawab_at', 'diingatkan_at', 'diputuskan_at', 'ditolak_otomatis'])]
+#[Fillable(['id_pesanan', 'id_sparepart', 'jumlah', 'harga', 'subtotal', 'alasan', 'status_persetujuan', 'batas_jawab_at', 'diingatkan_at', 'diputuskan_at', 'ditolak_otomatis'])]
 class DetailSparepart extends Model
 {
     public const PERSETUJUAN_DISETUJUI = 'disetujui';

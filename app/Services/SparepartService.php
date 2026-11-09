@@ -22,9 +22,9 @@ class SparepartService
      *
      * @throws ApiException bila sparepart tidak ada atau stok tidak cukup
      */
-    public function catatPemakaian(Pesanan $pesanan, int $idSparepart, int $jumlah): DetailSparepart
+    public function catatPemakaian(Pesanan $pesanan, int $idSparepart, int $jumlah, ?string $alasan = null): DetailSparepart
     {
-        return DB::transaction(function () use ($pesanan, $idSparepart, $jumlah) {
+        return DB::transaction(function () use ($pesanan, $idSparepart, $jumlah, $alasan) {
             $sparepart = Sparepart::whereKey($idSparepart)->lockForUpdate()->first();
 
             if ($sparepart === null) {
@@ -41,6 +41,7 @@ class SparepartService
                 // Snapshot harga agar perubahan master tidak mengubah nota berjalan.
                 'harga' => $sparepart->harga,
                 'subtotal' => (float) $sparepart->harga * $jumlah,
+                'alasan' => $alasan,
                 'status_persetujuan' => $perluPersetujuan
                     ? DetailSparepart::PERSETUJUAN_MENUNGGU
                     : DetailSparepart::PERSETUJUAN_DISETUJUI,

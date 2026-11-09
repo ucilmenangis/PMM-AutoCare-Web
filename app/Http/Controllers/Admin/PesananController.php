@@ -177,21 +177,32 @@ class PesananController extends Controller
             return $this->tolakAksi($this->pesanRincianTerkunci($pesanan));
         }
 
+        // Saat dikerjakan sparepart menunggu persetujuan pelanggan, jadi alasannya wajib.
+        $alasan = ValidasiNama::rapikan($request->input('alasan'));
+        $request->merge(['alasan' => $alasan === '' ? null : $alasan]);
+        $perluAlasan = $pesanan->status === Pesanan::STATUS_DIKERJAKAN;
+
         $data = $request->validate([
             'id_sparepart' => ['required', 'integer', 'exists:tb_sparepart,id_sparepart'],
             'jumlah' => ['required', 'integer', 'min:1', 'max:'.Sparepart::JUMLAH_PAKAI_MAKS],
+            'alasan' => [$perluAlasan ? 'required' : 'nullable', 'string', 'min:10', 'max:255', 'regex:'.ValidasiNama::POLA],
         ], [
             'id_sparepart.required' => 'Harap pilih sparepart yang dipakai.',
             'id_sparepart.exists' => 'Sparepart yang dipilih tidak ditemukan.',
             'jumlah.required' => 'Harap isi jumlah pemakaian.',
             'jumlah.min' => 'Jumlah pemakaian minimal :min.',
             'jumlah.max' => 'Jumlah pemakaian maksimal :max per pencatatan.',
+            'alasan.required' => 'Tulis alasan sparepart tambahan ini, supaya pelanggan tahu kenapa perlu diganti.',
+            'alasan.min' => 'Alasan minimal :min karakter.',
+            'alasan.max' => 'Alasan maksimal :max karakter.',
+            'alasan.regex' => 'Alasan hanya boleh berisi huruf, angka, spasi, dan tanda baca wajar.',
         ]);
 
         $detail = $this->sparepartService->catatPemakaian(
             $pesanan,
             (int) $data['id_sparepart'],
             (int) $data['jumlah'],
+            $data['alasan'] ?? null,
         );
         $sparepart = $detail->sparepart;
 

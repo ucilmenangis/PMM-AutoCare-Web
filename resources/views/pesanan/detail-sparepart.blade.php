@@ -51,6 +51,9 @@
                                         {{ $detail->ditolak_otomatis ? 'Ditolak otomatis (tidak dijawab)' : 'Ditolak pelanggan' }}
                                     </span>
                                 @endif
+                                @if ($detail->alasan)
+                                    <span class="block text-[11px] font-normal text-slate-500 mt-0.5">Alasan: {{ $detail->alasan }}</span>
+                                @endif
                             </td>
                             <td class="py-3 px-4 text-slate-600 text-xs">{{ $detail->sparepart?->satuan }}</td>
                             <td class="py-3 px-4 text-center text-slate-700">{{ $detail->jumlah }}</td>
@@ -166,6 +169,18 @@
                             class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-semibold shadow-sm">
                     </div>
                 </div>
+
+                {{-- Saat dikerjakan pelanggan harus setuju dulu, jadi bengkel wajib menulis alasannya. --}}
+                @if ($pesanan->status === \App\Models\Pesanan::STATUS_DIKERJAKAN)
+                    <div>
+                        <label for="catat-alasan" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                            Alasan untuk pelanggan <span class="text-rose-500">*</span>
+                        </label>
+                        <textarea id="catat-alasan" name="alasan" rows="2" required minlength="10" maxlength="255"
+                            placeholder="Contoh: Ketebalan kampas tinggal 2 mm, batas aman 3 mm."
+                            class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F3864] shadow-sm"></textarea>
+                    </div>
+                @endif
 
                 <div class="flex items-center justify-between gap-3 pt-1">
                     <p class="text-[11px] text-slate-500 leading-relaxed">

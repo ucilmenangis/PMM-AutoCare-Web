@@ -17,6 +17,7 @@ class DetailSparepartResource extends JsonResource
             'jumlah' => (int) $this->jumlah,
             'harga' => (float) $this->harga,
             'subtotal' => (float) $this->subtotal,
+            'alasan' => $this->alasan,
             'status_persetujuan' => $this->status_persetujuan,
             'batas_jawab_at' => $this->batas_jawab_at?->copy()->utc()->toIso8601ZuluString(),
             'ditolak_otomatis' => (bool) $this->ditolak_otomatis,

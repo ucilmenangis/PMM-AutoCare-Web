@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\Mekanik;
 use App\Models\MetodeBayar;
 use App\Models\Mobil;
 use App\Models\Notifikasi;
@@ -155,6 +156,21 @@ class PembayaranTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.tanggal_slot', null)
             ->assertJsonPath('data.waktu_selesai', '2026-09-10T05:30:00Z');
+    }
+
+    /** Nota menulis nama pelanggan dan tim mekanik, penanggung jawab lebih dulu. */
+    public function test_nota_menampilkan_nama_pelanggan_dan_mekanik(): void
+    {
+        $andi = Mekanik::create(['nama' => 'Andi Wijaya', 'aktif' => true]);
+        $budi = Mekanik::create(['nama' => 'Budi Santoso', 'aktif' => true]);
+        $this->pesanan->pengerjaan()->create(['id_mekanik' => $budi->id_mekanik, 'peran' => 'pembantu', 'dicatat_oleh' => $this->admin->id_user]);
+        $this->pesanan->pengerjaan()->create(['id_mekanik' => $andi->id_mekanik, 'peran' => 'penanggung_jawab', 'dicatat_oleh' => $this->admin->id_user]);
+
+        $this->actingAs($this->pelanggan)
+            ->getJson("/api/v1/pesanan/{$this->pesanan->id_pesanan}/nota")
+            ->assertOk()
+            ->assertJsonPath('data.nama_pelanggan', $this->pelanggan->pelanggan->nama)
+            ->assertJsonPath('data.nama_mekanik', 'Andi Wijaya, Budi Santoso');
     }
 
     private function batalkan(array $data = ['alasan' => 'Salah pilih metode, pelanggan bayar transfer.'], ?User $sebagai = null): TestResponse

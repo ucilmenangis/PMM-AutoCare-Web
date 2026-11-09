@@ -64,11 +64,12 @@ class PersetujuanSparepartTest extends TestCase
         ]);
     }
 
-    private function catat(int $jumlah = 2): TestResponse
+    private function catat(int $jumlah = 2, ?string $alasan = 'Oli sudah hitam dan di bawah batas minimum.'): TestResponse
     {
         return $this->actingAs($this->admin)->postJson("/admin/pesanan/{$this->pesanan->id_pesanan}/sparepart", [
             'id_sparepart' => $this->oli->id_sparepart,
             'jumlah' => $jumlah,
+            'alasan' => $alasan,
         ]);
     }
 
@@ -192,7 +193,7 @@ class PersetujuanSparepartTest extends TestCase
         $this->assertDatabaseCount('tb_detail_sparepart', 0);
     }
 
-    public function test_detail_pesanan_api_menampilkan_status_persetujuan(): void
+    public function test_detail_pesanan_api_menampilkan_status_persetujuan_dan_alasan(): void
     {
         $this->catat();
 
@@ -200,7 +201,29 @@ class PersetujuanSparepartTest extends TestCase
             ->getJson("/api/v1/pesanan/{$this->pesanan->id_pesanan}")
             ->assertOk()
             ->assertJsonPath('data.detail_sparepart.0.id_detail', $this->detail()->id_detail)
-            ->assertJsonPath('data.detail_sparepart.0.status_persetujuan', DetailSparepart::PERSETUJUAN_MENUNGGU);
+            ->assertJsonPath('data.detail_sparepart.0.status_persetujuan', DetailSparepart::PERSETUJUAN_MENUNGGU)
+            ->assertJsonPath('data.detail_sparepart.0.alasan', 'Oli sudah hitam dan di bawah batas minimum.');
+    }
+
+    /** Pelanggan diminta setuju, jadi bengkel wajib menulis kenapa sparepart ini perlu. */
+    public function test_sparepart_tambahan_saat_dikerjakan_wajib_punya_alasan(): void
+    {
+        $this->catat(alasan: null)
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['alasan' => 'Tulis alasan sparepart tambahan ini, supaya pelanggan tahu kenapa perlu diganti.']);
+        $this->catat(alasan: '<script>alert(1)</script>')->assertStatus(422)->assertJsonValidationErrors('alasan');
+
+        $this->assertSame(0, DetailSparepart::count());
+        $this->assertDatabaseMissing('tb_notifikasi', ['jenis' => Notifikasi::JENIS_PERSETUJUAN_SPAREPART]);
+    }
+
+    public function test_sparepart_sebelum_dikerjakan_tidak_wajib_alasan(): void
+    {
+        $this->pesanan->update(['status' => Pesanan::STATUS_DITERIMA]);
+
+        $this->catat(alasan: null)->assertOk();
+
+        $this->assertNull($this->detail()->alasan);
     }
 
     public function test_nota_hanya_berisi_sparepart_yang_disetujui(): void
