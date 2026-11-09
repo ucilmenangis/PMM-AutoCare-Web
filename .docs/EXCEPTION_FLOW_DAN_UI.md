@@ -1,6 +1,6 @@
 # Exception Flow dan Skala UI: pegangan menjawab dosen
 
-Diperbarui 31 Oktober 2026. Semua baris dicek ke kode (web `pmmauto-web`, aplikasi `pmmauto_mobile`). Setiap fitur baru menambah baris di sini dalam commit yang sama dengan fiturnya.
+Diperbarui 9 November 2026. Semua baris dicek ke kode (web `pmmauto-web`, aplikasi `pmmauto_mobile`). Setiap fitur baru menambah baris di sini dalam commit yang sama dengan fiturnya.
 
 Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditunda: alasan` (di luar lingkup, sudah disepakati).
 
@@ -43,6 +43,8 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Admin ingin menyelesaikan pesanan saat masih ada yang menunggu | Ditolak dengan pesan untuk menunggu atau membatalkan baris itu | ditangani |
 | Admin salah catat sparepart | Tombol Batal per baris; stok dikembalikan hanya bila sudah sempat berkurang | ditangani |
 | Jumlah tidak wajar | Maksimal 50 per pencatatan | ditangani |
+| Admin mencatat sparepart tambahan tanpa alasan | Ditolak server dengan pesan per kolom, walau atribut `required` di browser dihapus; pelanggan selalu tahu kenapa sparepart perlu diganti (`PersetujuanSparepartTest`, dilihat di browser 9 Nov) | ditangani |
+| Sparepart sudah diputuskan saat layar persetujuan dibuka (tautan lama, dua HP) | Layar 08 menampilkan "Sparepart ini sudah diputuskan" tanpa tombol Tolak dan Setuju | ditangani |
 | Pelanggan tidak membuka aplikasi | Notifikasi hanya lewat polling (belum push), jadi batas waktu di atas yang mencegah pesanan macet | ditunda: push notification di luar lingkup |
 
 ### Mekanik
@@ -128,3 +130,5 @@ Setiap daftar di atas punya keadaan kosong, gagal muat, dan sedang memuat.
 | Lupa password lewat admin | Browser dan emulator, 4 Nov | Admin mengisi Password Baru untuk akun uji: 6 karakter ditolak browser, 11 karakter tersimpan dengan pesan "Password baru berlaku"; token lama 401; di aplikasi dialog "Lupa password?" mengarahkan ke admin, password lama "Email atau password salah", password baru masuk ke Beranda |
 | Plat akun lain | Emulator, APK rilis, 4 Nov | Rian menambah N 4321 EF milik Siti, ditolak "Plat N 4321 EF sudah terdaftar di akun pelanggan lain. Periksa kembali plat nomornya." utuh dua baris |
 | Dialog keluar form Pesan Servis | Emulator, 31 Okt | Tanpa isian langsung keluar, dengan keluhan memunculkan dialog dari tombol layar dan tombol sistem; "Lanjut mengisi" mempertahankan isian, "Keluar" kembali ke beranda |
+| Layar persetujuan (desain 08) | Emulator dan browser, 9 Nov | Admin catat Busi dengan alasan; detail di aplikasi menampilkan kartu kuning dan tombol "Lihat dan putuskan"; layar 08 menampilkan pemeriksa, alasan, batas jawab, estimasi Rp 535.000 + Rp 75.000 = Rp 610.000; Setuju kembali ke detail dengan pesan "disetujui", total 610.000, stok 30 jadi 29 |
+| Nota (desain 09) dan unduh PDF | Emulator, APK rilis, 9 Nov | Satu kartu nota: logo, Lunas, kode, pelanggan, mobil, mekanik, waktu selesai, rincian, total, kotak Dibayar dan Metode. Unduh Nota PDF membuka lembar bagikan `nota-PMM-20260918-001.pdf`; pratinjau cetak isinya sama dengan layar |

@@ -891,6 +891,8 @@ Rincian nota digital (jasa + sparepart yang disetujui + total + status pembayara
     "status": "selesai",
     "tanggal_slot": "2026-09-18",
     "waktu_selesai": "2026-09-18T03:10:00Z",
+    "nama_pelanggan": "Budi Santoso",
+    "nama_mekanik": "Joko Susilo",
     "mobil": { "plat_nomor": "N 5678 CD", "merk": "Honda", "tipe": "Brio" },
     "detail_layanan": [
       { "nama_layanan": "Ganti Oli Mesin", "jumlah": 1, "harga_jasa": 150000.00, "subtotal": 150000.00 }
@@ -923,6 +925,8 @@ Error: `NOT_FOUND` (404), `FORBIDDEN` (403).
 `waktu_selesai` (UTC) adalah kapan servis ditandai selesai, dibaca dari riwayat status `selesai`. Tanggal di nota memakai nilai ini, bukan `tanggal_slot`: mobil bisa dikerjakan di luar jadwal, dan pesanan walk-in tidak punya slot (`tanggal_slot` bernilai `null`).
 
 ### 8.2 Persetujuan sparepart tambahan
+
+Sparepart yang dicatat saat `dikerjakan` membawa `alasan` (teks dari bengkel, wajib diisi admin, contoh "Elektroda busi sudah aus."); baris lama dan sparepart yang dicatat sebelum dikerjakan berisi `null`. Aplikasi menampilkannya di layar persetujuan (desain layar 08).
 
 `POST /api/v1/pesanan/{id}/sparepart/{id_detail}/setujui` dan `POST /api/v1/pesanan/{id}/sparepart/{id_detail}/tolak`
 
@@ -1006,3 +1010,4 @@ Berikut hal yang belum terkunci dan perlu keputusan (mungkin dari dosen/tim). Ja
 | 2026-10-31 | Nota mengirim `waktu_selesai` (§ 8.1). Deadline yang ditetapkan saat pesanan diterima dihitung dari jam mulai slot bila slot masih nanti, atau dari sekarang bila slot sudah mulai atau tanpa slot; `target_selesai_at` tidak lagi bisa jatuh sebelum mobil datang. |
 | 2026-10-31 | Pesan plat duplikat membedakan akun sendiri dan akun lain (§ 3.2); mobil bekas dipindah admin di panel web, pesanan lama tetap milik pemilik lama. Lupa password ditangani admin (password sementara, semua token dicabut), bukan lewat email. |
 | 2026-11-04 | Pindah pemilik mobil dihapus; pesan plat milik akun lain tidak lagi menyebut pindah pemilik (§ 3.2). Pelanggan yang lupa password menghubungi admin, yang mengisi password baru di panel web; semua token lama dicabut, tanpa email. |
+| 2026-11-09 | Sparepart tambahan membawa `alasan` dari bengkel (§ 8.2). Nota mengirim `nama_pelanggan` dan `nama_mekanik` (tim aktif, penanggung jawab lebih dulu) untuk layar nota desain 09 (§ 8.1). |
