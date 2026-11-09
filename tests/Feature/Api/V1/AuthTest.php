@@ -19,7 +19,7 @@ class AuthTest extends TestCase
             'email' => 'budi@example.com',
             'password' => 'rahasia123',
             'no_hp' => '081234567890',
-            'alamat' => 'Jl. Melati No. 12, Malang',
+            'alamat' => 'Jl. Melati No. 12',
         ]);
 
         $response->assertCreated()

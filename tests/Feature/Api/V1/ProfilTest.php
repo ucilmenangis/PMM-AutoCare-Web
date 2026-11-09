@@ -30,7 +30,7 @@ class ProfilTest extends TestCase
         $this->user->pelanggan->update([
             'nama' => 'Budi Santoso',
             'no_hp' => '081234567890',
-            'alamat' => 'Jl. Melati No. 12, Malang',
+            'alamat' => 'Jl. Melati No. 12',
         ]);
     }
 
@@ -64,7 +64,7 @@ class ProfilTest extends TestCase
                 'nama' => 'Budi Santosa',
                 'email' => 'budi.baru@example.com',
                 'no_hp' => '081298765432',
-                'alamat' => 'Jl. Anggrek No. 3, Malang',
+                'alamat' => 'Jl. Anggrek No. 3',
             ])
             ->assertOk()
             ->assertJsonPath('message', 'Profil diperbarui')

@@ -51,7 +51,7 @@ class PelangganTest extends TestCase
             'nama' => 'Siti Aminah Putri',
             'email' => 'siti.putri@example.com',
             'no_hp' => '0812 9876 5400',
-            'alamat' => 'Jl. Anggrek No. 3, Malang',
+            'alamat' => 'Jl. Anggrek No. 3',
             ...$ganti,
         ]);
     }
@@ -104,7 +104,7 @@ class PelangganTest extends TestCase
         $siti = $this->siti->fresh('user');
         $this->assertSame('Siti Aminah Putri', $siti->nama);
         $this->assertSame('081298765400', $siti->no_hp);
-        $this->assertSame('Jl. Anggrek No. 3, Malang', $siti->alamat);
+        $this->assertSame('Jl. Anggrek No. 3', $siti->alamat);
         $this->assertSame('Siti Aminah Putri', $siti->user->name);
         $this->assertSame('siti.putri@example.com', $siti->user->email);
         $this->assertSame('081298765400', $siti->user->no_hp);

@@ -142,7 +142,7 @@ Contoh request:
   "email": "budi@example.com",
   "password": "rahasia123",
   "no_hp": "081234567890",
-  "alamat": "Jl. Melati No. 12, Malang"
+  "alamat": "Jl. Melati No. 12"
 }
 ```
 `password` wajib minimal 8 dan maksimal 72 byte UTF-8. Nilai password baru
@@ -162,7 +162,7 @@ Contoh response (sukses — langsung mengembalikan token):
       "nama": "Budi Santoso",
       "email": "budi@example.com",
       "no_hp": "081234567890",
-      "alamat": "Jl. Melati No. 12, Malang"
+      "alamat": "Jl. Melati No. 12"
     }
   }
 }
@@ -209,7 +209,7 @@ Contoh response pelanggan:
       "nama": "Budi Santoso",
       "email": "budi@example.com",
       "no_hp": "081234567890",
-      "alamat": "Jl. Melati No. 12, Malang"
+      "alamat": "Jl. Melati No. 12"
     }
   }
 }
@@ -268,7 +268,7 @@ Revoke token yang dipakai.
     "nama": "Budi Santoso",
     "email": "budi@example.com",
     "no_hp": "081234567890",
-    "alamat": "Jl. Melati No. 12, Malang",
+    "alamat": "Jl. Melati No. 12",
     "jumlah_mobil": 2
   }
 }
@@ -285,7 +285,7 @@ Revoke token yang dipakai.
   "nama": "Budi Santosa",
   "email": "budi.baru@example.com",
   "no_hp": "081298765432",
-  "alamat": "Jl. Anggrek No. 3, Malang",
+  "alamat": "Jl. Anggrek No. 3",
   "password": "rahasiaBaru123"
 }
 ```
@@ -300,7 +300,7 @@ Revoke token yang dipakai.
     "nama": "Budi Santosa",
     "email": "budi.baru@example.com",
     "no_hp": "081298765432",
-    "alamat": "Jl. Anggrek No. 3, Malang"
+    "alamat": "Jl. Anggrek No. 3"
   }
 }
 ```

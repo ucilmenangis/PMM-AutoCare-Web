@@ -44,9 +44,9 @@ class UserSeeder extends Seeder
 
         // Pelanggan demo, kredensial dipakai untuk mencoba aplikasi mobile.
         $pelanggan = [
-            ['Budi Santoso', 'budi@example.com', '081234567890', 'Jl. Melati No. 12, Malang'],
-            ['Siti Aminah', 'siti@example.com', '081298765432', 'Jl. Anggrek No. 3, Malang'],
-            ['Rian Pratama', 'rian@example.com', '081377788899', 'Jl. Soekarno Hatta No. 88, Malang'],
+            ['Budi Santoso', 'budi@example.com', '081234567890', 'Jl. Melati No. 12'],
+            ['Siti Aminah', 'siti@example.com', '081298765432', 'Jl. Anggrek No. 3'],
+            ['Rian Pratama', 'rian@example.com', '081377788899', 'Jl. Soekarno Hatta No. 88'],
         ];
 
         foreach ($pelanggan as [$nama, $email, $noHp, $alamat]) {
