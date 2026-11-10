@@ -116,6 +116,8 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | E19 | Plat sudah dipakai akun lain | Akun baru menambah N 4321 EF (milik Siti) di aplikasi | Ditolak: "Plat N 4321 EF sudah terdaftar di akun pelanggan lain. Periksa kembali plat nomornya." Mobil berganti pemilik ditunda (lihat bagian 4) |
 | E20 | Admin mengelola akun pelanggan | Menu Pelanggan: Ubah Rian ke email Budi, lalu Hapus Budi | Email ditolak "Email ini sudah dipakai akun lain."; Hapus Budi nonaktif karena punya riwayat pesanan; akun tanpa pesanan bisa dihapus setelah konfirmasi; Password Baru diisi untuk pelanggan yang lupa |
 | E21 | Pelanggan menekan kembali saat mengisi Pesan Servis | Tulis keluhan, tekan kembali | "Keluar dari Pesan Servis?" dengan Lanjut mengisi dan Keluar; tanpa isian langsung keluar |
+| E22 | Mekanik menemukan pekerjaan lain saat dikerjakan | Detail pesanan Siti (dikerjakan): Catat Jasa Tambahan, pilih Balancing & Spooring, isi alasan, Kirim ke Pelanggan. Di aplikasi Siti: Lihat dan putuskan, lalu Setuju | Admin: baris "Menunggu persetujuan" dengan batas jawab, total belum berubah. Aplikasi: layar Persetujuan Tambahan dengan alasan dan estimasi baru; setelah Setuju total bertambah Rp 250.000. Alasan kosong ditolak |
+| E23 | Harga layanan naik | Menu Layanan: Edit Ganti Oli Mesin, ubah harga; coba Hapus layanan yang sudah dipesan | Harga baru tersimpan; nota lama tetap harga lama; Hapus nonaktif, yang bisa hanya Nonaktifkan |
 
 ## 4. Pertanyaan dosen yang mungkin muncul
 
@@ -137,7 +139,8 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | Kenapa waktu disimpan UTC? | Supaya jam HP yang salah tidak memengaruhi data; tampilan dikonversi ke WIB, hitung mundur memakai jam server | Detail pesanan |
 | Notifikasinya real time? | Notifikasi dibaca saat aplikasi dibuka (polling); push notification di luar lingkup, karena itu setiap alur yang menunggu manusia punya batas waktu | `.docs/EXCEPTION_FLOW_DAN_UI.md` |
 | Pemilik bisa apa? | Melihat semua data dan laporan, tidak bisa mengubah | Langkah 11 |
-| Kenapa tidak bisa kelola layanan dan harga dari web? | Ditunda sesuai `.docs/PRD_FITUR_TERTUNDA.md`; master layanan diisi lewat seeder | |
+| Kenapa admin bisa kelola layanan dan harga? Pesanan lama berubah? | Menu Layanan: tambah, ubah, cari, nonaktifkan; hapus hanya yang belum pernah dipesan. Harga disalin ke rincian saat dipesan, jadi pesanan lama tidak berubah | E23 |
+| Mekanik menemukan kerusakan lain, langsung dikerjakan? | Tidak. Jasa atau sparepart tambahan menunggu persetujuan pelanggan maksimal 2 jam, lalu otomatis ditolak | E22, E1 |
 | Admin bisa mengelola data pelanggan? | Menu Pelanggan: cari dan 15 per halaman, ubah nama, email, HP, alamat; hapus hanya akun tanpa riwayat pesanan. Akun dibuat pelanggan sendiri dari aplikasi | E20 |
 | Pelanggan lupa password? | Pelanggan menghubungi admin; admin mengisi password baru di form Ubah Pelanggan dan sesi lama dicabut. Tidak memakai email karena butuh layanan pengirim dan hosting belum ditentukan | E20 |
 | Mobil dijual ke orang lain? | Belum ada alur pindah pemilik; plat yang sudah terdaftar di akun lain ditolak dengan pesan untuk memeriksa plat | E19 |

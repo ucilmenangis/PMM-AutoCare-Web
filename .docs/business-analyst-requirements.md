@@ -19,23 +19,22 @@ Keterangan status: ✅ = sudah dikerjakan, ⬜ = belum dikerjakan
 | ✅ | 10 | Kapasitas | Pemakaian sparepart sampai 999 per pesanan | "999 busi untuk 1 mobil?" | `CatatSparepartRequest:18` | Sedang |
 | ✅ | 11 | Kapasitas | Target deadline tanpa batas atas, tahun 2099 diterima | "Deadline 70 tahun lagi?" | `TerimaPesananRequest`, `RescheduleDeadlineRequest` | Rendah |
 | ✅ | 12 | Alur tidak tuntas | Pembayaran tidak ada; pesanan bisa selesai tanpa bayar; nota bisa dibuka di pesanan ditolak | "Bayarnya gimana?" | `NotaController`, route | Siapkan jawaban |
-| ⬜ | 13 | Alur tidak tuntas | Layanan dan harga tidak bisa dikelola dari web | "Kalau harga naik, ubahnya di mana?" | `routes/web.php` | Siapkan jawaban |
+| ✅ | 13 | Alur tidak tuntas | Layanan dan harga tidak bisa dikelola dari web | "Kalau harga naik, ubahnya di mana?" | `routes/web.php` | Siapkan jawaban |
 | ✅ | 14 | Alur tidak tuntas | Tidak ada alih tugas mekanik, padahal pesan error menyuruh "alihkan" | "Mekanik sakit, mobilnya gimana?" | `MekanikController@destroy` | Siapkan jawaban |
 | ✅ | 15 | Alur tidak tuntas | Mekanik yang masih bertugas bisa dinonaktifkan | "Mekanik nonaktif tapi masih kerja?" | `MekanikController@toggle` | Tinggi |
-| ⬜ | 16 | Alur tidak tuntas | Tabel keluhan tambahan ada, tapi fiturnya tidak ada | "Tabel ini dipakai di mana?" | `tb_keluhan_tambahan` | Rendah |
+| ✅ | 16 | Alur tidak tuntas | Tabel keluhan tambahan ada, tapi fiturnya tidak ada | "Tabel ini dipakai di mana?" | `tb_keluhan_tambahan` | Rendah |
 | ✅ | 17 | Alur tidak tuntas | Admin tidak bisa melihat daftar pelanggan dan mobil di web | "Admin cari data pelanggan di mana?" | `routes/web.php` | Sedang |
 | ✅ | 18 | Validitas data | No HP pelanggan tidak divalidasi ("abc" diterima), tidak konsisten dengan no HP mekanik | "No HP isinya huruf?" | `RegisterRequest`, `UpdateProfilRequest` | Sedang |
-| ⬜ | 19 | Validitas data | Format plat bebas; edit plat ikut mengubah nota lama | "Nota lama kok platnya berubah?" | `StoreMobilRequest`, `UpdateMobilRequest` | Sedang |
+| ✅ | 19 | Validitas data | Format plat bebas; edit plat ikut mengubah nota lama | "Nota lama kok platnya berubah?" | `StoreMobilRequest`, `UpdateMobilRequest` | Sedang |
 | ✅ | 20 | Kualitas | CRUD mekanik dan sparepart web tidak punya test | "Buktinya fitur ini jalan?" | `tests/Feature/Admin/` | Rendah |
 
 ## Ringkasan Progres
 
 - Total temuan: 20
-- Sudah dikerjakan: **17**
-- Sengaja tidak dikerjakan, cukup siapkan jawaban: **1** (no 13)
-- Belum tuntas: **2** (no 16, 19)
+- Sudah dikerjakan: **20**
+- Belum tuntas: **0**
 
-### Bukti per temuan (dicek 2026-11-09)
+### Bukti per temuan (dicek 2026-11-11)
 
 | No | Keadaan | Bukti di kode |
 |---:|---------|---------------|
@@ -51,13 +50,13 @@ Keterangan status: ✅ = sudah dikerjakan, ⬜ = belum dikerjakan
 | 10 | Pemakaian sparepart maksimal 50 per pencatatan | `Sparepart::JUMLAH_PAKAI_MAKS`, `GerbangStatusRincianTest` |
 | 11 | Target deadline maksimal 30 hari ke depan | `DeadlineService::TARGET_MAKS_HARI`, `RescheduleTest` |
 | 12 | Admin mencatat pembayaran lunas setelah pesanan selesai (bayar di bengkel, tanpa payment gateway); nota menampilkan Lunas atau Belum dibayar; aplikasi hanya membuka nota untuk pesanan selesai | `PembayaranController`, `PembayaranTest`, `nota_detail_bagian.dart` |
-| 13 | **Ditunda.** Layanan dan harga diisi lewat seeder. Jawaban ke dosen: di luar lingkup sesuai `.docs/PRD_FITUR_TERTUNDA.md` | `JenisLayananSeeder` |
+| 13 | Menu Layanan di web: tambah, ubah, cari, 15 per halaman, nonaktifkan; hapus hanya bila belum pernah dipesan. Harga baru tidak mengubah pesanan lama karena harga disalin ke rincian. Pemilik hanya melihat | `LayananController`, `LayananTest` |
 | 14 | Ganti Penanggung Jawab untuk mekanik yang sakit atau dipindah; pembantu bisa dilepas | `PenugasanMekanikService::gantiPenanggungJawab`, `MekanikPenugasanTest` |
 | 15 | Mekanik yang masih bertugas tidak bisa dinonaktifkan atau dihapus | `MekanikController::tolakNonaktifSaatBertugas`, `MasterDataCrudTest` |
-| 16 | **Belum tuntas.** `tb_keluhan_tambahan` ditampilkan di detail pesanan web, tapi tidak ada yang mengisinya. Jawaban ke dosen: tabel dari rancangan awal; temuan mekanik sekarang dicatat sebagai sparepart tambahan beserta alasannya, yang harus disetujui pelanggan | `detail-ringkasan.blade.php` |
+| 16 | `tb_keluhan_tambahan` dihapus (tidak pernah diisi). Temuan mekanik dicatat sebagai jasa atau sparepart tambahan beserta alasannya, yang harus disetujui pelanggan sebelum masuk tagihan | `PersetujuanTambahanService`, `PersetujuanJasaTest`, `PersetujuanSparepartTest` |
 | 17 | Menu Pelanggan: lihat, cari, ubah, hapus data akun; kendaraan hanya ditampilkan | `PelangganController`, `PelangganTest` |
 | 18 | No HP pelanggan 10 sampai 13 angka, sama dengan mekanik | `ValidasiNama::ATURAN_NO_HP` di `RegisterRequest`, `UpdateProfilRequest` |
-| 19 | **Sebagian.** Format plat dirapikan dan dicek (`N 1234 AB`), plat dikunci selama ada pesanan aktif. Plat mobil yang hanya punya riwayat selesai masih bisa diubah, dan nota lama ikut menampilkan plat baru karena nota membaca data mobil | `ValidasiNama::normalkanPlat`, `MobilController::pastikanPlatBolehDiubah` |
+| 19 | Format plat dirapikan dan dicek (`N 1234 AB`), plat dikunci selama ada pesanan aktif. Pesanan menyimpan salinan plat, merk, dan tipe, jadi nota dan riwayat lama tetap menampilkan plat saat servis | `ValidasiNama::normalkanPlat`, `Pesanan::kendaraan()`, `MobilTest` |
 | 20 | Test CRUD mekanik dan sparepart | `MasterDataCrudTest` (7 test), `MekanikMultiKeahlianTest` |
 
-*Terakhir diperbarui: 2026-11-09*
+*Terakhir diperbarui: 2026-11-11*

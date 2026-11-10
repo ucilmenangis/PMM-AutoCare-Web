@@ -160,35 +160,33 @@ Tabel/titik kode berikut benar-benar ada sekarang:
 
 ### 2.4 Gaps yang benar-benar masih ada
 
-- Payment endpoint pelanggan/admin belum dibangun; resource pembayaran masih
-  dapat mengembalikan `null`.
-- Password hashing/check, bcrypt/Argon2 verification, 72-byte UTF-8 boundary,
-  and idempotent legacy backfill are implemented. Remaining security work is
-  owner provisioning, password reset/recovery, token expiry/revoke, and offboarding.
+Dicek ulang ke kode 11 November 2026.
+
+- Tidak ada payment gateway. Admin mencatat pembayaran lunas di bengkel
+  (`PembayaranController`); aplikasi hanya membaca status bayar di nota.
+- Sisa security: provisioning owner, reset password staf, revoke token per device,
+  dan offboarding (lihat § 8.2). Token aplikasi sudah kedaluwarsa 30 hari.
 - Timezone sekarang eksplisit: timestamp API deadline menerima offset/`Z`, disimpan
   UTC, ditampilkan web dalam `Asia/Jakarta`, dan dashboard mengubah hari WIB ke
   batas UTC; kolom DATE slot tetap difilter dengan tanggal bisnis.
-- Test coverage untuk deadline, reschedule route, role authorization, dashboard,
-  report validation, password byte boundary, panel RBAC, login, dan timezone
-  boundary sudah ditambahkan. Payment, export backend, dan mobile cross-platform
-  test masih belum ada.
+- Export laporan dibuat di HP (XLSX/PDF); backend tidak membuat file.
 - Push FCM/WebSocket belum tersedia; polling adalah mekanisme yang ada.
 
 ### 2.5 Status matrix permintaan dan gap audit
 
 | Permintaan/area | Status saat ini | Bukti ringkas | Batasan yang wajib disebut |
 |---|---|---|---|
-| Automatic slot quota/provisioning | **PARTIAL** | Booking, cancel, reject mengubah `terisi` atomik dengan lock; admin membuat slot + menetapkan `kapasitas` | Tidak ada automatic slot generation atau kalkulasi kapasitas dari mekanik. |
+| Automatic slot quota/provisioning | **IMPLEMENTED** | `slot:buat-otomatis` membuat slot harian dari template jam kerja; kapasitas = jumlah mekanik aktif (`SlotJadwal::jumlahMekanikAktif`); booking, batal, tolak mengubah `terisi` dengan lock | Admin masih bisa mengubah kuota atau menutup slot. |
 | Strict past-slot cutoff | **IMPLEMENTED** | `SlotJadwal::scopeTersedia()` memakai `jam_mulai >` waktu bisnis + kuota; test boundary ada | Server authority; mobile hanya mirror/filter. |
 | Countdown/deadline/red threshold | **IMPLEMENTED** | Deadline columns, API, service countdown, admin UI, overdue query, and scheduler are present | Timestamp contract is UTC/offset; no payment dependency. |
 | Reschedule | **IMPLEMENTED** | Web/API routes, optimistic version, audit history, notification, and UTC persistence are tested | Deadline reschedule does not move appointment slots. |
-| Owner report API + mobile | **IMPLEMENTED** | Three API reports tested and mobile fetch/render wiring exists | Website owner report page remains outside this backend integration. |
+| Owner report API + mobile | **IMPLEMENTED** | Three API reports tested and mobile fetch/render wiring exists | Web dan API memakai `ReportService` yang sama. |
 | Customer dashboard API | **IMPLEMENTED** | `/api/v1/dashboard` is customer-role scoped and covered by `DashboardTest` | Owner/admin receive `FORBIDDEN`. |
-| Owner report website/backend export | **NOT IMPLEMENTED** | No owner report website route or backend file generator | Mobile XLSX/PDF remains local device export. |
+| Owner report website | **IMPLEMENTED** | `/admin/laporan` (`LaporanController`, `LaporanTest`) | Export file hanya di aplikasi (XLSX/PDF lokal), tidak ada export backend. |
 | Booking confirmation | **IMPLEMENTED** | Mobile CTA POST `pesanan`, success acknowledgement, invalidate, open history | This is acknowledgement, not approval. |
-| Security/password | **PARTIAL, residual controls** | Hash/check, bcrypt/Argon verification, 72-byte boundary, and legacy backfill are implemented | Owner provisioning, reset/recovery, token expiry/revoke, and offboarding remain; no claim of full production security |
+| Security/password | **PARTIAL, residual controls** | Hash/check, 72-byte boundary, login lockout, token 30 hari, password baru pelanggan dari admin mencabut token | Owner provisioning, reset password staf, revoke per device, dan offboarding belum ada. |
 | Timezone | **IMPLEMENTED (backend)** | Business date, UTC bounds, explicit API offset, UTC persistence, and WIB web display are covered | Mobile client must honor UTC payloads and timezone field. |
-| Tests/docs | **PARTIAL** | Backend integration contracts are tracked; payment/export/mobile cross-platform tests remain | Keep focused tests alongside future contract changes. |
+| Tests/docs | **PARTIAL** | Backend dan Flutter test mencakup alur utama, pembayaran, laporan, dan persetujuan tambahan | Belum ada test lintas platform otomatis; aplikasi dicek manual di emulator. |
 
 Status di tabel ini adalah status repository saat audit, bukan acceptance status untuk
 fitur PROPOSED. Semua implementasi baru tetap harus mengikuti label **PROPOSED** di
@@ -616,9 +614,10 @@ Baseline password sudah diimplementasikan:
 Sisa security production yang belum selesai:
 
 1. Provisioning owner yang aman, tanpa public registration/default credential.
-2. Password reset/recovery.
-3. Sanctum token expiration dan revoke policy untuk semua device/offboarding;
-   revoke current token saat logout sudah tersedia.
+2. Reset password staf (admin/pemilik). Pelanggan yang lupa password ditangani admin
+   lewat form Ubah Pelanggan; semua token lama dicabut, tanpa email (4 Nov 2026).
+3. Revoke token per device. Token aplikasi kedaluwarsa 30 hari dan dihapus harian
+   (`sanctum:prune-expired`); logout dan password baru dari admin mencabut token.
 4. Offboarding owner/role.
 
 PRD ini tidak menganggap security program production lengkap sebelum empat kontrol

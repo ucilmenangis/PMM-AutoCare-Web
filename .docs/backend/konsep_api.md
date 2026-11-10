@@ -220,6 +220,9 @@ masing-masing, serta `pelanggan: null` (bukan dihilangkan). Login memverifikasi
 hash bcrypt, Argon2id, atau Argon2i tanpa fallback plaintext. Role `admin` dan
 `pemilik` dapat memakai token untuk API deadline/report; role `pelanggan`
 memakai API mobile yang di-scope ke data sendiri.
+Token berlaku 30 hari (`SANCTUM_EXPIRATION_MINUTES`); setelah itu request membalas
+`UNAUTHENTICATED` (401) dan aplikasi meminta login ulang. Token kedaluwarsa dihapus
+harian oleh `sanctum:prune-expired`.
 
 Error (kredensial salah):
 
@@ -924,7 +927,7 @@ Error: `NOT_FOUND` (404), `FORBIDDEN` (403).
 
 `waktu_selesai` (UTC) adalah kapan servis ditandai selesai, dibaca dari riwayat status `selesai`. Tanggal di nota memakai nilai ini, bukan `tanggal_slot`: mobil bisa dikerjakan di luar jadwal, dan pesanan walk-in tidak punya slot (`tanggal_slot` bernilai `null`).
 
-### 8.2 Persetujuan sparepart tambahan
+### 8.2 Persetujuan jasa dan sparepart tambahan
 
 Sparepart yang dicatat saat `dikerjakan` membawa `alasan` (teks dari bengkel, wajib diisi admin, contoh "Elektroda busi sudah aus."); baris lama dan sparepart yang dicatat sebelum dikerjakan berisi `null`. Aplikasi menampilkannya di layar persetujuan (desain layar 08).
 
@@ -934,9 +937,13 @@ Sparepart yang dicatat saat `dikerjakan` membawa `alasan` (teks dari bengkel, wa
 |---|---|
 | Body | — |
 
-Sparepart yang dicatat admin saat pesanan `dikerjakan` muncul di `detail_sparepart` dengan `status_persetujuan: "menunggu"` dan belum masuk `total_biaya`. Pelanggan juga menerima notifikasi `jenis: "persetujuan_sparepart"`. Setujui mengurangi stok dan menambah total; tolak tidak mengubah keduanya. Admin tidak dapat menandai pesanan selesai selama masih ada yang menunggu.
+Sparepart yang dicatat admin saat pesanan `dikerjakan` muncul di `detail_sparepart` dengan `status_persetujuan: "menunggu"` dan belum masuk `total_biaya`. Pelanggan juga menerima notifikasi `jenis: "persetujuan_sparepart"`. Setujui mengurangi stok dan menambah total; tolak tidak mengubah keduanya. Admin tidak dapat menandai pesanan selesai selama masih ada jasa atau sparepart yang menunggu.
 
-Batas waktu: setiap baris menunggu membawa `batas_jawab_at` (UTC, 120 menit setelah dicatat, `PERSETUJUAN_BATAS_MENIT`). Satu jam setelah dicatat (`PERSETUJUAN_PENGINGAT_MENIT`) pelanggan menerima satu notifikasi pengingat. Lewat batas, command `sparepart:kedaluwarsa` (tiap 5 menit) mengubahnya menjadi `ditolak` dengan `ditolak_otomatis: true`; jawaban yang datang setelah batas juga langsung ditolak otomatis tanpa menunggu scheduler.
+Batas waktu: setiap baris menunggu membawa `batas_jawab_at` (UTC, 120 menit setelah dicatat, `PERSETUJUAN_BATAS_MENIT`). Satu jam setelah dicatat (`PERSETUJUAN_PENGINGAT_MENIT`) pelanggan menerima satu notifikasi pengingat. Lewat batas, command `persetujuan:kedaluwarsa` (tiap 5 menit) mengubahnya menjadi `ditolak` dengan `ditolak_otomatis: true`; jawaban yang datang setelah batas juga langsung ditolak otomatis tanpa menunggu scheduler. Aturan ini sama untuk jasa dan sparepart.
+
+`POST /api/v1/pesanan/{id}/layanan/{id_detail}/setujui` dan `POST /api/v1/pesanan/{id}/layanan/{id_detail}/tolak`
+
+Jasa yang ditambahkan admin saat `dikerjakan` (wajib dengan `alasan`) muncul di `detail_layanan` dengan `status_persetujuan: "menunggu"`, `batas_jawab_at`, `ditolak_otomatis`, dan `alasan`; notifikasinya `jenis: "persetujuan_jasa"`. Layanan yang dipilih saat booking atau sebelum dikerjakan langsung `disetujui`. Setujui menambah `total_biaya`; nota hanya memuat jasa yang disetujui. Error sama dengan sparepart, tanpa `STOK_TIDAK_CUKUP`.
 
 ```json
 // HTTP 200
@@ -1011,3 +1018,4 @@ Berikut hal yang belum terkunci dan perlu keputusan (mungkin dari dosen/tim). Ja
 | 2026-10-31 | Pesan plat duplikat membedakan akun sendiri dan akun lain (§ 3.2); mobil bekas dipindah admin di panel web, pesanan lama tetap milik pemilik lama. Lupa password ditangani admin (password sementara, semua token dicabut), bukan lewat email. |
 | 2026-11-04 | Pindah pemilik mobil dihapus; pesan plat milik akun lain tidak lagi menyebut pindah pemilik (§ 3.2). Pelanggan yang lupa password menghubungi admin, yang mengisi password baru di panel web; semua token lama dicabut, tanpa email. |
 | 2026-11-09 | Sparepart tambahan membawa `alasan` dari bengkel (§ 8.2). Nota mengirim `nama_pelanggan` dan `nama_mekanik` (tim aktif, penanggung jawab lebih dulu) untuk layar nota desain 09 (§ 8.1). |
+| 2026-11-11 | Token aplikasi berlaku 30 hari (§ 2.2). Pesanan menyimpan salinan `plat_nomor`, `merk`, `tipe` saat dibuat, jadi nota dan riwayat lama tidak ikut berubah saat mobil diubah; pesanan yang masih berjalan ikut data mobil terbaru. Jasa tambahan saat `dikerjakan` menunggu persetujuan pelanggan seperti sparepart (§ 8.2, endpoint `layanan/{id_detail}/setujui\|tolak`, command `persetujuan:kedaluwarsa`). |

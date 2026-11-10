@@ -1,11 +1,11 @@
 # Claude Handoff: pmmauto-web
 
-Diperbarui 30 Oktober 2026. Dicek langsung ke kode.
+Diperbarui 11 November 2026. Dicek langsung ke kode.
 
 ## Keadaan
 
 - Branch kerja: `main`, commit langsung ke `main`. Push dilakukan ucil sendiri.
-- Test: `php artisan test --compact` lulus 435 test (SQLite in-memory).
+- Test: `php artisan test --compact` lulus 499 test (SQLite in-memory).
 - Aplikasi mobile ada di `../pmmauto_mobile`, handoff-nya di `HANDOFF.md` repo itu.
 
 ## Baca dulu
@@ -55,15 +55,25 @@ Diperbarui 30 Oktober 2026. Dicek langsung ke kode.
 - Nota API menambah `nama_pelanggan` dan `nama_mekanik` (`Pesanan::namaTimMekanik()`) untuk layar nota desain 09.
 - `.docs/business-analyst-requirements.md` dicek ulang ke kode: 17 dari 20 temuan selesai.
 
+## Perubahan 11 November 2026
+
+- Token aplikasi berlaku 30 hari (`config/sanctum.php`, `SANCTUM_EXPIRATION_MINUTES`); `sanctum:prune-expired` harian di `routes/console.php`.
+- Pesanan menyimpan salinan `plat_nomor`, `merk`, `tipe` (migration `2026_11_10_164306`, diisi dari mobil untuk baris lama). `Pesanan::kendaraan()` dipakai semua tampilan; pesanan yang masih berjalan ikut diperbarui saat mobil diubah (`Mobil::booted`), yang sudah selesai tidak.
+- Menu Layanan (`LayananController`, `resources/views/layanan/`): tambah, ubah, cari, 15 per halaman, nonaktifkan, hapus hanya yang belum pernah dipesan; pemilik hanya melihat. Kategori dipilih dari keahlian mekanik (`MekanikKeahlian::kosakata()`) ditambah "perawatan rutin" dan kategori lama.
+- Jasa tambahan saat `dikerjakan` menunggu persetujuan pelanggan seperti sparepart. Kolom persetujuan di `tb_detail_layanan` (migration `2026_11_10_164715`), aturan bersama di trait `MenungguPersetujuan` dan `PersetujuanTambahanService`; form dan Batal di `JasaTambahanController`; API `layanan/{id_detail}/setujui|tolak`. Command `sparepart:kedaluwarsa` diganti `persetujuan:kedaluwarsa` untuk keduanya.
+- `tb_keluhan_tambahan` dihapus (migration `2026_11_10_165532`); tidak pernah diisi.
+- Sidebar Filter Status di halaman detail dan buat pesanan dulu selalu 0; jumlahnya sekarang dari `Pesanan::jumlahPerStatus()`.
+- Semua 20 temuan BA selesai; `.docs/PRD_FITUR_TERTUNDA.md` § 2.4, 2.5, 8.2 dicek ulang ke kode.
+
 ## Migration
 
-Semua migration bersifat additive, kecuali satu. `2026_10_29_010313_add_status_persetujuan_to_tb_detail_sparepart_table`: baris lama otomatis `disetujui`. `2026_10_29_064727_add_peran_dan_dilepas_to_tb_pengerjaan_table`: baris lama menjadi penanggung jawab. `2026_10_30_070929_add_batas_jawab_to_tb_detail_sparepart_table`: kolom baru nullable. `2026_11_09_081815_add_alasan_to_tb_detail_sparepart_table`: kolom baru nullable, baris lama berisi `null`. `2026_10_31_061704_create_tb_pemindahan_mobil_table` membuat tabel yang dihapus lagi oleh `2026_11_04_072958_drop_tb_pemindahan_mobil_table` (fitur pindah pemilik dibatalkan); file pembuatnya sudah dihapus dari repo. `2026_10_31_000001_create_tb_mekanik_keahlian_table` menyalin `spesialis` ke tabel baru, lalu `2026_10_31_000002_drop_spesialis_from_tb_mekanik_table` **menghapus kolom** `spesialis`; rollback hanya mengembalikan keahlian pertama, jadi `mysqldump` wajib sebelum migrate. Di server: backup, lalu `php artisan migrate`. Jangan pernah `migrate:fresh` di database yang berisi data.
+Semua migration bersifat additive, kecuali dua. `2026_10_29_010313_add_status_persetujuan_to_tb_detail_sparepart_table`: baris lama otomatis `disetujui`. `2026_10_29_064727_add_peran_dan_dilepas_to_tb_pengerjaan_table`: baris lama menjadi penanggung jawab. `2026_10_30_070929_add_batas_jawab_to_tb_detail_sparepart_table`: kolom baru nullable. `2026_11_09_081815_add_alasan_to_tb_detail_sparepart_table`: kolom baru nullable, baris lama berisi `null`. `2026_11_10_164306_add_kendaraan_to_tb_pesanan_table`: salinan plat, merk, tipe diisi dari mobil. `2026_11_10_164715_add_persetujuan_to_tb_detail_layanan_table`: baris lama otomatis `disetujui`. `2026_11_10_165532_drop_tb_keluhan_tambahan_table` menghapus tabel yang tidak pernah diisi. `2026_10_31_061704_create_tb_pemindahan_mobil_table` membuat tabel yang dihapus lagi oleh `2026_11_04_072958_drop_tb_pemindahan_mobil_table` (fitur pindah pemilik dibatalkan); file pembuatnya sudah dihapus dari repo. `2026_10_31_000001_create_tb_mekanik_keahlian_table` menyalin `spesialis` ke tabel baru, lalu `2026_10_31_000002_drop_spesialis_from_tb_mekanik_table` **menghapus kolom** `spesialis`; rollback hanya mengembalikan keahlian pertama. Jangan pernah `migrate:fresh` di database yang berisi data.
 
 Per 1 November 2026 belum ada server sama sekali, dan database lokal hanya berisi data dummy (dikonfirmasi ucil), jadi migration di atas aman dijalankan tanpa backup. Aturan backup sebelum migrate berlaku begitu bengkel mulai memasukkan data asli.
 
 ## Jebakan
 
-- Total biaya, nota, dan laporan hanya menghitung sparepart `disetujui`. Kode baru yang menjumlah `detailSparepart` wajib memakai scope `disetujui()`.
+- Total biaya, nota, dan laporan hanya menghitung jasa dan sparepart `disetujui`. Kode baru yang menjumlah `detailLayanan` atau `detailSparepart` wajib memakai scope `disetujui()`.
 - `lockForUpdate()` tidak berefek di SQLite; uji kuota bersamaan di MySQL.
-- Scheduler wajib jalan di server (`schedule:run` tiap menit); tanpa itu persetujuan sparepart tidak pernah otomatis ditolak.
+- Scheduler wajib jalan di server (`schedule:run` tiap menit); tanpa itu persetujuan jasa dan sparepart tidak pernah otomatis ditolak.
 - Blade tidak bisa mem-parse `@json(...)` yang terpecah beberapa baris. Siapkan datanya di `@php` dulu.

@@ -1,6 +1,6 @@
 # Exception Flow dan Skala UI: pegangan menjawab dosen
 
-Diperbarui 9 November 2026. Semua baris dicek ke kode (web `pmmauto-web`, aplikasi `pmmauto_mobile`). Setiap fitur baru menambah baris di sini dalam commit yang sama dengan fiturnya.
+Diperbarui 11 November 2026. Semua baris dicek ke kode (web `pmmauto-web`, aplikasi `pmmauto_mobile`). Setiap fitur baru menambah baris di sini dalam commit yang sama dengan fiturnya.
 
 Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditunda: alasan` (di luar lingkup, sudah disepakati).
 
@@ -32,11 +32,11 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Pemilik (hanya baca) membuka halaman Pelanggan | Tombol Ubah dan Hapus tidak tampil; request langsung 403 | ditangani (`PelangganTest`, dilihat di browser 4 Nov) |
 | Daftar akun: nomor HP berisi huruf, email sudah terdaftar | Huruf langsung dibuang saat diketik dan pesan "Nomor HP harus 10 sampai 13 angka."; email terdaftar ditolak per kolom | ditangani (dilihat di emulator 31 Okt) |
 
-### Sparepart tambahan saat dikerjakan
+### Jasa dan sparepart tambahan saat dikerjakan
 
 | Skenario | Perilaku sistem | Status |
 |---|---|---|
-| Pelanggan tidak menjawab persetujuan | Pengingat sekali setelah 60 menit, lalu otomatis ditolak setelah 120 menit (`sparepart:kedaluwarsa` tiap 5 menit). Stok dan total tidak berubah. Admin melihat label "Ditolak otomatis (tidak dijawab)" | ditangani |
+| Pelanggan tidak menjawab persetujuan | Pengingat sekali setelah 60 menit, lalu otomatis ditolak setelah 120 menit (`persetujuan:kedaluwarsa` tiap 5 menit, untuk jasa dan sparepart). Stok dan total tidak berubah. Admin melihat label "Ditolak otomatis (tidak dijawab)" | ditangani (`PersetujuanJasaTest`, `PersetujuanSparepartTest`) |
 | Pelanggan menjawab setelah batas waktu | Langsung ditolak otomatis, pesan `PERSETUJUAN_KEDALUWARSA`, kartu hilang dari aplikasi | ditangani |
 | Stok habis sebelum pelanggan setuju | Ditolak `STOK_TIDAK_CUKUP`, total tidak berubah | ditangani |
 | Pelanggan menekan dua kali atau berubah pikiran | Jawaban kedua ditolak `PERSETUJUAN_SUDAH_DIPUTUSKAN` | ditangani |
@@ -45,6 +45,8 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Jumlah tidak wajar | Maksimal 50 per pencatatan | ditangani |
 | Admin mencatat sparepart tambahan tanpa alasan | Ditolak server dengan pesan per kolom, walau atribut `required` di browser dihapus; pelanggan selalu tahu kenapa sparepart perlu diganti (`PersetujuanSparepartTest`, dilihat di browser 9 Nov) | ditangani |
 | Sparepart sudah diputuskan saat layar persetujuan dibuka (tautan lama, dua HP) | Layar 08 menampilkan "Sparepart ini sudah diputuskan" tanpa tombol Tolak dan Setuju | ditangani |
+| Admin menambah jasa saat pesanan dikerjakan | Jasa wajib dengan alasan, masuk sebagai "Menunggu persetujuan", tidak masuk total sampai disetujui; jasa yang sudah ada di pesanan tidak bisa dipilih lagi | ditangani (`PersetujuanJasaTest`, dilihat di browser 11 Nov) |
+| Jasa tambahan ditolak pelanggan | Tidak dikerjakan, tidak ditagihkan, tidak muncul di nota | ditangani (dilihat di emulator 11 Nov) |
 | Pelanggan tidak membuka aplikasi | Notifikasi hanya lewat polling (belum push), jadi batas waktu di atas yang mencegah pesanan macet | ditunda: push notification di luar lingkup |
 
 ### Mekanik
@@ -83,6 +85,13 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Laporan: filter tanggal tidak valid, masa depan, atau lebih dari 366 hari | Pesan tampil di halaman yang sama dengan periode bawaan, tanpa redirect (dulu bisa redirect loop saat dibuka ulang); 366 hari tepat diterima, sama dengan API | ditangani (`LaporanTest`, `ReportTest`) |
 | Laporan: pesanan selesai tapi belum dibayar | Bukan pendapatan; pendapatan hanya dari pembayaran lunas pada tanggal bayarnya | ditangani (`LaporanTest`, `ReportTest`) |
 | Laporan: satu mobil dikerjakan tim 2 sampai 3 mekanik | Dihitung satu pesanan mulai dikerjakan | ditangani (`LaporanTest`, `ReportTest`) |
+| Admin mengubah harga layanan | Pesanan lama tetap memakai harga saat dipesan | ditangani (`LayananTest`) |
+| Admin menghapus layanan yang sudah pernah dipesan | Ditolak; layanan bisa dinonaktifkan supaya tidak ditawarkan lagi | ditangani (`LayananTest`, dilihat di browser 11 Nov) |
+| Nama layanan sama beda huruf atau spasi ("SERVIS  rem") | Ditolak dengan pesan "Nama ini sudah terdaftar" | ditangani |
+| Pelanggan memesan layanan yang dinonaktifkan | Tidak muncul di aplikasi; request langsung ditolak 422 | ditangani (`LayananTest`) |
+| Pelanggan mengubah plat setelah servis selesai | Nota dan riwayat lama tetap menampilkan plat saat servis (salinan di pesanan) | ditangani (`MobilTest`) |
+| Token aplikasi tidak dipakai lama | Token berlaku 30 hari, lalu aplikasi meminta login ulang | ditangani (`AuthTest`) |
+| Sidebar Filter Status di halaman detail dan buat pesanan | Dulu selalu tertulis 0; sekarang dihitung dari data | ditangani (`PesananCrudTest`) |
 
 ## 2. Skala UI
 
@@ -91,6 +100,8 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Pilih pelanggan (buat pesanan, web) | Ratusan, terus bertambah | Dropdown dengan kotak cari | Dicari dengan nama, no HP, atau plat, tanpa scroll |
 | Pilih sparepart (catat pemakaian, web) | Puluhan sampai ratusan | Dropdown dengan kotak cari, menampilkan harga dan stok | Pola sama dengan pilih pelanggan |
 | Master sparepart (web) | Puluhan sampai ratusan | Kotak cari dan 15 per halaman | Ringkasan stok tetap dihitung dari seluruh data |
+| Master layanan (web) | Belasan, bisa bertambah | Kotak cari dan 15 per halaman | Pola sama dengan master sparepart |
+| Pilih jasa tambahan (detail pesanan, web) | Belasan, bisa bertambah | Dropdown dengan kotak cari | Pola sama dengan pilih sparepart |
 | Daftar pesanan (web) | Terus bertambah | Filter status, cari, 15 per halaman | Data paling cepat tumbuh |
 | Antrean dashboard (web) | Puluhan per hari | 5 per halaman | Dashboard tetap ringkas |
 | Pilih slot (buat pesanan, web) | Sekitar 5 per hari, dibuka untuk hari berjalan | Select dikelompokkan per tanggal | Jumlahnya kecil dan terbatas oleh jadwal harian |
@@ -132,3 +143,5 @@ Setiap daftar di atas punya keadaan kosong, gagal muat, dan sedang memuat.
 | Dialog keluar form Pesan Servis | Emulator, 31 Okt | Tanpa isian langsung keluar, dengan keluhan memunculkan dialog dari tombol layar dan tombol sistem; "Lanjut mengisi" mempertahankan isian, "Keluar" kembali ke beranda |
 | Layar persetujuan (desain 08) | Emulator dan browser, 9 Nov | Admin catat Busi dengan alasan; detail di aplikasi menampilkan kartu kuning dan tombol "Lihat dan putuskan"; layar 08 menampilkan pemeriksa, alasan, batas jawab, estimasi Rp 535.000 + Rp 75.000 = Rp 610.000; Setuju kembali ke detail dengan pesan "disetujui", total 610.000, stok 30 jadi 29 |
 | Nota (desain 09) dan unduh PDF | Emulator, APK rilis, 9 Nov | Satu kartu nota: logo, Lunas, kode, pelanggan, mobil, mekanik, waktu selesai, rincian, total, kotak Dibayar dan Metode. Unduh Nota PDF membuka lembar bagikan `nota-PMM-20260918-001.pdf`; pratinjau cetak isinya sama dengan layar |
+| Menu Layanan | Browser, 11 Nov | Tambah dengan harga Rp 500 ditolak browser; tersimpan dengan spasi dirapikan; "SERVIS AC" ditolak sebagai nama ganda; ubah, nonaktifkan, hapus lewat tombol; halaman 2 dari 28 layanan dan 26 sparepart (data sementara, sudah dihapus) |
+| Jasa tambahan dan persetujuan | Browser dan emulator, APK rilis, 11 Nov | Alasan kosong ditolak server; Spooring masuk "Menunggu persetujuan", total tetap Rp 535.000; kartu aplikasi menampilkan jasa dan sparepart sekaligus; Setuju jasa menaikkan total jadi Rp 785.000; Tolak sparepart dan jasa tidak mengubah total |
