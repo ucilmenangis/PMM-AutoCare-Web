@@ -195,6 +195,22 @@ class AuthTest extends TestCase
             ->assertJsonPath('data.kode', 'UNAUTHENTICATED');
     }
 
+    /** Token aplikasi berlaku 30 hari; setelah itu pelanggan diminta masuk lagi. */
+    public function test_token_kedaluwarsa_setelah_30_hari(): void
+    {
+        $user = User::factory()->pelanggan()->create();
+        $token = $user->createToken('mobile')->plainTextToken;
+
+        $this->travel(29)->days();
+        $this->withHeader('Authorization', "Bearer {$token}")->getJson('/api/v1/profil')->assertOk();
+
+        $this->travel(2)->days();
+        $this->app['auth']->forgetGuards();
+        $this->withHeader('Authorization', "Bearer {$token}")->getJson('/api/v1/profil')
+            ->assertStatus(401)
+            ->assertJsonPath('data.kode', 'UNAUTHENTICATED');
+    }
+
     public function test_seeded_demo_password_remains_valid_after_hashing(): void
     {
         $this->seed(UserSeeder::class);

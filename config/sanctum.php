@@ -50,7 +50,8 @@ return [
     |
     */
 
-    'expiration' => null,
+    // Token aplikasi mobile berlaku 30 hari, setelah itu pelanggan masuk lagi.
+    'expiration' => (int) env('SANCTUM_EXPIRATION_MINUTES', 60 * 24 * 30),
 
     /*
     |--------------------------------------------------------------------------

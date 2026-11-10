@@ -34,3 +34,8 @@ Schedule::command('slot:buat-otomatis')
     ->dailyAt('00:00')
     ->timezone(config('app.business_timezone'))
     ->withoutOverlapping();
+
+/*
+ * Token aplikasi yang sudah lewat 30 hari dihapus dari database tiap hari.
+ */
+Schedule::command('sanctum:prune-expired --hours=24')->daily();
