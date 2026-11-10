@@ -37,7 +37,7 @@
             <tbody class="divide-y divide-slate-100 max-md:block max-md:divide-y-0 max-md:space-y-3">
                 @forelse ($pesanan as $p)
                     @php
-                        $mobil = $p->mobil;
+                        $mobil = $p->kendaraan();
                         $slot = $p->slot;
                         // Warna badge per status; 'dibatalkan' di luar alur konsep awal.
                         $badge = match ($p->status) {

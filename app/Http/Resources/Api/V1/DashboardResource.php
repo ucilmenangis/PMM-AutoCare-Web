@@ -33,9 +33,9 @@ class DashboardResource extends JsonResource
             'kode_pesanan' => $pesanan->kode_pesanan,
             'status' => $pesanan->status,
             'mobil' => [
-                'merk' => $pesanan->mobil->merk,
-                'tipe' => $pesanan->mobil->tipe,
-                'plat_nomor' => $pesanan->mobil->plat_nomor,
+                'merk' => $pesanan->kendaraan()->merk,
+                'tipe' => $pesanan->kendaraan()->tipe,
+                'plat_nomor' => $pesanan->kendaraan()->plat_nomor,
             ],
             'riwayat_status' => $pesanan->riwayatStatus->map(fn ($r) => [
                 'status' => $r->status,
@@ -52,9 +52,9 @@ class DashboardResource extends JsonResource
             'kode_pesanan' => $pesanan->kode_pesanan,
             'status' => $pesanan->status,
             'mobil' => [
-                'merk' => $pesanan->mobil->merk,
-                'tipe' => $pesanan->mobil->tipe,
-                'plat_nomor' => $pesanan->mobil->plat_nomor,
+                'merk' => $pesanan->kendaraan()->merk,
+                'tipe' => $pesanan->kendaraan()->tipe,
+                'plat_nomor' => $pesanan->kendaraan()->plat_nomor,
             ],
             'total_biaya' => (float) $pesanan->total_biaya,
             'waktu_pesan' => $pesanan->waktu_pesan?->copy()->utc()->toIso8601ZuluString(),

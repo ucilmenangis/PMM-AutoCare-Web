@@ -1,5 +1,5 @@
 @php
-    $mobil = $pesanan->mobil;
+    $mobil = $pesanan->kendaraan();
     $badge = match ($pesanan->status) {
         'menunggu' => ['bg-amber-50 text-amber-800 border-amber-200', 'bg-[#E5A919]'],
         'diterima' => ['bg-blue-50 text-blue-700 border-blue-200', 'bg-blue-500'],

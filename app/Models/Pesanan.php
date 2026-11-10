@@ -15,6 +15,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'kode_pesanan',
     'id_pelanggan',
     'id_mobil',
+    'plat_nomor',
+    'merk',
+    'tipe',
     'id_slot',
     'keluhan',
     'status',
@@ -77,6 +80,44 @@ class Pesanan extends Model
 
     protected $primaryKey = 'id_pesanan';
 
+    /** Salinan data mobil diisi saat pesanan dibuat atau mobilnya diganti admin. */
+    protected static function booted(): void
+    {
+        static::saving(function (Pesanan $pesanan): void {
+            if (! $pesanan->exists || $pesanan->isDirty('id_mobil')) {
+                $pesanan->salinKendaraan(Mobil::find($pesanan->id_mobil));
+            }
+        });
+    }
+
+    /** Salin plat, merk, dan tipe dari mobil ke pesanan ini (belum disimpan). */
+    public function salinKendaraan(?Mobil $mobil): void
+    {
+        if ($mobil !== null) {
+            $this->forceFill(['plat_nomor' => $mobil->plat_nomor, 'merk' => $mobil->merk, 'tipe' => $mobil->tipe]);
+        }
+    }
+
+    /**
+     * Mobil seperti saat servis: identitas dan tahun dari mobil, plat, merk, dan tipe
+     * dari salinan pesanan. Hanya untuk ditampilkan, jangan disimpan.
+     */
+    public function kendaraan(): ?Mobil
+    {
+        if ($this->plat_nomor === null) {
+            return $this->mobil;
+        }
+
+        return (new Mobil)->forceFill([
+            'id_mobil' => $this->id_mobil,
+            'id_pelanggan' => $this->mobil?->id_pelanggan,
+            'tahun' => $this->mobil?->tahun,
+            'plat_nomor' => $this->plat_nomor,
+            'merk' => $this->merk,
+            'tipe' => $this->tipe,
+        ]);
+    }
+
     protected function casts(): array
     {
         return [
@@ -112,6 +153,7 @@ class Pesanan extends Model
         return $query->where(function (Builder $sub) use ($kata) {
             $sub->where('kode_pesanan', 'like', "%{$kata}%")
                 ->orWhereHas('pelanggan', fn (Builder $p) => $p->where('nama', 'like', "%{$kata}%"))
+                ->orWhere('plat_nomor', 'like', "%{$kata}%")
                 ->orWhereHas('mobil', fn (Builder $m) => $m->where('plat_nomor', 'like', "%{$kata}%"));
         });
     }

@@ -21,6 +21,17 @@ class Mobil extends Model
         ];
     }
 
+    /** Pesanan yang masih berjalan ikut data mobil terbaru; pesanan lama tetap. */
+    protected static function booted(): void
+    {
+        static::updated(function (Mobil $mobil): void {
+            if ($mobil->wasChanged(['plat_nomor', 'merk', 'tipe'])) {
+                $mobil->pesanan()->whereIn('status', Pesanan::STATUS_AKTIF)
+                    ->update(['plat_nomor' => $mobil->plat_nomor, 'merk' => $mobil->merk, 'tipe' => $mobil->tipe]);
+            }
+        });
+    }
+
     public function pelanggan(): BelongsTo
     {
         return $this->belongsTo(Pelanggan::class, 'id_pelanggan', 'id_pelanggan');

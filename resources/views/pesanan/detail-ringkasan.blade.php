@@ -1,5 +1,5 @@
 @php
-    $mobil = $pesanan->mobil;
+    $mobil = $pesanan->kendaraan();
     $slot = $pesanan->slot;
     $pelanggan = $pesanan->pelanggan;
 @endphp

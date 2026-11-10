@@ -34,7 +34,7 @@ class PencarianController extends Controller
             ->map(fn (Pesanan $pesanan) => [
                 'kode' => $pesanan->kode_pesanan,
                 'pelanggan' => $pesanan->pelanggan?->nama ?? '—',
-                'plat' => $pesanan->mobil?->plat_nomor ?? '—',
+                'plat' => $pesanan->kendaraan()?->plat_nomor ?? '—',
                 'status' => $pesanan->status,
                 'label_status' => $this->labelStatus($pesanan->status),
                 'waktu' => $pesanan->waktu_pesan

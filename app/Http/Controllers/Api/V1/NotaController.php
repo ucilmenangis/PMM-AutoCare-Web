@@ -58,10 +58,10 @@ class NotaController extends Controller
             'waktu_selesai' => $selesai?->waktu?->copy()->utc()->toIso8601ZuluString(),
             'nama_pelanggan' => $pesanan->pelanggan?->nama,
             'nama_mekanik' => $pesanan->namaTimMekanik(),
-            'mobil' => $pesanan->mobil ? [
-                'plat_nomor' => $pesanan->mobil->plat_nomor,
-                'merk' => $pesanan->mobil->merk,
-                'tipe' => $pesanan->mobil->tipe,
+            'mobil' => ($mobil = $pesanan->kendaraan()) ? [
+                'plat_nomor' => $mobil->plat_nomor,
+                'merk' => $mobil->merk,
+                'tipe' => $mobil->tipe,
             ] : null,
             'detail_layanan' => DetailLayananResource::collection($pesanan->detailLayanan),
             'detail_sparepart' => DetailSparepartResource::collection($pesanan->detailSparepart),

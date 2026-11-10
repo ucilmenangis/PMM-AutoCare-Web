@@ -69,7 +69,7 @@
             @php
                 // Nomor antrean berurutan lintas halaman (FIFO).
                 $noAntrean = $pesananMasuk->firstItem() + $i;
-                $mobil = $pesanan->mobil;
+                $mobil = $pesanan->kendaraan();
                 $slot = $pesanan->slot;
                 $namaLayanan = $pesanan->detailLayanan->map(fn ($d) => $d->layanan?->nama_layanan)->filter()->implode(', ');
                 $waktu = $pesanan->waktu_pesan;

@@ -185,6 +185,38 @@ class MobilTest extends TestCase
         $this->ubahMobil($mobil, 'N 9999 ZZ')->assertOk()->assertJsonPath('data.plat_nomor', 'N 9999 ZZ');
     }
 
+    /** Nota dan riwayat lama tetap menampilkan plat saat servis, bukan plat baru. */
+    public function test_plat_baru_tidak_mengubah_nota_dan_riwayat_lama(): void
+    {
+        $mobil = $this->buatMobil($this->user);
+        $lama = $this->pesananUntuk($mobil, Pesanan::STATUS_SELESAI);
+
+        $this->ubahMobil($mobil, 'N 9999 ZZ')->assertOk();
+
+        $this->actingAs($this->user)->getJson("/api/v1/pesanan/{$lama->id_pesanan}/nota")
+            ->assertOk()
+            ->assertJsonPath('data.mobil.plat_nomor', 'N 1234 AB');
+        $this->actingAs($this->user)->getJson("/api/v1/pesanan/{$lama->id_pesanan}")
+            ->assertOk()
+            ->assertJsonPath('data.mobil.plat_nomor', 'N 1234 AB')
+            ->assertJsonPath('data.mobil.id', $mobil->id_mobil);
+    }
+
+    /** Pesanan yang masih berjalan ikut data mobil terbaru (merk dan tipe boleh diubah). */
+    public function test_pesanan_aktif_ikut_data_mobil_terbaru(): void
+    {
+        $mobil = $this->buatMobil($this->user);
+        $aktif = $this->pesananUntuk($mobil, Pesanan::STATUS_MENUNGGU);
+
+        $this->actingAs($this->user)->putJson("/api/v1/mobil/{$mobil->id_mobil}", [
+            'plat_nomor' => 'N 1234 AB', 'merk' => 'Daihatsu', 'tipe' => 'Xenia', 'tahun' => 2018,
+        ])->assertOk();
+
+        $this->actingAs($this->user)->getJson("/api/v1/pesanan/{$aktif->id_pesanan}")
+            ->assertJsonPath('data.mobil.merk', 'Daihatsu')
+            ->assertJsonPath('data.mobil.tipe', 'Xenia');
+    }
+
     public function test_mobil_tanpa_pesanan_dapat_dihapus(): void
     {
         $mobil = $this->buatMobil($this->user);
