@@ -10,7 +10,6 @@ use App\Support\ValidasiNama;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -56,7 +55,7 @@ class MekanikController extends Controller
                 'aktif' => $semua->where('aktif', true)->count(),
                 'bertugas' => $semua->where('tugas_berjalan', '>', 0)->count(),
             ],
-            'kosakataKeahlian' => $this->kosakataKeahlian(),
+            'kosakataKeahlian' => MekanikKeahlian::kosakata(),
         ]);
     }
 
@@ -312,7 +311,7 @@ class MekanikController extends Controller
      */
     private function rapikanKeahlian(Request $request): void
     {
-        $kosakata = $this->kosakataKeahlian();
+        $kosakata = MekanikKeahlian::kosakata();
         $kunci = fn (string $nilai): string => preg_replace('/[\s\-]+/u', '', $nilai);
 
         $keahlian = collect($request->input('keahlian', []))
@@ -350,20 +349,6 @@ class MekanikController extends Controller
     private function barisKeahlian(array $keahlian): array
     {
         return array_map(fn (string $nilai): array => ['keahlian' => $nilai], $keahlian);
-    }
-
-    /**
-     * Kosakata keahlian dari mekanik yang belum dihapus (aktif maupun tidak).
-     *
-     * @return Collection<int, string>
-     */
-    private function kosakataKeahlian(): Collection
-    {
-        return MekanikKeahlian::query()
-            ->whereHas('mekanik')
-            ->distinct()
-            ->orderBy('keahlian')
-            ->pluck('keahlian');
     }
 
     /** Tolak penonaktifan selama mekanik masih memegang pesanan aktif. */

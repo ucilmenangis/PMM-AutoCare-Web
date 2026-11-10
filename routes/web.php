@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\JasaTambahanController;
 use App\Http\Controllers\Admin\LaporanController;
+use App\Http\Controllers\Admin\LayananController;
 use App\Http\Controllers\Admin\MekanikController;
 use App\Http\Controllers\Admin\PelangganController;
 use App\Http\Controllers\Admin\PembayaranController;
@@ -48,6 +50,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ->whereNumber('pesanan')
             ->name('pesanan.show');
         Route::get('/sparepart', [SparepartController::class, 'index'])->name('sparepart.index');
+        Route::get('/layanan', [LayananController::class, 'index'])->name('layanan.index');
         Route::get('/mekanik', [MekanikController::class, 'index'])->name('mekanik.index');
         Route::get('/pelanggan', [PelangganController::class, 'index'])->name('pelanggan.index');
         Route::get('/cari', [PencarianController::class, 'index'])->middleware('throttle:60,1')->name('cari');
@@ -81,6 +84,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::patch('/pesanan/{pesanan}/selesai', [PesananStatusController::class, 'selesai'])->name('pesanan.selesai');
             Route::post('/pesanan/{pesanan}/sparepart', [PesananController::class, 'catatSparepart'])->name('pesanan.sparepart.store');
             Route::delete('/pesanan/{pesanan}/sparepart/{detail}', [PesananController::class, 'hapusSparepart'])->name('pesanan.sparepart.destroy');
+            Route::post('/pesanan/{pesanan}/layanan', [JasaTambahanController::class, 'store'])->name('pesanan.layanan.store');
+            Route::delete('/pesanan/{pesanan}/layanan/{detail}', [JasaTambahanController::class, 'destroy'])
+                ->whereNumber('detail')
+                ->name('pesanan.layanan.destroy');
             Route::post('/pesanan/{pesanan}/pembayaran', [PembayaranController::class, 'store'])->name('pesanan.pembayaran.store');
             Route::delete('/pesanan/{pesanan}/pembayaran', [PembayaranController::class, 'destroy'])->name('pesanan.pembayaran.destroy');
             Route::patch('/pesanan/{pesanan}/tidak-datang', [PesananKedatanganController::class, 'tidakDatang'])->name('pesanan.tidak-datang');
@@ -89,6 +96,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::delete('/pesanan/{pesanan}/mekanik/{pengerjaan}', [PenugasanMekanikController::class, 'destroy'])->name('pesanan.mekanik.destroy');
             Route::put('/pesanan/{pesanan}/mekanik/penanggung-jawab', [PenugasanMekanikController::class, 'gantiPenanggungJawab'])->name('pesanan.mekanik.penanggung-jawab');
 
+            Route::post('/layanan', [LayananController::class, 'store'])->name('layanan.store');
+            Route::put('/layanan/{layanan}', [LayananController::class, 'update'])->name('layanan.update');
+            Route::delete('/layanan/{layanan}', [LayananController::class, 'destroy'])->name('layanan.destroy');
+            Route::patch('/layanan/{layanan}/toggle', [LayananController::class, 'toggle'])->name('layanan.toggle');
             Route::post('/sparepart', [SparepartController::class, 'store'])->name('sparepart.store');
             Route::put('/sparepart/{sparepart}', [SparepartController::class, 'update'])->name('sparepart.update');
             Route::delete('/sparepart/{sparepart}', [SparepartController::class, 'destroy'])->name('sparepart.destroy');

@@ -68,6 +68,7 @@ class AppServiceProvider extends ServiceProvider
             'mekanik.index',
             'pelanggan.index',
             'profil.index',
+            'layanan.index',
         ], function (View $view) {
             $view->with([
                 'jumlahMenunggu' => Pesanan::where('status', Pesanan::STATUS_MENUNGGU)->count(),

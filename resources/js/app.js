@@ -1838,6 +1838,96 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // --- Master data layanan: satu modal untuk tambah dan ubah ---
+    const modalLayanan = document.getElementById('modal-layanan');
+    const modalLayananCard = document.getElementById('modal-layanan-card');
+    const formLayanan = document.getElementById('form-layanan');
+
+    function bukaModalLayanan(data = null) {
+        if (!modalLayanan || !formLayanan) return;
+
+        formLayanan.reset();
+        document.getElementById('modal-layanan-judul').textContent = data ? 'Ubah Layanan' : 'Tambah Layanan';
+        // URL ubah dari route() di server lewat data-url tombol, bukan disusun di JS.
+        formLayanan.dataset.url = data ? data.url : formLayanan.dataset.urlTambah;
+        formLayanan.dataset.method = data ? 'put' : 'post';
+
+        if (data) {
+            formLayanan.elements.nama_layanan.value = data.nama || '';
+            formLayanan.elements.kategori.value = data.kategori || '';
+            formLayanan.elements.harga_jasa.value = data.harga || '';
+            formLayanan.elements.estimasi_menit.value = data.estimasi || '';
+            document.getElementById('layanan-aktif').checked = data.aktif === '1';
+        }
+
+        bukaModal(modalLayanan, modalLayananCard);
+    }
+
+    document.querySelectorAll('.btn-open-tambah-layanan').forEach(btn => {
+        btn.addEventListener('click', () => bukaModalLayanan());
+    });
+
+    document.querySelectorAll('.btn-edit-layanan').forEach(btn => {
+        btn.addEventListener('click', function () {
+            bukaModalLayanan({ ...this.dataset });
+        });
+    });
+
+    document.querySelectorAll('.btn-close-layanan').forEach(btn => {
+        btn.addEventListener('click', () => tutupModal(modalLayanan, modalLayananCard));
+    });
+
+    if (modalLayanan) {
+        modalLayanan.addEventListener('click', (e) => {
+            if (e.target === modalLayanan) tutupModal(modalLayanan, modalLayananCard);
+        });
+    }
+
+    if (formLayanan) {
+        formLayanan.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            await kirimForm(formLayanan, 'Layanan berhasil disimpan.', 'Layanan Tersimpan', () => {
+                tutupModal(modalLayanan, modalLayananCard);
+                reloadAfter();
+            });
+        });
+    }
+
+    document.querySelectorAll('.btn-toggle-layanan').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const nama = this.dataset.nama || 'layanan ini';
+            const aktif = this.dataset.aktif === '1';
+            kirimAksiPesanan(this, {
+                pesan: () => aktif
+                    ? `${nama} tidak akan ditawarkan untuk pesanan baru. Pesanan yang sudah ada tidak berubah.`
+                    : `${nama} akan ditawarkan lagi di aplikasi dan form pesanan.`,
+                judulKonfirmasi: aktif ? 'Nonaktifkan Layanan?' : 'Aktifkan Layanan?',
+                teksKonfirmasi: aktif ? 'Ya, Nonaktifkan' : 'Ya, Aktifkan',
+                pesanSukses: 'Status layanan diperbarui.',
+                judulSukses: 'Layanan Diperbarui',
+                pesanGagal: 'Status layanan gagal diubah.',
+                logGalat: 'Error mengubah status layanan:',
+            });
+        });
+    });
+
+    document.querySelectorAll('.btn-hapus-layanan').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const nama = this.dataset.nama || 'layanan ini';
+            kirimAksiPesanan(this, {
+                metode: 'DELETE',
+                pesan: () => `${nama} akan dihapus dari master data. Layanan ini belum pernah dipesan, jadi tidak ada nota yang terpengaruh.`,
+                judulKonfirmasi: 'Hapus Layanan?',
+                teksKonfirmasi: 'Ya, Hapus',
+                pesanSukses: 'Layanan berhasil dihapus.',
+                judulSukses: 'Layanan Dihapus',
+                pesanGagal: 'Layanan gagal dihapus.',
+                logGalat: 'Error menghapus layanan:',
+            });
+        });
+    });
+
     // --- Catat pemakaian sparepart pada pesanan ---
     const formCatatSparepart = document.getElementById('form-catat-sparepart');
     if (formCatatSparepart) {
@@ -1876,6 +1966,56 @@ document.addEventListener('DOMContentLoaded', () => {
             );
         });
     }
+
+    // --- Jasa tambahan saat dikerjakan: dikirim ke pelanggan untuk disetujui ---
+    const formJasaTambahan = document.getElementById('form-jasa-tambahan');
+    if (formJasaTambahan) {
+        const inputJasa = document.getElementById('jasa-id-layanan');
+        let daftarJasa = [];
+        try {
+            daftarJasa = JSON.parse(document.getElementById('data-jasa-tambahan')?.textContent || '[]');
+        } catch (err) {
+            console.error('Data jasa tidak terbaca:', err);
+        }
+
+        pasangPilihCari({
+            id: 'pilih-jasa',
+            inputNilai: inputJasa,
+            data: daftarJasa,
+            teksCari: j => `${j.nama} ${j.kategori ?? ''}`,
+            judul: j => j.nama,
+            info: j => `${j.harga} · ${j.kategori ?? 'tanpa kategori'}`,
+            labelTerpilih: j => `${j.nama} · ${j.harga}`,
+            teksKosong: 'Jasa tidak ditemukan',
+        });
+
+        formJasaTambahan.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!inputJasa?.value) {
+                notify.warning('Pilih jasa terlebih dahulu.', { title: 'Jasa Belum Dipilih' });
+                return;
+            }
+
+            await kirimForm(formJasaTambahan, 'Jasa tambahan dikirim ke pelanggan.', 'Jasa Tambahan Dicatat', reloadAfter);
+        });
+    }
+
+    document.querySelectorAll('.btn-batal-jasa').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const nama = this.dataset.nama || 'jasa ini';
+            kirimAksiPesanan(this, {
+                metode: 'DELETE',
+                pesan: () => `Jasa tambahan ${nama} dibatalkan dan tidak ditagihkan. Total biaya menyesuaikan.`,
+                judulKonfirmasi: 'Batalkan Jasa Tambahan?',
+                teksKonfirmasi: 'Ya, Batalkan',
+                pesanSukses: 'Jasa tambahan dibatalkan.',
+                judulSukses: 'Jasa Dibatalkan',
+                pesanGagal: 'Jasa tambahan gagal dibatalkan.',
+                logGalat: 'Error membatalkan jasa tambahan:',
+            });
+        });
+    });
 
     // --- Catat pembayaran lunas pada pesanan selesai ---
     const formCatatPembayaran = document.getElementById('form-catat-pembayaran');

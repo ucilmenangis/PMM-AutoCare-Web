@@ -130,6 +130,25 @@ class PesananCrudTest extends TestCase
         $this->assertSame(Pesanan::STATUS_SELESAI, $diterima->fresh()->status);
     }
 
+    /** Sidebar filter status di halaman detail dan buat pesanan menghitung pesanan sebenarnya, bukan 0. */
+    public function test_sidebar_detail_dan_buat_pesanan_menampilkan_jumlah_per_status(): void
+    {
+        $admin = User::factory()->admin()->create();
+        [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 1919 RR');
+        [, $mobilLain] = $this->pelangganDenganMobil('N 2020 SS');
+        $dikerjakan = $this->pesanan($pelanggan, $mobil, status: Pesanan::STATUS_DIKERJAKAN);
+        $this->pesanan($pelanggan, $mobilLain, status: Pesanan::STATUS_DIKERJAKAN);
+
+        $jumlahDikerjakan = '/status=dikerjakan"[^>]*>.*?<span class="font-bold text-slate-500 shrink-0">2<\/span>/s';
+
+        foreach ([route('admin.pesanan.show', $dikerjakan), route('admin.pesanan.create')] as $url) {
+            $this->assertMatchesRegularExpression(
+                $jumlahDikerjakan,
+                $this->actingAs($admin)->get($url)->assertOk()->getContent(),
+            );
+        }
+    }
+
     public function test_jumlah_layanan_lebih_dari_satu_ditolak(): void
     {
         $admin = User::factory()->admin()->create();

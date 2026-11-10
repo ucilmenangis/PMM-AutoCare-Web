@@ -1,9 +1,10 @@
-{{-- Daftar pintasan status pesanan di sidebar beserta jumlahnya.
-     `$aktif` bernilai null saat menampilkan seluruh pesanan. --}}
+{{-- Pintasan status pesanan di sidebar beserta jumlahnya; `$aktif` null berarti semua pesanan.
+     Jumlah dihitung di sini bila halaman tidak mengirimnya, supaya tidak tertulis 0. --}}
 
-@props(['jumlahPerStatus' => [], 'aktif' => null])
+@props(['jumlahPerStatus' => null, 'aktif' => null])
 
 @php
+    $jumlahPerStatus ??= \App\Models\Pesanan::jumlahPerStatus();
     // Urutan mengikuti alur bisnis: menunggu → diterima → dikerjakan → selesai.
     $status = [
         'menunggu' => ['label' => 'Menunggu Antrean', 'warna' => 'bg-amber-500'],

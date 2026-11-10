@@ -19,6 +19,8 @@ class Notifikasi extends Model
 
     public const JENIS_PERSETUJUAN_SPAREPART = 'persetujuan_sparepart';
 
+    public const JENIS_PERSETUJUAN_JASA = 'persetujuan_jasa';
+
     public const JENIS_PEMBAYARAN_LUNAS = 'pembayaran_lunas';
 
     /**

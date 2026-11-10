@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\DetailSparepart;
 use App\Models\Pengerjaan;
 use App\Models\Pesanan;
 use App\Services\BookingService;
 use App\Services\DeadlineService;
 use App\Services\PenugasanMekanikService;
+use App\Services\PersetujuanTambahanService;
 use App\Support\ValidasiNama;
 use App\Support\WaktuBisnis;
 use Illuminate\Http\JsonResponse;
@@ -27,6 +27,7 @@ class PesananStatusController extends Controller
         private BookingService $bookingService,
         private DeadlineService $deadlineService,
         private PenugasanMekanikService $penugasan,
+        private PersetujuanTambahanService $persetujuan,
     ) {}
 
     /** Terima pesanan + tugaskan mekanik + (opsional) tetapkan deadline. */
@@ -275,14 +276,12 @@ class PesananStatusController extends Controller
             );
         }
 
-        $menunggu = $pesanan->detailSparepart()
-            ->where('status_persetujuan', DetailSparepart::PERSETUJUAN_MENUNGGU)
-            ->count();
+        $menunggu = $this->persetujuan->jumlahMenunggu($pesanan);
 
         if ($menunggu > 0) {
             return $this->tolakAksi(
-                "Masih ada {$menunggu} sparepart tambahan yang menunggu persetujuan pelanggan. "
-                .'Tunggu keputusan pelanggan atau batalkan sparepart tersebut sebelum menyelesaikan pesanan.'
+                "Masih ada {$menunggu} jasa atau sparepart tambahan yang menunggu persetujuan pelanggan. "
+                .'Tunggu keputusan pelanggan atau batalkan tambahan tersebut sebelum menyelesaikan pesanan.'
             );
         }
 

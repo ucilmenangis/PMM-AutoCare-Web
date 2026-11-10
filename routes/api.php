@@ -66,6 +66,10 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
                 ->whereNumber(['id', 'detail']);
             Route::post('pesanan/{id}/sparepart/{detail}/tolak', [PesananController::class, 'tolakSparepart'])
                 ->whereNumber(['id', 'detail']);
+            Route::post('pesanan/{id}/layanan/{detail}/setujui', [PesananController::class, 'setujuiLayanan'])
+                ->whereNumber(['id', 'detail']);
+            Route::post('pesanan/{id}/layanan/{detail}/tolak', [PesananController::class, 'tolakLayanan'])
+                ->whereNumber(['id', 'detail']);
 
             Route::get('notifikasi', [NotifikasiController::class, 'index']);
             Route::patch('notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])->whereNumber('id');

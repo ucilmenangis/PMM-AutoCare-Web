@@ -254,12 +254,12 @@ class PersetujuanSparepartTest extends TestCase
     {
         $this->catat();
 
-        $this->artisan('sparepart:kedaluwarsa')->assertSuccessful();
+        $this->artisan('persetujuan:kedaluwarsa')->assertSuccessful();
         $this->assertSame(0, $this->jumlahNotifikasi('Pengingat Persetujuan Sparepart'));
 
         $this->travel(61)->minutes();
-        $this->artisan('sparepart:kedaluwarsa')->assertSuccessful();
-        $this->artisan('sparepart:kedaluwarsa')->assertSuccessful();
+        $this->artisan('persetujuan:kedaluwarsa')->assertSuccessful();
+        $this->artisan('persetujuan:kedaluwarsa')->assertSuccessful();
 
         $this->assertSame(1, $this->jumlahNotifikasi('Pengingat Persetujuan Sparepart'));
         $this->assertTrue($this->detail()->menungguPersetujuan());
@@ -270,7 +270,7 @@ class PersetujuanSparepartTest extends TestCase
         $this->catat();
         $this->travel(121)->minutes();
 
-        $this->artisan('sparepart:kedaluwarsa')->assertSuccessful();
+        $this->artisan('persetujuan:kedaluwarsa')->assertSuccessful();
 
         $detail = $this->detail();
         $this->assertSame(DetailSparepart::PERSETUJUAN_DITOLAK, $detail->status_persetujuan);
@@ -302,7 +302,7 @@ class PersetujuanSparepartTest extends TestCase
         $this->putuskan($this->detail(), 'setujui')->assertOk();
         $this->travel(3)->hours();
 
-        $this->artisan('sparepart:kedaluwarsa')->assertSuccessful();
+        $this->artisan('persetujuan:kedaluwarsa')->assertSuccessful();
 
         $this->assertSame(DetailSparepart::PERSETUJUAN_DISETUJUI, $this->detail()->status_persetujuan);
         $this->assertSame(8, $this->oli->fresh()->stok);

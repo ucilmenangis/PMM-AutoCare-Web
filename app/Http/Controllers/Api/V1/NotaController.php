@@ -24,7 +24,8 @@ class NotaController extends Controller
     public function show(Request $request, int $id): JsonResponse
     {
         $pesanan = Pesanan::with([
-            'mobil', 'slot', 'pelanggan', 'pengerjaan.mekanik', 'detailLayanan.layanan', 'pembayaran.metode',
+            'mobil', 'slot', 'pelanggan', 'pengerjaan.mekanik', 'pembayaran.metode',
+            'detailLayanan' => fn ($q) => $q->disetujui()->with('layanan'),
             'detailSparepart' => fn ($q) => $q->disetujui()->with('sparepart'),
         ])->find($id);
 

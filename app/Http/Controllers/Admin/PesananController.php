@@ -70,7 +70,7 @@ class PesananController extends Controller
             'status' => $status,
             'pencarian' => $pencarian,
             'lewatDeadline' => $lewatDeadline,
-            'jumlahPerStatus' => $this->jumlahPerStatus(),
+            'jumlahPerStatus' => Pesanan::jumlahPerStatus(),
             'jumlahOverdue' => $this->jumlahOverdue(),
             'daftarMekanik' => Mekanik::with('keahlian')->where('aktif', true)->orderBy('nama')->get(),
         ]);
@@ -81,13 +81,14 @@ class PesananController extends Controller
         $pesanan->load([
             'pelanggan.user', 'mobil', 'slot', 'detailLayanan.layanan',
             'detailSparepart.sparepart', 'pengerjaan.mekanik.keahlian',
-            'keluhanTambahan', 'riwayatStatus.diubahOleh', 'pembayaran.metode',
+            'riwayatStatus.diubahOleh', 'pembayaran.metode',
         ]);
 
         return view('pesanan.show', [
             'pesanan' => $pesanan,
             'daftarMekanik' => Mekanik::with('keahlian')->where('aktif', true)->orderBy('nama')->get(),
             'daftarSparepart' => Sparepart::where('stok', '>', 0)->orderBy('nama')->get(),
+            'daftarLayanan' => JenisLayanan::where('aktif', true)->orderBy('nama_layanan')->get(),
             'bolehUbahRincian' => in_array($pesanan->status, Pesanan::STATUS_BOLEH_RINCIAN, true)
                 && Gate::allows('kelola-panel'),
             'bolehCatatBayar' => $pesanan->status === Pesanan::STATUS_SELESAI
@@ -333,33 +334,6 @@ class PesananController extends Controller
     {
         return 'Rincian hanya dapat diubah saat pesanan menunggu, diterima, atau dikerjakan. '
             ."Pesanan {$pesanan->kode_pesanan} berstatus {$pesanan->status}.";
-    }
-
-    /**
-     * Jumlah pesanan per status, untuk badge di sidebar/daftar.
-     *
-     * @return array<string, int>
-     */
-    private function jumlahPerStatus(): array
-    {
-        $hitungan = Pesanan::selectRaw('status, count(*) as jumlah')
-            ->groupBy('status')
-            ->pluck('jumlah', 'status')
-            ->all();
-
-        $lengkap = [];
-        foreach ([
-            Pesanan::STATUS_MENUNGGU,
-            Pesanan::STATUS_DITERIMA,
-            Pesanan::STATUS_DIKERJAKAN,
-            Pesanan::STATUS_SELESAI,
-            Pesanan::STATUS_DITOLAK,
-            Pesanan::STATUS_DIBATALKAN,
-        ] as $status) {
-            $lengkap[$status] = (int) ($hitungan[$status] ?? 0);
-        }
-
-        return $lengkap;
     }
 
     /** Jumlah pesanan non-terminal yang sudah melewati deadline. */

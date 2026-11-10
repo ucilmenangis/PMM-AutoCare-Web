@@ -6,6 +6,7 @@ use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\IndexPesananRequest;
 use App\Http\Requests\Api\V1\StorePesananRequest;
+use App\Http\Resources\Api\V1\DetailLayananResource;
 use App\Http\Resources\Api\V1\DetailSparepartResource;
 use App\Http\Resources\Api\V1\PesananDetailResource;
 use App\Http\Resources\Api\V1\PesananDibuatResource;
@@ -14,6 +15,7 @@ use App\Http\Resources\Api\V1\RiwayatStatusResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Pesanan;
 use App\Services\BookingService;
+use App\Services\JasaTambahanService;
 use App\Services\PesananService;
 use App\Services\SparepartService;
 use Illuminate\Http\JsonResponse;
@@ -29,6 +31,7 @@ class PesananController extends Controller
         private BookingService $bookingService,
         private PesananService $pesananService,
         private SparepartService $sparepartService,
+        private JasaTambahanService $jasaTambahan,
     ) {}
 
     /**
@@ -149,6 +152,33 @@ class PesananController extends Controller
         return ApiResponse::success(
             new DetailSparepartResource($detail),
             $setuju ? 'Sparepart tambahan disetujui' : 'Sparepart tambahan ditolak',
+        );
+    }
+
+    /**
+     * POST /api/v1/pesanan/{id}/layanan/{detail}/setujui
+     */
+    public function setujuiLayanan(Request $request, int $id, int $detail): JsonResponse
+    {
+        return $this->putuskanLayanan($request, $id, $detail, true);
+    }
+
+    /**
+     * POST /api/v1/pesanan/{id}/layanan/{detail}/tolak
+     */
+    public function tolakLayanan(Request $request, int $id, int $detail): JsonResponse
+    {
+        return $this->putuskanLayanan($request, $id, $detail, false);
+    }
+
+    private function putuskanLayanan(Request $request, int $id, int $idDetail, bool $setuju): JsonResponse
+    {
+        $pesanan = $this->temukanMilikPelanggan($request, $id);
+        $detail = $this->jasaTambahan->putuskan($pesanan, $idDetail, $setuju);
+
+        return ApiResponse::success(
+            new DetailLayananResource($detail),
+            $setuju ? 'Jasa tambahan disetujui' : 'Jasa tambahan ditolak',
         );
     }
 

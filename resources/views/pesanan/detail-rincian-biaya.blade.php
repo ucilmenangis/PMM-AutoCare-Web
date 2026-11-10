@@ -1,8 +1,11 @@
 @php
     $sparepartTagihan = $pesanan->detailSparepart
         ->where('status_persetujuan', \App\Models\DetailSparepart::PERSETUJUAN_DISETUJUI);
-    $subtotalJasa = (float) $pesanan->detailLayanan->sum('subtotal');
+    $subtotalJasa = (float) $pesanan->detailLayanan
+        ->where('status_persetujuan', \App\Models\DetailLayanan::PERSETUJUAN_DISETUJUI)->sum('subtotal');
     $subtotalSparepart = (float) $sparepartTagihan->sum('subtotal');
+    $sedangDikerjakan = $pesanan->status === \App\Models\Pesanan::STATUS_DIKERJAKAN;
+    $bolehJasaTambahan = $bolehUbahRincian && $sedangDikerjakan;
 @endphp
 
 <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden"
@@ -13,7 +16,7 @@
     </header>
 
     <div class="p-5 sm:p-6 space-y-3">
-        <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Layanan (Jasa)</h3>
+        <h3 id="judul-jasa-pesanan" class="text-xs font-bold text-slate-500 uppercase tracking-wider">Layanan (Jasa)</h3>
 
         @if ($pesanan->detailLayanan->isEmpty())
             <p class="text-sm text-slate-500 italic">Belum ada layanan yang tercatat.</p>
@@ -27,6 +30,9 @@
                             <th scope="col" class="py-3 px-4 text-center">Jumlah</th>
                             <th scope="col" class="py-3 px-4 text-right">Harga Jasa</th>
                             <th scope="col" class="py-3 px-4 text-right">Subtotal</th>
+                            @if ($bolehJasaTambahan)
+                                <th scope="col" class="py-3 px-4 text-right">Aksi</th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -34,29 +40,52 @@
                             <tr class="hover:bg-slate-50/60 transition-colors">
                                 <td class="py-3 px-4 font-semibold text-[#1F3864]">
                                     {{ $detail->layanan?->nama_layanan ?? '—' }}
+                                    @include('pesanan.label-persetujuan', ['detail' => $detail])
                                 </td>
                                 <td class="py-3 px-4 text-center text-slate-700">{{ $detail->jumlah }}×</td>
-                                <td class="py-3 px-4 text-right text-slate-700">
+                                <td class="py-3 px-4 text-right text-slate-700 whitespace-nowrap">
                                     Rp {{ number_format((float) $detail->harga_jasa, 0, ',', '.') }}
                                 </td>
-                                <td class="py-3 px-4 text-right font-bold text-slate-800">
+                                <td class="py-3 px-4 text-right font-bold text-slate-800 whitespace-nowrap">
                                     Rp {{ number_format((float) $detail->subtotal, 0, ',', '.') }}
                                 </td>
+                                @if ($bolehJasaTambahan)
+                                    <td class="py-3 px-4 text-right">
+                                        {{-- Hanya jasa tambahan yang bisa dibatalkan; jasa awal diubah lewat Ubah Pesanan. --}}
+                                        @if ($detail->alasan !== null)
+                                            <button type="button"
+                                                class="btn-batal-jasa inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-600 hover:text-white transition-all cursor-pointer"
+                                                data-nama="{{ $detail->layanan?->nama_layanan }}"
+                                                data-url="{{ route('admin.pesanan.layanan.destroy', [$pesanan, $detail->id_detail]) }}">
+                                                Batal
+                                            </button>
+                                        @else
+                                            <span class="text-[11px] text-slate-400">Jasa awal</span>
+                                        @endif
+                                    </td>
+                                @endif
                             </tr>
                         @endforeach
                     </tbody>
                     <tfoot>
                         <tr class="bg-slate-50/75 border-t border-slate-200">
                             <td colspan="3" class="py-3 px-4 text-right text-xs font-bold text-slate-500 uppercase">
-                                Subtotal Jasa
+                                Subtotal Jasa (disetujui)
                             </td>
-                            <td class="py-3 px-4 text-right font-extrabold text-[#1F3864]">
+                            <td class="py-3 px-4 text-right font-extrabold text-[#1F3864] whitespace-nowrap">
                                 Rp {{ number_format($subtotalJasa, 0, ',', '.') }}
                             </td>
+                            @if ($bolehJasaTambahan)
+                                <td></td>
+                            @endif
                         </tr>
                     </tfoot>
                 </table>
             </div>
+        @endif
+
+        @if ($bolehJasaTambahan)
+            @include('pesanan.form-jasa-tambahan')
         @endif
     </div>
 

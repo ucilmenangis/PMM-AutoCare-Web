@@ -119,7 +119,7 @@ return [
     /*
      | Persetujuan sparepart tambahan (pesanan dikerjakan): pelanggan diingatkan
      | setelah `persetujuan_pengingat_menit`, lalu otomatis ditolak setelah
-     | `persetujuan_batas_menit` bila tidak menjawab (command sparepart:kedaluwarsa).
+     | `persetujuan_batas_menit` bila tidak menjawab (command persetujuan:kedaluwarsa).
      | Bawaan ditolak supaya pelanggan tidak pernah ditagih tanpa izin.
      */
     'persetujuan_batas_menit' => (int) env('PERSETUJUAN_BATAS_MENIT', 120),

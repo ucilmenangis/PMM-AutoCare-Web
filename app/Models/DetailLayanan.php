@@ -2,13 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\MenungguPersetujuan;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['id_pesanan', 'id_layanan', 'jumlah', 'harga_jasa', 'subtotal'])]
+#[Fillable(['id_pesanan', 'id_layanan', 'jumlah', 'harga_jasa', 'subtotal', 'alasan', 'status_persetujuan', 'batas_jawab_at', 'diingatkan_at', 'diputuskan_at', 'ditolak_otomatis'])]
 class DetailLayanan extends Model
 {
+    use MenungguPersetujuan;
+
     protected $table = 'tb_detail_layanan';
 
     protected $primaryKey = 'id_detail';
@@ -20,6 +23,11 @@ class DetailLayanan extends Model
             'harga_jasa' => 'decimal:2',
             'subtotal' => 'decimal:2',
         ];
+    }
+
+    public function namaItem(): string
+    {
+        return $this->layanan?->nama_layanan ?? 'Jasa';
     }
 
     public function pesanan(): BelongsTo

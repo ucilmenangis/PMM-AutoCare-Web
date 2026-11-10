@@ -204,11 +204,6 @@ class Pesanan extends Model
         return $nama === '' ? null : $nama;
     }
 
-    public function keluhanTambahan(): HasMany
-    {
-        return $this->hasMany(KeluhanTambahan::class, 'id_pesanan', 'id_pesanan');
-    }
-
     public function riwayatStatus(): HasMany
     {
         return $this->hasMany(RiwayatStatus::class, 'id_pesanan', 'id_pesanan')
@@ -371,5 +366,31 @@ class Pesanan extends Model
     public function dapatDibatalkan(): bool
     {
         return $this->status === self::STATUS_MENUNGGU;
+    }
+
+    /**
+     * Jumlah pesanan per status untuk sidebar dan tab daftar, status kosong bernilai 0.
+     *
+     * @return array<string, int>
+     */
+    public static function jumlahPerStatus(): array
+    {
+        $hitungan = self::selectRaw('status, count(*) as jumlah')
+            ->groupBy('status')
+            ->pluck('jumlah', 'status');
+
+        $lengkap = [];
+        foreach ([
+            self::STATUS_MENUNGGU,
+            self::STATUS_DITERIMA,
+            self::STATUS_DIKERJAKAN,
+            self::STATUS_SELESAI,
+            self::STATUS_DITOLAK,
+            self::STATUS_DIBATALKAN,
+        ] as $status) {
+            $lengkap[$status] = (int) ($hitungan[$status] ?? 0);
+        }
+
+        return $lengkap;
     }
 }

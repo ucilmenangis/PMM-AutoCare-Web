@@ -21,10 +21,10 @@ Schedule::command('deadline:pantau')->everyMinute()->withoutOverlapping();
 Schedule::command('pesanan:kedaluwarsa')->everyFifteenMinutes()->withoutOverlapping();
 
 /*
- * Sparepart tambahan yang belum dijawab pelanggan: pengingat sekali, lalu
+ * Jasa dan sparepart tambahan yang belum dijawab pelanggan: pengingat sekali, lalu
  * otomatis ditolak setelah batas waktu (config app.persetujuan_batas_menit).
  */
-Schedule::command('sparepart:kedaluwarsa')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('persetujuan:kedaluwarsa')->everyFiveMinutes()->withoutOverlapping();
 
 /*
  * Slot hari ini dibuat otomatis tiap 00:00 WIB dari template dan jam buka/

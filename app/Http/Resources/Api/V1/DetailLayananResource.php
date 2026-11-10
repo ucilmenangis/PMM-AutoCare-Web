@@ -14,11 +14,16 @@ class DetailLayananResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
+            'id_detail' => $this->id_detail,
             'id_layanan' => $this->id_layanan,
             'nama_layanan' => $this->layanan?->nama_layanan,
             'jumlah' => (int) $this->jumlah,
             'harga_jasa' => (float) $this->harga_jasa,
             'subtotal' => (float) $this->subtotal,
+            'status_persetujuan' => $this->status_persetujuan,
+            'batas_jawab_at' => $this->batas_jawab_at?->copy()->utc()->toIso8601ZuluString(),
+            'ditolak_otomatis' => (bool) $this->ditolak_otomatis,
+            'alasan' => $this->alasan,
         ];
     }
 }
