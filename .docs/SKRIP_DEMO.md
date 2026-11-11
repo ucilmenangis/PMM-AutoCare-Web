@@ -64,8 +64,8 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | Kode | Pemilik | Status | Untuk demo |
 |---|---|---|---|
 | Hari ini +1, 08:30 | Budi, N 1234 AB | Menunggu | Proses pesanan (terima atau tolak) |
-| Hari ini +2, 10:30 | Budi, N 5678 CD | Diterima | Tim mekanik, Mulai Kerjakan |
-| Hari ini, 08:30 | Siti, N 4321 EF | Dikerjakan | Persetujuan sparepart (Filter Udara, Busi) |
+| Hari ini +2, 10:30 | Budi, N 5678 CD | Diterima, deadline sudah dijadwalkan ulang | Tim mekanik, Mulai Kerjakan, riwayat deadline dua versi |
+| Hari ini, 08:30 | Siti, N 4321 EF, tim Andi dan Bayu (pembantu) | Dikerjakan, lewat deadline | Persetujuan sparepart (Filter Udara, Busi) dan jasa Balancing & Spooring; Kampas Rem Depan sudah ditolak otomatis; kartu Lewat Deadline di dashboard |
 | Hari ini -2 | Budi | Selesai, lunas | Nota, batalkan pembayaran |
 | Hari ini -5 | Siti | Selesai | Laporan pemilik |
 | Hari ini +3 | Siti | Ditolak | Alasan penolakan di aplikasi |
@@ -74,6 +74,7 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | Hari ini, 08:30 | Rian, N 2211 IJ (Ertiga), tim Hendra | Diterima, belum datang | E5 Jadikan Walk-in |
 | Slot besok 10:30 | | Penuh | Booking ke slot penuh ditolak |
 | Slot lusa 13:30 | | Ditutup admin | Tidak muncul di aplikasi |
+| Layanan Pasang Kaca Film | | Nonaktif | Tampil di menu Layanan, tidak ditawarkan di aplikasi |
 
 ## 2. Alur utama (sekitar 12 menit)
 

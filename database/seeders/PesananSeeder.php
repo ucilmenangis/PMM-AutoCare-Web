@@ -11,14 +11,28 @@ use App\Models\Pesanan;
 use App\Models\SlotJadwal;
 use App\Models\Sparepart;
 use App\Models\User;
+use App\Services\DeadlineService;
+use App\Services\JasaTambahanService;
+use App\Services\PenugasanMekanikService;
+use App\Services\PersetujuanTambahanService;
 use App\Services\SparepartService;
 use App\Support\WaktuBisnis;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Artisan;
 
 class PesananSeeder extends Seeder
 {
-    public function __construct(private SparepartService $sparepartService) {}
+    public function __construct(
+        private SparepartService $sparepartService,
+        private DeadlineService $deadlineService,
+        private JasaTambahanService $jasaTambahanService,
+        private PenugasanMekanikService $penugasanService,
+        private PersetujuanTambahanService $persetujuanService,
+    ) {}
+
+    /** Lama pengerjaan contoh untuk pesanan selesai. */
+    private const LAMA_KERJA_MENIT = 90;
 
     /**
      * Pesanan contoh lintas status, lengkap dengan rincian layanan,
@@ -69,6 +83,14 @@ class PesananSeeder extends Seeder
             'catatan' => 'Mekanik ditetapkan, menunggu jadwal pengerjaan.',
         ]);
 
+        // Deadline dari jam mulai slot, lalu dijadwalkan ulang: riwayat deadline punya dua versi.
+        $mulaiSlot = $diterima->waktuMulaiSlot();
+        $this->deadlineService->setDeadline($diterima, $mulaiSlot->copy()->addMinutes(135)->utc(), 30, $admin->id_user);
+        $this->deadlineService->reschedule(
+            $diterima->fresh(), $mulaiSlot->copy()->addMinutes(240)->utc(), 30,
+            'Kaki-kaki perlu dicek menyeluruh setelah spooring.', 1, $admin->id_user,
+        );
+
         // 3. Pesanan sedang dikerjakan + sparepart dipakai.
         $dikerjakan = $this->buatPesanan(
             pelanggan: $siti,
@@ -85,12 +107,39 @@ class PesananSeeder extends Seeder
             'id_pesanan' => $dikerjakan->id_pesanan,
             'id_mekanik' => Mekanik::whereHas('keahlian', fn ($q) => $q->where('keahlian', 'mesin'))->value('id_mekanik'),
             'dicatat_oleh' => $admin->id_user,
-            'waktu_mulai' => now()->subHours(2),
+            'waktu_mulai' => $this->waktuMulaiKerja(today()->toDateString(), '08:30'),
             'catatan' => 'Pemeriksaan menyeluruh sistem pembakaran.',
         ]);
 
-        $this->tambahSparepart($dikerjakan, 'Filter Udara', 1);
-        $this->tambahSparepart($dikerjakan, 'Busi Iridium', 4);
+        $alasanTambahan = [
+            'Filter Udara' => 'Filter udara kotor dan sobek di sisi kanan.',
+            'Busi Iridium' => 'Elektroda busi sudah aus, mesin brebet saat idle.',
+        ];
+        foreach ($alasanTambahan as $nama => $alasan) {
+            $this->tambahSparepart($dikerjakan, $nama, $nama === 'Busi Iridium' ? 4 : 1, $alasan);
+        }
+
+        // Tim dua mekanik, jasa tambahan menunggu jawaban, dan satu sparepart ditolak otomatis.
+        $this->penugasanService->tambahPembantu(
+            $dikerjakan,
+            Mekanik::whereHas('keahlian', fn ($q) => $q->where('keahlian', 'body & cat'))->value('id_mekanik'),
+            $admin->id_user,
+        );
+        $this->jasaTambahanService->tambah(
+            $dikerjakan,
+            JenisLayanan::where('nama_layanan', 'Balancing & Spooring')->value('id_layanan'),
+            'Ban depan aus sebelah, setir menarik ke kiri.',
+        );
+        $this->tambahSparepart($dikerjakan, 'Kampas Rem Depan', 1, 'Kampas rem depan tinggal 2 mm.');
+        $kampas = $dikerjakan->detailSparepart()->latest('id_detail')->first();
+        $kampas->update(['batas_jawab_at' => now()->subMinute()]);
+        $this->persetujuanService->tolakOtomatis($kampas);
+
+        // Deadline dipasang saat mulai kerja; targetnya kini lewat 20 menit (Lewat Deadline).
+        $sekarang = now();
+        Carbon::setTestNow($this->waktuMulaiKerja(today()->toDateString(), '08:30'));
+        $this->deadlineService->setDeadline($dikerjakan, $sekarang->copy()->subMinutes(20), 30, $admin->id_user);
+        Carbon::setTestNow();
 
         // 4. Pesanan selesai (nota lengkap dengan jasa + sparepart).
         $selesai = $this->buatPesanan(
@@ -108,8 +157,8 @@ class PesananSeeder extends Seeder
             'id_pesanan' => $selesai->id_pesanan,
             'id_mekanik' => Mekanik::whereHas('keahlian', fn ($q) => $q->where('keahlian', 'mesin'))->value('id_mekanik'),
             'dicatat_oleh' => $admin->id_user,
-            'waktu_mulai' => now()->subDays(2)->setTime(10, 5),
-            'waktu_selesai' => now()->subDays(2)->setTime(11, 30),
+            'waktu_mulai' => $this->waktuMulaiKerja(today()->subDays(2)->toDateString(), '10:30'),
+            'waktu_selesai' => $this->waktuMulaiKerja(today()->subDays(2)->toDateString(), '10:30')->addMinutes(self::LAMA_KERJA_MENIT),
             'catatan' => 'Servis selesai, kendaraan siap diambil.',
         ]);
 
@@ -134,8 +183,8 @@ class PesananSeeder extends Seeder
             'id_pesanan' => $selesaiKedua->id_pesanan,
             'id_mekanik' => Mekanik::whereHas('keahlian', fn ($q) => $q->where('keahlian', 'kaki-kaki'))->value('id_mekanik'),
             'dicatat_oleh' => $admin->id_user,
-            'waktu_mulai' => now()->subDays(5)->setTime(14, 5),
-            'waktu_selesai' => now()->subDays(5)->setTime(16, 0),
+            'waktu_mulai' => $this->waktuMulaiKerja(today()->subDays(5)->toDateString(), '14:00'),
+            'waktu_selesai' => $this->waktuMulaiKerja(today()->subDays(5)->toDateString(), '14:00')->addMinutes(self::LAMA_KERJA_MENIT),
             'catatan' => 'Kampas rem depan diganti, kendaraan siap diambil.',
         ]);
 
@@ -196,6 +245,9 @@ class PesananSeeder extends Seeder
                 'catatan' => 'Menunggu kedatangan pelanggan.',
             ]);
         }
+
+        // Tandai pesanan yang lewat deadline, sama seperti scheduler tiap menit.
+        Artisan::call('deadline:pantau');
     }
 
     /**
@@ -240,13 +292,11 @@ class PesananSeeder extends Seeder
             ];
         }
 
-        // Urutan waktu masuk akal: dipesan sehari sebelum jadwal, lalu
-        // diputuskan sejam kemudian; dikerjakan dan selesai pada jam jadwal.
+        // Urutan waktu masuk akal: dipesan sehari sebelum jadwal, diterima sejam
+        // kemudian, dikerjakan saat jadwal, selesai LAMA_KERJA_MENIT setelahnya.
         $jadwal = WaktuBisnis::gabung($tanggal, $jam)->utc();
         $waktuPesan = $jadwal->copy()->subDay()->min(now()->subHours(3));
-        $waktuStatus = in_array($status, [Pesanan::STATUS_DIKERJAKAN, Pesanan::STATUS_SELESAI], true)
-            ? $jadwal->copy()->min(now())
-            : $waktuPesan->copy()->addHour();
+        $mulaiKerja = $this->waktuMulaiKerja($tanggal, $jam);
 
         $pesanan = Pesanan::create([
             'kode_pesanan' => $this->kodePesanan($tanggal),
@@ -272,14 +322,29 @@ class PesananSeeder extends Seeder
         $this->kirimNotifikasi($pesanan, 'Pesanan Diterima Bengkel', 'Pesanan '.$pesanan->kode_pesanan.' telah kami terima dan sedang menunggu verifikasi admin.');
 
         if ($status !== Pesanan::STATUS_MENUNGGU) {
-            $this->catatRiwayat($pesanan, $status, $admin->id_user, $this->keteranganStatus($status, $alasanTolak), $waktuStatus);
+            $langkah = match ($status) {
+                Pesanan::STATUS_DIKERJAKAN => [
+                    Pesanan::STATUS_DITERIMA => $waktuPesan->copy()->addHour(),
+                    Pesanan::STATUS_DIKERJAKAN => $mulaiKerja,
+                ],
+                Pesanan::STATUS_SELESAI => [
+                    Pesanan::STATUS_DITERIMA => $waktuPesan->copy()->addHour(),
+                    Pesanan::STATUS_DIKERJAKAN => $mulaiKerja,
+                    Pesanan::STATUS_SELESAI => $mulaiKerja->copy()->addMinutes(self::LAMA_KERJA_MENIT),
+                ],
+                default => [$status => $waktuPesan->copy()->addHour()],
+            };
+
+            foreach ($langkah as $statusLangkah => $waktu) {
+                $this->catatRiwayat($pesanan, $statusLangkah, $admin->id_user, $this->keteranganStatus($statusLangkah, $alasanTolak), $waktu);
+            }
             $this->kirimNotifikasi($pesanan, $this->judulNotifikasi($status), $this->pesanNotifikasi($pesanan, $status, $tanggal, $jam));
         }
 
         return $pesanan;
     }
 
-    private function tambahSparepart(Pesanan $pesanan, string $namaSparepart, int $jumlah): void
+    private function tambahSparepart(Pesanan $pesanan, string $namaSparepart, int $jumlah, ?string $alasan = null): void
     {
         $sparepart = Sparepart::where('nama', $namaSparepart)->first();
 
@@ -289,7 +354,13 @@ class PesananSeeder extends Seeder
 
         // Memakai service yang sama dengan aplikasi, supaya data contoh
         // konsisten: stok berkurang dan total_biaya dihitung ulang.
-        $this->sparepartService->catatPemakaian($pesanan, $sparepart->id_sparepart, $jumlah);
+        $this->sparepartService->catatPemakaian($pesanan, $sparepart->id_sparepart, $jumlah, $alasan);
+    }
+
+    /** Jam mulai kerja: jam slot, atau satu jam lalu bila slot hari ini belum mulai. */
+    private function waktuMulaiKerja(string $tanggal, string $jam): Carbon
+    {
+        return WaktuBisnis::gabung($tanggal, $jam)->utc()->min(now()->subHour());
     }
 
     private function kodePesanan(string $tanggal): string
