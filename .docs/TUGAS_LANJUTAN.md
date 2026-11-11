@@ -52,8 +52,8 @@ Daftar di audit sudah selesai kecuali yang ditunda di bawah. Test untuk no 6 dan
 
 ### Cukup siapkan jawaban, jangan dikerjakan sekarang
 
-- No 13 (kelola layanan dan harga dari web): terlalu besar. Jawaban ke dosen: ditunda sesuai `.docs/PRD_FITUR_TERTUNDA.md`.
-- Exception flow per fitur ada di `.docs/EXCEPTION_FLOW_DAN_UI.md`; per 30 Oktober tidak ada yang berstatus `belum`.
+- No 13 (kelola layanan dan harga dari web): sudah dibuat 11 November 2026 sebagai menu Layanan (`LayananController`, `LayananTest`).
+- Exception flow per fitur ada di `.docs/EXCEPTION_FLOW_DAN_UI.md`; per 11 November tidak ada yang berstatus `belum`.
 - Servis yang lama atau menginap: slot adalah jadwal kedatangan mobil, bukan lama pengerjaan. Lama pengerjaan diatur lewat deadline (`target_selesai_at`) yang bisa lintas hari dan bisa dijadwalkan ulang.
 
 ## Sebelum demo
