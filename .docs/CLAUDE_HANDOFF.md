@@ -5,7 +5,7 @@ Diperbarui 11 November 2026. Dicek langsung ke kode.
 ## Keadaan
 
 - Branch kerja: `main`, commit langsung ke `main`. Push dilakukan ucil sendiri.
-- Test: `php artisan test --compact` lulus 499 test (SQLite in-memory).
+- Test: `php artisan test --compact` lulus 500 test (SQLite in-memory).
 - Aplikasi mobile ada di `../pmmauto_mobile`, handoff-nya di `HANDOFF.md` repo itu.
 
 ## Baca dulu
@@ -64,6 +64,11 @@ Diperbarui 11 November 2026. Dicek langsung ke kode.
 - `tb_keluhan_tambahan` dihapus (migration `2026_11_10_165532`); tidak pernah diisi.
 - Sidebar Filter Status di halaman detail dan buat pesanan dulu selalu 0; jumlahnya sekarang dari `Pesanan::jumlahPerStatus()`.
 - Semua 20 temuan BA selesai; `.docs/PRD_FITUR_TERTUNDA.md` § 2.4, 2.5, 8.2 dicek ulang ke kode.
+
+## Perubahan 13 November 2026
+
+- Mulai Kerjakan tidak lagi mewajibkan layanan (keputusan ucil): layanan baru jelas setelah mobil diperiksa. Tandai Selesai mewajibkan minimal satu jasa atau sparepart `disetujui` (`PesananStatusController::selesai`).
+- Revisi dosen soal grafik laporan dicatat di `.docs/TUGAS_LANJUTAN.md`, belum dikerjakan.
 
 ## Migration
 

@@ -77,7 +77,7 @@ Notasi Chen digunakan untuk pemodelan tingkat konsep (tanpa kunci tamu), dengan 
 - MEKANIK —(0,N)— DIKERJAKAN —(0,N)— PESANAN → relasi banyak-ke-banyak, dicatat admin (`dicatat_oleh`).
 - PESANAN —(1,N)— DICATAT PADA —(1,1)— RIWAYAT_STATUS → setiap pesanan wajib punya minimal satu riwayat status.
 - PESANAN —(0,N)— MEMICU —(1,1)— NOTIFIKASI → perubahan status dapat memicu notifikasi.
-- PESANAN —(1,N)— MEMILIKI —(1,1)— DETAIL_LAYANAN → setiap pesanan wajib minimal satu layanan.
+- PESANAN —(0,N)— MEMILIKI —(1,1)— DETAIL_LAYANAN → layanan opsional saat booking dan saat mulai dikerjakan; pesanan baru bisa selesai bila punya minimal satu jasa atau sparepart yang disetujui.
 - PESANAN —(0,N)— MEMILIKI —(1,1)— DETAIL_SPAREPART → sparepart opsional.
 - PESANAN —(0,1)— DILUNASI DENGAN —(1,1)— PEMBAYARAN → pesanan boleh belum memiliki pembayaran.
 

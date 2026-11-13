@@ -92,6 +92,8 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Pelanggan mengubah plat setelah servis selesai | Nota dan riwayat lama tetap menampilkan plat saat servis (salinan di pesanan) | ditangani (`MobilTest`) |
 | Token aplikasi tidak dipakai lama | Token berlaku 30 hari, lalu aplikasi meminta login ulang | ditangani (`AuthTest`) |
 | Sidebar Filter Status di halaman detail dan buat pesanan | Dulu selalu tertulis 0; sekarang dihitung dari data | ditangani (`PesananCrudTest`) |
+| Pesanan diterima belum punya layanan | Boleh Mulai Kerjakan, karena layanan baru jelas setelah mobil diperiksa; jasa yang ditambah saat dikerjakan menunggu persetujuan pelanggan | ditangani (keputusan ucil 13 Nov, `PesananCrudTest`, dilihat di browser) |
+| Admin menandai Selesai tanpa jasa maupun sparepart yang disetujui | Ditolak "tagihannya kosong"; sparepart saja (misalnya ganti aki) cukup | ditangani (`PesananCrudTest`, dilihat di browser 13 Nov) |
 
 ## 2. Skala UI
 

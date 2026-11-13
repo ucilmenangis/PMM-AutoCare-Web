@@ -85,7 +85,7 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | 3 | Pelanggan, aplikasi | Pesan Servis: pilih mobil, tanggal **besok**, slot **08:30**, tulis keluhan minimal 10 karakter | Slot penuh (besok 10:30) dan yang ditutup (lusa 13:30) tidak muncul; layar konfirmasi lalu status Menunggu |
 | 4 | Admin, web | Dashboard, pesanan baru muncul; Proses Pesanan, Terima: penanggung jawab **Bayu** (satu satunya yang bebas setelah seed), pembantu boleh kosong, isi perkiraan selesai | Status Diterima; pelanggan dapat notifikasi |
 | 5 | Pelanggan, aplikasi | Buka detail pesanan | Hitung mundur target selesai, nama tim mekanik |
-| 6 | Admin, web | Ubah Pesanan: tambah layanan; Mulai Kerjakan | Status Dikerjakan |
+| 6 | Admin, web | Ubah Pesanan: tambah layanan (boleh dilewati); Mulai Kerjakan | Status Dikerjakan; tanpa layanan pun bisa mulai, tapi Selesai butuh jasa atau sparepart yang disetujui |
 | 7 | Admin, web | Catat Pemakaian Sparepart: ketik "busi" di kotak cari, isi Alasan untuk pelanggan (contoh "Elektroda busi sudah aus"). Langsung lanjut ke langkah 8, batas jawab saat demo hanya 2 menit | Baris "Menunggu persetujuan" dengan jam batas dan alasannya; total belum berubah |
 | 8 | Pelanggan, aplikasi | Kartu kuning "Perlu persetujuan Anda", Lihat dan putuskan, lalu Setuju | Layar Persetujuan Tambahan: pemeriksa, alasan, estimasi sebelumnya + tambahan = estimasi baru. Setelah Setuju kembali ke detail, total bertambah, stok berkurang |
 | 9 | Admin, web | Tandai Selesai, lalu Catat Pembayaran (Tunai) | Status Selesai, Lunas |
