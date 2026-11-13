@@ -93,6 +93,9 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Token aplikasi tidak dipakai lama | Token berlaku 30 hari, lalu aplikasi meminta login ulang | ditangani (`AuthTest`) |
 | Sidebar Filter Status di halaman detail dan buat pesanan | Dulu selalu tertulis 0; sekarang dihitung dari data | ditangani (`PesananCrudTest`) |
 | Pesanan diterima belum punya layanan | Boleh Mulai Kerjakan, karena layanan baru jelas setelah mobil diperiksa; jasa yang ditambah saat dikerjakan menunggu persetujuan pelanggan | ditangani (keputusan ucil 13 Nov, `PesananCrudTest`, dilihat di browser) |
+| Pelanggan tidak tahu pesanannya sudah sampai mana | Pelacak 5 langkah di Pesan Servis, Konfirmasi, dan Detail Pesanan (aplikasi) serta detail pesanan web; ditolak/dibatalkan berhenti di langkahnya dengan alasan | ditangani (`pelacak_pesanan_test.dart`, `PelacakPesananTest`, dilihat 13 Nov) |
+| Booking gagal (mobil masih punya pesanan aktif) saat tombol menempel | Pesan gagal tampil di panel tombol, terlihat tanpa menggulir; tombol nonaktif | ditangani (`pesanan_konfirmasi_screen_test.dart`, dilihat di emulator 13 Nov) |
+| Lanjutkan ke Konfirmasi ditekan sebelum memilih jam | Snackbar "Pilih jam kedatangan dulu." (sebelumnya tombol diam saja) | ditangani (dilihat di emulator 13 Nov) |
 | Admin menandai Selesai tanpa jasa maupun sparepart yang disetujui | Ditolak "tagihannya kosong"; sparepart saja (misalnya ganti aki) cukup | ditangani (`PesananCrudTest`, dilihat di browser 13 Nov) |
 
 ## 2. Skala UI
@@ -147,3 +150,4 @@ Setiap daftar di atas punya keadaan kosong, gagal muat, dan sedang memuat.
 | Nota (desain 09) dan unduh PDF | Emulator, APK rilis, 9 Nov | Satu kartu nota: logo, Lunas, kode, pelanggan, mobil, mekanik, waktu selesai, rincian, total, kotak Dibayar dan Metode. Unduh Nota PDF membuka lembar bagikan `nota-PMM-20260918-001.pdf`; pratinjau cetak isinya sama dengan layar |
 | Menu Layanan | Browser, 11 Nov | Tambah dengan harga Rp 500 ditolak browser; tersimpan dengan spasi dirapikan; "SERVIS AC" ditolak sebagai nama ganda; ubah, nonaktifkan, hapus lewat tombol; halaman 2 dari 28 layanan dan 26 sparepart (data sementara, sudah dihapus) |
 | Jasa tambahan dan persetujuan | Browser dan emulator, APK rilis, 11 Nov | Alasan kosong ditolak server; Spooring masuk "Menunggu persetujuan", total tetap Rp 535.000; kartu aplikasi menampilkan jasa dan sparepart sekaligus; Setuju jasa menaikkan total jadi Rp 785.000; Tolak sparepart dan jasa tidak mengubah total |
+| Pelacak pesanan | Emulator (APK rilis) dan browser, DB demo, 13 Nov | Web: 7 pesanan (menunggu, diterima, dikerjakan dengan tambahan, selesai belum bayar, lunas, ditolak, dibatalkan) sesuai keterangan. Aplikasi: Dewi booking Sabtu 08.30, detail langkah 1 "Menunggu verifikasi bengkel"; admin menerima di web, tarik ulang jadi langkah 2 "Datang sesuai jadwal: Sabtu, 14 Nov, 08.30"; Budi: Lunas 5/5 dan Dibatalkan di langkah 2 |
