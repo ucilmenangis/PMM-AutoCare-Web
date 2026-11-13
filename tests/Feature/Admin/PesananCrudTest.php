@@ -2,12 +2,14 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\DetailSparepart;
 use App\Models\JenisLayanan;
 use App\Models\Mobil;
 use App\Models\Pelanggan;
 use App\Models\Pesanan;
 use App\Models\RiwayatStatus;
 use App\Models\SlotJadwal;
+use App\Models\Sparepart;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -97,37 +99,41 @@ class PesananCrudTest extends TestCase
         $this->assertSame(0, Pesanan::sole()->detailLayanan()->count());
     }
 
-    public function test_pesanan_tanpa_layanan_tidak_dapat_dikerjakan_atau_diselesaikan(): void
+    /** Layanan ditetapkan setelah mobil diperiksa, jadi Mulai Kerjakan tidak menunggu layanan. */
+    public function test_pesanan_tanpa_layanan_dapat_mulai_dikerjakan(): void
     {
         $admin = User::factory()->admin()->create();
         [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 1919 RR');
-        [, $mobilLain] = $this->pelangganDenganMobil('N 2020 SS');
         $diterima = $this->pesanan($pelanggan, $mobil, status: Pesanan::STATUS_DITERIMA);
-        $dikerjakan = $this->pesanan($pelanggan, $mobilLain, status: Pesanan::STATUS_DIKERJAKAN);
 
         $this->actingAs($admin)
             ->patchJson(route('admin.pesanan.kerjakan', $diterima))
-            ->assertStatus(422);
-        $this->actingAs($admin)
-            ->patchJson(route('admin.pesanan.selesai', $dikerjakan))
-            ->assertStatus(422);
+            ->assertOk();
 
-        $this->assertSame(Pesanan::STATUS_DITERIMA, $diterima->fresh()->status);
+        $this->assertSame(Pesanan::STATUS_DIKERJAKAN, $diterima->fresh()->status);
+    }
+
+    /** Selesai butuh tagihan: minimal satu jasa atau sparepart yang disetujui; sparepart saja cukup. */
+    public function test_pesanan_tanpa_jasa_maupun_sparepart_disetujui_tidak_dapat_diselesaikan(): void
+    {
+        $admin = User::factory()->admin()->create();
+        [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 2020 SS');
+        $dikerjakan = $this->pesanan($pelanggan, $mobil, status: Pesanan::STATUS_DIKERJAKAN);
+        $aki = Sparepart::create(['nama' => 'Aki 12V 45Ah', 'satuan' => 'unit', 'harga' => 850000, 'stok' => 5, 'stok_minimal' => 1]);
+        $barisAki = fn (string $status): array => [
+            'id_sparepart' => $aki->id_sparepart, 'jumlah' => 1, 'harga' => 850000, 'subtotal' => 850000,
+            'status_persetujuan' => $status,
+        ];
+
+        $this->actingAs($admin)->patchJson(route('admin.pesanan.selesai', $dikerjakan))->assertStatus(422);
+
+        $dikerjakan->detailSparepart()->create($barisAki(DetailSparepart::PERSETUJUAN_DITOLAK));
+        $this->actingAs($admin)->patchJson(route('admin.pesanan.selesai', $dikerjakan))->assertStatus(422);
         $this->assertSame(Pesanan::STATUS_DIKERJAKAN, $dikerjakan->fresh()->status);
 
-        $oli = $this->layanan('Ganti Oli', 150000);
-        $diterima->detailLayanan()->create([
-            'id_layanan' => $oli->id_layanan, 'jumlah' => 1, 'harga_jasa' => 150000, 'subtotal' => 150000,
-        ]);
-
-        $this->actingAs($admin)
-            ->patchJson(route('admin.pesanan.kerjakan', $diterima))
-            ->assertOk();
-        $this->actingAs($admin)
-            ->patchJson(route('admin.pesanan.selesai', $diterima))
-            ->assertOk();
-
-        $this->assertSame(Pesanan::STATUS_SELESAI, $diterima->fresh()->status);
+        $dikerjakan->detailSparepart()->create($barisAki(DetailSparepart::PERSETUJUAN_DISETUJUI));
+        $this->actingAs($admin)->patchJson(route('admin.pesanan.selesai', $dikerjakan))->assertOk();
+        $this->assertSame(Pesanan::STATUS_SELESAI, $dikerjakan->fresh()->status);
     }
 
     /** Sidebar filter status di halaman detail dan buat pesanan menghitung pesanan sebenarnya, bukan 0. */

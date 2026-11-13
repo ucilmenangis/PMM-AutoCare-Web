@@ -218,13 +218,6 @@ class PesananStatusController extends Controller
             );
         }
 
-        if (! $pesanan->detailLayanan()->exists()) {
-            return $this->tolakAksi(
-                "Pesanan {$pesanan->kode_pesanan} belum memiliki layanan servis. "
-                .'Tetapkan layanan lewat Ubah Pesanan setelah mobil diperiksa, lalu mulai kerjakan.'
-            );
-        }
-
         if ($alasan = $this->penugasan->alasanTimBelumSiap($pesanan)) {
             return $this->tolakAksi($alasan);
         }
@@ -269,10 +262,14 @@ class PesananStatusController extends Controller
             );
         }
 
-        // Pengaman: pesanan tidak boleh selesai tanpa tagihan jasa sama sekali.
-        if (! $pesanan->detailLayanan()->exists()) {
+        // Pengaman: pesanan tidak boleh selesai tanpa tagihan; jasa atau sparepart saja cukup.
+        $adaTagihan = $pesanan->detailLayanan()->disetujui()->exists()
+            || $pesanan->detailSparepart()->disetujui()->exists();
+
+        if (! $adaTagihan) {
             return $this->tolakAksi(
-                "Pesanan {$pesanan->kode_pesanan} belum memiliki layanan servis sehingga tagihannya kosong."
+                "Pesanan {$pesanan->kode_pesanan} belum memiliki jasa maupun sparepart yang disetujui, "
+                .'sehingga tagihannya kosong. Catat jasa atau sparepart yang dikerjakan terlebih dahulu.'
             );
         }
 
