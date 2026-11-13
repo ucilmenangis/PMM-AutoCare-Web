@@ -56,6 +56,16 @@ Daftar di audit sudah selesai kecuali yang ditunda di bawah. Test untuk no 6 dan
 - Exception flow per fitur ada di `.docs/EXCEPTION_FLOW_DAN_UI.md`; per 11 November tidak ada yang berstatus `belum`.
 - Servis yang lama atau menginap: slot adalah jadwal kedatangan mobil, bukan lama pengerjaan. Lama pengerjaan diatur lewat deadline (`target_selesai_at`) yang bisa lintas hari dan bisa dijadwalkan ulang.
 
+### Revisi dosen 13 November 2026: grafik (belum dikerjakan, menunggu ucil)
+
+Dosen minta grafik supaya pergerakan data terlihat. Keputusan ucil (13 Nov):
+
+- Tempat: halaman Laporan web saja (`/admin/laporan`, `LaporanController`, `ReportService`). Dashboard dan aplikasi tidak ditambah grafik.
+- Data: keuangan (pendapatan per hari dari pembayaran lunas, dipisah jasa dan sparepart), pesanan dan mobil (pesanan masuk dan mobil selesai per hari), sparepart (paling banyak dipakai dalam periode).
+- Library: Chart.js (dependency baru, disetujui ucil).
+- Acuan: grafik tren harian Shopmonkey Sales Summary dan grafik car count Tekmetric.
+- Setelah grafik selesai: tes visual menyeluruh web dan emulator sesuai `.docs/SKRIP_DEMO.md`.
+
 ## Sebelum demo
 
 - Demo memakai database terpisah `PMM_AUTOCARE_DEMO` yang diisi ulang dari seed sebelum demo, jadi kondisi database lokal utama tidak berpengaruh. Langkah lengkapnya di `.docs/SKRIP_DEMO.md`.
