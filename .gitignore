@@ -16,7 +16,8 @@
 /.phpunit.cache
 /.vscode
 /.zed
-/test
+/tests
+/tests/Feature/Api/V1/test-throttle.js
 /auth.json
 /.opencode
 /node_modules
