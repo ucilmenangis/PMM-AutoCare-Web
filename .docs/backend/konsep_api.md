@@ -215,11 +215,9 @@ Contoh response pelanggan:
 }
 ```
 
-Response admin/pemilik mengembalikan `token`, `role`, dan `user` dengan role
-masing-masing, serta `pelanggan: null` (bukan dihilangkan). Login memverifikasi
-hash bcrypt, Argon2id, atau Argon2i tanpa fallback plaintext. Role `admin` dan
-`pemilik` dapat memakai token untuk API deadline/report; role `pelanggan`
-memakai API mobile yang di-scope ke data sendiri.
+Login memverifikasi hash bcrypt, Argon2id, atau Argon2i tanpa fallback
+plaintext. Hanya role `pelanggan` yang menerima token; API mobile di-scope ke
+data pelanggan sendiri.
 Token berlaku 30 hari (`SANCTUM_EXPIRATION_MINUTES`); setelah itu request membalas
 `UNAUTHENTICATED` (401) dan aplikasi meminta login ulang. Token kedaluwarsa dihapus
 harian oleh `sanctum:prune-expired`.
@@ -235,8 +233,19 @@ Error (kredensial salah):
 }
 ```
 
-> **Aturan database:** login API mendukung role **pelanggan**, **admin**, dan
-> **pemilik** sesuai policy endpoint. Mekanik tidak memiliki akun/token API.
+Error (akun admin atau pemilik):
+
+```json
+// HTTP 403
+{
+  "success": false,
+  "message": "Akun ini hanya untuk panel web.",
+  "data": { "kode": "FORBIDDEN" }
+}
+```
+
+> **Aturan database:** login API hanya untuk role **pelanggan**. Admin dan
+> pemilik memakai panel web. Mekanik tidak memiliki akun/token API.
 
 ### 2.3 `POST /api/v1/auth/logout`
 
@@ -1019,3 +1028,4 @@ Berikut hal yang belum terkunci dan perlu keputusan (mungkin dari dosen/tim). Ja
 | 2026-11-04 | Pindah pemilik mobil dihapus; pesan plat milik akun lain tidak lagi menyebut pindah pemilik (§ 3.2). Pelanggan yang lupa password menghubungi admin, yang mengisi password baru di panel web; semua token lama dicabut, tanpa email. |
 | 2026-11-09 | Sparepart tambahan membawa `alasan` dari bengkel (§ 8.2). Nota mengirim `nama_pelanggan` dan `nama_mekanik` (tim aktif, penanggung jawab lebih dulu) untuk layar nota desain 09 (§ 8.1). |
 | 2026-11-11 | Token aplikasi berlaku 30 hari (§ 2.2). Pesanan menyimpan salinan `plat_nomor`, `merk`, `tipe` saat dibuat, jadi nota dan riwayat lama tidak ikut berubah saat mobil diubah; pesanan yang masih berjalan ikut data mobil terbaru. Jasa tambahan saat `dikerjakan` menunggu persetujuan pelanggan seperti sparepart (§ 8.2, endpoint `layanan/{id_detail}/setujui\|tolak`, command `persetujuan:kedaluwarsa`). |
+| 2026-11-14 | Aplikasi hanya untuk pelanggan: login admin dan pemilik ditolak `FORBIDDEN` (403) "Akun ini hanya untuk panel web." (§ 2.2). Endpoint `/api/v1/admin/*` (deadline) dan `/api/v1/reports/*` dihapus; keduanya ada di panel web. |

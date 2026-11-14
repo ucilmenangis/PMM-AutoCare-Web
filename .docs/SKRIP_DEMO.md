@@ -53,7 +53,7 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | Akun | Peran | Dipakai di |
 |---|---|---|
 | `admin@pmm-auto.test` | Admin | Panel web |
-| `pemilik@pmm-auto.test` | Pemilik (hanya baca) | Panel web dan aplikasi (laporan) |
+| `pemilik@pmm-auto.test` | Pemilik (hanya baca) | Panel web |
 | `budi@example.com` | Pelanggan, 2 mobil, keduanya punya pesanan aktif | Aplikasi |
 | `siti@example.com` | Pelanggan, pesanan sedang dikerjakan dengan 2 sparepart menunggu persetujuan | Aplikasi |
 | `rian@example.com` | Pelanggan, Xpander dan Ertiga diterima hari ini 08:30 tapi belum datang | Aplikasi |
@@ -90,7 +90,7 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | 8 | Pelanggan, aplikasi | Kartu kuning "Perlu persetujuan Anda", Lihat dan putuskan, lalu Setuju | Layar Persetujuan Tambahan: pemeriksa, alasan, estimasi sebelumnya + tambahan = estimasi baru. Setelah Setuju kembali ke detail, total bertambah, stok berkurang |
 | 9 | Admin, web | Tandai Selesai, lalu Catat Pembayaran (Tunai) | Status Selesai, Lunas |
 | 10 | Pelanggan, aplikasi | Lihat Nota, lalu Unduh Nota PDF | Satu kartu nota: kode, pelanggan, mobil, mekanik, waktu selesai, rincian, Lunas dengan metode dan waktu; PDF terbuka di lembar bagikan |
-| 11 | Pemilik, web lalu aplikasi | Masuk sebagai pemilik | Web tanpa tombol ubah; aplikasi langsung ke laporan |
+| 11 | Pemilik, web lalu aplikasi | Masuk sebagai pemilik di web, lalu coba masuk di aplikasi | Web tanpa tombol ubah; aplikasi menolak "Akun ini hanya untuk panel web." |
 
 ## 3. Skenario exception (pilih sesuai pertanyaan dosen)
 
@@ -139,7 +139,7 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | Keamanan login? | Password di-hash, login web dikunci setelah 5 kali gagal per menit, API dibatasi 10 percobaan per menit, token Sanctum, peran admin, pemilik, pelanggan dipisah | E12, E14 |
 | Kenapa waktu disimpan UTC? | Supaya jam HP yang salah tidak memengaruhi data; tampilan dikonversi ke WIB, hitung mundur memakai jam server | Detail pesanan |
 | Notifikasinya real time? | Notifikasi dibaca saat aplikasi dibuka (polling); push notification di luar lingkup, karena itu setiap alur yang menunggu manusia punya batas waktu | `.docs/EXCEPTION_FLOW_DAN_UI.md` |
-| Pemilik bisa apa? | Melihat semua data dan laporan, tidak bisa mengubah | Langkah 11 |
+| Pemilik bisa apa? | Melihat semua data dan laporan di panel web, tidak bisa mengubah. Aplikasi hanya untuk pelanggan | Langkah 11 |
 | Kenapa admin bisa kelola layanan dan harga? Pesanan lama berubah? | Menu Layanan: tambah, ubah, cari, nonaktifkan; hapus hanya yang belum pernah dipesan. Harga disalin ke rincian saat dipesan, jadi pesanan lama tidak berubah | E23 |
 | Mekanik menemukan kerusakan lain, langsung dikerjakan? | Tidak. Jasa atau sparepart tambahan menunggu persetujuan pelanggan maksimal 2 jam, lalu otomatis ditolak | E22, E1 |
 | Admin bisa mengelola data pelanggan? | Menu Pelanggan: cari dan 15 per halaman, ubah nama, email, HP, alamat; hapus hanya akun tanpa riwayat pesanan. Akun dibuat pelanggan sendiri dari aplikasi | E20 |

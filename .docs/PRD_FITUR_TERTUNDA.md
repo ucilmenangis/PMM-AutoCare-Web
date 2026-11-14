@@ -64,7 +64,7 @@ menghidupkan kembali status UI yang tidak ada di database.
 | Website | Blade panel `/admin`, session auth, middleware `admin`; `routes/web.php` |
 | API | Prefix `/api/v1`, envelope `{success, message, data}`; `routes/api.php`, `ApiResponse` |
 | Waktu aplikasi | Laravel default timezone UTC; business gate memakai `BUSINESS_TIMEZONE`, default `Asia/Jakarta`; `config/app.php`, `SlotJadwal` |
-| Auth pelanggan/admin/pemilik API | Bearer token Sanctum; website memakai session auth; admin/pemilik juga dapat token untuk endpoint deadline/report; `AuthController` |
+| Auth API | Bearer token Sanctum khusus pelanggan (sejak 14 November 2026); admin dan pemilik memakai session auth panel web; `AuthController` |
 | Auth mekanik | Tidak ada; semua input pengerjaan dicatat admin melalui `dicatat_oleh`; `Pengerjaan`, konsep database |
 
 Arsitektur target tetap satu backend dan satu database sebagai source of truth untuk
@@ -130,29 +130,18 @@ Tabel/titik kode berikut benar-benar ada sekarang:
 
 #### Owner report
 
-- Backend sudah memiliki dan diuji:
-  - `GET /api/v1/reports/transactions?start=&end=`;
-  - `GET /api/v1/reports/productivity?start=&end=`;
-  - `GET /api/v1/reports/non-cash-ratio?start=&end=`.
-- Report memakai tanggal bisnis inklusif, default awal bulan berjalan sampai hari
-  ini, dan menolak tanggal masa depan, rentang efektif terbalik, atau >366 hari.
-  Admin dan pemilik dapat mengakses API; panel web pemilik read-only.
-- Mobile sudah memanggil ketiga endpoint melalui
-  `lib/features/reports/data/repositories/owner_report_repository.dart` dan
-  menampilkan layar owner report.
-- Statusnya **PARTIAL** pada level produk: API + layar mobile + ekspor lokal mobile
-  ada, tetapi halaman owner di website dan export backend belum ada.
-- Ekspor Excel/PDF yang terlihat pada mobile adalah **ekspor lokal di perangkat**
-  (`excel`, `pdf`, `path_provider`, `share_plus`). Itu bukan endpoint ekspor backend,
-  bukan file yang digenerate server, dan bukan bukti bahwa backend menyediakan CSV,
-  Excel, atau PDF.
+- Laporan pemilik ada di panel web (`/admin/laporan`, `ReportService`): tanggal
+  bisnis inklusif, default awal bulan sampai hari ini, menolak tanggal masa depan,
+  rentang terbalik, atau >366 hari. Pemilik read-only.
+- API laporan dan layar laporan di aplikasi dihapus 14 November 2026 karena
+  aplikasi hanya untuk pelanggan. Ekspor backend (CSV, Excel, PDF) belum ada.
 
 #### Deadline servis
 
 - `tb_pesanan` menyimpan snapshot deadline dan versi aktif; `tb_jadwal_pesanan`
   menyimpan seluruh riwayat penetapan/reschedule.
-- API deadline tersedia untuk admin/pemilik dengan optimistic version,
-  idempotency key, authorization policy, dan UTC ISO-8601 output.
+- Penetapan dan reschedule deadline hanya lewat panel web (API admin dihapus
+  14 November 2026), dengan optimistic version dan audit reason.
 - Panel admin menyediakan penetapan saat menerima pesanan, daftar overdue,
   dan form reschedule dengan audit reason.
 - Scheduler `deadline:pantau` menandai overrun secara idempoten dan mengirim
@@ -505,6 +494,10 @@ response tanpa field deadline.
 `jenis_peristiwa`, `metadata`, `waktu`. Client lama mengabaikan field tambahan.
 
 ### 7.3 Admin: tetapkan deadline awal
+
+> **14 November 2026:** endpoint 7.3 sampai 7.5 dihapus karena aplikasi hanya
+> untuk pelanggan. Penetapan deadline (saat terima), reschedule, dan daftar
+> terlambat tersedia di panel web; kunci idempotensi ikut dihapus.
 
 `POST /api/v1/admin/pesanan/{id}/deadline` **BASELINE**
 
@@ -1002,7 +995,7 @@ Keputusan berikut wajib ditulis sebelum implementasi dianggap siap:
 
 ## 18. Referensi repository
 
-- `API.md` — envelope, endpoint mobile, gate slot, report API, payment/export status.
+- `API.md` — envelope, endpoint mobile (khusus pelanggan), gate slot.
 - `.docs/backend/konsep_api.md` — kontrak API mobile existing.
 - `.docs/konsep_rancanganBasisData.md` — ERD dan kamus data.
 - `.docs/konsep_pemrograman.md` — role/platform dan usulan website.
@@ -1013,11 +1006,10 @@ Keputusan berikut wajib ditulis sebelum implementasi dianggap siap:
   booking/cancel dan history.
 - `app/Models/SlotJadwal.php`, `Pesanan.php`, `Pengerjaan.php`, `RiwayatStatus.php`,
   `Notifikasi.php`, `Pembayaran.php` — model dan relasi aktual.
-- `app/Http/Controllers/Api/V1/ReportController.php` + `tests/Feature/Api/V1/ReportTest.php`
-  — owner report API yang sudah berjalan.
+- `app/Services/ReportService.php` + `tests/Feature/Admin/LaporanTest.php`
+  — laporan pemilik di panel web (API laporan dihapus 14 November 2026).
 - `app/Models/User.php` + `app/Http/Controllers/Api/V1/AuthController.php` —
   password hash/check and legacy migration are implemented; remaining production
   controls are owner provisioning, reset/recovery, token expiry/revoke, and offboarding.
 - `pmmauto_mobile/HANDOFF.md` — batasan mobile: dashboard live, pesanan/notifikasi
   wiring, fake six-step tracker, dan known gotcha.
-- `pmmauto_mobile/lib/features/reports/` — owner report API client + export lokal.

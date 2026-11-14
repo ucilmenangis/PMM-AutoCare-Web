@@ -1,7 +1,7 @@
 # REST API PMM AutoCare (`/api/v1`)
 
-Dokumen ini merangkum API yang dipakai aplikasi **mobile** (role **pelanggan**) dan
-halaman laporan pemilik (role **pemilik**; admin juga diizinkan untuk laporan).
+Dokumen ini merangkum API yang dipakai aplikasi **mobile**. Aplikasi hanya untuk
+**pelanggan**; admin dan pemilik bekerja di panel web.
 
 Kontrak lengkap tiap endpoint ada di `.docs/backend/konsep_api.md`.
 Skema basis data ada di `.docs/konsep_rancanganBasisData.md`.
@@ -63,11 +63,10 @@ tanpa fallback login plaintext.
 | Pelanggan | `budi@example.com` | `password` | API mobile |
 | Pelanggan | `siti@example.com` | `password` | API mobile |
 | Pelanggan | `rian@example.com` | `password` | API mobile |
-| Admin | `admin@pmm-auto.test` | `password` | Website + API operasional/report |
-| Pemilik | `pemilik@pmm-auto.test` | `password` | Website + API operasional/report |
+| Admin | `admin@pmm-auto.test` | `password` | Panel web saja |
+| Pemilik | `pemilik@pmm-auto.test` | `password` | Panel web saja (hanya baca) |
 
-Akun `admin` dan `pemilik` menerima token dari `auth/login` untuk endpoint
-operasional deadline dan laporan. Endpoint API mobile tetap role pelanggan.
+Aplikasi mobile hanya untuk pelanggan. Token pelanggan berlaku 30 hari.
 
 ---
 
@@ -78,7 +77,7 @@ operasional deadline dan laporan. Endpoint API mobile tetap role pelanggan.
 | Method | Endpoint | Keterangan |
 |---|---|---|
 | POST | `/api/v1/auth/register` | Daftar akun + profil pelanggan, langsung dapat token |
-| POST | `/api/v1/auth/login` | Login pelanggan, admin, atau pemilik sesuai role |
+| POST | `/api/v1/auth/login` | Login pelanggan; akun admin dan pemilik ditolak `403` "Akun ini hanya untuk panel web." |
 | GET | `/api/v1/layanan` | Daftar layanan & tarif |
 | GET | `/api/v1/layanan/{id}` | Detail satu layanan |
 | GET | `/api/v1/slot/tanggal-tersedia` | Tanggal yang masih punya slot (opsional `?dari=&sampai=`) |
@@ -105,6 +104,8 @@ operasional deadline dan laporan. Endpoint API mobile tetap role pelanggan.
 | GET | `/api/v1/pesanan/{id}/nota` | Nota digital (jasa + sparepart disetujui + status pembayaran) |
 | POST | `/api/v1/pesanan/{id}/sparepart/{id_detail}/setujui` | Setujui sparepart tambahan |
 | POST | `/api/v1/pesanan/{id}/sparepart/{id_detail}/tolak` | Tolak sparepart tambahan |
+| POST | `/api/v1/pesanan/{id}/layanan/{id_detail}/setujui` | Setujui jasa tambahan |
+| POST | `/api/v1/pesanan/{id}/layanan/{id_detail}/tolak` | Tolak jasa tambahan |
 | GET | `/api/v1/notifikasi` | Notifikasi (`?belum_baca=1`) |
 | PATCH | `/api/v1/notifikasi/{id}/baca` | Tandai dibaca (idempoten) |
 
@@ -116,43 +117,9 @@ notifikasi, order list/detail, dan penugasan. Field date-only/time-only slot
 Dashboard juga mengembalikan `data.timezone` (`Asia/Jakarta`) sebagai timezone
 bisnis; client tidak boleh menebak timezone dari string timestamp.
 
-### Deadline operasional
-
-Token admin dan pemilik dapat membaca endpoint deadline (`GET`). Hanya admin
-yang dapat melakukan mutasi deadline (`POST` set/reschedule); pemilik mendapat
-`FORBIDDEN` dari policy.
-
-| Method | Endpoint | Keterangan |
-|---|---|---|
-| GET | `/api/v1/admin/pesanan/overdue` | Admin/pemilik: pesanan aktif dengan deadline terlewat |
-| GET | `/api/v1/admin/pesanan/{id}/deadline` | Admin/pemilik: deadline aktif + riwayat versi |
-| POST | `/api/v1/admin/pesanan/{id}/deadline` | Admin saja: tetapkan deadline pertama |
-| POST | `/api/v1/admin/pesanan/{id}/reschedule` | Admin saja: jadwalkan ulang dengan versi + alasan |
-
-`target_selesai_at` pada endpoint deadline wajib ISO-8601 dengan offset eksplisit
-(contoh `2026-09-28T10:00:00+07:00`) atau akhiran `Z`. Server menyimpan UTC dan
-mengembalikan timestamp UTC berakhiran `Z` serta `timezone: Asia/Jakarta`.
-
-### Laporan pemilik (token admin/pemilik)
-
-| Method | Endpoint | Keterangan |
-|---|---|---|
-| GET | `/api/v1/reports/transactions?start=&end=` | Pesanan masuk per status (menurut `waktu_pesan`) dan `total_amount`/`amount` harian dari pembayaran lunas menurut `waktu_bayar` |
-| GET | `/api/v1/reports/productivity?start=&end=` | Jumlah pesanan yang mulai dikerjakan (menurut `waktu_mulai` mekanik pertama); satu mobil yang dikerjakan tim dihitung satu |
-| GET | `/api/v1/reports/non-cash-ratio?start=&end=` | Rekap pembayaran lunas dan proporsi non-tunai |
-
-`start` dan `end` opsional, format `YYYY-MM-DD`, dan bersifat inklusif.
-Tanpa `start`, periode dimulai dari awal bulan berjalan; tanpa `end`, periode
-berakhir pada hari berjalan. Tanggal ditafsirkan pada `BUSINESS_TIMEZONE`
-(default `Asia/Jakarta`). Server menolak tanggal efektif di masa depan, rentang
-efektif terbalik (`start > end`), dan rentang lebih dari 366 hari (batas
-inklusif). Semua respons memakai envelope standar dengan payload
-`data.period`, `data.summary`, dan `data.daily`.
-
-Sejak 30 Oktober 2026 pendapatan (`total_amount`) adalah jumlah pembayaran
-berstatus `lunas` pada tanggal bayarnya, sama dengan halaman Laporan di panel
-web (`/admin/laporan`). Pesanan selesai yang belum dibayar tidak dihitung.
-Perhitungan bersama ada di `App\Services\ReportService`.
+Admin dan pemilik tidak memakai API. Deadline, reschedule, daftar terlambat,
+dan laporan ada di panel web (`/admin/pesanan`, `/admin/laporan`). Endpoint
+`/api/v1/admin/*` dan `/api/v1/reports/*` dihapus 14 November 2026.
 
 ---
 

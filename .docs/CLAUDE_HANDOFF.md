@@ -1,11 +1,11 @@
 # Claude Handoff: pmmauto-web
 
-Diperbarui 11 November 2026. Dicek langsung ke kode.
+Diperbarui 14 November 2026. Dicek langsung ke kode.
 
 ## Keadaan
 
 - Branch kerja: `main`, commit langsung ke `main`. Push dilakukan ucil sendiri.
-- Test: `php artisan test --compact` lulus 505 test (SQLite in-memory).
+- Test: `php artisan test --compact` lulus 460 test (SQLite in-memory).
 - Aplikasi mobile ada di `../pmmauto_mobile`, handoff-nya di `HANDOFF.md` repo itu.
 
 ## Baca dulu
@@ -73,9 +73,17 @@ Diperbarui 11 November 2026. Dicek langsung ke kode.
 - Pelacak pesanan 5 langkah di kartu judul detail pesanan (`App\Support\PelacakPesanan`, `pesanan/pelacak.blade.php`), sama dengan aplikasi. Kotak "Alasan Penolakan" lama dihapus karena alasannya sudah di keterangan pelacak.
 - Merge Alif `5c541cc` (14 Nov): aturan global `border-radius: 5px` di `app.css` dimatikan, jadi titik pelacak kembali bulat; `schedule/sidebar.blade.php` dihapus karena tidak dipakai. `.gitignore` Alif sempat mengabaikan seluruh folder `tests`; dikembalikan ke `/test` (`09c1293`).
 
+## Perubahan 14 November 2026
+
+- Aplikasi mobile hanya untuk pelanggan; web untuk admin dan pemilik. Login API menolak admin dan pemilik (`403`, "Akun ini hanya untuk panel web.").
+- Dihapus: API `/api/v1/admin/*` (deadline, overdue, reschedule) dan `/api/v1/reports/*`, beserta `Api\V1\Admin\DeadlineController`, `Api\V1\ReportController`, request-nya, `PesananDeadlinePolicy`, middleware `EnsureUserCanViewReports`, dan `DeadlineService::saranTargetSelesai`. Aturan reschedule dan laporan yang dulu dites lewat API sekarang dites lewat panel web (`RescheduleWebTest`, `LaporanTest`).
+- Kunci idempotensi deadline dihapus (migration `2026_11_14_065527`); panel web cukup memakai versi deadline.
+
 ## Migration
 
 Semua migration bersifat additive, kecuali dua. `2026_10_29_010313_add_status_persetujuan_to_tb_detail_sparepart_table`: baris lama otomatis `disetujui`. `2026_10_29_064727_add_peran_dan_dilepas_to_tb_pengerjaan_table`: baris lama menjadi penanggung jawab. `2026_10_30_070929_add_batas_jawab_to_tb_detail_sparepart_table`: kolom baru nullable. `2026_11_09_081815_add_alasan_to_tb_detail_sparepart_table`: kolom baru nullable, baris lama berisi `null`. `2026_11_10_164306_add_kendaraan_to_tb_pesanan_table`: salinan plat, merk, tipe diisi dari mobil. `2026_11_10_164715_add_persetujuan_to_tb_detail_layanan_table`: baris lama otomatis `disetujui`. `2026_11_10_165532_drop_tb_keluhan_tambahan_table` menghapus tabel yang tidak pernah diisi. `2026_10_31_061704_create_tb_pemindahan_mobil_table` membuat tabel yang dihapus lagi oleh `2026_11_04_072958_drop_tb_pemindahan_mobil_table` (fitur pindah pemilik dibatalkan); file pembuatnya sudah dihapus dari repo. `2026_10_31_000001_create_tb_mekanik_keahlian_table` menyalin `spesialis` ke tabel baru, lalu `2026_10_31_000002_drop_spesialis_from_tb_mekanik_table` **menghapus kolom** `spesialis`; rollback hanya mengembalikan keahlian pertama. Jangan pernah `migrate:fresh` di database yang berisi data.
+
+`2026_11_14_065527_drop_idempotency_key_from_tb_jadwal_pesanan_table` menghapus kolom `idempotency_key` (hanya diisi API admin yang sudah dihapus); rollback membuat kolomnya lagi dalam keadaan kosong.
 
 Per 1 November 2026 belum ada server sama sekali, dan database lokal hanya berisi data dummy (dikonfirmasi ucil), jadi migration di atas aman dijalankan tanpa backup. Aturan backup sebelum migrate berlaku begitu bengkel mulai memasukkan data asli.
 

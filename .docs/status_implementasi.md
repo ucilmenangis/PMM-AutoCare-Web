@@ -119,7 +119,7 @@ mendefinisikan relasi lengkap.
 - Error AJAX non-2xx mempertahankan form/modal dan menampilkan pesan
   validasi/API; callback sukses hanya berjalan pada respons 2xx.
 
-### 2.4 Endpoint — 29 buah
+### 2.4 Endpoint — 27 buah (per 14 November 2026)
 
 **Publik (tanpa token)** — 7 endpoint
 
@@ -158,29 +158,16 @@ mendefinisikan relasi lengkap.
 |---|---|
 | GET | `/api/v1/dashboard` |
 
-**Operasional admin/pemilik** — 4 endpoint
-
-| Method | Endpoint |
-|---|---|
-| GET | `/api/v1/admin/pesanan/overdue` |
-| GET | `/api/v1/admin/pesanan/{id}/deadline` |
-| POST | `/api/v1/admin/pesanan/{id}/deadline` |
-| POST | `/api/v1/admin/pesanan/{id}/reschedule` |
-
-**Owner report admin/pemilik** — 3 endpoint
-
-| Method | Endpoint |
-|---|---|
-| GET | `/api/v1/reports/transactions` |
-| GET | `/api/v1/reports/productivity` |
-| GET | `/api/v1/reports/non-cash-ratio` |
+**Operasional admin/pemilik dan owner report:** endpoint API-nya dihapus
+14 November 2026 karena aplikasi hanya untuk pelanggan. Deadline dan laporan
+ada di panel web.
 
 **Lapisan kode pendukungnya:**
 
-- 10 controller di `app/Http/Controllers/Api/V1/` (termasuk dashboard/report)
+- 9 controller di `app/Http/Controllers/Api/V1/` (termasuk dashboard)
 - 4 service di `app/Services/` — `BookingService`, `PesananService`,
   `SparepartService`, `DeadlineService`
-- 13 Form Request di `app/Http/Requests/Api/V1/` (termasuk admin deadline)
+- 10 Form Request di `app/Http/Requests/Api/V1/`
 - 14 API Resource di `app/Http/Resources/Api/V1/` (termasuk dashboard)
 - 1 helper `app/Http/Responses/ApiResponse.php`
 - 1 exception domain `app/Exceptions/ApiException.php`
