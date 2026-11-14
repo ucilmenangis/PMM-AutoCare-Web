@@ -9,6 +9,8 @@ Ditulis 14 November 2026. Isinya keputusan ucil tanggal 13 dan 14 November setel
 | Backend Laravel dan panel admin web | **Alif** | `pmmauto-web` |
 | Aplikasi mobile Flutter | **Ucil** | `pmmauto_mobile` |
 
+Grafik di halaman Laporan web (revisi dosen 13 November) juga tugas **Alif**; rinciannya di `.docs/TUGAS_LANJUTAN.md`.
+
 Setelah satu fitur selesai, orang yang lain me-review sebelum lanjut ke fitur berikutnya.
 
 ## Aturan kerja

@@ -56,7 +56,7 @@ Daftar di audit sudah selesai kecuali yang ditunda di bawah. Test untuk no 6 dan
 - Exception flow per fitur ada di `.docs/EXCEPTION_FLOW_DAN_UI.md`; per 11 November tidak ada yang berstatus `belum`.
 - Servis yang lama atau menginap: slot adalah jadwal kedatangan mobil, bukan lama pengerjaan. Lama pengerjaan diatur lewat deadline (`target_selesai_at`) yang bisa lintas hari dan bisa dijadwalkan ulang.
 
-### Revisi dosen 13 November 2026: grafik (belum dikerjakan, menunggu ucil)
+### Revisi dosen 13 November 2026: grafik (belum dikerjakan, tugas Alif)
 
 Dosen minta grafik supaya pergerakan data terlihat. Keputusan ucil (13 Nov):
 
