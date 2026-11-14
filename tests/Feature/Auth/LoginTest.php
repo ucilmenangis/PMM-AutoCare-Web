@@ -82,12 +82,6 @@ class LoginTest extends TestCase
         try {
             config(['hashing.driver' => 'argon2id']);
 
-            $this->postJson('/api/v1/auth/login', [
-                'email' => 'bcrypt-admin@example.com',
-                'password' => 'bcrypt-password',
-            ])->assertOk()
-                ->assertJsonPath('data.role', User::ROLE_ADMIN);
-
             $this->post(route('auth.login.panel'), [
                 'email' => 'bcrypt-admin@example.com',
                 'password' => 'bcrypt-password',
@@ -132,12 +126,6 @@ class LoginTest extends TestCase
         $longHash = DB::table('tb_user')->where('id_user', $longId)->value('password');
         $expectedAlgorithm = in_array('argon2id', password_algos(), true) ? 'argon2id' : 'argon2i';
         $this->assertSame($expectedAlgorithm, password_get_info($longHash)['algoName']);
-
-        $this->postJson('/api/v1/auth/login', [
-            'email' => 'legacy-long-admin@example.com',
-            'password' => $longPassword,
-        ])->assertOk()
-            ->assertJsonPath('data.role', User::ROLE_ADMIN);
 
         $this->post(route('auth.login.panel'), [
             'email' => 'legacy-long-admin@example.com',

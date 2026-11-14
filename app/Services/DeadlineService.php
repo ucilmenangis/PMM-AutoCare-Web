@@ -123,23 +123,6 @@ class DeadlineService
             : self::STATE_NORMAL;
     }
 
-    /**
-     * Saran target selesai dari total `estimasi_menit` layanan pesanan.
-     */
-    public function saranTargetSelesai(Pesanan $pesanan, ?Carbon $mulai = null): ?Carbon
-    {
-        $totalMenit = (int) $pesanan->detailLayanan()
-            ->with('layanan')
-            ->get()
-            ->sum(fn ($detail) => (int) ($detail->layanan?->estimasi_menit ?? 0));
-
-        if ($totalMenit <= 0) {
-            return null;
-        }
-
-        return ($mulai ?? now())->copy()->addMinutes($totalMenit);
-    }
-
     // --- Penetapan deadline --------------------------------------------
 
     /**
@@ -152,7 +135,6 @@ class DeadlineService
         Carbon $target,
         ?int $threshold = null,
         ?int $idUser = null,
-        ?string $idempotencyKey = null,
     ): JadwalPesanan {
         return $this->simpanVersi(
             pesanan: $pesanan,
@@ -162,7 +144,6 @@ class DeadlineService
             alasan: null,
             expectedVersi: null,
             idUser: $idUser,
-            idempotencyKey: $idempotencyKey,
         );
     }
 
@@ -179,7 +160,6 @@ class DeadlineService
         string $alasan,
         int $expectedVersi,
         ?int $idUser = null,
-        ?string $idempotencyKey = null,
     ): JadwalPesanan {
         return $this->simpanVersi(
             pesanan: $pesanan,
@@ -189,7 +169,6 @@ class DeadlineService
             alasan: $alasan,
             expectedVersi: $expectedVersi,
             idUser: $idUser,
-            idempotencyKey: $idempotencyKey,
         );
     }
 
@@ -206,26 +185,14 @@ class DeadlineService
         ?string $alasan,
         ?int $expectedVersi,
         ?int $idUser,
-        ?string $idempotencyKey,
     ): JadwalPesanan {
         $target = $target->copy()->utc();
 
         return DB::transaction(function () use (
-            $pesanan, $target, $threshold, $jenis, $alasan, $expectedVersi, $idUser, $idempotencyKey
+            $pesanan, $target, $threshold, $jenis, $alasan, $expectedVersi, $idUser
         ) {
             // Kunci baris agar dua request bersamaan tidak membuat dua versi.
             $segar = Pesanan::whereKey($pesanan->id_pesanan)->lockForUpdate()->firstOrFail();
-
-            // Idempotensi: retry dengan key yang sama tidak menggandakan apa pun.
-            if ($idempotencyKey !== null) {
-                $adaSebelumnya = $segar->jadwalPesanan()
-                    ->where('idempotency_key', $idempotencyKey)
-                    ->first();
-
-                if ($adaSebelumnya !== null) {
-                    return $adaSebelumnya;
-                }
-            }
 
             $this->pastikanBolehDiubah($segar);
             $this->pastikanTargetValid($segar, $target);
@@ -264,7 +231,6 @@ class DeadlineService
                 'berlaku_sampai_at' => null,
                 'jenis_perubahan' => $jenisTercatat,
                 'alasan' => $alasan,
-                'idempotency_key' => $idempotencyKey,
                 'dibuat_oleh' => $idUser,
             ]);
 

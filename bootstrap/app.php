@@ -2,7 +2,6 @@
 
 use App\Exceptions\ApiException;
 use App\Http\Middleware\EnsureApiRole;
-use App\Http\Middleware\EnsureUserCanViewReports;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\EnsureUserIsAdminOnly;
 use App\Http\Responses\ApiResponse;
@@ -40,9 +39,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
             'admin.only' => EnsureUserIsAdminOnly::class,
-            // Batasi endpoint API berdasarkan role (mis. api.role:admin).
+            // Batasi endpoint API berdasarkan role (mis. api.role:pelanggan).
             'api.role' => EnsureApiRole::class,
-            'reports' => EnsureUserCanViewReports::class,
         ]);
 
         // Tamu yang membuka halaman admin diarahkan ke form login milik kita.

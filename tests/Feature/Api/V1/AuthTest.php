@@ -118,41 +118,22 @@ class AuthTest extends TestCase
             ->assertJsonPath('data.kode', 'UNAUTHENTICATED');
     }
 
-    /**
-     * Admin & pemilik boleh memperoleh token agar dapat memakai endpoint API
-     * operasional (PRD § 7.3). Respons menyertakan `role`, dan `pelanggan`
-     * bernilai null karena keduanya tidak punya profil pelanggan.
-     */
-    public function test_admin_dapat_login_lewat_api(): void
+    /** Aplikasi hanya untuk pelanggan; admin dan pemilik memakai panel web. */
+    public function test_admin_dan_pemilik_ditolak_login_lewat_api(): void
     {
-        User::factory()->admin()->create([
-            'email' => 'admin@pmm-auto.test',
-            'password' => 'rahasia123',
-        ]);
+        foreach ([User::factory()->admin(), User::factory()->pemilik()] as $i => $factory) {
+            $email = "staf{$i}@pmm-auto.test";
+            $factory->create(['email' => $email, 'password' => 'rahasia123']);
 
-        $this->postJson('/api/v1/auth/login', [
-            'email' => 'admin@pmm-auto.test',
-            'password' => 'rahasia123',
-        ])->assertOk()
-            ->assertJsonPath('message', 'Login berhasil')
-            ->assertJsonPath('data.role', User::ROLE_ADMIN)
-            ->assertJsonPath('data.pelanggan', null)
-            ->assertJsonStructure(['data' => ['token', 'role', 'pelanggan']]);
-    }
+            $this->postJson('/api/v1/auth/login', [
+                'email' => $email,
+                'password' => 'rahasia123',
+            ])->assertForbidden()
+                ->assertJsonPath('message', 'Akun ini hanya untuk panel web.')
+                ->assertJsonPath('data.kode', 'FORBIDDEN');
+        }
 
-    public function test_pemilik_dapat_login_lewat_api(): void
-    {
-        User::factory()->pemilik()->create([
-            'email' => 'pemilik@pmm-auto.test',
-            'password' => 'rahasia123',
-        ]);
-
-        $this->postJson('/api/v1/auth/login', [
-            'email' => 'pemilik@pmm-auto.test',
-            'password' => 'rahasia123',
-        ])->assertOk()
-            ->assertJsonPath('data.role', User::ROLE_PEMILIK)
-            ->assertJsonPath('data.pelanggan', null);
+        $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 
     /**
@@ -216,14 +197,14 @@ class AuthTest extends TestCase
         $this->seed(UserSeeder::class);
 
         $this->postJson('/api/v1/auth/login', [
-            'email' => 'admin@pmm-auto.test',
+            'email' => 'budi@example.com',
             'password' => 'password',
         ])->assertOk()
-            ->assertJsonPath('data.user.role', User::ROLE_ADMIN);
+            ->assertJsonPath('data.user.role', User::ROLE_PELANGGAN);
 
         $this->assertNotSame(
             'password',
-            User::where('email', 'admin@pmm-auto.test')->value('password'),
+            User::where('email', 'budi@example.com')->value('password'),
         );
     }
 }

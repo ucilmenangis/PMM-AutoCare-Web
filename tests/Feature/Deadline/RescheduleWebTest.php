@@ -4,13 +4,16 @@ namespace Tests\Feature\Deadline;
 
 use App\Models\JadwalPesanan;
 use App\Models\Pesanan;
+use App\Models\SlotJadwal;
+use App\Models\User;
 use App\Services\DeadlineService;
+use Illuminate\Testing\TestResponse;
 
 /**
  * UI reschedule di panel admin web (PRD fitur deadline § 7.4).
  *
- * Endpoint web memakai DeadlineService yang sama dengan API mobile,
- * sehingga aturan bisnis (versi, memundurkan, alasan) tidak bisa menyimpang.
+ * Aturan bisnis (versi, memundurkan, alasan, batas 30 hari) dijaga
+ * DeadlineService; panel web satu-satunya jalur untuk menjadwalkan ulang.
  */
 class RescheduleWebTest extends DeadlineTestCase
 {
@@ -102,9 +105,7 @@ class RescheduleWebTest extends DeadlineTestCase
 
     /**
      * Reschedule pesanan yang belum pernah punya deadline ditolak dengan
-     * konflik versi — konsisten dengan endpoint API mobile (PRD § 7.4):
-     * reschedule mensyaratkan versi yang cocok, dan versi 0 berarti belum
-     * ada deadline untuk dijadwalkan ulang.
+     * konflik versi: versi 0 berarti belum ada deadline untuk dijadwalkan ulang.
      */
     public function test_pesanan_tanpa_deadline_ditolak(): void
     {
@@ -152,5 +153,81 @@ class RescheduleWebTest extends DeadlineTestCase
 
         $this->post("/admin/pesanan/{$this->pesanan->id_pesanan}/reschedule", [])
             ->assertRedirect('/login');
+    }
+
+    /** Jejak audit: alasan dan pelaku tersimpan, juga tercatat di riwayat status. */
+    public function test_alasan_dan_pelaku_tersimpan_di_riwayat(): void
+    {
+        $this->beriDeadline(120, 30);
+
+        $this->kirim(['alasan' => 'Mekanik menangani pekerjaan darurat.'])->assertOk();
+
+        $this->assertDatabaseHas('tb_jadwal_pesanan', [
+            'id_pesanan' => $this->pesanan->id_pesanan,
+            'versi' => 2,
+            'jenis_perubahan' => JadwalPesanan::JENIS_RESCHEDULE,
+            'alasan' => 'Mekanik menangani pekerjaan darurat.',
+            'dibuat_oleh' => $this->admin->id_user,
+        ]);
+        $this->assertDatabaseHas('tb_riwayat_status', [
+            'id_pesanan' => $this->pesanan->id_pesanan,
+            'jenis_peristiwa' => 'deadline_rescheduled',
+        ]);
+    }
+
+    public function test_alasan_terlalu_pendek_ditolak(): void
+    {
+        $this->beriDeadline(120, 30);
+
+        $this->kirim(['alasan' => 'mepet'])->assertStatus(422)->assertJsonValidationErrors(['alasan']);
+    }
+
+    public function test_target_lebih_dari_30_hari_ke_depan_ditolak(): void
+    {
+        $this->beriDeadline(120, 30);
+
+        $this->kirim(['target_selesai_at' => $this->targetWeb(31 * 24)])
+            ->assertStatus(422)
+            ->assertJsonPath('data.kode', 'DEADLINE_INVALID');
+
+        $this->kirim(['target_selesai_at' => $this->targetWeb(29 * 24)])->assertOk();
+    }
+
+    public function test_reschedule_tidak_mengubah_kuota_slot(): void
+    {
+        $this->beriDeadline(120, 30);
+        $slotSebelum = SlotJadwal::find($this->pesanan->id_slot);
+
+        $this->kirim()->assertOk();
+
+        $this->assertSame($slotSebelum->terisi, $slotSebelum->fresh()->terisi);
+        $this->assertSame($slotSebelum->id_slot, $this->pesanan->fresh()->id_slot);
+    }
+
+    public function test_pesanan_terminal_menolak_reschedule(): void
+    {
+        $this->beriDeadline(120, 30);
+        $this->pesanan->update(['status' => Pesanan::STATUS_DIBATALKAN]);
+
+        $this->kirim()->assertStatus(409)->assertJsonPath('data.kode', 'PESANAN_TERMINAL');
+    }
+
+    public function test_pemilik_tidak_bisa_reschedule(): void
+    {
+        $this->beriDeadline(120, 30);
+
+        $this->kirim([], $this->pemilik)->assertForbidden();
+        $this->assertSame(1, $this->pesanan->fresh()->deadline_version);
+    }
+
+    /** @param  array<string, mixed>  $ganti */
+    private function kirim(array $ganti = [], ?User $sebagai = null): TestResponse
+    {
+        return $this->actingAs($sebagai ?? $this->admin)
+            ->postJson("/admin/pesanan/{$this->pesanan->id_pesanan}/reschedule", array_merge([
+                'target_selesai_at' => $this->targetWeb(6),
+                'alasan' => 'Pengerjaan mundur karena antrean padat.',
+                'expected_deadline_version' => 1,
+            ], $ganti));
     }
 }

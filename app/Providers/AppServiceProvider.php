@@ -5,7 +5,6 @@ namespace App\Providers;
 use App\Models\Mekanik;
 use App\Models\Pesanan;
 use App\Models\User;
-use App\Policies\PesananDeadlinePolicy;
 use Carbon\Carbon;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -27,19 +26,15 @@ class AppServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
         $this->configureTanggalIndonesia();
         $this->configureDataBersamaSidebar();
-        $this->configurePolicyDeadline();
+        $this->configureGatePanel();
     }
 
     /**
-     * Policy deadline servis: otorisasi berbasis role + ownership, bukan ID request;
-     * hanya admin operasional yang boleh mengubah, pemilik read-only.
+     * Panel web: pemilik hanya membaca, admin yang mengubah. View memakai gate ini
+     * untuk menyembunyikan tombol yang pasti ditolak middleware admin.only.
      */
-    private function configurePolicyDeadline(): void
+    private function configureGatePanel(): void
     {
-        Gate::policy(Pesanan::class, PesananDeadlinePolicy::class);
-
-        // Panel web: pemilik hanya membaca, admin yang mengubah. View memakai gate ini
-        // untuk menyembunyikan tombol yang pasti ditolak middleware admin.only.
         Gate::define('kelola-panel', fn (User $user): bool => $user->role === User::ROLE_ADMIN);
     }
 

@@ -14,8 +14,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Autentikasi API: registrasi publik hanya untuk pelanggan; admin & pemilik
- * memakai token Sanctum untuk endpoint operasional dan laporan owner.
+ * Autentikasi API untuk aplikasi mobile, yang hanya dipakai pelanggan.
+ * Admin dan pemilik bekerja lewat panel web.
  */
 class AuthController extends Controller
 {
@@ -64,23 +64,17 @@ class AuthController extends Controller
             return ApiResponse::error('Email atau password salah', 401, ['kode' => 'UNAUTHENTICATED']);
         }
 
-        // Admin & pemilik boleh memperoleh token agar dapat memakai endpoint
-        // API operasional; registrasi publik tetap pelanggan saja.
-        if (! in_array($user->role, [User::ROLE_PELANGGAN, User::ROLE_ADMIN, User::ROLE_PEMILIK], true)) {
+        if (! $user->isPelanggan()) {
             return ApiResponse::error(
-                'Role akun ini tidak dapat mengakses API',
+                'Akun ini hanya untuk panel web.',
                 403,
                 ['kode' => 'FORBIDDEN'],
             );
         }
 
-        // Profil pelanggan hanya relevan untuk role pelanggan; admin & pemilik
-        // tidak memilikinya, jadi bernilai null.
-        $pelanggan = $user->isPelanggan()
-            ? $user->pelanggan()->with('user')->first()
-            : null;
+        $pelanggan = $user->pelanggan()->with('user')->first();
 
-        if ($user->isPelanggan() && $pelanggan === null) {
+        if ($pelanggan === null) {
             return ApiResponse::error(
                 'Profil pelanggan tidak ditemukan. Hubungi bengkel.',
                 403,
@@ -89,7 +83,7 @@ class AuthController extends Controller
         }
 
         return ApiResponse::success([
-            'token' => $user->createToken($user->isPelanggan() ? 'mobile' : 'owner-api')->plainTextToken,
+            'token' => $user->createToken('mobile')->plainTextToken,
             'role' => $user->role,
             'user' => [
                 'id' => $user->id_user,
@@ -98,7 +92,7 @@ class AuthController extends Controller
                 'role' => $user->role,
                 'no_hp' => $user->no_hp,
             ],
-            'pelanggan' => $pelanggan ? new PelangganResource($pelanggan) : null,
+            'pelanggan' => new PelangganResource($pelanggan),
         ], 'Login berhasil');
     }
 

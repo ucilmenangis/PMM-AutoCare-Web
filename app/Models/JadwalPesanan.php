@@ -17,7 +17,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'berlaku_sampai_at',
     'jenis_perubahan',
     'alasan',
-    'idempotency_key',
     'dibuat_oleh',
 ])]
 class JadwalPesanan extends Model

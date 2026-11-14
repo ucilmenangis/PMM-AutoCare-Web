@@ -9,9 +9,9 @@ use App\Models\User;
 /**
  * Batas akses antar-role (PRD fitur deadline § 8.1, § 11.1).
  *
- * Admin & pemilik kini dapat memperoleh token API (untuk endpoint
- * operasional), tetapi TIDAK boleh memakai endpoint aplikasi mobile —
- * endpoint tersebut mengasumsikan profil pelanggan ada.
+ * Aplikasi hanya untuk pelanggan. Token admin atau pemilik yang masih ada
+ * tetap tidak boleh memakai endpoint aplikasi, karena endpoint itu
+ * mengasumsikan profil pelanggan ada.
  */
 class DeadlineAksesTest extends DeadlineTestCase
 {
@@ -97,34 +97,10 @@ class DeadlineAksesTest extends DeadlineTestCase
             ->assertJsonPath('data.kode', 'FORBIDDEN');
     }
 
-    /**
-     * PRD § 7.3: pelanggan tidak boleh menetapkan deadline lewat jalur admin.
-     */
-    public function test_pelanggan_ditolak_di_seluruh_endpoint_admin(): void
-    {
-        $this->withHeaders($this->sebagai('pelanggan'))
-            ->getJson("/api/v1/admin/pesanan/{$this->pesanan->id_pesanan}/deadline")
-            ->assertStatus(403);
-
-        $this->withHeaders($this->sebagai('pelanggan'))
-            ->postJson("/api/v1/admin/pesanan/{$this->pesanan->id_pesanan}/deadline", [
-                'target_selesai_at' => now()->addHours(2)->toIso8601String(),
-            ])
-            ->assertStatus(403);
-
-        $this->withHeaders($this->sebagai('pelanggan'))
-            ->postJson("/api/v1/admin/pesanan/{$this->pesanan->id_pesanan}/reschedule", [
-                'target_selesai_at' => now()->addHours(3)->toIso8601String(),
-                'alasan' => 'Percobaan pelanggan mengubah deadline.',
-                'expected_deadline_version' => 1,
-            ])
-            ->assertStatus(403);
-    }
-
     public function test_token_palsu_ditolak(): void
     {
         $this->withHeader('Authorization', 'Bearer token-palsu')
-            ->getJson('/api/v1/admin/pesanan/overdue')
+            ->getJson('/api/v1/profil')
             ->assertStatus(401)
             ->assertJsonPath('data.kode', 'UNAUTHENTICATED');
     }

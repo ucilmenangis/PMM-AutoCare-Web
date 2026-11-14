@@ -143,4 +143,45 @@ class LaporanTest extends TestCase
             ->assertOk()
             ->assertSee('Rentang laporan maksimal 366 hari.');
     }
+
+    /** Pesanan batal, ditolak, atau selesai tapi belum dibayar bukan pendapatan. */
+    public function test_pesanan_yang_belum_lunas_bukan_pendapatan(): void
+    {
+        $lunas = Pesanan::firstOrFail();
+        foreach ([Pesanan::STATUS_DITOLAK, Pesanan::STATUS_DIBATALKAN, Pesanan::STATUS_SELESAI] as $i => $status) {
+            Pesanan::create([
+                'kode_pesanan' => 'PMM-20260912-00'.($i + 1),
+                'id_pelanggan' => $lunas->id_pelanggan,
+                'id_mobil' => $lunas->id_mobil,
+                'status' => $status,
+                'total_biaya' => 500000,
+                'keluhan' => 'Tidak jadi diservis',
+                'waktu_pesan' => '2026-09-12 04:00:00',
+            ]);
+        }
+
+        $this->actingAs($this->pemilik)
+            ->get('/admin/laporan?mulai=2026-09-12&selesai=2026-09-12')
+            ->assertOk()
+            ->assertViewHas('transaksi', fn (array $t) => $t['ringkasan']['total_pendapatan'] === 125000.0
+                && $t['ringkasan']['total_pesanan'] === 3);
+    }
+
+    public function test_tanggal_mulai_kosong_berarti_awal_bulan(): void
+    {
+        $this->actingAs($this->pemilik)
+            ->get('/admin/laporan?selesai=2026-09-01')
+            ->assertOk()
+            ->assertViewHas('rentang', fn (array $r) => $r['mulai'] === '2026-09-01' && $r['selesai'] === '2026-09-01');
+
+        $this->actingAs($this->pemilik)
+            ->get('/admin/laporan?selesai=2026-08-31')
+            ->assertOk()
+            ->assertSee('Tanggal akhir laporan harus sama atau setelah tanggal mulai efektif.');
+
+        $this->actingAs($this->pemilik)
+            ->get('/admin/laporan?selesai=2026-10-01')
+            ->assertOk()
+            ->assertSee('Tanggal akhir laporan tidak boleh di masa depan.');
+    }
 }

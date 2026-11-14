@@ -71,9 +71,9 @@ class RiwayatStatusTimelineTest extends DeadlineTestCase
     {
         $this->beriDeadline(120, 30);
 
-        $this->withHeaders($this->sebagai('admin'))
-            ->postJson("/api/v1/admin/pesanan/{$this->pesanan->id_pesanan}/reschedule", [
-                'target_selesai_at' => now()->addHours(6)->toIso8601String(),
+        $this->actingAs($this->admin)
+            ->postJson("/admin/pesanan/{$this->pesanan->id_pesanan}/reschedule", [
+                'target_selesai_at' => $this->targetWeb(6),
                 'alasan' => 'Antrean mekanik padat.',
                 'expected_deadline_version' => 1,
             ])

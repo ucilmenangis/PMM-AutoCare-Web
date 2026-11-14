@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Api\V1\Admin\DeadlineController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\LayananController;
@@ -9,7 +8,6 @@ use App\Http\Controllers\Api\V1\NotaController;
 use App\Http\Controllers\Api\V1\NotifikasiController;
 use App\Http\Controllers\Api\V1\PesananController;
 use App\Http\Controllers\Api\V1\ProfilController;
-use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\SlotController;
 use Illuminate\Support\Facades\Route;
 
@@ -73,25 +71,6 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
 
             Route::get('notifikasi', [NotifikasiController::class, 'index']);
             Route::patch('notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])->whereNumber('id');
-        });
-
-        // Operasional admin: akses diatur policy (pemilik read-only).
-        Route::prefix('admin')->middleware('api.role:admin,pemilik')->group(function () {
-            // Didaftarkan SEBELUM pesanan/{id} agar "overdue" tidak
-            // tertangkap sebagai id pesanan.
-            Route::get('pesanan/overdue', [DeadlineController::class, 'overdue']);
-
-            Route::get('pesanan/{id}/deadline', [DeadlineController::class, 'show'])->whereNumber('id');
-            Route::post('pesanan/{id}/deadline', [DeadlineController::class, 'store'])->whereNumber('id');
-            // Path tanpa segmen `deadline` agar kontrak yang dipegang mobile
-            // tidak menyimpang dari dokumen.
-            Route::post('pesanan/{id}/reschedule', [DeadlineController::class, 'reschedule'])->whereNumber('id');
-        });
-
-        Route::prefix('reports')->middleware('reports')->group(function () {
-            Route::get('transactions', [ReportController::class, 'transactions']);
-            Route::get('productivity', [ReportController::class, 'productivity']);
-            Route::get('non-cash-ratio', [ReportController::class, 'nonCashRatio']);
         });
     });
 });
