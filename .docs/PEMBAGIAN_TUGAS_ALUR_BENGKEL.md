@@ -184,4 +184,6 @@ Fitur saling bergantung, jadi kerjakan berurutan. Mobile bisa mulai setelah API 
 
 ## Setelah semua fitur selesai
 
-Ucil menerapkan desain Pencil (`pmmauto_mobile/docs/desain_aplikasi.pen`) ke aplikasi, **satu layar per langkah**, dan setiap layar dicek di emulator: mulai dari 03 Beranda, lalu 04/07 Pesanan, 05/06 Pesan Servis, 10 sampai 12 (Mobil, Notifikasi, Profil), 01/02 Masuk dan Daftar, terakhir 13 Laporan.
+Ucil menerapkan desain Pencil (`pmmauto_mobile/docs/desain_aplikasi.pen`) ke aplikasi, **satu layar per langkah**, dan setiap layar dicek di emulator: mulai dari 03 Beranda, lalu 04/07 Pesanan, 05/06 Pesan Servis, 10 sampai 12 (Mobil, Notifikasi, Profil), terakhir 01/02 Masuk dan Daftar.
+
+Cakupan akhir: aplikasi mobile hanya untuk **pelanggan**; panel web untuk **admin dan pemilik** (keputusan ucil 14 November). Laporan pemilik cukup di web.
