@@ -56,9 +56,9 @@ Fitur saling bergantung, jadi kerjakan berurutan. Mobile bisa mulai setelah API 
 - [ ] Panel detail pesanan menampilkan status tiap item, batas jawab, dan alasan penolakan pelanggan.
 
 **Tugas mobile (Ucil)**
-- [ ] Layar Persetujuan (desain 08) dipakai juga untuk estimasi awal, dengan judul "Estimasi dari bengkel".
-- [ ] Dialog Tolak punya kolom alasan yang opsional.
-- [ ] Pelacak menampilkan "Perlu persetujuan Anda, jawab sebelum [jam]" dan keadaan dibatalkan sistem.
+- [x] Layar Persetujuan (desain 08) dipakai juga untuk estimasi awal: judul "Estimasi dari Bengkel", kartu "Hasil pemeriksaan bengkel", dan label "Sudah disetujui / Pekerjaan ini / Total bila disetujui". Aplikasi menganggap item menunggu saat pesanan **Diterima** sebagai estimasi awal (`PesananDetail.estimasiAwal`). (mobile `14 Nov`)
+- [x] Dialog Tolak punya kolom alasan opsional, maksimal 255 karakter, dengan aturan karakter yang sama seperti keluhan. Aplikasi mengirim `{"alasan": "..."}` hanya kalau diisi. **Server belum menyimpannya** sampai kolom `alasan_pelanggan` dibuat.
+- [x] Pelacak menampilkan "Perlu persetujuan Anda: estimasi 1 jasa dan 1 sparepart. Mekanik mulai setelah Anda menjawab." Batas jawab tampil per item dengan hari, misalnya "Jawab sebelum besok 12.54". Keadaan dibatalkan sistem memakai keterangan riwayat dari server, jadi **Alif wajib mengisi keterangan riwayat** saat membatalkan, contohnya "Estimasi tidak dijawab sampai 10.30, dibatalkan sistem. Mobil Anda bisa diambil di bengkel."
 
 **Selesai bila:** Budi menolak busi lalu menyetujui tune up, admin menekan Mulai Kerjakan, dan tagihan hanya berisi tune up. Siti tidak menjawab selama 1 hari, lalu pesanannya otomatis Dibatalkan dengan keterangan yang benar.
 
