@@ -1,0 +1,187 @@
+# Pembagian Tugas: Alur Bengkel Baru
+
+Ditulis 14 November 2026. Isinya keputusan ucil tanggal 13 dan 14 November setelah revisi dosen. **Belum ada yang dikerjakan.**
+
+## Siapa mengerjakan apa
+
+| Bagian | Orang | Folder |
+|---|---|---|
+| Backend Laravel dan panel admin web | **Alif** | `pmmauto-web` |
+| Aplikasi mobile Flutter | **Ucil** | `pmmauto_mobile` |
+
+Setelah satu fitur selesai, orang yang lain me-review sebelum lanjut ke fitur berikutnya.
+
+## Aturan kerja
+
+1. Tulis test dulu sampai gagal, baru tulis kodenya. `php artisan test --compact` dan `flutter test` harus lulus sebelum commit.
+2. Satu fitur, satu commit (atau beberapa commit kecil). Jangan menggabung fitur.
+3. Nama kolom dan endpoint di bawah ini masih usulan. Kalau Alif menggantinya, **perbarui dokumen ini dulu**, supaya mobile mengikuti nama yang sama.
+4. Semua pesan untuk pelanggan dan admin ditulis dalam bahasa Indonesia yang jelas, tanpa istilah teknis.
+5. Setiap fitur menambah baris di `.docs/EXCEPTION_FLOW_DAN_UI.md`.
+
+## Urutan pengerjaan
+
+Fitur saling bergantung, jadi kerjakan berurutan. Mobile bisa mulai setelah API fitur yang sama selesai di web.
+
+| No | Fitur | Bergantung pada |
+|---|---|---|
+| 1 | Persetujuan estimasi awal | |
+| 2 | Kedatangan mobil dan tidak datang otomatis | |
+| 3 | Blokir pelanggan yang sering tidak datang | 2 |
+| 4 | Siap Dicek dan servis ulang | 1 |
+| 5 | Batas ambil mobil dan denda inap | 4 |
+| 6 | Garansi servis 14 hari | 4 |
+
+---
+
+## 1. Persetujuan estimasi awal
+
+**Masalahnya.** Jasa dan sparepart yang dipilih admin sebelum mobil dikerjakan langsung masuk tagihan. Pelanggan tidak pernah menyetujui estimasi awal. Di bengkel resmi, langkah ini namanya SPK: pelanggan setuju dulu, baru mekanik bekerja.
+
+**Aturannya.**
+- Setelah mobil datang dan diperiksa, admin memilih jasa dan sparepart. Semua item itu berstatus **menunggu persetujuan**.
+- Pelanggan menyetujui atau menolak **per item** di aplikasi. Saat menolak, pelanggan boleh menulis alasan, tapi tidak wajib.
+- Batas jawab estimasi awal **1 hari (24 jam)**. Pengingat dikirim sekali saat sisa 3 jam.
+- Mulai Kerjakan hanya bisa ditekan kalau tidak ada item yang masih menunggu dan minimal 1 item disetujui. Mekanik mengerjakan **hanya item yang disetujui**.
+- Kalau **semua item ditolak**, atau **tidak dijawab sampai batas**, pesanan otomatis **Dibatalkan** (bukan Selesai). Keterangannya: "Estimasi tidak dijawab sampai [jam], dibatalkan sistem. Mobil Anda bisa diambil di bengkel." **Tidak ada biaya pemeriksaan.**
+- Item yang ditolak tetap tersimpan di pesanan, jadi admin bisa menawarkannya lagi nanti.
+- Tambahan saat Dikerjakan tetap memakai aturan lama: batas 2 jam.
+
+**Tugas web (Alif)**
+- [ ] Item yang dicatat saat pesanan **Diterima** juga berstatus `menunggu`. Batasnya diambil dari config baru `persetujuan_estimasi_menit` (1440). Pakai `PersetujuanTambahanService` yang sudah ada.
+- [ ] Kolom baru `alasan_pelanggan` (nullable) di `tb_detail_layanan` dan `tb_detail_sparepart`.
+- [ ] Endpoint `.../tolak` menerima body `alasan` yang opsional.
+- [ ] Mulai Kerjakan ditolak dengan pesan jelas kalau masih ada item yang menunggu, atau kalau belum ada yang disetujui.
+- [ ] Command `persetujuan:kedaluwarsa` membatalkan pesanan Diterima yang tidak punya item disetujui dan tidak punya item yang masih menunggu.
+- [ ] Panel detail pesanan menampilkan status tiap item, batas jawab, dan alasan penolakan pelanggan.
+
+**Tugas mobile (Ucil)**
+- [ ] Layar Persetujuan (desain 08) dipakai juga untuk estimasi awal, dengan judul "Estimasi dari bengkel".
+- [ ] Dialog Tolak punya kolom alasan yang opsional.
+- [ ] Pelacak menampilkan "Perlu persetujuan Anda, jawab sebelum [jam]" dan keadaan dibatalkan sistem.
+
+**Selesai bila:** Budi menolak busi lalu menyetujui tune up, admin menekan Mulai Kerjakan, dan tagihan hanya berisi tune up. Siti tidak menjawab selama 1 hari, lalu pesanannya otomatis Dibatalkan dengan keterangan yang benar.
+
+---
+
+## 2. Kedatangan mobil dan tidak datang otomatis
+
+**Masalahnya.** Pesanan yang sudah Diterima tapi pelanggannya tidak muncul akan menggantung selamanya kalau admin lupa menekan Tidak Datang.
+
+**Aturannya.**
+- Admin menekan **Mobil Datang** saat mobil masuk. Mulai Kerjakan dan Jadikan Walk-in otomatis dianggap mobil sudah datang.
+- Kalau slot sudah habis dan belum ada tanda datang, pesanan **otomatis Tidak Datang**: dibatalkan, kuota slot kembali, mekanik dilepas, dan pelanggan diberi notifikasi.
+- Pengingat ke pelanggan dikirim **sehari sebelum** dan **1 jam sebelum** jam slot.
+- Pelanggan bisa **membatalkan sendiri sampai 2 jam sebelum slot**. Sekarang pelanggan hanya bisa membatalkan selama pesanan Menunggu.
+
+**Tugas web (Alif)**
+- [ ] Kolom `datang_at` di `tb_pesanan`, diisi oleh tombol Mobil Datang, Mulai Kerjakan, dan Walk-in.
+- [ ] Scheduler tiap 15 menit mencari pesanan Diterima yang slotnya sudah habis dan `datang_at` masih kosong, lalu memanggil `PesananService::tandaiTidakDatang` yang sudah ada.
+- [ ] Command pengingat H-1 dan 1 jam sebelum slot, masing-masing hanya sekali per pesanan.
+- [ ] `Pesanan::dapatDibatalkan()` mengizinkan pesanan Diterima sampai 2 jam sebelum slot.
+- [ ] Tombol Mobil Datang di detail pesanan dan di dashboard.
+
+**Tugas mobile (Ucil)**
+- [ ] Tombol Batalkan muncul sampai 2 jam sebelum slot, dengan dialog konfirmasi.
+- [ ] Pelacak menampilkan "Mobil sudah di bengkel, [jam]" dan keadaan tidak datang.
+
+**Selesai bila:** pesanan yang slotnya lewat tanpa tanda datang berubah menjadi Dibatalkan dengan sendirinya, dan pelanggan bisa membatalkan pesanan Diterima 3 jam sebelum slot, tapi tidak bisa 1 jam sebelum slot.
+
+---
+
+## 3. Blokir pelanggan yang sering tidak datang
+
+**Aturannya.**
+- **3 kali tidak datang dalam 30 hari** membuat pelanggan tidak bisa booking dari aplikasi selama **30 hari**.
+- Yang dihitung hanya pesanan yang hangus tanpa kabar. Pembatalan sendiri, Walk-in, dan "Maafkan" dari admin tidak dihitung.
+- Admin bisa menekan **Maafkan** di pesanan tidak datang (misalnya pelanggan menelepon dengan alasan), dan **Buka Blokir** di menu Pelanggan.
+
+**Tugas web (Alif)**
+- [ ] Kolom `tidak_datang_at` dan `dimaafkan_at` di `tb_pesanan`.
+- [ ] Booking dari API ditolak dengan kode `BOOKING_DIBLOKIR` (422), berikut tanggal blokir berakhir.
+- [ ] Label "2× tidak datang" atau "Diblokir sampai [tanggal]" di menu Pelanggan, plus tombol Maafkan dan Buka Blokir.
+
+**Tugas mobile (Ucil)**
+- [ ] Form Pesan Servis menampilkan pesan blokir beserta tanggal berakhirnya.
+- [ ] Peringatan saat pelanggan sudah 2 kali tidak datang.
+
+**Selesai bila:** pesanan tidak datang yang ketiga dalam 30 hari membuat booking ditolak dengan pesan yang jelas, dan setelah admin menekan Maafkan, pelanggan bisa booking lagi.
+
+---
+
+## 4. Siap Dicek dan servis ulang
+
+**Masalahnya.** Kata dosen, "selesai" menurut mekanik belum tentu beres menurut pelanggan. Pelanggan harus bisa mencoba mobilnya dulu.
+
+**Aturannya.**
+- Tandai Selesai diganti menjadi **Siap Dicek** (status baru `siap_dicek`). Pelanggan mendapat notifikasi bahwa mobil siap dicoba.
+- Setelah mencoba, **pelanggan di aplikasi atau admin di web** memilih salah satu:
+  - **Mobil sudah oke**: status menjadi Selesai, lalu admin mencatat pembayaran.
+  - **Masih bermasalah** (alasan wajib diisi): pesanan kembali ke Dikerjakan, admin memasang target selesai baru lewat jadwal ulang deadline yang sudah ada, dan jumlah servis ulang bertambah 1.
+- Pembayaran tetap hanya bisa dicatat setelah Selesai.
+- Kalau saat dicek ditemukan kerusakan **lain**, itu bukan servis ulang. Admin memakai jasa atau sparepart tambahan, yang harus disetujui pelanggan.
+- Pelacak menjadi 6 langkah: Dipesan, Diterima, Dikerjakan, **Siap Dicek**, Selesai, Lunas.
+
+**Tugas web (Alif)**
+- [ ] Status `siap_dicek` beserta perpindahannya: Dikerjakan ke Siap Dicek, Siap Dicek ke Selesai, dan Siap Dicek ke Dikerjakan.
+- [ ] Kolom `servis_ulang` (angka) di `tb_pesanan`. Riwayat status mencatat alasan servis ulang.
+- [ ] Tombol Mobil Sudah Oke dan Masih Bermasalah di panel.
+- [ ] `App\Support\PelacakPesanan` menjadi 6 langkah. Laporan dan filter status ikut mengenali status baru.
+- [ ] API: `POST pesanan/{id}/cek-oke` dan `POST pesanan/{id}/cek-bermasalah` (body `alasan`).
+
+**Tugas mobile (Ucil)**
+- [ ] Kartu "Mobil siap dicek" dengan dua tombol itu. Tombol Masih Bermasalah meminta alasan.
+- [ ] `pelacak_pesanan.dart` menjadi 6 langkah. Label status, filter, dan warna mengenali `siap_dicek`.
+
+**Selesai bila:** pelanggan menekan Masih Bermasalah, pesanan kembali ke Dikerjakan dengan target baru dan servis ulang = 1. Setelah itu pelanggan menekan Mobil Sudah Oke, statusnya Selesai, lalu Lunas.
+
+---
+
+## 5. Batas ambil mobil dan denda inap
+
+**Aturannya.**
+- Sejak Siap Dicek, pelanggan punya **3 hari** untuk datang mencoba dan mengambil mobil.
+- Pengingat dikirim di hari ke-1 dan ke-2.
+- Mulai **hari ke-4**, ada **denda inap per hari**. Angkanya belum ditentukan PMM, jadi sementara pakai config `DENDA_INAP_PER_HARI=50000` di `.env`.
+- Denda masuk tagihan sebagai baris terpisah "Biaya inap N hari", dan berhenti dihitung saat pelanggan menyatakan oke.
+- Aturan denda ini harus terlihat pelanggan **sebelum** booking, yaitu di layar konfirmasi.
+
+**Tugas web (Alif)**
+- [ ] Kolom `denda_inap` di `tb_pesanan`. Scheduler harian menghitungnya, dan `total_biaya` ikut naik.
+- [ ] Label "Belum diambil, 2 hari terlambat" di daftar dan detail pesanan.
+- [ ] Nota dan API mengirim `denda_inap` dan `batas_ambil_at`.
+
+**Tugas mobile (Ucil)**
+- [ ] Kartu Siap Dicek menampilkan batas ambil dan denda yang sudah berjalan.
+- [ ] Nota menampilkan baris biaya inap.
+- [ ] Layar konfirmasi booking menyebut aturan denda.
+
+**Selesai bila:** pesanan yang Siap Dicek sejak 5 hari lalu punya denda 2 hari, terlihat di panel, aplikasi, dan nota.
+
+---
+
+## 6. Garansi servis 14 hari
+
+**Aturannya.**
+- Dalam **14 hari** setelah Selesai, pelanggan bisa **Ajukan Garansi** untuk **keluhan yang sama**. Admin juga bisa membuatnya dari web.
+- Garansi membuat pesanan baru yang **terhubung ke pesanan asal**. Pelanggan memilih jadwal seperti booking biasa.
+- Di pesanan garansi, **jasa gratis**, tapi **sparepart tetap dibayar** pelanggan.
+- Lewat 14 hari, atau keluhannya berbeda, pelanggan memakai booking biasa.
+
+**Tugas web (Alif)**
+- [ ] Kolom `id_pesanan_asal` di `tb_pesanan`. Validasi tanggal: maksimal 14 hari sejak pesanan asal Selesai.
+- [ ] Harga jasa di pesanan garansi otomatis Rp 0. Sparepart tetap pakai harga normal.
+- [ ] Label "Garansi dari PMM-..." di daftar, detail, dan nota.
+- [ ] API: `POST pesanan/{id}/garansi` (body `keluhan`, `id_slot`).
+
+**Tugas mobile (Ucil)**
+- [ ] Tombol Ajukan Garansi di detail pesanan Selesai, dengan sisa hari garansi.
+- [ ] Form garansi memakai form Pesan Servis dengan keluhan dan jadwal.
+
+**Selesai bila:** pesanan garansi untuk Budi hanya menagih sparepart, dan tombol Ajukan Garansi hilang pada hari ke-15.
+
+---
+
+## Setelah semua fitur selesai
+
+Ucil menerapkan desain Pencil (`pmmauto_mobile/docs/desain_aplikasi.pen`) ke aplikasi, **satu layar per langkah**, dan setiap layar dicek di emulator: mulai dari 03 Beranda, lalu 04/07 Pesanan, 05/06 Pesan Servis, 10 sampai 12 (Mobil, Notifikasi, Profil), 01/02 Masuk dan Daftar, terakhir 13 Laporan.

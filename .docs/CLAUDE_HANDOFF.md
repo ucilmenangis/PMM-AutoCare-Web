@@ -17,6 +17,7 @@ Diperbarui 11 November 2026. Dicek langsung ke kode.
 5. `.docs/EXCEPTION_FLOW_DAN_UI.md` (exception flow dan skala UI per fitur, pegangan menjawab dosen; tambah baris setiap ada fitur baru)
 6. `.docs/SKRIP_DEMO.md` (persiapan demo dengan database `PMM_AUTOCARE_DEMO` lewat `.env.demo`, alur utama, skenario exception, pertanyaan dosen, hasil verifikasi)
 7. `.docs/DEPLOY_SERVER.md` (belum ada hosting; langkah pasang, `.env`, cron, dan APK untuk server)
+8. `.docs/PEMBAGIAN_TUGAS_ALUR_BENGKEL.md` (fitur berikutnya: estimasi, kedatangan, blokir, Siap Dicek, denda inap, garansi; web Alif, mobile ucil)
 
 ## Perubahan 29 Oktober 2026
 
