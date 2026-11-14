@@ -39,6 +39,7 @@ class DashboardResource extends JsonResource
             ],
             'riwayat_status' => $pesanan->riwayatStatus->map(fn ($r) => [
                 'status' => $r->status,
+                'judul' => $r->judul(),
                 'keterangan' => $r->keterangan,
                 'waktu' => $r->waktu?->copy()->utc()->toIso8601ZuluString(),
             ])->values(),

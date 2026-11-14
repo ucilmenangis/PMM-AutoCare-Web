@@ -105,7 +105,7 @@ class DashboardTest extends TestCase
                         'kode_pesanan',
                         'status',
                         'mobil' => ['merk', 'tipe', 'plat_nomor'],
-                        'riwayat_status' => [['status', 'keterangan', 'waktu']],
+                        'riwayat_status' => [['status', 'judul', 'keterangan', 'waktu']],
                     ],
                     'riwayat' => [[
                         'id_pesanan',
@@ -124,6 +124,7 @@ class DashboardTest extends TestCase
             ->assertJsonPath('data.servis_aktif.mobil.merk', 'Honda')
             ->assertJsonPath('data.servis_aktif.riwayat_status.0.status', Pesanan::STATUS_MENUNGGU)
             ->assertJsonPath('data.servis_aktif.riwayat_status.1.status', Pesanan::STATUS_DIKERJAKAN)
+            ->assertJsonPath('data.servis_aktif.riwayat_status.1.judul', 'Dikerjakan')
             ->assertJsonPath('data.timezone', 'Asia/Jakarta')
             ->assertJsonPath('data.servis_aktif.riwayat_status.0.waktu', '2026-09-21T09:00:00Z')
             ->assertJsonPath('data.servis_aktif.riwayat_status.1.waktu', '2026-09-21T10:00:00Z')
