@@ -2,8 +2,7 @@
     <header class="p-5 sm:p-6 border-b border-slate-100">
         <h2 class="text-lg font-bold text-[#1F3864]">Rincian Harian</h2>
         <p class="text-xs text-slate-500 mt-0.5">
-            Hanya hari yang ada pesanan masuk, pengerjaan dimulai, atau pembayaran lunas pada periode {{ $rentang['label'] }}.
-            Pendapatan dihitung pada tanggal pembayaran dicatat lunas.
+            Hari yang ada pesanan masuk, pengerjaan, atau pembayaran lunas pada periode {{ $rentang['label'] }}.
         </p>
     </header>
 

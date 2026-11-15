@@ -1,12 +1,6 @@
 <x-layout-admin :title="'Ubah ' . $pesanan->kode_pesanan . ' · PMM AutoCare'"
     description="Ubah Pesanan Servis PMM AutoCare" :jumlah-menunggu="$jumlahMenunggu ?? 0">
 
-    <x-slot:info>
-        <x-sidebar-info judul="Ubah Pesanan">
-            Hanya pesanan berstatus Menunggu atau Diterima yang dapat diubah. Pelanggan menerima notifikasi setelah perubahan disimpan.
-        </x-sidebar-info>
-    </x-slot:info>
-
     <header class="page-header bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 space-y-2">
         <a href="{{ route('admin.pesanan.show', $pesanan) }}"
             class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#1F3864] transition-colors">

@@ -58,7 +58,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"></path>
             </svg>
-            Urutan antrean servis (terlama menunggu lebih dulu).
+            Terlama menunggu lebih dulu.
             Menampilkan <strong>{{ $pesananMasuk->firstItem() }}–{{ $pesananMasuk->lastItem() }}</strong>
             dari <strong>{{ $pesananMasuk->total() }}</strong> pesanan.
         </p>
@@ -208,7 +208,7 @@
                     </div>
                     <p class="text-sm font-bold text-slate-700">Tidak ada pesanan yang menunggu</p>
                     <p class="text-xs text-slate-500 mt-1">
-                        Semua pesanan sudah diproses. Antrean baru akan muncul di sini secara otomatis.
+                        Antrean baru muncul di sini secara otomatis.
                     </p>
                     <a href="{{ route('admin.pesanan.index') }}"
                         class="inline-flex items-center gap-1.5 mt-3 text-xs font-semibold text-[#1F3864] hover:text-[#E5A919] transition-colors">

@@ -2,7 +2,7 @@
     <header class="section-header p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
             <h2 class="text-lg font-bold text-[#1F3864]">Daftar Slot Jadwal Servis</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Daftar kuota dan ketersediaan slot per hari operasional bengkel</p>
+            <p class="text-xs text-slate-500 mt-0.5">Kuota dan ketersediaan per hari operasional.</p>
         </div>
         <div class="flex items-center gap-2">
             <span class="text-xs text-slate-500 font-medium hidden sm:inline">Catatan:</span>
@@ -117,7 +117,7 @@
                         <td colspan="7" class="py-12 px-6 text-center">
                             <p class="text-sm font-semibold text-slate-600">Belum ada slot pada periode ini</p>
                             <p class="text-xs text-slate-500 mt-1">
-                                Jadwal digenerate otomatis system tiap 00:00 WIB. Ubah jumlah & durasi slot pada env (TEMPLATE_JADWAL_HARIAN, TEMPLATE_DURASI_MENIT), lalu jalankan <code class="font-mono">php artisan slot:buat-otomatis</code>.
+                                Slot digenerate otomatis tiap 00:00 WIB dari template harian; jalankan <code class="font-mono">php artisan slot:buat-otomatis</code> bila perlu.
                             </p>
                         </td>
                     </tr>

@@ -2,9 +2,9 @@
     :jumlah-menunggu="$jumlahMenunggu ?? 0">
 
     <x-slot:info>
-        <x-sidebar-info judul="Status Bengkel Aktif">
-            PMM AutoCare beroperasi normal. {{ $jumlahBertugas ?? 0 }} dari
-            {{ $jumlahMekanik ?? 0 }} mekanik sedang bertugas.
+        @php($sekarang = \App\Support\WaktuBisnis::sekarang())
+        <x-sidebar-info judul="Waktu Server">
+            {{ $sekarang->translatedFormat('l, j F Y, H:i') }} WIB
         </x-sidebar-info>
     </x-slot:info>
 

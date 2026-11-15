@@ -32,6 +32,13 @@ dan cara yang mudah dibaca, pilih yang mudah dibaca.
   atau alasan bisnisnya.
 - Setiap aturan bisnis baru disertai feature test.
 
+## Teks di halaman web
+
+- Hindari deskripsi berlebihan di UI. Satu kalimat pendek per bagian, hanya
+  untuk hal yang tidak terlihat dari tampilan.
+- Jangan mengulang isi judul, label, atau angka yang sudah tampil di dekatnya,
+  dan jangan menulis paragraf bantuan panjang. Penjelasan panjang masuk `.docs`.
+
 ## Cara kerja tim agen
 
 Berurutan, satu agen pada satu waktu: perencana, ba-riset, ACC dari ucil,

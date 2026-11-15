@@ -2,7 +2,6 @@
 
 namespace App\Providers;
 
-use App\Models\Mekanik;
 use App\Models\Pesanan;
 use App\Models\User;
 use Carbon\Carbon;
@@ -67,10 +66,6 @@ class AppServiceProvider extends ServiceProvider
         ], function (View $view) {
             $view->with([
                 'jumlahMenunggu' => Pesanan::where('status', Pesanan::STATUS_MENUNGGU)->count(),
-                'jumlahMekanik' => Mekanik::where('aktif', true)->count(),
-                'jumlahBertugas' => Mekanik::where('aktif', true)
-                    ->whereHas('pengerjaan', fn ($q) => $q->tugasBerjalan())
-                    ->count(),
             ]);
         });
     }

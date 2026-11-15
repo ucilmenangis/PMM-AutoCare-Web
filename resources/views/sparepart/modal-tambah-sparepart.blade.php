@@ -17,7 +17,7 @@
                     <h3 id="modal-tambah-sparepart-title" class="font-bold text-base text-white tracking-tight">
                         Tambah Sparepart Baru
                     </h3>
-                    <p class="text-xs text-slate-300">Data persediaan untuk dicatat pada pesanan servis</p>
+                    <p class="text-xs text-slate-300">Persediaan yang bisa dipakai pada pesanan servis.</p>
                 </div>
             </div>
             <button type="button"
@@ -104,8 +104,7 @@
             </div>
 
             <p class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3 leading-relaxed">
-                <strong class="text-slate-700">Stok minimal</strong> dipakai sebagai penanda peringatan: bila stok
-                tersisa sama atau kurang dari angka ini, sparepart ditandai <em>Menipis</em> di daftar.
+                <strong class="text-slate-700">Stok minimal</strong> menandai sparepart <em>Menipis</em> di daftar.
             </p>
 
             <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">

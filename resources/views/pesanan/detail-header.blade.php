@@ -189,9 +189,9 @@
                 <div>
                     <p class="text-sm font-bold text-amber-900">Pelanggan belum datang?</p>
                     <p class="text-xs text-amber-800 mt-0.5 leading-relaxed">
-                        Jadwal mulai {{ $mulaiSlot->translatedFormat('d M Y, H:i') }} WIB, toleransi keterlambatan habis pukul
+                        Jadwal mulai {{ $mulaiSlot->translatedFormat('d M Y, H:i') }} WIB; toleransi terlambat sampai
                         {{ \App\Support\WaktuBisnis::tampil($pesanan->batasTerlambat())->format('H:i') }} WIB.
-                        Kalau pelanggan sudah datang tepat waktu, lanjutkan dengan Mulai Kerjakan.
+                        Jika sudah datang, pilih Mulai Kerjakan.
                     </p>
                 </div>
                 <div class="flex flex-wrap gap-2 shrink-0">

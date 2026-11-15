@@ -133,7 +133,7 @@
                             </div>
                             <input type="hidden" id="terima-durasi-total" name="durasi_target_menit" value="45">
                             <p class="text-[11px] text-slate-500 mt-1" id="terima-saran-info">
-                                Saran dari estimasi layanan akan muncul di sini.
+                                Saran estimasi layanan muncul di sini.
                             </p>
                             <p class="text-[11px] font-semibold text-[#1F3864] mt-1" id="terima-selesai-preview">
                                 Perkiraan selesai: —
@@ -149,17 +149,14 @@
                                 inputmode="numeric"
                                 class="w-full text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-bold tabular-nums shadow-sm text-center">
                             <p class="text-[11px] text-slate-500 mt-1">
-                                Peringatan muncul saat sisa waktu mencapai angka ini.
-                                Tidak boleh melebihi perkiraan selesai.
+                                Peringatan muncul saat sisa waktu mencapai angka ini; maksimal sebesar perkiraan selesai.
                             </p>
                         </div>
                     </div>
 
                     <p class="text-[11px] text-slate-600 leading-relaxed">
-                        Maksimal <strong>{{ intdiv($durasiMaks, 60) }} jam</strong>, isi kolom jam
-                        (0–{{ intdiv($durasiMaks, 60) }}) dan menit (0–60).
-                        Boleh <strong>dikosongkan</strong>, pesanan tetap diterima, hanya saja aplikasi
-                        mobile belum menampilkan hitungan waktu.
+                        Isi jam 0–{{ intdiv($durasiMaks, 60) }} dan menit 0–60.
+                        Boleh <strong>dikosongkan</strong> untuk menerima tanpa deadline.
                     </p>
                 </div>
 

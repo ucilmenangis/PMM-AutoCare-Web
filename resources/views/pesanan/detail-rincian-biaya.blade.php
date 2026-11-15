@@ -149,7 +149,7 @@
         <div>
             <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Biaya Servis</p>
             <p class="text-[11px] text-slate-500 mt-0.5">
-                Nilai final tersimpan pada pesanan (dijaga konsisten oleh server).
+                Nilai final tersimpan pada pesanan.
             </p>
         </div>
         <p class="text-2xl sm:text-3xl font-extrabold text-[#1F3864] tracking-tight">
