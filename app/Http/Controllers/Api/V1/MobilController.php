@@ -10,6 +10,7 @@ use App\Http\Resources\Api\V1\MobilResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Mobil;
 use App\Models\Pesanan;
+use App\Support\ValidasiNama;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -85,7 +86,8 @@ class MobilController extends Controller
      */
     private function pastikanPlatBolehDiubah(Mobil $mobil, string $platBaru): void
     {
-        if ($platBaru === $mobil->plat_nomor) {
+        // Beda spasi saja dianggap plat yang sama.
+        if (ValidasiNama::kunciPlat($platBaru) === ValidasiNama::kunciPlat($mobil->plat_nomor)) {
             return;
         }
 

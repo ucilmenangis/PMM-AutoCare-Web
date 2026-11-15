@@ -127,7 +127,7 @@
                 </label>
                 <select id="edit-status" name="status"
                     class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm cursor-pointer">
-                    <option value="dibuka">🟢 Dibuka (Tersedia untuk Booking Mobile)</option>
+                    <option value="dibuka">🟢 Dibuka (Kuota Booking Tersedia untuk Mobil)</option>
                     <option value="ditutup">🔴 Ditutup / Non-Aktifkan Sementara</option>
                 </select>
                 <p class="text-[11px] text-amber-700 font-medium mt-1.5 bg-amber-50 p-2 rounded-lg border border-amber-200">

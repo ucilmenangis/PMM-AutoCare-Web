@@ -3,6 +3,7 @@
 namespace App\Rules;
 
 use App\Models\Mobil;
+use App\Support\ValidasiNama;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
@@ -19,7 +20,9 @@ class PlatBelumTerdaftar implements ValidationRule
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        $mobil = Mobil::where('plat_nomor', $value)
+        $kunci = ValidasiNama::kunciPlat($value);
+
+        $mobil = Mobil::whereRaw("REPLACE(plat_nomor, ' ', '') = ?", [$kunci])
             ->when($this->kecualiIdMobil !== null, fn ($q) => $q->whereKeyNot($this->kecualiIdMobil))
             ->first(['id_mobil', 'id_pelanggan']);
 

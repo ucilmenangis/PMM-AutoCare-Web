@@ -17,21 +17,29 @@ class ValidasiNama
      */
     public const POLA = "/^[\p{L}\p{N}\s.,\-\_\/()&'\"°]+$/u";
 
-    /** Plat nomor Indonesia setelah dinormalkan, contoh: N 1234 AB, B 12 C. */
-    public const POLA_PLAT = '/^[A-Z]{1,2} [0-9]{1,4}( [A-Z]{1,3})?$/';
-
     /** No HP: hanya angka, sama dengan aturan no HP mekanik. */
     public const ATURAN_NO_HP = 'digits_between:10,13';
 
     /**
-     * Seragamkan plat ke huruf besar dengan satu spasi antar bagian,
-     * sehingga "n1234ab" dan "N  1234 AB" tersimpan sama: "N 1234 AB".
+     * Rapikan plat: huruf besar dan spasi rapat; bentuk resmi diberi spasi,
+     * sedangkan plat custom seperti "B 1 L1S4" tetap apa adanya.
      */
     public static function normalkanPlat(?string $plat): string
     {
-        $plat = strtoupper(preg_replace('/\s+/', '', (string) $plat));
+        $rapi = trim((string) preg_replace('/\s+/', ' ', strtoupper((string) $plat)));
+        $rapat = str_replace(' ', '', $rapi);
 
-        return trim((string) preg_replace('/^([A-Z]{1,2})([0-9]{1,4})([A-Z]{0,3})$/', '$1 $2 $3', $plat));
+        if (preg_match('/^([A-Z]{1,2})([0-9]{1,4})([A-Z]{0,3})$/', $rapat, $bagian) === 1) {
+            return trim("{$bagian[1]} {$bagian[2]} {$bagian[3]}");
+        }
+
+        return $rapi;
+    }
+
+    /** Kunci plat untuk cek duplikat: huruf besar tanpa spasi. */
+    public static function kunciPlat(?string $plat): string
+    {
+        return str_replace(' ', '', strtoupper((string) $plat));
     }
 
     public static function normalkan(?string $nama): string
