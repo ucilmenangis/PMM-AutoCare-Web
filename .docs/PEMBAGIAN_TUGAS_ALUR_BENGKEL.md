@@ -50,12 +50,12 @@ Fitur saling bergantung, jadi kerjakan berurutan. Mobile bisa mulai setelah API 
 - Tambahan saat Dikerjakan tetap memakai aturan lama: batas 2 jam.
 
 **Tugas web (Alif)**
-- [ ] Item yang dicatat saat pesanan **Diterima** juga berstatus `menunggu`. Batasnya diambil dari config baru `persetujuan_estimasi_menit` (1440). Pakai `PersetujuanTambahanService` yang sudah ada.
-- [ ] Kolom baru `alasan_pelanggan` (nullable) di `tb_detail_layanan` dan `tb_detail_sparepart`.
-- [ ] Endpoint `.../tolak` menerima body `alasan` yang opsional.
-- [ ] Mulai Kerjakan ditolak dengan pesan jelas kalau masih ada item yang menunggu, atau kalau belum ada yang disetujui.
-- [ ] Command `persetujuan:kedaluwarsa` membatalkan pesanan Diterima yang tidak punya item disetujui dan tidak punya item yang masih menunggu.
-- [ ] Panel detail pesanan menampilkan status tiap item, batas jawab, dan alasan penolakan pelanggan.
+- [x] Item yang dicatat saat pesanan **Diterima** juga berstatus `menunggu`. Batasnya diambil dari config baru `persetujuan_estimasi_menit` (1440). Pakai `PersetujuanTambahanService` yang sudah ada.
+- [x] Kolom baru `alasan_pelanggan` (nullable) di `tb_detail_layanan` dan `tb_detail_sparepart`.
+- [x] Endpoint `.../tolak` menerima body `alasan` yang opsional.
+- [x] Mulai Kerjakan ditolak dengan pesan jelas kalau masih ada item yang menunggu, atau kalau belum ada yang disetujui.
+- [x] Command `persetujuan:kedaluwarsa` membatalkan pesanan Diterima yang tidak punya item disetujui dan tidak punya item yang masih menunggu.
+- [x] Panel detail pesanan menampilkan status tiap item, batas jawab, dan alasan penolakan pelanggan.
 
 **Tugas mobile (Ucil)**
 - [x] Layar Persetujuan (desain 08) dipakai juga untuk estimasi awal: judul "Estimasi dari Bengkel", kartu "Hasil pemeriksaan bengkel", dan label "Sudah disetujui / Pekerjaan ini / Total bila disetujui". Aplikasi menganggap item menunggu saat pesanan **Diterima** sebagai estimasi awal (`PesananDetail.estimasiAwal`). (mobile `14 Nov`)

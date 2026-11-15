@@ -11,8 +11,8 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * Jasa yang ditemukan mekanik saat pesanan dikerjakan; menunggu persetujuan
- * pelanggan sebelum masuk tagihan.
+ * Jasa hasil pemeriksaan: estimasi awal saat diterima, atau tambahan saat
+ * dikerjakan; keduanya menunggu persetujuan pelanggan sebelum masuk tagihan.
  */
 class JasaTambahanController extends Controller
 {
@@ -20,9 +20,9 @@ class JasaTambahanController extends Controller
 
     public function store(Request $request, Pesanan $pesanan): JsonResponse
     {
-        if ($pesanan->status !== Pesanan::STATUS_DIKERJAKAN) {
-            return $this->tolak("Jasa tambahan hanya dapat dicatat saat pesanan dikerjakan. Pesanan {$pesanan->kode_pesanan} berstatus {$pesanan->status}. "
-                .'Sebelum dikerjakan, ubah layanan lewat Ubah Pesanan.');
+        if (! in_array($pesanan->status, [Pesanan::STATUS_DITERIMA, Pesanan::STATUS_DIKERJAKAN], true)) {
+            return $this->tolak("Jasa hanya dapat dicatat saat pesanan diterima atau dikerjakan. Pesanan {$pesanan->kode_pesanan} berstatus {$pesanan->status}. "
+                .'Sebelum diterima, ubah layanan lewat Ubah Pesanan.');
         }
 
         $request->merge(['alasan' => ValidasiNama::rapikan($request->input('alasan')) ?: null]);
@@ -38,7 +38,7 @@ class JasaTambahanController extends Controller
             'id_layanan.required' => 'Harap pilih jasa tambahan.',
             'id_layanan.exists' => 'Jasa yang dipilih tidak ditemukan atau sudah tidak aktif.',
             'id_layanan.unique' => 'Jasa ini sudah ada di pesanan.',
-            'alasan.required' => 'Tulis alasan jasa tambahan ini, supaya pelanggan tahu kenapa perlu dikerjakan.',
+            'alasan.required' => 'Tulis alasan jasa ini, supaya pelanggan tahu kenapa perlu dikerjakan.',
             'alasan.min' => 'Alasan minimal :min karakter.',
             'alasan.max' => 'Alasan maksimal :max karakter.',
             'alasan.regex' => 'Alasan hanya boleh berisi huruf, angka, spasi, dan tanda baca wajar.',
@@ -54,8 +54,8 @@ class JasaTambahanController extends Controller
 
     public function destroy(Pesanan $pesanan, int $detail): JsonResponse
     {
-        if ($pesanan->status !== Pesanan::STATUS_DIKERJAKAN) {
-            return $this->tolak("Pesanan {$pesanan->kode_pesanan} berstatus {$pesanan->status}, jasa tambahan tidak dapat diubah.");
+        if (! in_array($pesanan->status, [Pesanan::STATUS_DITERIMA, Pesanan::STATUS_DIKERJAKAN], true)) {
+            return $this->tolak("Pesanan {$pesanan->kode_pesanan} berstatus {$pesanan->status}, jasa tidak dapat diubah.");
         }
 
         $hapus = $this->jasaTambahan->hapus($pesanan, $detail);

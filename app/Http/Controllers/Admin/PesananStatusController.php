@@ -218,6 +218,21 @@ class PesananStatusController extends Controller
             );
         }
 
+        $menunggu = $this->persetujuan->jumlahMenunggu($pesanan);
+        if ($menunggu > 0) {
+            return $this->tolakAksi(
+                "Masih ada {$menunggu} jasa atau sparepart yang menunggu persetujuan pelanggan. "
+                .'Tunggu jawaban pelanggan atau batalkan item tersebut sebelum mulai mengerjakan.'
+            );
+        }
+
+        if (! $this->persetujuan->adaDisetujui($pesanan)) {
+            return $this->tolakAksi(
+                "Pesanan {$pesanan->kode_pesanan} belum memiliki jasa atau sparepart yang disetujui pelanggan. "
+                .'Catat estimasi, lalu tunggu pelanggan menyetujui minimal satu item sebelum mulai mengerjakan.'
+            );
+        }
+
         if ($alasan = $this->penugasan->alasanTimBelumSiap($pesanan)) {
             return $this->tolakAksi($alasan);
         }

@@ -18,6 +18,7 @@ use App\Services\BookingService;
 use App\Services\JasaTambahanService;
 use App\Services\PesananService;
 use App\Services\SparepartService;
+use App\Support\ValidasiNama;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -147,11 +148,13 @@ class PesananController extends Controller
     private function putuskanSparepart(Request $request, int $id, int $idDetail, bool $setuju): JsonResponse
     {
         $pesanan = $this->temukanMilikPelanggan($request, $id);
-        $detail = $this->sparepartService->putuskanPersetujuan($pesanan, $idDetail, $setuju);
+        $alasan = $setuju ? null : $this->alasanPenolakan($request);
+        $detail = $this->sparepartService->putuskanPersetujuan($pesanan, $idDetail, $setuju, $alasan);
+        $nama = $detail->estimasiAwal() ? 'Estimasi sparepart' : 'Sparepart tambahan';
 
         return ApiResponse::success(
             new DetailSparepartResource($detail),
-            $setuju ? 'Sparepart tambahan disetujui' : 'Sparepart tambahan ditolak',
+            $nama.($setuju ? ' disetujui' : ' ditolak'),
         );
     }
 
@@ -174,12 +177,29 @@ class PesananController extends Controller
     private function putuskanLayanan(Request $request, int $id, int $idDetail, bool $setuju): JsonResponse
     {
         $pesanan = $this->temukanMilikPelanggan($request, $id);
-        $detail = $this->jasaTambahan->putuskan($pesanan, $idDetail, $setuju);
+        $alasan = $setuju ? null : $this->alasanPenolakan($request);
+        $detail = $this->jasaTambahan->putuskan($pesanan, $idDetail, $setuju, $alasan);
+        $nama = $detail->estimasiAwal() ? 'Estimasi jasa' : 'Jasa tambahan';
 
         return ApiResponse::success(
             new DetailLayananResource($detail),
-            $setuju ? 'Jasa tambahan disetujui' : 'Jasa tambahan ditolak',
+            $nama.($setuju ? ' disetujui' : ' ditolak'),
         );
+    }
+
+    /** Alasan penolakan opsional; diabaikan saat pelanggan menyetujui. */
+    private function alasanPenolakan(Request $request): ?string
+    {
+        $request->merge(['alasan' => ValidasiNama::rapikan($request->input('alasan')) ?: null]);
+
+        $data = $request->validate([
+            'alasan' => ['nullable', 'string', 'max:255', 'regex:'.ValidasiNama::POLA],
+        ], [
+            'alasan.max' => 'Alasan penolakan maksimal :max karakter.',
+            'alasan.regex' => 'Alasan penolakan hanya boleh berisi huruf, angka, spasi, dan tanda baca wajar.',
+        ]);
+
+        return $data['alasan'] ?? null;
     }
 
     private function queryPelanggan(Request $request)

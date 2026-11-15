@@ -1,18 +1,20 @@
 @php
-    $sparepartTagihan = $pesanan->detailSparepart
-        ->where('status_persetujuan', \App\Models\DetailSparepart::PERSETUJUAN_DISETUJUI);
+    $semuaSparepart = $pesanan->detailSparepart;
     $subtotalJasa = (float) $pesanan->detailLayanan
         ->where('status_persetujuan', \App\Models\DetailLayanan::PERSETUJUAN_DISETUJUI)->sum('subtotal');
-    $subtotalSparepart = (float) $sparepartTagihan->sum('subtotal');
-    $sedangDikerjakan = $pesanan->status === \App\Models\Pesanan::STATUS_DIKERJAKAN;
-    $bolehJasaTambahan = $bolehUbahRincian && $sedangDikerjakan;
+    $subtotalSparepart = (float) $semuaSparepart
+        ->where('status_persetujuan', \App\Models\DetailSparepart::PERSETUJUAN_DISETUJUI)->sum('subtotal');
+    $bolehJasaTambahan = $bolehUbahRincian && in_array($pesanan->status, [
+        \App\Models\Pesanan::STATUS_DITERIMA,
+        \App\Models\Pesanan::STATUS_DIKERJAKAN,
+    ], true);
 @endphp
 
 <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden"
     aria-labelledby="judul-rincian-biaya">
     <header class="section-header p-5 sm:p-6 border-b border-slate-100">
         <h2 id="judul-rincian-biaya" class="text-lg font-bold text-[#1F3864]">Rincian Biaya Servis</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Layanan yang dipilih pelanggan dan sparepart yang dipakai</p>
+        <p class="text-xs text-slate-500 mt-0.5">Layanan dari booking dan hasil pemeriksaan bengkel</p>
     </header>
 
     <div class="p-5 sm:p-6 space-y-3">
@@ -92,7 +94,7 @@
     <div class="p-5 sm:p-6 pt-0 space-y-3">
         <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Sparepart</h3>
 
-        @if ($sparepartTagihan->isEmpty())
+        @if ($semuaSparepart->isEmpty())
             <p class="text-sm text-slate-500 italic">
                 Tidak ada sparepart yang dicatat pada pesanan ini.
             </p>
@@ -110,10 +112,11 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                        @foreach ($sparepartTagihan as $detail)
+                        @foreach ($semuaSparepart as $detail)
                             <tr class="hover:bg-slate-50/60 transition-colors">
                                 <td class="py-3 px-4 font-semibold text-[#1F3864]">
                                     {{ $detail->sparepart?->nama ?? '—' }}
+                                    @include('pesanan.label-persetujuan', ['detail' => $detail])
                                 </td>
                                 <td class="py-3 px-4 text-slate-600 text-xs">{{ $detail->sparepart?->satuan }}</td>
                                 <td class="py-3 px-4 text-center text-slate-700">{{ $detail->jumlah }}</td>

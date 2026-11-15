@@ -18,23 +18,43 @@ use Illuminate\Support\Facades\DB;
  */
 class PersetujuanTambahanService
 {
-    /** Batas jawab untuk baris yang baru ditambah saat dikerjakan. */
-    public function batasJawabBaru(): \DateTimeInterface
+    public function __construct(private PesananService $pesananService) {}
+
+    /** Batas jawab: estimasi awal 24 jam, tambahan saat dikerjakan 2 jam. */
+    public function batasJawabBaru(string $jenis = DetailSparepart::JENIS_TAMBAHAN): \DateTimeInterface
     {
-        return now()->addMinutes(config('app.persetujuan_batas_menit'));
+        $menit = $jenis === DetailSparepart::JENIS_ESTIMASI
+            ? (int) config('app.persetujuan_estimasi_menit')
+            : (int) config('app.persetujuan_batas_menit');
+
+        return now()->addMinutes($menit);
+    }
+
+    /** Item yang dicatat saat diterima dianggap estimasi awal, selain itu tambahan. */
+    public function jenisUntukStatus(Pesanan $pesanan): string
+    {
+        return $pesanan->status === Pesanan::STATUS_DITERIMA
+            ? DetailSparepart::JENIS_ESTIMASI
+            : DetailSparepart::JENIS_TAMBAHAN;
     }
 
     /** Beri tahu pelanggan ada jasa atau sparepart tambahan yang perlu dijawab. */
     public function kabariDitambah(Pesanan $pesanan, DetailLayanan|DetailSparepart $detail, string $uraian): void
     {
         $label = $this->label($detail);
+        $nominal = 'Rp '.number_format((float) $detail->subtotal, 0, ',', '.');
+        $batas = WaktuBisnis::tampil($detail->batas_jawab_at);
+
+        $pesan = $detail->estimasiAwal()
+            ? "Bengkel menambahkan {$uraian} senilai {$nominal} sebagai estimasi awal pada pesanan {$pesanan->kode_pesanan}. "
+                .'Jawab sebelum '.$batas->translatedFormat('j M Y, H:i').' WIB, setelah itu pesanan dibatalkan otomatis.'
+            : "Bengkel menambahkan {$uraian} senilai {$nominal} pada pesanan {$pesanan->kode_pesanan}. "
+                ."Jawab sebelum pukul {$batas->format('H:i')} WIB, setelah itu otomatis ditolak.";
 
         $pesanan->notifikasi()->create([
-            'judul' => "Persetujuan {$label} Tambahan",
+            'judul' => $detail->estimasiAwal() ? "Persetujuan Estimasi {$label}" : "Persetujuan {$label} Tambahan",
             'jenis' => $this->jenisNotifikasi($detail),
-            'pesan' => "Bengkel menambahkan {$uraian} senilai Rp ".number_format((float) $detail->subtotal, 0, ',', '.')
-                ." pada pesanan {$pesanan->kode_pesanan}. Jawab sebelum pukul "
-                .WaktuBisnis::tampil($detail->batas_jawab_at)->format('H:i').' WIB, setelah itu otomatis ditolak.',
+            'pesan' => $pesan,
             'waktu_kirim' => now(),
             'dibaca' => false,
         ]);
@@ -48,7 +68,7 @@ class PersetujuanTambahanService
      *
      * @throws ApiException bila baris tidak ada, sudah diputuskan, atau lewat batas
      */
-    public function putuskan(Pesanan $pesanan, HasMany $baris, int $idDetail, bool $setuju, string $label, ?callable $sebelumDisetujui = null): Model
+    public function putuskan(Pesanan $pesanan, HasMany $baris, int $idDetail, bool $setuju, string $label, ?string $alasanPelanggan = null, ?callable $sebelumDisetujui = null): Model
     {
         // Jawaban terlambat: langsung ditolak otomatis, tidak menunggu putaran scheduler.
         $terlambat = (clone $baris)->whereKey($idDetail)->first();
@@ -56,7 +76,7 @@ class PersetujuanTambahanService
             throw $this->kedaluwarsa(strtolower($label).' ini otomatis ditolak. Hubungi bengkel bila tetap ingin dikerjakan.');
         }
 
-        return DB::transaction(function () use ($pesanan, $baris, $idDetail, $setuju, $label, $sebelumDisetujui) {
+        return DB::transaction(function () use ($pesanan, $baris, $idDetail, $setuju, $label, $alasanPelanggan, $sebelumDisetujui) {
             $detail = (clone $baris)->whereKey($idDetail)->lockForUpdate()->first();
 
             if ($detail === null) {
@@ -83,10 +103,12 @@ class PersetujuanTambahanService
 
             $detail->update([
                 'status_persetujuan' => $setuju ? DetailSparepart::PERSETUJUAN_DISETUJUI : DetailSparepart::PERSETUJUAN_DITOLAK,
+                'alasan_pelanggan' => $setuju ? null : $alasanPelanggan,
                 'diputuskan_at' => now(),
             ]);
 
             $this->hitungUlangTotal($pesanan);
+            $this->pesananService->batalkanBilaSemuaEstimasiDitolak($pesanan);
 
             return $detail;
         });
@@ -102,12 +124,23 @@ class PersetujuanTambahanService
                 return false;
             }
 
+            $statusPesanan = $segar->pesanan->status;
+            if (! in_array($statusPesanan, [Pesanan::STATUS_DITERIMA, Pesanan::STATUS_DIKERJAKAN], true)) {
+                return false;
+            }
+
             $segar->update(['diingatkan_at' => now()]);
+            $label = $this->label($segar);
+            $batas = WaktuBisnis::tampil($segar->batas_jawab_at);
+
             $segar->pesanan->notifikasi()->create([
-                'judul' => 'Pengingat Persetujuan '.$this->label($segar),
+                'judul' => $segar->estimasiAwal() ? "Pengingat Persetujuan Estimasi {$label}" : "Pengingat Persetujuan {$label}",
                 'jenis' => $this->jenisNotifikasi($segar),
-                'pesan' => "{$segar->namaItem()} pada pesanan {$segar->pesanan->kode_pesanan} masih menunggu jawaban Anda. "
-                    .'Otomatis ditolak pukul '.WaktuBisnis::tampil($segar->batas_jawab_at)->format('H:i').' WIB.',
+                'pesan' => $segar->estimasiAwal()
+                    ? "{$segar->namaItem()} pada pesanan {$segar->pesanan->kode_pesanan} masih menunggu jawaban Anda. "
+                        .'Pesanan dibatalkan otomatis pukul '.$batas->format('H:i').' WIB.'
+                    : "{$segar->namaItem()} pada pesanan {$segar->pesanan->kode_pesanan} masih menunggu jawaban Anda. "
+                        .'Otomatis ditolak pukul '.$batas->format('H:i').' WIB.',
                 'waktu_kirim' => now(),
                 'dibaca' => false,
             ]);
@@ -126,13 +159,28 @@ class PersetujuanTambahanService
                 return false;
             }
 
+            $statusPesanan = $segar->pesanan->status;
+            if (! in_array($statusPesanan, [Pesanan::STATUS_DITERIMA, Pesanan::STATUS_DIKERJAKAN], true)) {
+                return false;
+            }
+
             $segar->update([
                 'status_persetujuan' => DetailSparepart::PERSETUJUAN_DITOLAK,
                 'diputuskan_at' => now(),
                 'ditolak_otomatis' => true,
             ]);
+
+            // Bila ini estimasi terakhir, pesanan dibatalkan dan notifikasinya sudah mewakili.
+            if ($this->pesananService->batalkanBilaSemuaEstimasiDitolak($segar->pesanan)) {
+                return true;
+            }
+
+            $label = $this->label($segar);
+
             $segar->pesanan->notifikasi()->create([
-                'judul' => $this->label($segar).' Tambahan Ditolak Otomatis',
+                'judul' => $segar->estimasiAwal()
+                    ? "Estimasi Awal {$label} Ditolak Otomatis"
+                    : "{$label} Tambahan Ditolak Otomatis",
                 'jenis' => $this->jenisNotifikasi($segar),
                 'pesan' => "{$segar->namaItem()} pada pesanan {$segar->pesanan->kode_pesanan} tidak dijawab sampai batas waktu, "
                     .'jadi tidak dikerjakan dan tidak ditagihkan.',
@@ -148,6 +196,13 @@ class PersetujuanTambahanService
     public function jumlahMenunggu(Pesanan $pesanan): int
     {
         return $pesanan->detailLayanan()->menunggu()->count() + $pesanan->detailSparepart()->menunggu()->count();
+    }
+
+    /** Minimal satu item disetujui agar mekanik punya pekerjaan yang jelas. */
+    public function adaDisetujui(Pesanan $pesanan): bool
+    {
+        return $pesanan->detailLayanan()->disetujui()->exists()
+            || $pesanan->detailSparepart()->disetujui()->exists();
     }
 
     /**

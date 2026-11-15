@@ -163,6 +163,20 @@
 
     @include('pesanan.pelacak', ['pelacak' => \App\Support\PelacakPesanan::susun($pesanan)])
 
+    {{-- Pembatalan sistem karena estimasi ditolak atau tidak dijawab --}}
+    @if ($pesanan->status === 'dibatalkan' && $pesanan->alasan_tolak)
+        <div class="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5" role="alert">
+            <svg class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <div>
+                <p class="text-sm font-bold text-rose-900">Keterangan Pembatalan</p>
+                <p class="text-xs text-rose-800 mt-0.5 leading-relaxed">{{ $pesanan->alasan_tolak }}</p>
+            </div>
+        </div>
+    @endif
+
     {{-- Kedatangan pelanggan: muncul setelah toleransi keterlambatan habis (config app.toleransi_telat_menit) --}}
     @can('kelola-panel')
         @if ($pesanan->id_slot !== null && $pesanan->bolehTandaiKedatangan())

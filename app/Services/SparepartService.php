@@ -33,7 +33,8 @@ class SparepartService
 
             $this->pastikanStokCukup($sparepart, $jumlah);
 
-            $perluPersetujuan = $pesanan->status === Pesanan::STATUS_DIKERJAKAN;
+            $perluPersetujuan = in_array($pesanan->status, [Pesanan::STATUS_DITERIMA, Pesanan::STATUS_DIKERJAKAN], true);
+            $jenis = $this->persetujuan->jenisUntukStatus($pesanan);
 
             $detail = $pesanan->detailSparepart()->create([
                 'id_sparepart' => $sparepart->id_sparepart,
@@ -45,7 +46,8 @@ class SparepartService
                 'status_persetujuan' => $perluPersetujuan
                     ? DetailSparepart::PERSETUJUAN_MENUNGGU
                     : DetailSparepart::PERSETUJUAN_DISETUJUI,
-                'batas_jawab_at' => $perluPersetujuan ? $this->persetujuan->batasJawabBaru() : null,
+                'jenis_persetujuan' => $perluPersetujuan ? $jenis : null,
+                'batas_jawab_at' => $perluPersetujuan ? $this->persetujuan->batasJawabBaru($jenis) : null,
             ]);
 
             if ($perluPersetujuan) {
@@ -64,7 +66,7 @@ class SparepartService
      *
      * @throws ApiException bila baris tidak ada, sudah diputuskan, atau stok tidak cukup
      */
-    public function putuskanPersetujuan(Pesanan $pesanan, int $idDetail, bool $setuju): DetailSparepart
+    public function putuskanPersetujuan(Pesanan $pesanan, int $idDetail, bool $setuju, ?string $alasanPelanggan = null): DetailSparepart
     {
         $detail = $this->persetujuan->putuskan(
             $pesanan,
@@ -72,6 +74,7 @@ class SparepartService
             $idDetail,
             $setuju,
             'Sparepart',
+            $alasanPelanggan,
             function (DetailSparepart $detail): void {
                 $sparepart = Sparepart::whereKey($detail->id_sparepart)->lockForUpdate()->firstOrFail();
                 $this->pastikanStokCukup($sparepart, $detail->jumlah);

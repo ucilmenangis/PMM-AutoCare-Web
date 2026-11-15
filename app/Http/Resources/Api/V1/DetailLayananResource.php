@@ -21,9 +21,11 @@ class DetailLayananResource extends JsonResource
             'harga_jasa' => (float) $this->harga_jasa,
             'subtotal' => (float) $this->subtotal,
             'status_persetujuan' => $this->status_persetujuan,
+            'jenis_persetujuan' => $this->jenis_persetujuan,
             'batas_jawab_at' => $this->batas_jawab_at?->copy()->utc()->toIso8601ZuluString(),
             'ditolak_otomatis' => (bool) $this->ditolak_otomatis,
             'alasan' => $this->alasan,
+            'alasan_pelanggan' => $this->alasan_pelanggan,
         ];
     }
 }
