@@ -686,6 +686,7 @@ Contoh response:
 | Query | `status` (opsional, satu atau beberapa dipisah koma: `menunggu`, `diterima`, `ditolak`, `dikerjakan`, `selesai`, `dibatalkan`, misalnya `status=ditolak,dibatalkan`); `page`, `per_page` |
 
 Riwayat pesanan **terbaru dulu** (`waktu_pesan` desc).
+Setiap ringkasan mengirim `mobil: {merk, tipe, plat_nomor}` dari salinan kendaraan pesanan; `null` bila tidak ada.
 
 ```json
 // HTTP 200

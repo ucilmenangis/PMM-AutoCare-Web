@@ -110,6 +110,18 @@ class PesananBookingTest extends TestCase
         $this->actingAs($this->user)->postJson('/api/v1/pesanan', $this->payload())->assertCreated();
     }
 
+    public function test_ringkasan_pesanan_mengirim_salinan_kendaraan(): void
+    {
+        $id = $this->actingAs($this->user)->postJson('/api/v1/pesanan', $this->payload())
+            ->assertCreated()->json('data.id_pesanan');
+        Pesanan::findOrFail($id)->forceFill(['merk' => 'Honda', 'tipe' => 'Jazz', 'plat_nomor' => 'N 4321 CD'])->save();
+
+        $this->actingAs($this->user)->getJson('/api/v1/pesanan')->assertOk()
+            ->assertJsonPath('data.0.mobil.merk', 'Honda')
+            ->assertJsonPath('data.0.mobil.tipe', 'Jazz')
+            ->assertJsonPath('data.0.mobil.plat_nomor', 'N 4321 CD');
+    }
+
     public function test_pelanggan_dapat_mengajukan_pesanan(): void
     {
         $response = $this->actingAs($this->user)

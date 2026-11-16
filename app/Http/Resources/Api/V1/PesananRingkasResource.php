@@ -16,6 +16,11 @@ class PesananRingkasResource extends JsonResource
         return [
             'id_pesanan' => $this->id_pesanan,
             'kode_pesanan' => $this->kode_pesanan,
+            'mobil' => ($mobil = $this->kendaraan()) ? [
+                'merk' => $mobil->merk,
+                'tipe' => $mobil->tipe,
+                'plat_nomor' => $mobil->plat_nomor,
+            ] : null,
             'tanggal_slot' => $this->slot?->tanggal?->format('Y-m-d'),
             'jam_mulai' => $this->slot ? substr((string) $this->slot->jam_mulai, 0, 5) : null,
             'jam_selesai' => $this->slot ? substr((string) $this->slot->jam_selesai, 0, 5) : null,

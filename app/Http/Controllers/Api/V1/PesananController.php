@@ -58,7 +58,7 @@ class PesananController extends Controller
     public function index(IndexPesananRequest $request): JsonResponse
     {
         $query = $this->queryPelanggan($request)
-            ->with('slot')
+            ->with(['slot', 'mobil'])
             ->riwayat();
 
         if ($daftarStatus = $request->validated('status')) {

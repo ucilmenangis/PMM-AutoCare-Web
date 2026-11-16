@@ -36,7 +36,7 @@ Nama di sini mengikat web dan mobile. Semua waktu dikirim ISO 8601 UTC dengan ak
 | `garansi_sampai` | Waktu Selesai + 14 hari, hanya untuk pesanan `selesai`, null bila tidak |
 | `dapat_ajukan_garansi` | true bila `selesai`, bukan pesanan garansi, dan belum lewat `garansi_sampai` |
 
-`GET /api/v1/pesanan` (ringkasan) menambah `id_pesanan_asal` (null bila bukan garansi). `GET /api/v1/pesanan/{id}/nota` menambah `denda_inap`, `hari_inap`, dan `pesanan_asal`. Riwayat status memakai judul `Siap Dicek`, `Servis Ulang`, `Mobil Datang`, `Tidak Datang`.
+`GET /api/v1/pesanan` (ringkasan) menambah `id_pesanan_asal` (null bila bukan garansi) dan `mobil` (`{merk, tipe, plat_nomor}` dari salinan kendaraan pesanan, null bila tidak ada). `GET /api/v1/pesanan/{id}/nota` menambah `denda_inap`, `hari_inap`, dan `pesanan_asal`. Riwayat status memakai judul `Siap Dicek`, `Servis Ulang`, `Mobil Datang`, `Tidak Datang`.
 
 **Endpoint baru**
 
