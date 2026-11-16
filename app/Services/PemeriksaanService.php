@@ -13,7 +13,7 @@ class PemeriksaanService
         return DB::transaction(function () use ($pesanan, $idUser, $alasan): Pesanan {
             $segar = Pesanan::whereKey($pesanan->id_pesanan)->lockForUpdate()->firstOrFail();
             if ($segar->status !== Pesanan::STATUS_SIAP_DICEK) {
-                throw new ApiException('Pesanan belum siap dicek.', 'STATUS_TIDAK_SESUAI', 422, [
+                throw new ApiException('Pesanan belum siap dicek. Tunggu informasi dari bengkel.', 'STATUS_TIDAK_SESUAI', 422, [
                     'kode' => 'STATUS_TIDAK_SESUAI',
                     'status_saat_ini' => $segar->status,
                 ]);

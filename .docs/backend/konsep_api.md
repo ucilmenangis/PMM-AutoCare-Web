@@ -827,6 +827,10 @@ Detail pesanan mengirim `datang_at`, `tidak_datang_at`, dan `batas_batal_at` seb
 
 Status `siap_dicek` menunggu keputusan pelanggan. `POST /api/v1/pesanan/{id}/cek-oke` menyelesaikan pesanan; `POST /api/v1/pesanan/{id}/cek-bermasalah` menerima `alasan` 10 sampai 255 karakter dan mengembalikan pesanan ke pengerjaan. Keduanya mengembalikan detail pesanan; status lain ditolak `STATUS_TIDAK_SESUAI` beserta `status_saat_ini`. Detail juga mengirim `siap_dicek_at` dan `servis_ulang`.
 
+Pesan `BATAS_BATAL_LEWAT`: "Pembatalan hanya bisa sampai 2 jam sebelum jadwal. Hubungi bengkel." Pesan `STATUS_TIDAK_SESUAI` untuk keputusan pemeriksaan: "Pesanan belum siap dicek. Tunggu informasi dari bengkel." Validasi `alasan` mengirim "Tulis apa yang masih bermasalah." jika kosong dan "Alasan minimal 10 karakter." jika terlalu pendek.
+
+`BOOKING_DIBLOKIR` menyebut tanggal akhir blokir dalam WIB dan menyertakan `data.diblokir_sampai` dalam UTC. `GARANSI_TIDAK_BERLAKU` menyebut kode pesanan garansi yang sudah diajukan, tanggal akhir garansi dalam WIB jika kedaluwarsa, atau syarat pesanan selesai; `data.garansi_sampai` tetap dalam UTC.
+
 Error: `NOT_FOUND` (404), `FORBIDDEN` (403).
 
 ---

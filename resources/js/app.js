@@ -1004,6 +1004,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const formCekBermasalah = document.getElementById('form-cek-bermasalah');
+    const alasanCekBermasalah = formCekBermasalah?.elements.alasan;
+    alasanCekBermasalah?.addEventListener('invalid', () => {
+        alasanCekBermasalah.setCustomValidity(alasanCekBermasalah.validity.valueMissing
+            ? 'Tulis apa yang masih bermasalah.'
+            : alasanCekBermasalah.validity.tooShort ? 'Alasan minimal 10 karakter.' : '');
+    });
+    alasanCekBermasalah?.addEventListener('input', () => alasanCekBermasalah.setCustomValidity(''));
     formCekBermasalah?.addEventListener('submit', async (e) => {
         e.preventDefault();
         await kirimForm(formCekBermasalah, 'Pesanan kembali dikerjakan.', 'Servis Ulang', reloadAfter);

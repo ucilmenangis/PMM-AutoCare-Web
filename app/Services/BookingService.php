@@ -31,7 +31,16 @@ class BookingService
             if ($asal !== null) {
                 $asal = Pesanan::whereKey($asal->id_pesanan)->lockForUpdate()->firstOrFail();
                 if ($asal->id_pelanggan !== $pelanggan->id_pelanggan || ! $asal->garansiBerlaku()) {
-                    throw new ApiException('Garansi tidak berlaku.', 'GARANSI_TIDAK_BERLAKU', 422, [
+                    $batasGaransi = $asal->garansiSampai();
+                    $garansi = $asal->id_pelanggan === $pelanggan->id_pelanggan && $asal->id_pesanan_asal === null && $asal->status === Pesanan::STATUS_SELESAI
+                        ? Pesanan::where('id_pesanan_asal', $asal->id_pesanan)->first()
+                        : null;
+                    $pesan = match (true) {
+                        $garansi !== null => "Garansi untuk pesanan ini sudah diajukan ({$garansi->kode_pesanan}).",
+                        $asal->id_pelanggan === $pelanggan->id_pelanggan && $asal->id_pesanan_asal === null && $asal->status === Pesanan::STATUS_SELESAI && $batasGaransi !== null => 'Masa garansi berakhir '.WaktuBisnis::tampil($batasGaransi)->locale('id')->translatedFormat('j M Y').'. Silakan pesan servis biasa.',
+                        default => 'Garansi hanya untuk pesanan yang sudah selesai.',
+                    };
+                    throw new ApiException($pesan, 'GARANSI_TIDAK_BERLAKU', 422, [
                         'kode' => 'GARANSI_TIDAK_BERLAKU',
                         'garansi_sampai' => $asal->garansiSampai()?->utc()->toIso8601ZuluString(),
                     ]);
@@ -39,7 +48,8 @@ class BookingService
                 $data['id_mobil'] = $asal->id_mobil;
             }
             if ($asal === null && ($batas = $pelanggan->diblokirSampai())) {
-                throw new ApiException('Booking diblokir sementara.', 'BOOKING_DIBLOKIR', 422, [
+                $tanggal = WaktuBisnis::tampil($batas)->locale('id')->translatedFormat('j M Y');
+                throw new ApiException("Booking diblokir sampai {$tanggal} karena 3 kali tidak datang. Hubungi bengkel.", 'BOOKING_DIBLOKIR', 422, [
                     'kode' => 'BOOKING_DIBLOKIR',
                     'diblokir_sampai' => $batas->utc()->toIso8601ZuluString(),
                 ]);

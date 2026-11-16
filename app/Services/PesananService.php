@@ -52,7 +52,7 @@ class PesananService
             }
 
             if (in_array($segar->status, [Pesanan::STATUS_MENUNGGU, Pesanan::STATUS_DITERIMA], true) && $segar->batasBatal()?->isPast()) {
-                throw new ApiException('Batas pembatalan sudah lewat.', 'BATAS_BATAL_LEWAT', 422, [
+                throw new ApiException('Pembatalan hanya bisa sampai 2 jam sebelum jadwal. Hubungi bengkel.', 'BATAS_BATAL_LEWAT', 422, [
                     'kode' => 'BATAS_BATAL_LEWAT',
                     'batas_batal_at' => $segar->batasBatal()->copy()->utc()->toIso8601ZuluString(),
                 ]);

@@ -140,9 +140,51 @@ class PesananBookingTest extends TestCase
         $this->actingAs($this->user)->postJson("/api/v1/pesanan/{$asal->id_pesanan}/garansi", [
             'keluhan' => 'Rem masih berbunyi', 'id_slot' => $this->slot->id_slot,
         ])->assertUnprocessable()->assertJsonPath('data.kode', 'GARANSI_TIDAK_BERLAKU')
-            ->assertJsonPath('message', 'Garansi tidak berlaku.');
+            ->assertJsonPath('message', 'Garansi untuk pesanan ini sudah diajukan (PMM-GARANSI-LAMA).');
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin)->get(route('admin.pesanan.show', $asal))->assertOk()->assertDontSee('Buat Garansi');
+    }
+
+    public function test_pesan_garansi_menjelaskan_status_dan_tanggal_berakhir(): void
+    {
+        $asal = Pesanan::create([
+            'kode_pesanan' => 'PMM-ASAL-PESAN', 'id_pelanggan' => $this->pelanggan->id_pelanggan,
+            'id_mobil' => $this->mobil->id_mobil, 'keluhan' => 'Rem masih berbunyi',
+            'status' => Pesanan::STATUS_DIKERJAKAN, 'kanal_pesan' => Pesanan::KANAL_MOBILE,
+            'total_biaya' => 0, 'waktu_pesan' => now(),
+        ]);
+        $kirim = fn () => $this->actingAs($this->user)->postJson("/api/v1/pesanan/{$asal->id_pesanan}/garansi", [
+            'keluhan' => 'Rem masih berbunyi', 'id_slot' => $this->slot->id_slot,
+        ]);
+        $kirim()->assertUnprocessable()->assertJsonPath('message', 'Garansi hanya untuk pesanan yang sudah selesai.');
+        $asal->update(['status' => Pesanan::STATUS_SELESAI]);
+        $asal->riwayatStatus()->create(['status' => Pesanan::STATUS_SELESAI, 'jenis_peristiwa' => 'status_changed', 'waktu' => '2026-11-08 18:00:00']);
+        $this->travelTo(Carbon::parse('2026-11-24 00:00:00', 'UTC'));
+        $kirim()->assertUnprocessable()->assertJsonPath('message', 'Masa garansi berakhir 23 Nov 2026. Silakan pesan servis biasa.')
+            ->assertJsonPath('data.garansi_sampai', '2026-11-22T18:00:00Z');
+        $asal->update(['id_pesanan_asal' => Pesanan::create([
+            'kode_pesanan' => 'PMM-ASAL-LAIN', 'id_pelanggan' => $this->pelanggan->id_pelanggan,
+            'id_mobil' => $this->mobil->id_mobil, 'keluhan' => 'Rem masih berbunyi',
+            'status' => Pesanan::STATUS_SELESAI, 'kanal_pesan' => Pesanan::KANAL_MOBILE,
+            'total_biaya' => 0, 'waktu_pesan' => now(),
+        ])->id_pesanan]);
+        $kirim()->assertUnprocessable()->assertJsonPath('message', 'Garansi hanya untuk pesanan yang sudah selesai.');
+    }
+
+    public function test_pesan_blokir_menampilkan_tanggal_wib(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-16 18:00:00', 'UTC'));
+        foreach ([10, 5, 1] as $hari) {
+            Pesanan::create([
+                'kode_pesanan' => 'PMM-BLOKIR-'.$hari, 'id_pelanggan' => $this->pelanggan->id_pelanggan,
+                'id_mobil' => $this->mobil->id_mobil, 'keluhan' => 'Mesin berbunyi',
+                'status' => Pesanan::STATUS_DIBATALKAN, 'kanal_pesan' => Pesanan::KANAL_MOBILE,
+                'total_biaya' => 0, 'waktu_pesan' => now()->subDays($hari), 'tidak_datang_at' => now()->subDays($hari),
+            ]);
+        }
+        $this->actingAs($this->user)->postJson('/api/v1/pesanan', $this->payload())
+            ->assertUnprocessable()->assertJsonPath('message', 'Booking diblokir sampai 16 Des 2026 karena 3 kali tidak datang. Hubungi bengkel.')
+            ->assertJsonPath('data.diblokir_sampai', '2026-12-15T18:00:00Z');
     }
 
     public function test_garansi_tidak_tersedia_jika_mobil_memiliki_pesanan_aktif(): void

@@ -34,7 +34,10 @@ class PesananStatusController extends Controller
     public function cekBermasalah(Request $request, Pesanan $pesanan, PemeriksaanService $pemeriksaan): JsonResponse
     {
         $request->merge(['alasan' => ValidasiNama::rapikan($request->input('alasan'))]);
-        $data = $request->validate(['alasan' => ['required', 'string', 'min:10', 'max:255', 'regex:'.ValidasiNama::POLA]]);
+        $data = $request->validate(['alasan' => ['required', 'string', 'min:10', 'max:255', 'regex:'.ValidasiNama::POLA]], [
+            'alasan.required' => 'Tulis apa yang masih bermasalah.',
+            'alasan.min' => 'Alasan minimal 10 karakter.',
+        ]);
         $pemeriksaan->putuskan($pesanan, $request->user()->id_user, $data['alasan']);
 
         return response()->json(['status' => 'success', 'message' => 'Pesanan kembali dikerjakan.']);

@@ -148,7 +148,8 @@ class PesananBatalTest extends TestCase
         $this->actingAs($this->user)
             ->patchJson("/api/v1/pesanan/{$pesanan->id_pesanan}/batal")
             ->assertUnprocessable()
-            ->assertJsonPath('data.kode', 'BATAS_BATAL_LEWAT');
+            ->assertJsonPath('data.kode', 'BATAS_BATAL_LEWAT')
+            ->assertJsonPath('message', 'Pembatalan hanya bisa sampai 2 jam sebelum jadwal. Hubungi bengkel.');
         $this->actingAs($this->user)->getJson("/api/v1/pesanan/{$pesanan->id_pesanan}")
             ->assertOk()->assertJsonPath('data.dapat_dibatalkan', false)->assertJsonPath('data.batas_batal_at', null);
     }

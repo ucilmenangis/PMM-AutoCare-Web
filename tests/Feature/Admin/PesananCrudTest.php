@@ -141,6 +141,23 @@ class PesananCrudTest extends TestCase
         $this->assertSame(1, $pesanan->notifikasi()->where('judul', 'Mobil Siap Dicek')->count());
     }
 
+    public function test_pesan_alasan_cek_bermasalah_sama_di_api_dan_admin(): void
+    {
+        $admin = User::factory()->admin()->create();
+        [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 1212 ZZ');
+        $pesanan = $this->pesanan($pelanggan, $mobil, status: Pesanan::STATUS_SIAP_DICEK);
+        foreach ([[$pelanggan->user, "/api/v1/pesanan/{$pesanan->id_pesanan}/cek-bermasalah", 'data.errors.alasan.0'], [$admin, route('admin.pesanan.cek-bermasalah', $pesanan), 'errors.alasan.0']] as [$user, $url, $path]) {
+            $this->actingAs($user)->postJson($url, [])->assertUnprocessable()
+                ->assertJsonPath($path, 'Tulis apa yang masih bermasalah.');
+            $this->actingAs($user)->postJson($url, ['alasan' => 'Rem rusak'])->assertUnprocessable()
+                ->assertJsonPath($path, 'Alasan minimal 10 karakter.');
+        }
+        $pesanan->update(['status' => Pesanan::STATUS_DIKERJAKAN]);
+        $this->actingAs($pelanggan->user)->postJson("/api/v1/pesanan/{$pesanan->id_pesanan}/cek-oke")
+            ->assertUnprocessable()->assertJsonPath('data.kode', 'STATUS_TIDAK_SESUAI')
+            ->assertJsonPath('message', 'Pesanan belum siap dicek. Tunggu informasi dari bengkel.');
+    }
+
     /** Selesai butuh tagihan: minimal satu jasa atau sparepart yang disetujui; sparepart saja cukup. */
     public function test_pesanan_tanpa_jasa_maupun_sparepart_disetujui_tidak_dapat_diselesaikan(): void
     {
