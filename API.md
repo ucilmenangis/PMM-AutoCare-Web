@@ -118,9 +118,10 @@ Aplikasi mobile hanya untuk pelanggan. Token pelanggan berlaku 30 hari.
 | PATCH | `/api/v1/notifikasi/{id}/baca` | Tandai dibaca (idempoten) |
 
 Detail pesanan menyertakan `datang_at`, `tidak_datang_at`, dan `batas_batal_at` dalam UTC. Pembatalan setelah batas mengirim `BATAS_BATAL_LEWAT` dan `batas_batal_at`.
-Profil menambahkan `tidak_datang_30_hari` dan `diblokir_sampai`.
+Profil mengirim `tidak_datang_30_hari`, `diblokir_sampai`, `jumlah_pesanan`, dan `jumlah_selesai`.
 Detail pesanan menyertakan `siap_dicek_at` dan `servis_ulang`.
 Detail mengirim `batas_ambil_at`, `hari_inap`, dan `denda_inap`; nota mengirim `hari_inap` dan `denda_inap`.
+Ringkasan pesanan mengirim `id_pesanan_asal` dan `mobil` (`merk`, `tipe`, `plat_nomor`). Detail mengirim `pesanan_asal`, `garansi_sampai`, dan `dapat_ajukan_garansi`; nota mengirim `pesanan_asal`.
 
 Semua field datetime yang merepresentasikan instant (`waktu`, `waktu_kirim`,
 `waktu_pesan`, `status_terakhir_diubah`, `waktu_mulai`, `waktu_selesai`) memakai
