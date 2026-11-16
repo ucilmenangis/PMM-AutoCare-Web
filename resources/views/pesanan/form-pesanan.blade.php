@@ -121,7 +121,7 @@
                         <label for="layanan-{{ $layanan->id_layanan }}" class="flex-1 min-w-0 cursor-pointer">
                             <span class="block text-sm font-semibold text-slate-800">{{ $layanan->nama_layanan }}</span>
                             <span class="block text-xs text-slate-500">
-                                Rp {{ number_format((float) $layanan->harga_jasa, 0, ',', '.') }}
+                                Rp {{ number_format((float) (($asalGaransi ?? null) || ($pesanan ?? null)?->id_pesanan_asal ? 0 : $layanan->harga_jasa), 0, ',', '.') }}
                                 @if ($layanan->estimasi_menit)
                                     · ± {{ $layanan->estimasi_menit }} menit
                                 @endif

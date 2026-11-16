@@ -123,6 +123,8 @@ class PesananBookingTest extends TestCase
         ]);
         $asal->riwayatStatus()->create(['status' => Pesanan::STATUS_SELESAI, 'jenis_peristiwa' => 'status_changed', 'waktu' => now()]);
         $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->get(route('admin.pesanan.create', ['garansi' => $asal->id_pesanan]))
+            ->assertOk()->assertSee('Garansi dari PMM-TEST-WEB')->assertSee('Rp 0');
         $this->actingAs($admin)->postJson(route('admin.pesanan.store'), [
             'id_pelanggan' => $this->pelanggan->id_pelanggan, 'id_mobil' => $this->mobil->id_mobil,
             'id_pesanan_asal' => $asal->id_pesanan, 'id_slot' => $this->slot->id_slot,
