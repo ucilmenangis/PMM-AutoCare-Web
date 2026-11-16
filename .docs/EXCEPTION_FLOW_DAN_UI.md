@@ -190,3 +190,4 @@ Setiap daftar di atas punya keadaan kosong, gagal muat, dan sedang memuat.
 | Ikon status di daftar pesanan | Emulator, APK rilis, 15 Nov | Keenam status (Menunggu, Diterima, Dikerjakan, Selesai, Ditolak, Dibatalkan) tampil dengan ikon garis baru, tidak ada yang hilang atau terpotong |
 | Token aplikasi kedaluwarsa | Emulator, APK rilis, 15 Nov | Token Budi dimundurkan 31 hari di database, lalu beranda ditarik: aplikasi kembali ke layar Masuk |
 | Plat disalin ke pesanan | Emulator, APK rilis, 15 Nov | Plat mobil Budi diubah di database: nota pesanan selesai tetap N 1234 AB, detail pesanan yang masih menunggu ikut N 9876 ZZ. Data dikembalikan |
+| Garansi sudah diajukan atau mobil memiliki pesanan aktif | Test API dan web | Tombol disembunyikan; API menolak dengan `GARANSI_TIDAK_BERLAKU` atau `MOBIL_SEDANG_DIPESAN`. Tampilan langsung belum diverifikasi |

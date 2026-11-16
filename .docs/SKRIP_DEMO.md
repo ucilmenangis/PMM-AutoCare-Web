@@ -75,7 +75,7 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | Hari ini, 08:30 | Rian, N 2211 IJ (Ertiga), tim Hendra | Diterima, belum datang | E5 Jadikan Walk-in |
 | `PMM-YYYYMMDD-NNN`, hari ini -12 dan -6 | Budi, N 1234 AB | Dibatalkan, tidak datang | Peringatan 2 kali tidak datang |
 | `PMM-YYYYMMDD-NNN`, hari ini -6 | Agus, B 1717 AG | Siap dicek sejak 5 hari lalu | Denda inap 2 hari dan nota |
-| `PMM-YYYYMMDD-NNN`, hari ini -3 | Agus, B 2828 AG | Dikerjakan, servis ulang 1 kali | Riwayat alasan pelanggan |
+| `PMM-YYYYMMDD-NNN`, hari ini -3 | Agus, B 2828 AG, mekanik Joko | Dikerjakan, servis ulang 1 kali | Riwayat alasan pelanggan |
 | `PMM-YYYYMMDD-NNN`, hari ini -3 | Agus, B 3939 AG | Selesai, lunas | Ajukan garansi, mobil tanpa pesanan aktif |
 | `PMM-YYYYMMDD-NNN`, hari ini -8 dan +1 | Agus, B 4949 AG | Selesai, lalu diterima sebagai garansi | Hubungan pesanan asal dan jasa gratis |
 | Slot besok 10:30 | | Penuh | Booking ke slot penuh ditolak |
@@ -89,7 +89,7 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | 1 | Pelanggan baru, aplikasi | Daftar akun: isi nomor HP dengan huruf dulu, lalu yang benar | Pesan per kolom; setelah benar masuk ke Beranda |
 | 2 | Pelanggan, aplikasi | Mobil Saya, Tambah: plat `n1234xy`, lalu plat yang dipakai mobil lain (`N 4321 EF`) | Plat dirapikan jadi `N 1234 XY`; plat ganda ditolak |
 | 3 | Pelanggan, aplikasi | Pesan Servis: pilih mobil, tanggal **besok**, slot **08:30**, tulis keluhan minimal 10 karakter | Slot penuh (besok 10:30) dan yang ditutup (lusa 13:30) tidak muncul; layar konfirmasi lalu status Menunggu |
-| 4 | Admin, web | Dashboard, pesanan baru muncul; Proses Pesanan, Terima: penanggung jawab **Bayu** (satu satunya yang bebas setelah seed), pembantu boleh kosong, isi perkiraan selesai | Status Diterima; pelanggan dapat notifikasi |
+| 4 | Admin, web | Dashboard, pesanan baru muncul; Proses Pesanan, Terima: penanggung jawab **Hendra** (tidak sedang mengerjakan mobil dan tidak bertugas di slot besok 08:30), pembantu boleh kosong, isi perkiraan selesai | Status Diterima; pelanggan dapat notifikasi |
 | 5 | Pelanggan, aplikasi | Buka detail pesanan | Pelacak 6 langkah di langkah 2 "Datang sesuai jadwal"; tombol Batalkan dengan batas 2 jam sebelum slot; nama tim mekanik |
 | 6 | Admin, web | Mobil Datang, lalu Catat Estimasi Jasa: Tune Up Mesin dengan alasan, dan Catat Estimasi Sparepart: "busi" dengan alasan | Kedua item "Menunggu persetujuan" dengan batas jawab besok; Mulai Kerjakan ditolak selama masih menunggu |
 | 7 | Pelanggan, aplikasi | Kartu "Perlu persetujuan Anda", Lihat dan putuskan: Tolak busi dengan alasan, Setuju tune up | Layar Estimasi dari Bengkel; setelah Setuju total bertambah; busi tercatat ditolak beserta alasannya |

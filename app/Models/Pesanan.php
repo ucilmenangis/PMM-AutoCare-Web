@@ -196,11 +196,18 @@ class Pesanan extends Model
         return $selesai?->waktu?->copy()->addDays((int) config('app.garansi_hari'));
     }
 
-    public function dapatAjukanGaransi(): bool
+    public function garansiBerlaku(): bool
     {
         $batas = $this->garansiSampai();
 
-        return $this->id_pesanan_asal === null && $batas !== null && $batas->greaterThanOrEqualTo(now());
+        return $this->id_pesanan_asal === null && $batas !== null && $batas->greaterThanOrEqualTo(now())
+            && ! self::where('id_pesanan_asal', $this->id_pesanan)->exists();
+    }
+
+    public function dapatAjukanGaransi(): bool
+    {
+        return $this->garansiBerlaku()
+            && ! self::where('id_mobil', $this->id_mobil)->whereIn('status', self::STATUS_AKTIF)->exists();
     }
 
     public function mobil(): BelongsTo

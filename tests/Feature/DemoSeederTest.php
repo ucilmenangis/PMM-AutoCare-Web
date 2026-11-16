@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Pelanggan;
+use App\Models\Pengerjaan;
 use App\Models\Pesanan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -25,5 +26,16 @@ class DemoSeederTest extends TestCase
         $agus = Pelanggan::whereHas('user', fn ($query) => $query->where('email', 'agus@example.com'))->firstOrFail();
         $siap = Pesanan::where('id_pelanggan', $agus->id_pelanggan)->where('status', Pesanan::STATUS_SIAP_DICEK)->firstOrFail();
         $this->assertSame(2, $siap->hari_inap);
+    }
+
+    public function test_mekanik_tidak_mengerjakan_lebih_dari_satu_mobil(): void
+    {
+        $this->seed();
+
+        $this->assertFalse(Pengerjaan::whereNotNull('waktu_mulai')
+            ->whereNull('dilepas_at')
+            ->whereHas('pesanan', fn ($query) => $query->where('status', Pesanan::STATUS_DIKERJAKAN))
+            ->selectRaw('id_mekanik, count(*) as jumlah')
+            ->groupBy('id_mekanik')->havingRaw('count(*) > 1')->exists());
     }
 }

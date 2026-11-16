@@ -295,7 +295,7 @@ class PesananSeeder extends Seeder
         );
         $mulai = $this->waktuMulaiKerja(today()->subDays(3)->toDateString(), '08:30');
         Pengerjaan::create([
-            'id_pesanan' => $ulang->id_pesanan, 'id_mekanik' => $mekanik,
+            'id_pesanan' => $ulang->id_pesanan, 'id_mekanik' => Mekanik::where('nama', 'Joko Susilo')->firstOrFail()->id_mekanik,
             'dicatat_oleh' => $admin->id_user, 'waktu_mulai' => $mulai,
         ]);
         $ulang->update(['datang_at' => $mulai, 'servis_ulang' => 1]);

@@ -30,7 +30,7 @@ class BookingService
             $pelanggan = Pelanggan::whereKey($pelanggan->id_pelanggan)->lockForUpdate()->firstOrFail();
             if ($asal !== null) {
                 $asal = Pesanan::whereKey($asal->id_pesanan)->lockForUpdate()->firstOrFail();
-                if ($asal->id_pelanggan !== $pelanggan->id_pelanggan || ! $asal->dapatAjukanGaransi()) {
+                if ($asal->id_pelanggan !== $pelanggan->id_pelanggan || ! $asal->garansiBerlaku()) {
                     throw new ApiException('Garansi tidak berlaku.', 'GARANSI_TIDAK_BERLAKU', 422, [
                         'kode' => 'GARANSI_TIDAK_BERLAKU',
                         'garansi_sampai' => $asal->garansiSampai()?->utc()->toIso8601ZuluString(),
