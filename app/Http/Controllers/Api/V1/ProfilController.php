@@ -24,6 +24,8 @@ class ProfilController extends Controller
 
         $data = (new PelangganResource($pelanggan))->toArray($request);
         $data['jumlah_mobil'] = $pelanggan->mobil()->count();
+        $data['jumlah_pesanan'] = $pelanggan->pesanan()->count();
+        $data['jumlah_selesai'] = $pelanggan->pesanan()->where('status', 'selesai')->count();
 
         return ApiResponse::success($data, 'Profil berhasil dimuat');
     }

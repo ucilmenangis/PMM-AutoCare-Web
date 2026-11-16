@@ -1027,6 +1027,7 @@ Berikut hal yang belum terkunci dan perlu keputusan (mungkin dari dosen/tim). Ja
 | 2026-11-16 | Kedatangan mobil, pembatalan sebelum batas slot, pengingat jadwal, dan pesanan hangus otomatis. |
 | 2026-11-16 | Profil mengirim `tidak_datang_30_hari` dan `diblokir_sampai`; booking diblokir mengirim `BOOKING_DIBLOKIR` beserta tanggal berakhir. |
 | 2026-11-16 | Status Siap Dicek, servis ulang, dan endpoint keputusan pelanggan. |
+| 2026-11-16 | Profil juga mengirim `jumlah_pesanan` dan `jumlah_selesai` untuk statistik pelanggan. |
 | 2026-09-16 | Versi awal. Pecahan dari `konsep_pemrograman.md`: seluruh endpoint mobile dirinci (request/response/error). Menambah aturan ketersediaan slot (gate booking, § 1.4), tabel kode error (§ 1.5), modul slot sebagai bacaan publik yang disediakan admin (§ 5), perilaku app dikala daftar slot kosong, langkah atomik `POST /pesanan` (§ 6.1), dan daftar pertanyaan terbuka (§ 10) |
 | 2026-09-24 | Memperbarui gate slot menjadi strict `tanggal + jam_mulai` WIB; mendokumentasikan login API role pelanggan/admin/pemilik dengan `token` + `user` + `pelanggan` opsional; menambahkan batas password 8–72 byte UTF-8 dan hash storage untuk register/profile. |
 | 2026-10-29 | `status` riwayat pesanan boleh beberapa nilai dipisah koma; `DELETE /mobil/{id}` untuk mobil tanpa riwayat; plat terkunci saat pesanan aktif; persetujuan sparepart tambahan (§ 8.2); pembayaran dicatat admin (§ 8.3) menggantikan rancangan konfirmasi bayar oleh pelanggan. |

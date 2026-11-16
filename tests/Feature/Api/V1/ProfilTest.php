@@ -52,7 +52,9 @@ class ProfilTest extends TestCase
             ->assertJsonPath('data.nama', 'Budi Santoso')
             ->assertJsonPath('data.email', 'budi@example.com')
             ->assertJsonPath('data.no_hp', '081234567890')
-            ->assertJsonPath('data.jumlah_mobil', 1);
+            ->assertJsonPath('data.jumlah_mobil', 1)
+            ->assertJsonPath('data.jumlah_pesanan', 0)
+            ->assertJsonPath('data.jumlah_selesai', 0);
     }
 
     public function test_pelanggan_dapat_memperbarui_profil_tanpa_mengubah_password(): void

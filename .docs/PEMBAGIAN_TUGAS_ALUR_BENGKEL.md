@@ -47,7 +47,7 @@ Nama di sini mengikat web dan mobile. Semua waktu dikirim ISO 8601 UTC dengan ak
 | POST | `/api/v1/pesanan/{id}/cek-bermasalah` | Body `alasan` (wajib, 10 sampai 255 karakter, aturan karakter keluhan). Siap Dicek ke Dikerjakan, `servis_ulang` + 1. Balasan: detail pesanan |
 | POST | `/api/v1/pesanan/{id}/garansi` | Body `keluhan`, `id_slot`. 201, bentuk sama dengan `POST /api/v1/pesanan` |
 
-`GET /api/v1/profil` menambah `tidak_datang_30_hari` (angka) dan `diblokir_sampai` (null bila tidak diblokir).
+`GET /api/v1/profil` menambah `tidak_datang_30_hari` (angka), `diblokir_sampai` (null bila tidak diblokir), `jumlah_pesanan` (seluruh pesanan pelanggan), dan `jumlah_selesai` (pesanan berstatus selesai).
 
 **Kode error baru (semua 422)**
 
