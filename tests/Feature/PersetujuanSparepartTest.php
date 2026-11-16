@@ -84,15 +84,16 @@ class PersetujuanSparepartTest extends TestCase
         return DetailSparepart::firstOrFail();
     }
 
-    public function test_sparepart_sebelum_dikerjakan_langsung_masuk_tagihan(): void
+    public function test_sparepart_saat_diterima_menjadi_estimasi_tanpa_mengubah_stok_dan_total(): void
     {
         $this->pesanan->update(['status' => Pesanan::STATUS_DITERIMA]);
 
         $this->catat()->assertOk();
 
-        $this->assertSame(DetailSparepart::PERSETUJUAN_DISETUJUI, $this->detail()->status_persetujuan);
-        $this->assertSame(8, $this->oli->fresh()->stok);
-        $this->assertEquals(320000, $this->pesanan->fresh()->total_biaya);
+        $this->assertSame(DetailSparepart::PERSETUJUAN_MENUNGGU, $this->detail()->status_persetujuan);
+        $this->assertSame(DetailSparepart::JENIS_ESTIMASI, $this->detail()->jenis_persetujuan);
+        $this->assertSame(10, $this->oli->fresh()->stok);
+        $this->assertEquals(150000, $this->pesanan->fresh()->total_biaya);
     }
 
     public function test_sparepart_saat_dikerjakan_menunggu_persetujuan_tanpa_mengubah_stok_dan_total(): void

@@ -99,17 +99,28 @@ class PesananCrudTest extends TestCase
         $this->assertSame(0, Pesanan::sole()->detailLayanan()->count());
     }
 
-    /** Layanan ditetapkan setelah mobil diperiksa, jadi Mulai Kerjakan tidak menunggu layanan. */
-    public function test_pesanan_tanpa_layanan_dapat_mulai_dikerjakan(): void
+    /** Mekanik mulai hanya setelah estimasi dijawab: tidak ada yang menunggu dan minimal satu disetujui. */
+    public function test_mulai_kerjakan_menunggu_estimasi_disetujui(): void
     {
         $admin = User::factory()->admin()->create();
         [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 1919 RR');
         $diterima = $this->pesanan($pelanggan, $mobil, status: Pesanan::STATUS_DITERIMA);
+        $tuneUp = $this->layanan('Tune Up Mesin', 350000);
+        $kerjakan = fn () => $this->actingAs($admin)->patchJson(route('admin.pesanan.kerjakan', $diterima));
 
-        $this->actingAs($admin)
-            ->patchJson(route('admin.pesanan.kerjakan', $diterima))
-            ->assertOk();
+        $kerjakan()->assertStatus(422)->assertJsonPath('message', fn (string $pesan) => str_contains($pesan, 'belum memiliki jasa atau sparepart yang disetujui'));
 
+        $baris = $diterima->detailLayanan()->create([
+            'id_layanan' => $tuneUp->id_layanan, 'jumlah' => 1, 'harga_jasa' => 350000, 'subtotal' => 350000,
+            'status_persetujuan' => DetailSparepart::PERSETUJUAN_MENUNGGU,
+            'jenis_persetujuan' => DetailSparepart::JENIS_ESTIMASI,
+            'batas_jawab_at' => now()->addDay(),
+        ]);
+        $kerjakan()->assertStatus(422)->assertJsonPath('message', fn (string $pesan) => str_contains($pesan, 'menunggu persetujuan pelanggan'));
+        $this->assertSame(Pesanan::STATUS_DITERIMA, $diterima->fresh()->status);
+
+        $baris->update(['status_persetujuan' => DetailSparepart::PERSETUJUAN_DISETUJUI]);
+        $kerjakan()->assertOk();
         $this->assertSame(Pesanan::STATUS_DIKERJAKAN, $diterima->fresh()->status);
     }
 

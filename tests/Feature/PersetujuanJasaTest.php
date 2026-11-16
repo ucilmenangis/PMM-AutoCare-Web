@@ -9,6 +9,8 @@ use App\Models\Mobil;
 use App\Models\Notifikasi;
 use App\Models\Pesanan;
 use App\Models\User;
+use App\Services\PesananService;
+use App\Support\WaktuBisnis;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -67,10 +69,10 @@ class PersetujuanJasaTest extends TestCase
         ]);
     }
 
-    private function putuskan(DetailLayanan $detail, string $aksi, ?User $sebagai = null): TestResponse
+    private function putuskan(DetailLayanan $detail, string $aksi, ?User $sebagai = null, ?string $alasan = null): TestResponse
     {
         return $this->actingAs($sebagai ?? $this->pelanggan)
-            ->postJson("/api/v1/pesanan/{$this->pesanan->id_pesanan}/layanan/{$detail->id_detail}/{$aksi}");
+            ->postJson("/api/v1/pesanan/{$this->pesanan->id_pesanan}/layanan/{$detail->id_detail}/{$aksi}", array_filter(['alasan' => $alasan]));
     }
 
     private function tambahan(): DetailLayanan
@@ -97,11 +99,83 @@ class PersetujuanJasaTest extends TestCase
         $this->assertSame(1, $this->pesanan->detailLayanan()->count());
     }
 
-    public function test_jasa_tambahan_hanya_saat_dikerjakan(): void
+    public function test_jasa_saat_diterima_menjadi_estimasi_awal_dengan_batas_sehari(): void
     {
         $this->pesanan->update(['status' => Pesanan::STATUS_DITERIMA]);
 
+        $this->tambah()->assertOk();
+
+        $detail = $this->tambahan();
+        $this->assertSame(DetailSparepart::PERSETUJUAN_MENUNGGU, $detail->status_persetujuan);
+        $this->assertSame(DetailSparepart::JENIS_ESTIMASI, $detail->jenis_persetujuan);
+        $this->assertTrue($detail->batas_jawab_at->between(now()->addMinutes(1439), now()->addMinutes(1441)));
+        $this->assertSame(1, Notifikasi::where('judul', 'Persetujuan Estimasi Jasa')->count());
+    }
+
+    public function test_jasa_tidak_dapat_dicatat_sebelum_diterima(): void
+    {
+        $this->pesanan->update(['status' => Pesanan::STATUS_MENUNGGU]);
+
         $this->tambah()->assertStatus(422);
+    }
+
+    /** Selesai bila F1: Budi menolak satu estimasi, menyetujui yang lain, tagihan hanya yang disetujui. */
+    public function test_estimasi_ditolak_sebagian_lalu_tagihan_hanya_yang_disetujui(): void
+    {
+        $this->jadikanEstimasiKosong();
+        $tuneUp = JenisLayanan::create(['nama_layanan' => 'Tune Up Mesin', 'kategori' => 'mesin', 'harga_jasa' => 350000, 'estimasi_menit' => 120]);
+        $this->tambah()->assertOk();
+        $this->tambah('Mesin pincang saat idle, perlu tune up.', $tuneUp)->assertOk();
+        $rem = $this->tambahan();
+        $barisTuneUp = DetailLayanan::where('id_layanan', $tuneUp->id_layanan)->firstOrFail();
+
+        $this->putuskan($rem, 'tolak', alasan: 'Ganti di servis berikutnya saja')->assertOk();
+        $this->putuskan($barisTuneUp, 'setujui')->assertOk();
+
+        $this->assertSame('Ganti di servis berikutnya saja', $rem->fresh()->alasan_pelanggan);
+        $this->assertSame(Pesanan::STATUS_DITERIMA, $this->pesanan->fresh()->status);
+        $this->actingAs($this->admin)->patchJson(route('admin.pesanan.kerjakan', $this->pesanan))->assertOk();
+        $this->assertEquals(350000, $this->pesanan->fresh()->total_biaya);
+    }
+
+    public function test_semua_estimasi_ditolak_membatalkan_pesanan_tanpa_biaya(): void
+    {
+        $this->jadikanEstimasiKosong();
+        $this->tambah()->assertOk();
+
+        $this->putuskan($this->tambahan(), 'tolak')->assertOk();
+
+        $pesanan = $this->pesanan->fresh();
+        $this->assertSame(Pesanan::STATUS_DIBATALKAN, $pesanan->status);
+        $this->assertSame(PesananService::ALASAN_ESTIMASI_DITOLAK, $pesanan->alasan_tolak);
+        $this->assertEquals(0, $pesanan->total_biaya);
+    }
+
+    /** Selesai bila F1: Siti tidak menjawab sehari, diingatkan sekali, lalu pesanan dibatalkan sistem. */
+    public function test_estimasi_tidak_dijawab_sehari_diingatkan_lalu_dibatalkan(): void
+    {
+        $this->jadikanEstimasiKosong();
+        $this->tambah()->assertOk();
+        $batas = WaktuBisnis::tampil($this->tambahan()->batas_jawab_at)->format('H:i');
+
+        $this->travel(1261)->minutes();
+        $this->artisan('persetujuan:kedaluwarsa')->assertSuccessful();
+        $this->assertSame(1, Notifikasi::where('judul', 'Pengingat Persetujuan Estimasi Jasa')->count());
+        $this->assertSame(Pesanan::STATUS_DITERIMA, $this->pesanan->fresh()->status);
+
+        $this->travel(180)->minutes();
+        $this->artisan('persetujuan:kedaluwarsa')->assertSuccessful();
+
+        $keterangan = "Estimasi tidak dijawab sampai {$batas} WIB, dibatalkan sistem. Mobil Anda bisa diambil di bengkel.";
+        $this->assertSame(Pesanan::STATUS_DIBATALKAN, $this->pesanan->fresh()->status);
+        $this->assertSame($keterangan, $this->pesanan->riwayatStatus()->latest('id_riwayat')->value('keterangan'));
+    }
+
+    /** Pesanan diterima tanpa item disetujui, sehingga semua yang dicatat admin adalah estimasi awal. */
+    private function jadikanEstimasiKosong(): void
+    {
+        $this->pesanan->detailLayanan()->delete();
+        $this->pesanan->update(['status' => Pesanan::STATUS_DITERIMA, 'total_biaya' => 0]);
     }
 
     public function test_layanan_yang_sudah_ada_atau_nonaktif_ditolak(): void
