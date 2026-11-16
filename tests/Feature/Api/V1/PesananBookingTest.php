@@ -9,8 +9,10 @@ use App\Models\Pelanggan;
 use App\Models\Pengerjaan;
 use App\Models\Pesanan;
 use App\Models\SlotJadwal;
+use App\Models\Sparepart;
 use App\Models\User;
 use App\Services\JasaTambahanService;
+use App\Services\SparepartService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -103,6 +105,11 @@ class PesananBookingTest extends TestCase
         $jasa = app(JasaTambahanService::class)->tambah($garansi, $this->oli->id_layanan, 'Pemeriksaan rem');
         $this->assertEquals(0, $jasa->harga_jasa);
         $this->assertEquals(0, $jasa->subtotal);
+        $sparepart = Sparepart::create(['nama' => 'Kampas Rem', 'satuan' => 'set', 'harga' => 100000, 'stok' => 4, 'stok_minimal' => 1]);
+        $detail = app(SparepartService::class)->catatPemakaian($garansi, $sparepart->id_sparepart, 1);
+        $this->actingAs($this->user)->postJson("/api/v1/pesanan/{$garansi->id_pesanan}/layanan/{$jasa->id_detail}/setujui")->assertOk();
+        $this->actingAs($this->user)->postJson("/api/v1/pesanan/{$garansi->id_pesanan}/sparepart/{$detail->id_detail}/setujui")->assertOk();
+        $this->assertEquals(100000, $garansi->fresh()->total_biaya);
         $this->actingAs($this->user)->getJson("/api/v1/pesanan/{$garansi->id_pesanan}/nota")
             ->assertJsonPath('data.pesanan_asal.kode_pesanan', 'PMM-TEST-ASAL');
         $this->actingAs($this->user)->getJson("/api/v1/pesanan/{$garansi->id_pesanan}")
