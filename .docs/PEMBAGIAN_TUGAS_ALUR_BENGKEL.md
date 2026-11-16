@@ -2,6 +2,9 @@
 
 Ditulis 14 November 2026. Isinya keputusan ucil tanggal 13 dan 14 November setelah revisi dosen. **Belum ada yang dikerjakan.**
 
+Gambar alurnya (status pesanan, titik tunggu, dependensi fitur, pelacak 5 ke 6 langkah) ada di
+`.docs/DIAGRAM_ALUR_BENGKEL.md`.
+
 ## Siapa mengerjakan apa
 
 | Bagian | Orang | Folder |
@@ -10,6 +13,8 @@ Ditulis 14 November 2026. Isinya keputusan ucil tanggal 13 dan 14 November setel
 | Aplikasi mobile Flutter | **Ucil** | `pmmauto_mobile` |
 
 Grafik di halaman Laporan web (revisi dosen 13 November) juga tugas **Alif**; rinciannya di `.docs/TUGAS_LANJUTAN.md`.
+Sejak 16 November dashboard admin ikut mendapat UI pergerakan data (blok Perlu Tindakan, kartu status baru, mini tren,
+panel grafik) — masih tugas **Alif**, tidak menambah layar grafik di aplikasi mobile.
 
 Setelah satu fitur selesai, orang yang lain me-review sebelum lanjut ke fitur berikutnya.
 

@@ -56,7 +56,7 @@ Keterangan status: ✅ = sudah dikerjakan, ⬜ = belum dikerjakan
 | 16 | `tb_keluhan_tambahan` dihapus (tidak pernah diisi). Temuan mekanik dicatat sebagai jasa atau sparepart tambahan beserta alasannya, yang harus disetujui pelanggan sebelum masuk tagihan | `PersetujuanTambahanService`, `PersetujuanJasaTest`, `PersetujuanSparepartTest` |
 | 17 | Menu Pelanggan: lihat, cari, ubah, hapus data akun; kendaraan hanya ditampilkan | `PelangganController`, `PelangganTest` |
 | 18 | No HP pelanggan 10 sampai 13 angka, sama dengan mekanik | `ValidasiNama::ATURAN_NO_HP` di `RegisterRequest`, `UpdateProfilRequest` |
-| 19 | Format plat dirapikan dan dicek (`N 1234 AB`), plat dikunci selama ada pesanan aktif. Pesanan menyimpan salinan plat, merk, dan tipe, jadi nota dan riwayat lama tetap menampilkan plat saat servis | `ValidasiNama::normalkanPlat`, `Pesanan::kendaraan()`, `MobilTest` |
+| 19 | Format plat dirapikan dan dicek (plat standar maupun custom); duplikat dibandingkan tanpa spasi, dan plat dikunci selama ada pesanan aktif kecuali hanya beda spasi. Pesanan menyimpan salinan plat, merk, dan tipe, jadi nota dan riwayat lama tetap menampilkan plat saat servis | `ValidasiNama::normalkanPlat`, `App\Rules\PlatNomor`, `PlatBelumTerdaftar`, `Pesanan::kendaraan()`, `MobilTest` |
 | 20 | Test CRUD mekanik dan sparepart | `MasterDataCrudTest` (7 test), `MekanikMultiKeahlianTest` |
 
 *Terakhir diperbarui: 2026-11-11*

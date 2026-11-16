@@ -58,9 +58,16 @@ Daftar di audit sudah selesai kecuali yang ditunda di bawah. Test untuk no 6 dan
 
 ### Revisi dosen 13 November 2026: grafik (belum dikerjakan, tugas Alif)
 
-Dosen minta grafik supaya pergerakan data terlihat. Keputusan ucil (13 Nov):
+Dosen minta grafik supaya pergerakan data terlihat. Keputusan ucil (13 Nov), diubah 16 Nov:
 
-- Tempat: halaman Laporan web saja (`/admin/laporan`, `LaporanController`, `ReportService`). Dashboard dan aplikasi tidak ditambah grafik.
+- Tempat: halaman Laporan web (`/admin/laporan`, `LaporanController`, `ReportService`) **dan** dashboard admin
+  (`/admin/dashboard`, `DashboardController`). Perubahan 16 Nov: dashboard juga perlu menunjukkan pergerakan data
+  (revisi dosen untuk halaman dashboard), jadi kalimat lama "Dashboard dan aplikasi tidak ditambah grafik" dicabut.
+  Aplikasi mobile tetap tanpa grafik.
+- Bentuk di dashboard: blok "Perlu Tindakan Hari Ini" (antrean per alasan, lengkap dengan batas waktu dan aksi
+  bawaan), kartu statistik bertambah status baru (`siap_dicek`, menunggu persetujuan), mini tren 14 hari per kartu
+  berupa SVG, lalu dua panel grafik (aktivitas harian dan pendapatan harian jasa vs sparepart) dengan tabel data
+  terlihat sebagai penyelesai aksesibilitas.
 - Data: keuangan (pendapatan per hari dari pembayaran lunas, dipisah jasa dan sparepart), pesanan dan mobil (pesanan masuk dan mobil selesai per hari), sparepart (paling banyak dipakai dalam periode).
 - Library: Chart.js (dependency baru, disetujui ucil).
 - Acuan: grafik tren harian Shopmonkey Sales Summary dan grafik car count Tekmetric.
