@@ -133,8 +133,8 @@ Fitur saling bergantung, jadi kerjakan berurutan. Mobile bisa mulai setelah API 
 - [x] Tombol Mobil Datang di detail pesanan dan di dashboard.
 
 **Tugas mobile (Ucil)**
-- [ ] Tombol Batalkan muncul sampai 2 jam sebelum slot, dengan dialog konfirmasi.
-- [ ] Pelacak menampilkan "Mobil sudah di bengkel, [jam]" dan keadaan tidak datang.
+- [x] Tombol Batalkan muncul sampai 2 jam sebelum slot, dengan dialog konfirmasi.
+- [x] Pelacak menampilkan "Mobil sudah di bengkel, [jam]" dan keadaan tidak datang.
 
 **Selesai bila:** pesanan yang slotnya lewat tanpa tanda datang berubah menjadi Dibatalkan dengan sendirinya, dan pelanggan bisa membatalkan pesanan Diterima 3 jam sebelum slot, tapi tidak bisa 1 jam sebelum slot.
 
@@ -154,8 +154,8 @@ Fitur saling bergantung, jadi kerjakan berurutan. Mobile bisa mulai setelah API 
 - [x] Label "2× tidak datang" atau "Diblokir sampai [tanggal]" di menu Pelanggan, plus tombol Maafkan dan Buka Blokir.
 
 **Tugas mobile (Ucil)**
-- [ ] Form Pesan Servis menampilkan pesan blokir beserta tanggal berakhirnya.
-- [ ] Peringatan saat pelanggan sudah 2 kali tidak datang.
+- [x] Form Pesan Servis menampilkan pesan blokir beserta tanggal berakhirnya.
+- [x] Peringatan saat pelanggan sudah 2 kali tidak datang.
 
 **Selesai bila:** pesanan tidak datang yang ketiga dalam 30 hari membuat booking ditolak dengan pesan yang jelas, dan setelah admin menekan Maafkan, pelanggan bisa booking lagi.
 
@@ -182,8 +182,8 @@ Fitur saling bergantung, jadi kerjakan berurutan. Mobile bisa mulai setelah API 
 - [x] API: `POST pesanan/{id}/cek-oke` dan `POST pesanan/{id}/cek-bermasalah` (body `alasan`).
 
 **Tugas mobile (Ucil)**
-- [ ] Kartu "Mobil siap dicek" dengan dua tombol itu. Tombol Masih Bermasalah meminta alasan.
-- [ ] `pelacak_pesanan.dart` menjadi 6 langkah. Label status, filter, dan warna mengenali `siap_dicek`.
+- [x] Kartu "Mobil siap dicek" dengan dua tombol itu. Tombol Masih Bermasalah meminta alasan.
+- [x] `pelacak_pesanan.dart` menjadi 6 langkah. Label status, filter, dan warna mengenali `siap_dicek`.
 
 **Selesai bila:** pelanggan menekan Masih Bermasalah, pesanan kembali ke Dikerjakan dengan target baru dan servis ulang = 1. Setelah itu pelanggan menekan Mobil Sudah Oke, statusnya Selesai, lalu Lunas.
 
@@ -204,9 +204,9 @@ Fitur saling bergantung, jadi kerjakan berurutan. Mobile bisa mulai setelah API 
 - [x] Nota dan API mengirim `denda_inap` dan `batas_ambil_at`.
 
 **Tugas mobile (Ucil)**
-- [ ] Kartu Siap Dicek menampilkan batas ambil dan denda yang sudah berjalan.
-- [ ] Nota menampilkan baris biaya inap.
-- [ ] Layar konfirmasi booking menyebut aturan denda.
+- [x] Kartu Siap Dicek menampilkan batas ambil dan denda yang sudah berjalan.
+- [x] Nota menampilkan baris biaya inap.
+- [x] Layar konfirmasi booking menyebut aturan denda.
 
 **Selesai bila:** pesanan yang Siap Dicek sejak 5 hari lalu punya denda 2 hari, terlihat di panel, aplikasi, dan nota.
 
@@ -227,8 +227,8 @@ Fitur saling bergantung, jadi kerjakan berurutan. Mobile bisa mulai setelah API 
 - [x] API: `POST pesanan/{id}/garansi` (body `keluhan`, `id_slot`).
 
 **Tugas mobile (Ucil)**
-- [ ] Tombol Ajukan Garansi di detail pesanan Selesai, dengan sisa hari garansi.
-- [ ] Form garansi memakai form Pesan Servis dengan keluhan dan jadwal.
+- [x] Tombol Ajukan Garansi di detail pesanan Selesai, dengan sisa hari garansi.
+- [x] Form garansi memakai form Pesan Servis dengan keluhan dan jadwal.
 
 **Selesai bila:** pesanan garansi untuk Budi hanya menagih sparepart, dan tombol Ajukan Garansi hilang pada hari ke-15.
 
