@@ -16,6 +16,7 @@ use App\Http\Responses\ApiResponse;
 use App\Models\Pesanan;
 use App\Services\BookingService;
 use App\Services\JasaTambahanService;
+use App\Services\PemeriksaanService;
 use App\Services\PesananService;
 use App\Services\SparepartService;
 use App\Support\ValidasiNama;
@@ -83,6 +84,24 @@ class PesananController extends Controller
         $pesanan = $this->temukanMilikPelanggan($request, $id);
 
         return ApiResponse::success(new PesananDetailResource($pesanan), 'Detail pesanan');
+    }
+
+    public function cekOke(Request $request, int $id, PemeriksaanService $pemeriksaan): JsonResponse
+    {
+        $pesanan = $this->temukanMilikPelanggan($request, $id);
+        $pemeriksaan->putuskan($pesanan, $request->user()->id_user);
+
+        return $this->show($request, $id);
+    }
+
+    public function cekBermasalah(Request $request, int $id, PemeriksaanService $pemeriksaan): JsonResponse
+    {
+        $pesanan = $this->temukanMilikPelanggan($request, $id);
+        $request->merge(['alasan' => ValidasiNama::rapikan($request->input('alasan'))]);
+        $data = $request->validate(['alasan' => ['required', 'string', 'min:10', 'max:255', 'regex:'.ValidasiNama::POLA]]);
+        $pemeriksaan->putuskan($pesanan, $request->user()->id_user, $data['alasan']);
+
+        return $this->show($request, $id);
     }
 
     /**

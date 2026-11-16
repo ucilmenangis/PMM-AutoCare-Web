@@ -825,6 +825,8 @@ Histori perubahan status, urut menaik per waktu (fitur "pelacakan status").
 
 Detail pesanan mengirim `datang_at`, `tidak_datang_at`, dan `batas_batal_at` sebagai waktu UTC. Pesanan diterima dapat dibatalkan sampai dua jam sebelum slot; setelah itu server mengirim `BATAS_BATAL_LEWAT` beserta `batas_batal_at`. Slot yang berakhir tanpa kedatangan otomatis dibatalkan dan pelanggan mendapat notifikasi `Pesanan Hangus`.
 
+Status `siap_dicek` menunggu keputusan pelanggan. `POST /api/v1/pesanan/{id}/cek-oke` menyelesaikan pesanan; `POST /api/v1/pesanan/{id}/cek-bermasalah` menerima `alasan` 10 sampai 255 karakter dan mengembalikan pesanan ke pengerjaan. Keduanya mengembalikan detail pesanan; status lain ditolak `STATUS_TIDAK_SESUAI` beserta `status_saat_ini`. Detail juga mengirim `siap_dicek_at` dan `servis_ulang`.
+
 Error: `NOT_FOUND` (404), `FORBIDDEN` (403).
 
 ---
@@ -1024,6 +1026,7 @@ Berikut hal yang belum terkunci dan perlu keputusan (mungkin dari dosen/tim). Ja
 |---|---|
 | 2026-11-16 | Kedatangan mobil, pembatalan sebelum batas slot, pengingat jadwal, dan pesanan hangus otomatis. |
 | 2026-11-16 | Profil mengirim `tidak_datang_30_hari` dan `diblokir_sampai`; booking diblokir mengirim `BOOKING_DIBLOKIR` beserta tanggal berakhir. |
+| 2026-11-16 | Status Siap Dicek, servis ulang, dan endpoint keputusan pelanggan. |
 | 2026-09-16 | Versi awal. Pecahan dari `konsep_pemrograman.md`: seluruh endpoint mobile dirinci (request/response/error). Menambah aturan ketersediaan slot (gate booking, § 1.4), tabel kode error (§ 1.5), modul slot sebagai bacaan publik yang disediakan admin (§ 5), perilaku app dikala daftar slot kosong, langkah atomik `POST /pesanan` (§ 6.1), dan daftar pertanyaan terbuka (§ 10) |
 | 2026-09-24 | Memperbarui gate slot menjadi strict `tanggal + jam_mulai` WIB; mendokumentasikan login API role pelanggan/admin/pemilik dengan `token` + `user` + `pelanggan` opsional; menambahkan batas password 8–72 byte UTF-8 dan hash storage untuk register/profile. |
 | 2026-10-29 | `status` riwayat pesanan boleh beberapa nilai dipisah koma; `DELETE /mobil/{id}` untuk mobil tanpa riwayat; plat terkunci saat pesanan aktif; persetujuan sparepart tambahan (§ 8.2); pembayaran dicatat admin (§ 8.3) menggantikan rancangan konfirmasi bayar oleh pelanggan. |

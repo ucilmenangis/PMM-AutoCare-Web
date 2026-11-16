@@ -48,6 +48,7 @@ Error menyertakan kode stabil pada `data.kode`:
 | `PESANAN_TIDAK_DAPAT_DIBATALKAN` | 422 |
 | `BATAS_BATAL_LEWAT` | 422 |
 | `BOOKING_DIBLOKIR` | 422 (+ `data.diblokir_sampai`) |
+| `STATUS_TIDAK_SESUAI` | 422 (+ `data.status_saat_ini`) |
 | `PEMBAYARAN_LUNAS` | 409 |
 | `RATE_LIMIT` | 429 |
 
@@ -103,6 +104,8 @@ Aplikasi mobile hanya untuk pelanggan. Token pelanggan berlaku 30 hari.
 | GET | `/api/v1/pesanan/{id}` | Detail pesanan |
 | GET | `/api/v1/pesanan/{id}/riwayat-status` | Pelacakan status |
 | PATCH | `/api/v1/pesanan/{id}/batal` | Batalkan saat menunggu atau diterima sampai dua jam sebelum slot (idempoten) |
+| POST | `/api/v1/pesanan/{id}/cek-oke` | Mobil sudah oke, pesanan selesai |
+| POST | `/api/v1/pesanan/{id}/cek-bermasalah` | Servis ulang, body `alasan` 10–255 karakter |
 | GET | `/api/v1/pesanan/{id}/nota` | Nota digital (jasa + sparepart disetujui + status pembayaran) |
 | POST | `/api/v1/pesanan/{id}/sparepart/{id_detail}/setujui` | Setujui sparepart tambahan |
 | POST | `/api/v1/pesanan/{id}/sparepart/{id_detail}/tolak` | Tolak sparepart tambahan |
@@ -113,6 +116,7 @@ Aplikasi mobile hanya untuk pelanggan. Token pelanggan berlaku 30 hari.
 
 Detail pesanan menyertakan `datang_at`, `tidak_datang_at`, dan `batas_batal_at` dalam UTC. Pembatalan setelah batas mengirim `BATAS_BATAL_LEWAT` dan `batas_batal_at`.
 Profil menambahkan `tidak_datang_30_hari` dan `diblokir_sampai`.
+Detail pesanan menyertakan `siap_dicek_at` dan `servis_ulang`.
 
 Semua field datetime yang merepresentasikan instant (`waktu`, `waktu_kirim`,
 `waktu_pesan`, `status_terakhir_diubah`, `waktu_mulai`, `waktu_selesai`) memakai

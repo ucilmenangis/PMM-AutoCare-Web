@@ -75,7 +75,7 @@ class PelacakPesananTest extends TestCase
 
         $pelacak = PelacakPesanan::susun($this->pesanan->fresh());
 
-        $this->assertSame(['selesai', 'selesai', 'sekarang', 'belum', 'belum'], array_column($pelacak['langkah'], 'keadaan'));
+        $this->assertSame(['selesai', 'selesai', 'sekarang', 'belum', 'belum', 'belum'], array_column($pelacak['langkah'], 'keadaan'));
         $this->assertSame('12 Nov, 13:30', $pelacak['langkah'][1]['waktu']);
         $this->assertSame('Menunggu persetujuan pelanggan: Balancing & Spooring, batas jawab 10:30 WIB.', $pelacak['keterangan']);
         $this->assertSame('menunggu', $pelacak['nada']);
@@ -88,7 +88,7 @@ class PelacakPesananTest extends TestCase
 
         $pelacak = PelacakPesanan::susun($this->pesanan->fresh());
 
-        $this->assertSame(['selesai', 'berhenti', 'belum', 'belum', 'belum'], array_column($pelacak['langkah'], 'keadaan'));
+        $this->assertSame(['selesai', 'berhenti', 'belum', 'belum', 'belum', 'belum'], array_column($pelacak['langkah'], 'keadaan'));
         $this->assertSame('Ditolak', $pelacak['langkah'][1]['label']);
         $this->assertSame('Jadwal bengkel penuh.', $pelacak['keterangan']);
         $this->assertSame('gagal', $pelacak['nada']);
@@ -98,14 +98,14 @@ class PelacakPesananTest extends TestCase
     {
         $this->jalani([['menunggu', '2026-11-12 06:27'], ['diterima', '2026-11-12 06:30'], ['dibatalkan', '2026-11-14 01:50']]);
 
-        $this->assertSame(['selesai', 'selesai', 'berhenti', 'belum', 'belum'], $this->keadaan());
+        $this->assertSame(['selesai', 'selesai', 'berhenti', 'belum', 'belum', 'belum'], $this->keadaan());
     }
 
     public function test_selesai_belum_dibayar_lalu_lunas(): void
     {
         $this->jalani([['menunggu', '2026-11-12 06:27'], ['diterima', '2026-11-12 06:30'], ['dikerjakan', '2026-11-14 01:30'], ['selesai', '2026-11-14 03:05']]);
 
-        $this->assertSame(['selesai', 'selesai', 'selesai', 'sekarang', 'belum'], $this->keadaan());
+        $this->assertSame(['selesai', 'selesai', 'selesai', 'selesai', 'sekarang', 'belum'], $this->keadaan());
 
         $tunai = MetodeBayar::create(['nama_metode' => 'Tunai di Bengkel', 'jenis' => 'tunai', 'aktif' => true]);
         Pembayaran::create([
@@ -115,8 +115,8 @@ class PelacakPesananTest extends TestCase
         ]);
 
         $pelacak = PelacakPesanan::susun($this->pesanan->fresh());
-        $this->assertSame(['selesai', 'selesai', 'selesai', 'selesai', 'selesai'], array_column($pelacak['langkah'], 'keadaan'));
-        $this->assertSame('14 Nov, 10:35', $pelacak['langkah'][4]['waktu']);
+        $this->assertSame(['selesai', 'selesai', 'selesai', 'selesai', 'selesai', 'selesai'], array_column($pelacak['langkah'], 'keadaan'));
+        $this->assertSame('14 Nov, 10:35', $pelacak['langkah'][5]['waktu']);
         $this->assertSame('berhasil', $pelacak['nada']);
     }
 
@@ -126,7 +126,7 @@ class PelacakPesananTest extends TestCase
 
         $this->actingAs($this->admin)->get(route('admin.pesanan.show', $this->pesanan))
             ->assertOk()
-            ->assertSee('aria-label="Langkah 3 dari 5: Dikerjakan"', false)
+            ->assertSee('aria-label="Langkah 3 dari 6: Dikerjakan"', false)
             ->assertSee('Sedang dikerjakan.');
     }
 }

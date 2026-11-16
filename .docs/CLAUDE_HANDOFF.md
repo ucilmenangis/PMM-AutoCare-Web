@@ -84,6 +84,7 @@ Diperbarui 14 November 2026. Dicek langsung ke kode.
 - Kedatangan mobil dicatat lewat dashboard atau detail; scheduler `pesanan:kedatangan` mengirim pengingat dan membatalkan otomatis setelah slot habis. Pembatalan pelanggan untuk pesanan diterima dibatasi dua jam sebelum slot.
 - Migration `2026_11_16_000001_add_kedatangan_to_tb_pesanan_table` menambah waktu kedatangan, tidak datang, dan penanda dua pengingat.
 - Tiga tidak datang dalam 30 hari memblokir booking selama 30 hari. Maafkan atau Buka Blokir mencatat `dimaafkan_at` tanpa menghapus riwayat; migration `2026_11_16_000002_add_dimaafkan_to_tb_pesanan_table` menambah kolom tersebut.
+- Migration `2026_11_16_000003_add_siap_dicek_to_tb_pesanan_table` menambah status Siap Dicek, waktu masuk dan jumlah servis ulang. Keputusan pelanggan atau admin memakai `PemeriksaanService`.
 
 ## Migration
 

@@ -10,6 +10,7 @@
         'menunggu' => ['label' => 'Menunggu Antrean', 'warna' => 'bg-amber-500'],
         'diterima' => ['label' => 'Diterima', 'warna' => 'bg-blue-500'],
         'dikerjakan' => ['label' => 'Dikerjakan', 'warna' => 'bg-indigo-500'],
+        'siap_dicek' => ['label' => 'Siap Dicek', 'warna' => 'bg-cyan-500'],
         'selesai' => ['label' => 'Selesai', 'warna' => 'bg-emerald-500'],
         'ditolak' => ['label' => 'Ditolak', 'warna' => 'bg-rose-500'],
         'dibatalkan' => ['label' => 'Dibatalkan', 'warna' => 'bg-slate-400'],

@@ -320,6 +320,7 @@ class ReportService
             Pesanan::STATUS_DITERIMA,
             Pesanan::STATUS_DITOLAK,
             Pesanan::STATUS_DIKERJAKAN,
+            Pesanan::STATUS_SIAP_DICEK,
             Pesanan::STATUS_SELESAI,
             Pesanan::STATUS_DIBATALKAN,
         ];

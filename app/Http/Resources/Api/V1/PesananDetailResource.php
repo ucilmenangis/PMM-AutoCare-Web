@@ -32,6 +32,8 @@ class PesananDetailResource extends JsonResource
             'penugasan' => PengerjaanResource::collection($this->pengerjaan),
             'datang_at' => $this->datang_at?->copy()->utc()->toIso8601ZuluString(),
             'tidak_datang_at' => $this->tidak_datang_at?->copy()->utc()->toIso8601ZuluString(),
+            'siap_dicek_at' => $this->siap_dicek_at?->copy()->utc()->toIso8601ZuluString(),
+            'servis_ulang' => $this->servis_ulang,
             'batas_batal_at' => in_array($this->status, ['menunggu', 'diterima'], true)
                 ? $this->batasBatal()?->copy()->utc()->toIso8601ZuluString()
                 : null,

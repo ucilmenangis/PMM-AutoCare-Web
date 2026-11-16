@@ -30,6 +30,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'deadline_version',
     'datang_at',
     'tidak_datang_at',
+    'siap_dicek_at',
+    'servis_ulang',
     'overdue_detected_at',
 ])]
 class Pesanan extends Model
@@ -41,6 +43,8 @@ class Pesanan extends Model
     public const STATUS_DITOLAK = 'ditolak';
 
     public const STATUS_DIKERJAKAN = 'dikerjakan';
+
+    public const STATUS_SIAP_DICEK = 'siap_dicek';
 
     public const STATUS_SELESAI = 'selesai';
 
@@ -57,6 +61,7 @@ class Pesanan extends Model
         self::STATUS_MENUNGGU,
         self::STATUS_DITERIMA,
         self::STATUS_DIKERJAKAN,
+        self::STATUS_SIAP_DICEK,
     ];
 
     /**
@@ -131,6 +136,8 @@ class Pesanan extends Model
             'overdue_detected_at' => 'datetime',
             'datang_at' => 'datetime',
             'tidak_datang_at' => 'datetime',
+            'siap_dicek_at' => 'datetime',
+            'servis_ulang' => 'integer',
         ];
     }
 
@@ -400,6 +407,7 @@ class Pesanan extends Model
             self::STATUS_MENUNGGU,
             self::STATUS_DITERIMA,
             self::STATUS_DIKERJAKAN,
+            self::STATUS_SIAP_DICEK,
             self::STATUS_SELESAI,
             self::STATUS_DITOLAK,
             self::STATUS_DIBATALKAN,

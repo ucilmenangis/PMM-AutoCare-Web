@@ -52,6 +52,7 @@ class PencarianController extends Controller
             Pesanan::STATUS_MENUNGGU => 'Menunggu',
             Pesanan::STATUS_DITERIMA => 'Diterima',
             Pesanan::STATUS_DIKERJAKAN => 'Dikerjakan',
+            Pesanan::STATUS_SIAP_DICEK => 'Siap Dicek',
             Pesanan::STATUS_SELESAI => 'Selesai',
             Pesanan::STATUS_DITOLAK => 'Ditolak',
             Pesanan::STATUS_DIBATALKAN => 'Dibatalkan',

@@ -7,6 +7,7 @@ use App\Models\Pengerjaan;
 use App\Models\Pesanan;
 use App\Services\BookingService;
 use App\Services\DeadlineService;
+use App\Services\PemeriksaanService;
 use App\Services\PenugasanMekanikService;
 use App\Services\PersetujuanTambahanService;
 use App\Support\ValidasiNama;
@@ -23,6 +24,22 @@ use Illuminate\Validation\ValidationException;
  */
 class PesananStatusController extends Controller
 {
+    public function cekOke(Request $request, Pesanan $pesanan, PemeriksaanService $pemeriksaan): JsonResponse
+    {
+        $pemeriksaan->putuskan($pesanan, $request->user()->id_user);
+
+        return response()->json(['status' => 'success', 'message' => 'Mobil dinyatakan oke.']);
+    }
+
+    public function cekBermasalah(Request $request, Pesanan $pesanan, PemeriksaanService $pemeriksaan): JsonResponse
+    {
+        $request->merge(['alasan' => ValidasiNama::rapikan($request->input('alasan'))]);
+        $data = $request->validate(['alasan' => ['required', 'string', 'min:10', 'max:255', 'regex:'.ValidasiNama::POLA]]);
+        $pemeriksaan->putuskan($pesanan, $request->user()->id_user, $data['alasan']);
+
+        return response()->json(['status' => 'success', 'message' => 'Pesanan kembali dikerjakan.']);
+    }
+
     public function __construct(
         private BookingService $bookingService,
         private DeadlineService $deadlineService,
@@ -298,7 +315,7 @@ class PesananStatusController extends Controller
         }
 
         DB::transaction(function () use ($request, $pesanan) {
-            $pesanan->update(['status' => Pesanan::STATUS_SELESAI]);
+            $pesanan->update(['status' => Pesanan::STATUS_SIAP_DICEK, 'siap_dicek_at' => now()]);
 
             $pesanan->pengerjaan()
                 ->whereNull('waktu_selesai')
@@ -306,21 +323,21 @@ class PesananStatusController extends Controller
 
             $this->bookingService->catatRiwayat(
                 $pesanan,
-                Pesanan::STATUS_SELESAI,
+                Pesanan::STATUS_SIAP_DICEK,
                 $request->user()->id_user,
-                'Pengerjaan selesai, kendaraan siap diambil.',
+                'Pengerjaan selesai, kendaraan siap dicek.',
             );
 
             $this->kirimNotifikasi(
                 $pesanan,
-                'Servis Selesai',
-                "Pesanan {$pesanan->kode_pesanan} telah selesai dikerjakan. Silakan cek nota pembayaran.",
+                'Mobil Siap Dicek',
+                "Pesanan {$pesanan->kode_pesanan} siap dicoba.",
             );
         });
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Pesanan ditandai selesai.',
+            'message' => 'Pesanan siap dicek.',
         ]);
     }
 

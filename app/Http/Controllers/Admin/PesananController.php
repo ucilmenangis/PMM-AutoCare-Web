@@ -41,7 +41,7 @@ class PesananController extends Controller
 
         $daftarStatus = [
             Pesanan::STATUS_MENUNGGU, Pesanan::STATUS_DITERIMA, Pesanan::STATUS_DITOLAK,
-            Pesanan::STATUS_DIKERJAKAN, Pesanan::STATUS_SELESAI, Pesanan::STATUS_DIBATALKAN,
+            Pesanan::STATUS_DIKERJAKAN, Pesanan::STATUS_SIAP_DICEK, Pesanan::STATUS_SELESAI, Pesanan::STATUS_DIBATALKAN,
         ];
         if ($status !== null && ! in_array($status, $daftarStatus, true)) {
             abort(422, 'Status tidak dikenali.');

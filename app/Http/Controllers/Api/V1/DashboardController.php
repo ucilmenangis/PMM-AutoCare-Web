@@ -18,6 +18,7 @@ class DashboardController extends Controller
         Pesanan::STATUS_MENUNGGU,
         Pesanan::STATUS_DITERIMA,
         Pesanan::STATUS_DIKERJAKAN,
+        Pesanan::STATUS_SIAP_DICEK,
     ];
 
     /**

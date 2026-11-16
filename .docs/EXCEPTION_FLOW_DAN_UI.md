@@ -20,6 +20,7 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Admin menandai tidak datang sebelum toleransi habis | Ditolak dengan jam batas toleransi | ditangani |
 | Pelanggan belum tiba | Pengingat jadwal dikirim sekali pada H-1 dan sekali satu jam sebelumnya | ditangani (`PesananKedaluwarsaTest`) |
 | Tiga kali tidak datang dalam 30 hari | Booking aplikasi diblokir 30 hari; Maafkan atau Buka Blokir menghapus hitungan tanpa menghapus riwayat | ditangani (`PesananBookingTest`) |
+| Mobil masih bermasalah | Alasan wajib, pesanan kembali dikerjakan dan jumlah servis ulang bertambah | ditangani (`PesananCrudTest`) |
 | Koneksi putus atau server lambat di aplikasi | Batas waktu 15 detik, pesan Indonesia lewat `pesanError()`, isian form tidak hilang | ditangani |
 | Token habis | Error 401 membuat pengguna keluar otomatis (`jalankanDenganSesi`) | ditangani |
 | Pelanggan baru menekan Pesan Servis sebelum punya mobil | Tombol lanjut nonaktif, kartu kendaraan memberi jalan pintas "Tambah kendaraan" | ditangani (dilihat di emulator 31 Okt) |
@@ -125,6 +126,7 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 |---|---|---|---|
 | Kedatangan di dashboard | Lima pesanan terlama yang menunggu kedatangan | Daftar ringkas dan tautan detail | Aksi cepat tanpa daftar panjang |
 | Status tidak datang pelanggan | Pelanggan terus bertambah | Label dan aksi di tabel 15 per halaman | Pencarian dan pagination tetap dipakai |
+| Keputusan pemeriksaan | Dua tindakan per pesanan | Tombol dan isian alasan | Pilihan tetap dan singkat |
 | Pilih pelanggan (buat pesanan, web) | Ratusan, terus bertambah | Dropdown dengan kotak cari | Dicari dengan nama, no HP, atau plat, tanpa scroll |
 | Pilih sparepart (catat pemakaian, web) | Puluhan sampai ratusan | Dropdown dengan kotak cari, menampilkan harga dan stok | Pola sama dengan pilih pelanggan |
 | Master sparepart (web) | Puluhan sampai ratusan | Kotak cari dan 15 per halaman | Ringkasan stok tetap dihitung dari seluruh data |

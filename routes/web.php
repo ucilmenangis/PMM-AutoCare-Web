@@ -83,6 +83,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 ->name('pesanan.reschedule');
             Route::patch('/pesanan/{pesanan}/kerjakan', [PesananStatusController::class, 'kerjakan'])->name('pesanan.kerjakan');
             Route::patch('/pesanan/{pesanan}/selesai', [PesananStatusController::class, 'selesai'])->name('pesanan.selesai');
+            Route::post('/pesanan/{pesanan}/cek-oke', [PesananStatusController::class, 'cekOke'])->name('pesanan.cek-oke');
+            Route::post('/pesanan/{pesanan}/cek-bermasalah', [PesananStatusController::class, 'cekBermasalah'])->name('pesanan.cek-bermasalah');
             Route::post('/pesanan/{pesanan}/sparepart', [PesananController::class, 'catatSparepart'])->name('pesanan.sparepart.store');
             Route::delete('/pesanan/{pesanan}/sparepart/{detail}', [PesananController::class, 'hapusSparepart'])->name('pesanan.sparepart.destroy');
             Route::post('/pesanan/{pesanan}/layanan', [JasaTambahanController::class, 'store'])->name('pesanan.layanan.store');

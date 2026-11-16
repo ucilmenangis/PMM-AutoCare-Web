@@ -1003,6 +1003,27 @@ document.addEventListener('DOMContentLoaded', () => {
         await kirimForm(formTambahPembantu, 'Mekanik pembantu ditambahkan.', 'Tim Diperbarui', reloadAfter);
     });
 
+    const formCekBermasalah = document.getElementById('form-cek-bermasalah');
+    formCekBermasalah?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await kirimForm(formCekBermasalah, 'Pesanan kembali dikerjakan.', 'Servis Ulang', reloadAfter);
+    });
+
+    document.querySelectorAll('.btn-cek-oke').forEach(btn => {
+        btn.addEventListener('click', function () {
+            kirimAksiPesanan(this, {
+                metode: 'POST',
+                pesan: (kode) => `Mobil untuk ${kode} sudah oke?`,
+                judulKonfirmasi: 'Mobil Sudah Oke?',
+                teksKonfirmasi: 'Ya, Sudah Oke',
+                pesanSukses: 'Mobil dinyatakan oke.',
+                judulSukses: 'Pemeriksaan Selesai',
+                pesanGagal: 'Pemeriksaan gagal dicatat.',
+                logGalat: 'Pemeriksaan gagal:',
+            });
+        });
+    });
+
     const formGantiPj = document.getElementById('form-ganti-penanggung-jawab');
     formGantiPj?.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -1113,13 +1134,13 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.btn-selesai-pesanan').forEach(btn => {
         btn.addEventListener('click', function () {
             kirimAksiPesanan(this, {
-                pesan: (kode) => `Tandai ${kode} sebagai selesai? Notifikasi akan dikirim ke aplikasi mobile pelanggan.`,
-                judulKonfirmasi: 'Selesaikan Pesanan?',
-                teksKonfirmasi: 'Ya, Selesaikan',
-                pesanSukses: 'Pesanan ditandai selesai.',
-                judulSukses: 'Pesanan Selesai',
-                pesanGagal: 'Pesanan gagal diselesaikan.',
-                logGalat: 'Error menyelesaikan pesanan:',
+                pesan: (kode) => `Tandai ${kode} siap dicek?`,
+                judulKonfirmasi: 'Siap Dicek?',
+                teksKonfirmasi: 'Ya, Siap Dicek',
+                pesanSukses: 'Pesanan siap dicek.',
+                judulSukses: 'Siap Dicek',
+                pesanGagal: 'Pesanan gagal ditandai siap dicek.',
+                logGalat: 'Gagal menandai siap dicek:',
             });
         });
     });
@@ -2392,6 +2413,7 @@ document.addEventListener('DOMContentLoaded', () => {
             menunggu: 'bg-amber-50 text-amber-800 border-amber-200',
             diterima: 'bg-blue-50 text-blue-700 border-blue-200',
             dikerjakan: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+            siap_dicek: 'bg-cyan-50 text-cyan-700 border-cyan-200',
             selesai: 'bg-emerald-50 text-emerald-700 border-emerald-200',
             ditolak: 'bg-rose-50 text-rose-700 border-rose-200',
             dibatalkan: 'bg-slate-100 text-slate-600 border-slate-200',

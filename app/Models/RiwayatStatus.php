@@ -49,8 +49,9 @@ class RiwayatStatus extends Model
             self::PERISTIWA_PESANAN_DIUBAH => 'Pesanan Diubah',
             'mobil_datang' => 'Mobil Datang',
             'tidak_datang' => 'Tidak Datang',
+            'servis_ulang' => 'Servis Ulang',
             self::PERISTIWA_PEMBAYARAN_DIBATALKAN => 'Pembayaran Dibatalkan',
-            default => ucfirst($this->status),
+            default => $this->status === Pesanan::STATUS_SIAP_DICEK ? 'Siap Dicek' : ucfirst($this->status),
         };
     }
 

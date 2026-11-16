@@ -175,11 +175,11 @@ Fitur saling bergantung, jadi kerjakan berurutan. Mobile bisa mulai setelah API 
 - Pelacak menjadi 6 langkah: Dipesan, Diterima, Dikerjakan, **Siap Dicek**, Selesai, Lunas.
 
 **Tugas web (Alif)**
-- [ ] Status `siap_dicek` beserta perpindahannya: Dikerjakan ke Siap Dicek, Siap Dicek ke Selesai, dan Siap Dicek ke Dikerjakan.
-- [ ] Kolom `servis_ulang` (angka) di `tb_pesanan`. Riwayat status mencatat alasan servis ulang.
-- [ ] Tombol Mobil Sudah Oke dan Masih Bermasalah di panel.
-- [ ] `App\Support\PelacakPesanan` menjadi 6 langkah. Laporan dan filter status ikut mengenali status baru.
-- [ ] API: `POST pesanan/{id}/cek-oke` dan `POST pesanan/{id}/cek-bermasalah` (body `alasan`).
+- [x] Status `siap_dicek` beserta perpindahannya: Dikerjakan ke Siap Dicek, Siap Dicek ke Selesai, dan Siap Dicek ke Dikerjakan.
+- [x] Kolom `servis_ulang` (angka) di `tb_pesanan`. Riwayat status mencatat alasan servis ulang.
+- [x] Tombol Mobil Sudah Oke dan Masih Bermasalah di panel.
+- [x] `App\Support\PelacakPesanan` menjadi 6 langkah. Laporan dan filter status ikut mengenali status baru.
+- [x] API: `POST pesanan/{id}/cek-oke` dan `POST pesanan/{id}/cek-bermasalah` (body `alasan`).
 
 **Tugas mobile (Ucil)**
 - [ ] Kartu "Mobil siap dicek" dengan dua tombol itu. Tombol Masih Bermasalah meminta alasan.

@@ -17,6 +17,7 @@
                         'menunggu' => 'bg-[#E5A919]',
                         'diterima' => 'bg-blue-500',
                         'dikerjakan' => 'bg-indigo-500',
+                        'siap_dicek' => 'bg-cyan-500',
                         'selesai' => 'bg-emerald-500',
                         'ditolak' => 'bg-rose-500',
                         'dibatalkan' => 'bg-slate-400',

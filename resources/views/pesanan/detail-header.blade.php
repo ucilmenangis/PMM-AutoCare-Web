@@ -4,6 +4,7 @@
         'menunggu' => ['bg-amber-50 text-amber-800 border-amber-200', 'bg-[#E5A919]'],
         'diterima' => ['bg-blue-50 text-blue-700 border-blue-200', 'bg-blue-500'],
         'dikerjakan' => ['bg-indigo-50 text-indigo-700 border-indigo-200', 'bg-indigo-500'],
+        'siap_dicek' => ['bg-cyan-50 text-cyan-700 border-cyan-200', 'bg-cyan-500'],
         'selesai' => ['bg-emerald-50 text-emerald-700 border-emerald-200', 'bg-emerald-500'],
         'ditolak' => ['bg-rose-50 text-rose-700 border-rose-200', 'bg-rose-500'],
         default => ['bg-slate-100 text-slate-600 border-slate-200', 'bg-slate-400'],
@@ -29,7 +30,7 @@
                     class="badge inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold border {{ $badge[0] }}"
                     data-status-pesanan="{{ $pesanan->status }}">
                     <span class="w-1.5 h-1.5 rounded-full {{ $badge[1] }}"></span>
-                    {{ ucfirst($pesanan->status) }}
+                    {{ $pesanan->status === 'siap_dicek' ? 'Siap Dicek' : ucfirst($pesanan->status) }}
                 </span>
             </div>
 
@@ -144,8 +145,18 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M5 13l4 4L19 7"></path>
                             </svg>
-                            <span>Tandai Selesai</span>
+                            <span>Siap Dicek</span>
                         </button>
+                    @endif
+
+                    @if ($pesanan->status === 'siap_dicek')
+                        <button type="button" class="btn-cek-oke px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold"
+                            data-url="{{ route('admin.pesanan.cek-oke', $pesanan) }}" data-kode="{{ $pesanan->kode_pesanan }}">Mobil Sudah Oke</button>
+                        <form id="form-cek-bermasalah" action="{{ route('admin.pesanan.cek-bermasalah', $pesanan) }}" method="post" class="flex gap-2">
+                            @csrf
+                            <input name="alasan" required minlength="10" maxlength="255" placeholder="Alasan masih bermasalah" class="rounded-xl border px-3 py-2">
+                            <button type="submit" class="px-4 py-2 rounded-xl border font-semibold">Masih Bermasalah</button>
+                        </form>
                     @endif
 
                     {{-- Jadwalkan ulang deadline, hanya pesanan aktif yang sudah punya deadline (PRD § 7.4). --}}

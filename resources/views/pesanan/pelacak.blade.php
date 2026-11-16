@@ -1,4 +1,4 @@
-{{-- Pelacak lima langkah pesanan (dipesan sampai lunas), sama dengan pelacak di aplikasi. --}}
+{{-- Pelacak enam langkah pesanan, dari dipesan sampai lunas. --}}
 @php
     $aktif = collect($pelacak['langkah'])->keys()->filter(fn ($i) => $pelacak['langkah'][$i]['keadaan'] !== 'belum')->last() ?? 0;
     $nada = match ($pelacak['nada']) {
@@ -11,7 +11,7 @@
 @endphp
 
 <div class="border-t border-slate-100 pt-5 space-y-4">
-    <ol class="grid grid-cols-5" aria-label="Langkah {{ $aktif + 1 }} dari {{ $jumlah }}: {{ $pelacak['langkah'][$aktif]['label'] }}">
+    <ol class="grid grid-cols-6" aria-label="Langkah {{ $aktif + 1 }} dari {{ $jumlah }}: {{ $pelacak['langkah'][$aktif]['label'] }}">
         @foreach ($pelacak['langkah'] as $i => $langkah)
             @php
                 $k = $langkah['keadaan'];

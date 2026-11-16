@@ -44,6 +44,7 @@
                             'menunggu' => ['bg-amber-50 text-amber-800 border-amber-200', 'bg-[#E5A919]'],
                             'diterima' => ['bg-blue-50 text-blue-700 border-blue-200', 'bg-blue-500'],
                             'dikerjakan' => ['bg-indigo-50 text-indigo-700 border-indigo-200', 'bg-indigo-500'],
+                            'siap_dicek' => ['bg-cyan-50 text-cyan-700 border-cyan-200', 'bg-cyan-500'],
                             'selesai' => ['bg-emerald-50 text-emerald-700 border-emerald-200', 'bg-emerald-500'],
                             'ditolak' => ['bg-rose-50 text-rose-700 border-rose-200', 'bg-rose-500'],
                             default => ['bg-slate-100 text-slate-600 border-slate-200', 'bg-slate-400'],
@@ -152,7 +153,7 @@
                                     class="badge inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border whitespace-nowrap {{ $badge[0] }}"
                                     data-status-pesanan="{{ $p->status }}">
                                     <span class="w-1.5 h-1.5 rounded-full {{ $badge[1] }}"></span>
-                                    {{ ucfirst($p->status) }}
+                                    {{ $p->status === 'siap_dicek' ? 'Siap Dicek' : ucfirst($p->status) }}
                                 </span>
                                 @if ($p->status === 'ditolak' && $p->alasan_tolak)
                                     <p class="text-[11px] text-slate-500 mt-1 max-w-48 leading-snug"

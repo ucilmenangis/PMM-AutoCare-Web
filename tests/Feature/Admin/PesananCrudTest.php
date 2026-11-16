@@ -144,7 +144,14 @@ class PesananCrudTest extends TestCase
 
         $dikerjakan->detailSparepart()->create($barisAki(DetailSparepart::PERSETUJUAN_DISETUJUI));
         $this->actingAs($admin)->patchJson(route('admin.pesanan.selesai', $dikerjakan))->assertOk();
-        $this->assertSame(Pesanan::STATUS_SELESAI, $dikerjakan->fresh()->status);
+        $this->assertSame('siap_dicek', $dikerjakan->fresh()->status);
+
+        $this->actingAs($pelanggan->user)->postJson("/api/v1/pesanan/{$dikerjakan->id_pesanan}/cek-bermasalah", [
+            'alasan' => 'Rem masih berbunyi',
+        ])->assertOk()->assertJsonPath('data.status', 'dikerjakan')->assertJsonPath('data.servis_ulang', 1);
+        $this->actingAs($admin)->patchJson(route('admin.pesanan.selesai', $dikerjakan))->assertOk();
+        $this->actingAs($pelanggan->user)->postJson("/api/v1/pesanan/{$dikerjakan->id_pesanan}/cek-oke")
+            ->assertOk()->assertJsonPath('data.status', 'selesai');
     }
 
     /** Sidebar filter status di halaman detail dan buat pesanan menghitung pesanan sebenarnya, bukan 0. */

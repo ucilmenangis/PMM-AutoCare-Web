@@ -13,12 +13,13 @@ use Illuminate\Support\Collection;
  */
 class PelacakPesanan
 {
-    private const LABEL = ['Dipesan', 'Diterima', 'Dikerjakan', 'Selesai', 'Lunas'];
+    private const LABEL = ['Dipesan', 'Diterima', 'Dikerjakan', 'Siap Dicek', 'Selesai', 'Lunas'];
 
     private const URUTAN = [
         Pesanan::STATUS_MENUNGGU,
         Pesanan::STATUS_DITERIMA,
         Pesanan::STATUS_DIKERJAKAN,
+        Pesanan::STATUS_SIAP_DICEK,
         Pesanan::STATUS_SELESAI,
     ];
 
@@ -28,7 +29,7 @@ class PelacakPesanan
     public static function susun(Pesanan $pesanan): array
     {
         $perubahan = $pesanan->riwayatStatus
-            ->where('jenis_peristiwa', RiwayatStatus::PERISTIWA_STATUS)
+            ->whereIn('jenis_peristiwa', [RiwayatStatus::PERISTIWA_STATUS, 'tidak_datang', 'servis_ulang'])
             ->values();
         $waktu = fn (string $status): ?string => self::format($perubahan->firstWhere('status', $status)?->waktu);
 
@@ -44,7 +45,7 @@ class PelacakPesanan
             $langkah[] = [
                 'label' => $label,
                 'keadaan' => $i < $sekarang ? 'selesai' : ($i === $sekarang ? 'sekarang' : 'belum'),
-                'waktu' => $i === 4
+                'waktu' => $i === 5
                     ? ($lunas ? self::format($pesanan->pembayaran->waktu_bayar) : null)
                     : ($i <= $sekarang ? $waktu(self::URUTAN[$i]) : null),
             ];
@@ -114,6 +115,10 @@ class PelacakPesanan
                 'Menunggu persetujuan pelanggan: '.$menunggu->map->namaItem()->join(', ').", batas jawab {$batas} WIB.",
                 'menunggu',
             ];
+        }
+
+        if ($pesanan->status === Pesanan::STATUS_SIAP_DICEK) {
+            return ['Mobil siap dicek pelanggan.', 'proses'];
         }
 
         if ($lunas) {

@@ -36,6 +36,7 @@
         'menunggu' => 'Menunggu',
         'diterima' => 'Diterima',
         'dikerjakan' => 'Dikerjakan',
+        'siap_dicek' => 'Siap Dicek',
         'selesai' => 'Selesai',
         'ditolak' => 'Ditolak',
         'dibatalkan' => 'Dibatalkan',
