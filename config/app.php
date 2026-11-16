@@ -98,6 +98,7 @@ return [
      | Setelah lewat, admin boleh menandai "Tidak Datang" atau "Jadikan Walk-in".
      */
     'toleransi_telat_menit' => (int) env('TOLERANSI_TELAT_MENIT', 15),
+    'batas_batal_menit' => (int) env('BATAS_BATAL_MENIT', 120),
 
     /*
      | Template slot harian untuk jadwal otomatis (command slot:buat-otomatis).

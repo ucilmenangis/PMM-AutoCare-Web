@@ -84,7 +84,18 @@ class KedatanganPelangganTest extends TestCase
         // Mekanik belum mulai, jadi penugasannya dihapus dan mekanik bebas lagi.
         $this->assertSame(0, $this->pesanan->pengerjaan()->count());
         $this->assertStringContainsString('tidak datang', $this->pesanan->riwayatStatus()->latest('id_riwayat')->value('keterangan'));
-        $this->assertDatabaseHas('tb_notifikasi', ['id_pesanan' => $this->pesanan->id_pesanan, 'judul' => 'Pesanan Dibatalkan']);
+        $this->assertDatabaseHas('tb_notifikasi', ['id_pesanan' => $this->pesanan->id_pesanan, 'judul' => 'Pesanan Hangus']);
+    }
+
+    public function test_mobil_datang_tidak_dibatalkan_otomatis(): void
+    {
+        $this->actingAs($this->admin)
+            ->patchJson(route('admin.pesanan.datang', $this->pesanan))
+            ->assertOk();
+
+        $this->assertNotNull($this->pesanan->fresh()->datang_at);
+        $this->artisan('pesanan:kedatangan')->assertSuccessful();
+        $this->assertSame(Pesanan::STATUS_DITERIMA, $this->pesanan->fresh()->status);
     }
 
     public function test_tidak_datang_sebelum_toleransi_habis_ditolak(): void

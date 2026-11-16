@@ -79,6 +79,11 @@ Diperbarui 14 November 2026. Dicek langsung ke kode.
 - Dihapus: API `/api/v1/admin/*` (deadline, overdue, reschedule) dan `/api/v1/reports/*`, beserta `Api\V1\Admin\DeadlineController`, `Api\V1\ReportController`, request-nya, `PesananDeadlinePolicy`, middleware `EnsureUserCanViewReports`, dan `DeadlineService::saranTargetSelesai`. Aturan reschedule dan laporan yang dulu dites lewat API sekarang dites lewat panel web (`RescheduleWebTest`, `LaporanTest`).
 - Kunci idempotensi deadline dihapus (migration `2026_11_14_065527`); panel web cukup memakai versi deadline.
 
+## Perubahan 16 November 2026
+
+- Kedatangan mobil dicatat lewat dashboard atau detail; scheduler `pesanan:kedatangan` mengirim pengingat dan membatalkan otomatis setelah slot habis. Pembatalan pelanggan untuk pesanan diterima dibatasi dua jam sebelum slot.
+- Migration `2026_11_16_000001_add_kedatangan_to_tb_pesanan_table` menambah waktu kedatangan, tidak datang, dan penanda dua pengingat.
+
 ## Migration
 
 Semua migration bersifat additive, kecuali dua. `2026_10_29_010313_add_status_persetujuan_to_tb_detail_sparepart_table`: baris lama otomatis `disetujui`. `2026_10_29_064727_add_peran_dan_dilepas_to_tb_pengerjaan_table`: baris lama menjadi penanggung jawab. `2026_10_30_070929_add_batas_jawab_to_tb_detail_sparepart_table`: kolom baru nullable. `2026_11_09_081815_add_alasan_to_tb_detail_sparepart_table`: kolom baru nullable, baris lama berisi `null`. `2026_11_10_164306_add_kendaraan_to_tb_pesanan_table`: salinan plat, merk, tipe diisi dari mobil. `2026_11_10_164715_add_persetujuan_to_tb_detail_layanan_table`: baris lama otomatis `disetujui`. `2026_11_10_165532_drop_tb_keluhan_tambahan_table` menghapus tabel yang tidak pernah diisi. `2026_10_31_061704_create_tb_pemindahan_mobil_table` membuat tabel yang dihapus lagi oleh `2026_11_04_072958_drop_tb_pemindahan_mobil_table` (fitur pindah pemilik dibatalkan); file pembuatnya sudah dihapus dari repo. `2026_10_31_000001_create_tb_mekanik_keahlian_table` menyalin `spesialis` ke tabel baru, lalu `2026_10_31_000002_drop_spesialis_from_tb_mekanik_table` **menghapus kolom** `spesialis`; rollback hanya mengembalikan keahlian pertama. Jangan pernah `migrate:fresh` di database yang berisi data.

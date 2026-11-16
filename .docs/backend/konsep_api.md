@@ -822,6 +822,8 @@ Histori perubahan status, urut menaik per waktu (fitur "pelacakan status").
 
 `judul` adalah judul baris timeline yang siap ditampilkan: nama status untuk `status_changed`, nama peristiwa untuk yang lain (`Deadline Ditetapkan`, `Pesanan Diubah`, `Pembayaran Dibatalkan`, dan seterusnya). Pesanan diterima yang pelanggannya tidak datang dibatalkan admin (status `dibatalkan`, keterangan menyebut jadwalnya); yang datang terlambat dijadikan walk-in sehingga `slot` menjadi `null`. Keduanya baru bisa dilakukan setelah jam mulai slot ditambah `TOLERANSI_TELAT_MENIT` (15).
 
+Detail pesanan mengirim `datang_at`, `tidak_datang_at`, dan `batas_batal_at` sebagai waktu UTC. Pesanan diterima dapat dibatalkan sampai dua jam sebelum slot; setelah itu server mengirim `BATAS_BATAL_LEWAT` beserta `batas_batal_at`. Slot yang berakhir tanpa kedatangan otomatis dibatalkan dan pelanggan mendapat notifikasi `Pesanan Hangus`.
+
 Error: `NOT_FOUND` (404), `FORBIDDEN` (403).
 
 ---
@@ -1019,6 +1021,7 @@ Berikut hal yang belum terkunci dan perlu keputusan (mungkin dari dosen/tim). Ja
 
 | Tanggal | Perubahan |
 |---|---|
+| 2026-11-16 | Kedatangan mobil, pembatalan sebelum batas slot, pengingat jadwal, dan pesanan hangus otomatis. |
 | 2026-09-16 | Versi awal. Pecahan dari `konsep_pemrograman.md`: seluruh endpoint mobile dirinci (request/response/error). Menambah aturan ketersediaan slot (gate booking, § 1.4), tabel kode error (§ 1.5), modul slot sebagai bacaan publik yang disediakan admin (§ 5), perilaku app dikala daftar slot kosong, langkah atomik `POST /pesanan` (§ 6.1), dan daftar pertanyaan terbuka (§ 10) |
 | 2026-09-24 | Memperbarui gate slot menjadi strict `tanggal + jam_mulai` WIB; mendokumentasikan login API role pelanggan/admin/pemilik dengan `token` + `user` + `pelanggan` opsional; menambahkan batas password 8–72 byte UTF-8 dan hash storage untuk register/profile. |
 | 2026-10-29 | `status` riwayat pesanan boleh beberapa nilai dipisah koma; `DELETE /mobil/{id}` untuk mobil tanpa riwayat; plat terkunci saat pesanan aktif; persetujuan sparepart tambahan (§ 8.2); pembayaran dicatat admin (§ 8.3) menggantikan rancangan konfirmasi bayar oleh pelanggan. |

@@ -17,6 +17,15 @@ class PesananKedatanganController extends Controller
 {
     public function __construct(private PesananService $pesananService) {}
 
+    public function datang(Request $request, Pesanan $pesanan): JsonResponse
+    {
+        if (! $this->pesananService->tandaiDatang($pesanan, $request->user()->id_user)) {
+            return $this->tolakAksi('Kedatangan sudah dicatat atau status berubah.');
+        }
+
+        return response()->json(['status' => 'success', 'message' => 'Kedatangan mobil dicatat.']);
+    }
+
     public function tidakDatang(Request $request, Pesanan $pesanan): JsonResponse
     {
         if ($tolak = $this->alasanBelumBoleh($pesanan)) {

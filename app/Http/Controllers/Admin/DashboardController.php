@@ -24,6 +24,12 @@ class DashboardController extends Controller
             'ringkasan' => $this->ringkasanHariIni(),
             'slotHariIni' => $this->slotHariIni(),
             'pesananMasuk' => $this->pesananMasuk($request),
+            'menungguKedatangan' => Pesanan::with('pelanggan')
+                ->where('status', Pesanan::STATUS_DITERIMA)
+                ->whereNull('datang_at')
+                ->orderBy('waktu_pesan')
+                ->limit(5)
+                ->get(),
             'daftarMekanik' => $this->daftarMekanik(),
         ]);
     }

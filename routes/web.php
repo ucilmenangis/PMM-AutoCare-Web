@@ -90,6 +90,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 ->name('pesanan.layanan.destroy');
             Route::post('/pesanan/{pesanan}/pembayaran', [PembayaranController::class, 'store'])->name('pesanan.pembayaran.store');
             Route::delete('/pesanan/{pesanan}/pembayaran', [PembayaranController::class, 'destroy'])->name('pesanan.pembayaran.destroy');
+            Route::patch('/pesanan/{pesanan}/datang', [PesananKedatanganController::class, 'datang'])->name('pesanan.datang');
             Route::patch('/pesanan/{pesanan}/tidak-datang', [PesananKedatanganController::class, 'tidakDatang'])->name('pesanan.tidak-datang');
             Route::patch('/pesanan/{pesanan}/walk-in', [PesananKedatanganController::class, 'walkIn'])->name('pesanan.walk-in');
             Route::post('/pesanan/{pesanan}/mekanik', [PenugasanMekanikController::class, 'store'])->name('pesanan.mekanik.store');

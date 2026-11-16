@@ -108,6 +108,12 @@
                     @endif
 
                     {{-- Diterima → Mulai Kerjakan (mekanik mulai) --}}
+                    @if ($pesanan->status === 'diterima' && $pesanan->datang_at === null)
+                        <button type="button" class="btn-mobil-datang px-4 py-2 rounded-xl bg-white border font-semibold"
+                            data-url="{{ route('admin.pesanan.datang', $pesanan) }}" data-kode="{{ $pesanan->kode_pesanan }}">
+                            Mobil Datang
+                        </button>
+                    @endif
                     @if ($pesanan->status === 'diterima')
                         <button type="button"
                             class="btn-kerjakan-pesanan inline-flex items-center justify-center gap-2 h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"

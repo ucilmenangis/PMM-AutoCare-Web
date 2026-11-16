@@ -30,6 +30,11 @@ class PesananDetailResource extends JsonResource
             'deadline' => app(DeadlineService::class)->hitungCountdown($this->resource),
             'pembayaran' => $this->pembayaran ? new PembayaranResource($this->pembayaran) : null,
             'penugasan' => PengerjaanResource::collection($this->pengerjaan),
+            'datang_at' => $this->datang_at?->copy()->utc()->toIso8601ZuluString(),
+            'tidak_datang_at' => $this->tidak_datang_at?->copy()->utc()->toIso8601ZuluString(),
+            'batas_batal_at' => in_array($this->status, ['menunggu', 'diterima'], true)
+                ? $this->batasBatal()?->copy()->utc()->toIso8601ZuluString()
+                : null,
             'dapat_dibatalkan' => $this->dapatDibatalkan(),
         ];
     }

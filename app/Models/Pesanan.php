@@ -28,6 +28,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'target_selesai_at',
     'red_threshold_minutes',
     'deadline_version',
+    'datang_at',
+    'tidak_datang_at',
     'overdue_detected_at',
 ])]
 class Pesanan extends Model
@@ -127,6 +129,8 @@ class Pesanan extends Model
             'red_threshold_minutes' => 'integer',
             'deadline_version' => 'integer',
             'overdue_detected_at' => 'datetime',
+            'datang_at' => 'datetime',
+            'tidak_datang_at' => 'datetime',
         ];
     }
 
@@ -340,7 +344,7 @@ class Pesanan extends Model
      */
     public function bolehTandaiKedatangan(): bool
     {
-        if ($this->status !== self::STATUS_DITERIMA) {
+        if ($this->status !== self::STATUS_DITERIMA || $this->datang_at !== null) {
             return false;
         }
 
@@ -363,9 +367,21 @@ class Pesanan extends Model
         return $this->status === self::STATUS_MENUNGGU && $this->kanal_pesan === self::KANAL_WEB;
     }
 
+    public function batasBatal(): ?Carbon
+    {
+        return $this->waktuMulaiSlot()?->subMinutes((int) config('app.batas_batal_menit', 120));
+    }
+
     public function dapatDibatalkan(): bool
     {
-        return $this->status === self::STATUS_MENUNGGU;
+        if ($this->status === self::STATUS_MENUNGGU) {
+            return true;
+        }
+
+        $batas = $this->batasBatal();
+
+        return $this->status === self::STATUS_DITERIMA && $this->datang_at === null
+            && $batas !== null && WaktuBisnis::sekarang()->lessThanOrEqualTo($batas);
     }
 
     /**

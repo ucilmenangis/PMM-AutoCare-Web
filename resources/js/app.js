@@ -1050,6 +1050,20 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    document.querySelectorAll('.btn-mobil-datang').forEach(btn => {
+        btn.addEventListener('click', function () {
+            kirimAksiPesanan(this, {
+                pesan: (kode) => `Catat mobil untuk ${kode} sudah datang?`,
+                judulKonfirmasi: 'Mobil Datang?',
+                teksKonfirmasi: 'Ya, Catat',
+                pesanSukses: 'Kedatangan mobil dicatat.',
+                judulSukses: 'Mobil Datang',
+                pesanGagal: 'Kedatangan gagal dicatat.',
+                logGalat: 'Gagal mencatat kedatangan:',
+            });
+        });
+    });
+
     // Pelanggan tidak datang setelah toleransi: pesanan dibatalkan, kuota kembali.
     document.querySelectorAll('.btn-tidak-datang').forEach(btn => {
         btn.addEventListener('click', function () {

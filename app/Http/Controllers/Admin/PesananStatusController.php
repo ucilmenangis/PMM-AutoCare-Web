@@ -238,7 +238,7 @@ class PesananStatusController extends Controller
         }
 
         DB::transaction(function () use ($request, $pesanan) {
-            $pesanan->update(['status' => Pesanan::STATUS_DIKERJAKAN]);
+            $pesanan->update(['status' => Pesanan::STATUS_DIKERJAKAN, 'datang_at' => $pesanan->datang_at ?? now()]);
 
             $pesanan->pengerjaan()
                 ->whereNull('waktu_mulai')

@@ -57,6 +57,38 @@ class PesananKedaluwarsaTest extends TestCase
         $this->assertSame(Pesanan::STATUS_MENUNGGU, $walkIn->fresh()->status);
     }
 
+    public function test_pesanan_tanpa_kedatangan_hangus_setelah_slot_berakhir(): void
+    {
+        $slot = $this->slot('08:30', '10:30', terisi: 2);
+        $hangus = $this->pesanan($slot->id_slot, Pesanan::STATUS_DITERIMA);
+        $datang = $this->pesanan($slot->id_slot, Pesanan::STATUS_DITERIMA);
+        $datang->forceFill(['datang_at' => now()])->save();
+
+        $this->artisan('pesanan:kedatangan')->assertSuccessful();
+        $this->artisan('pesanan:kedatangan')->assertSuccessful();
+
+        $this->assertSame(Pesanan::STATUS_DIBATALKAN, $hangus->fresh()->status);
+        $this->assertNotNull($hangus->fresh()->tidak_datang_at);
+        $this->assertSame(1, $slot->fresh()->terisi);
+        $this->assertSame(1, $hangus->notifikasi()->where('judul', 'Pesanan Hangus')->count());
+        $this->assertSame(Pesanan::STATUS_DITERIMA, $datang->fresh()->status);
+    }
+
+    public function test_pengingat_jadwal_dikirim_sekali_untuk_setiap_batas(): void
+    {
+        $slot = $this->slot('13:30', '15:30');
+        $pesanan = $this->pesanan($slot->id_slot, Pesanan::STATUS_DITERIMA);
+
+        $this->artisan('pesanan:kedatangan')->assertSuccessful();
+        $this->artisan('pesanan:kedatangan')->assertSuccessful();
+        $this->assertSame(1, $pesanan->notifikasi()->where('judul', 'Pengingat Jadwal Servis')->count());
+
+        $this->travelTo(Carbon::parse('2026-09-22 05:40:00', 'UTC'));
+        $this->artisan('pesanan:kedatangan')->assertSuccessful();
+        $this->artisan('pesanan:kedatangan')->assertSuccessful();
+        $this->assertSame(2, $pesanan->notifikasi()->where('judul', 'Pengingat Jadwal Servis')->count());
+    }
+
     public function test_dry_run_tidak_mengubah_data(): void
     {
         $pesanan = $this->pesanan($this->slot('08:30', '10:30')->id_slot);

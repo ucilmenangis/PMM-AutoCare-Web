@@ -19,6 +19,7 @@ Schedule::command('deadline:pantau')->everyMinute()->withoutOverlapping();
  * Terima juga menolak slot lewat, jadi jeda antar putaran tidak membuka celah.
  */
 Schedule::command('pesanan:kedaluwarsa')->everyFifteenMinutes()->withoutOverlapping();
+Schedule::command('pesanan:kedatangan')->everyFifteenMinutes()->withoutOverlapping();
 
 /*
  * Estimasi awal (24 jam) dan tambahan saat dikerjakan (2 jam): pengingat sekali,
