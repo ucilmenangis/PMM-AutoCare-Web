@@ -113,6 +113,26 @@ class PesananBookingTest extends TestCase
         ])->assertUnprocessable()->assertJsonPath('data.kode', 'GARANSI_TIDAK_BERLAKU');
     }
 
+    public function test_admin_membuat_garansi_tercatat_sebagai_pesanan_web(): void
+    {
+        $asal = Pesanan::create([
+            'kode_pesanan' => 'PMM-TEST-WEB', 'id_pelanggan' => $this->pelanggan->id_pelanggan,
+            'id_mobil' => $this->mobil->id_mobil, 'keluhan' => 'Rem masih berbunyi',
+            'status' => Pesanan::STATUS_SELESAI, 'kanal_pesan' => Pesanan::KANAL_MOBILE,
+            'total_biaya' => 0, 'waktu_pesan' => now()->subDay(),
+        ]);
+        $asal->riwayatStatus()->create(['status' => Pesanan::STATUS_SELESAI, 'jenis_peristiwa' => 'status_changed', 'waktu' => now()]);
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->postJson(route('admin.pesanan.store'), [
+            'id_pelanggan' => $this->pelanggan->id_pelanggan, 'id_mobil' => $this->mobil->id_mobil,
+            'id_pesanan_asal' => $asal->id_pesanan, 'id_slot' => $this->slot->id_slot,
+            'keluhan' => 'Rem masih berbunyi',
+        ])->assertCreated();
+        $baru = Pesanan::where('id_pesanan_asal', $asal->id_pesanan)->firstOrFail();
+        $this->assertSame(Pesanan::KANAL_WEB, $baru->kanal_pesan);
+        $this->assertSame($admin->id_user, $baru->riwayatStatus()->first()->diubah_oleh);
+    }
+
     public function test_tiga_tidak_datang_memblokir_booking_sampai_dimaafkan(): void
     {
         $pesanan = [];

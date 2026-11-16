@@ -125,7 +125,7 @@ class PesananController extends Controller
         $asal = isset($data['id_pesanan_asal']) ? Pesanan::findOrFail($data['id_pesanan_asal']) : null;
         if ($asal !== null) {
             $request->validate(['id_slot' => ['required', 'integer', Rule::exists('tb_slot_jadwal', 'id_slot')]]);
-            $pesanan = $this->bookingService->buatPesanan(Pelanggan::findOrFail($data['id_pelanggan']), $data, $asal);
+            $pesanan = $this->bookingService->buatPesanan(Pelanggan::findOrFail($data['id_pelanggan']), $data, $asal, $request->user()->id_user);
         } else {
             $pesanan = $this->bookingService->buatPesananAdmin(
                 Pelanggan::findOrFail($data['id_pelanggan']),

@@ -24,9 +24,9 @@ class BookingService
      *
      * @param  array{id_mobil:int, id_slot:int, keluhan:string, detail_layanan:array<int, array{id_layanan:int, jumlah:int}>}  $data
      */
-    public function buatPesanan(Pelanggan $pelanggan, array $data, ?Pesanan $asal = null): Pesanan
+    public function buatPesanan(Pelanggan $pelanggan, array $data, ?Pesanan $asal = null, ?int $idAdmin = null): Pesanan
     {
-        return DB::transaction(function () use ($pelanggan, $data, $asal) {
+        return DB::transaction(function () use ($pelanggan, $data, $asal, $idAdmin) {
             $pelanggan = Pelanggan::whereKey($pelanggan->id_pelanggan)->lockForUpdate()->firstOrFail();
             if ($asal !== null) {
                 $asal = Pesanan::whereKey($asal->id_pesanan)->lockForUpdate()->firstOrFail();
@@ -84,7 +84,7 @@ class BookingService
                 'id_pesanan_asal' => $asal?->id_pesanan,
                 'keluhan' => $data['keluhan'],
                 'status' => Pesanan::STATUS_MENUNGGU,
-                'kanal_pesan' => Pesanan::KANAL_MOBILE,
+                'kanal_pesan' => $idAdmin === null ? Pesanan::KANAL_MOBILE : Pesanan::KANAL_WEB,
                 'total_biaya' => $total,
                 'waktu_pesan' => now(),
             ]);
@@ -96,8 +96,8 @@ class BookingService
             $this->catatRiwayat(
                 $pesanan,
                 Pesanan::STATUS_MENUNGGU,
-                $pelanggan->user?->id_user,
-                'Pesanan diajukan melalui aplikasi mobile.',
+                $idAdmin ?? $pelanggan->user?->id_user,
+                $idAdmin === null ? 'Pesanan diajukan melalui aplikasi mobile.' : 'Pesanan garansi dibuat admin melalui panel web.',
             );
 
             return $pesanan->load(['slot', 'detailLayanan.layanan']);

@@ -85,6 +85,7 @@ class KedatanganPelangganTest extends TestCase
         $this->assertSame(0, $this->pesanan->pengerjaan()->count());
         $this->assertStringContainsString('tidak datang', $this->pesanan->riwayatStatus()->latest('id_riwayat')->value('keterangan'));
         $this->assertDatabaseHas('tb_notifikasi', ['id_pesanan' => $this->pesanan->id_pesanan, 'judul' => 'Pesanan Hangus']);
+        $this->actingAs($this->admin)->get(route('admin.pesanan.show', $this->pesanan))->assertSee('Pesanan Hangus');
     }
 
     public function test_mobil_datang_tidak_dibatalkan_otomatis(): void
