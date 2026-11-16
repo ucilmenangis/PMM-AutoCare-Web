@@ -33,6 +33,22 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Admin atau pemilik masuk ke aplikasi | Ditolak "Akun ini hanya untuk panel web." tanpa token; sesi staf lama yang tersimpan di HP dibersihkan | ditangani (`AuthTest`, `auth_provider_test.dart`, dilihat di emulator 14 Nov) |
 | Daftar akun: nomor HP berisi huruf, email sudah terdaftar | Huruf langsung dibuang saat diketik dan pesan "Nomor HP harus 10 sampai 13 angka."; email terdaftar ditolak per kolom | ditangani (dilihat di emulator 31 Okt) |
 
+### Estimasi awal setelah mobil diperiksa
+
+| Skenario | Perilaku sistem | Status |
+|---|---|---|
+| Admin mencatat jasa atau sparepart saat pesanan diterima | Berstatus "Menunggu persetujuan", batas 24 jam (`persetujuan_estimasi_menit`), stok dan total belum berubah. Item pilihan pelanggan saat booking tetap disetujui otomatis | ditangani (`PersetujuanEstimasiAwalTest`) |
+| Pelanggan tidak menjawab estimasi | Pengingat sekali saat sisa 3 jam, lalu ditolak otomatis dan pesanan dibatalkan dengan keterangan "Mobil Anda bisa diambil di bengkel", tanpa biaya, kuota slot kembali | ditangani (`PersetujuanEstimasiAwalTest`) |
+| Pelanggan menolak semua estimasi | Pesanan dibatalkan sistem, kuota kembali, tidak ada tagihan, notifikasi dan riwayat memuat alasannya | ditangani |
+| Pelanggan menolak sebagian estimasi | Item ditolak tidak ditagihkan; pesanan tetap diterima dan mekanik mengerjakan item yang disetujui | ditangani |
+| Pelanggan menolak tanpa menulis alasan | Boleh; `alasan_pelanggan` kosong dan panel hanya menampilkan label ditolak | ditangani |
+| Alasan penolakan berisi simbol atau lebih dari 255 karakter | Ditolak 422 dengan pesan validasi Indonesia | ditangani |
+| Admin menekan Mulai Kerjakan saat masih ada item menunggu | Ditolak 422 dengan jumlah item yang menunggu | ditangani (`MulaiKerjakanGerbangTest`) |
+| Admin menekan Mulai Kerjakan tanpa satu pun item disetujui | Ditolak 422; admin harus mencatat estimasi dan menunggu persetujuan | ditangani |
+| Pelanggan menjawab setelah 24 jam | Langsung ditolak otomatis (`PERSETUJUAN_KEDALUWARSA`), pesanan dibatalkan | ditangani |
+| Pelanggan lain atau pemilik menjawab | 403 `FORBIDDEN` | ditangani |
+| Pesanan diterima tanpa item sama sekali | Tidak dibatalkan scheduler; Mulai Kerjakan tetap diblokir sampai admin mencatat estimasi | ditangani (keputusan ucil 14 Nov) |
+
 ### Jasa dan sparepart tambahan saat dikerjakan
 
 | Skenario | Perilaku sistem | Status |
@@ -93,7 +109,7 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Pelanggan mengubah plat setelah servis selesai | Nota dan riwayat lama tetap menampilkan plat saat servis (salinan di pesanan) | ditangani (`MobilTest`) |
 | Token aplikasi tidak dipakai lama | Token berlaku 30 hari, lalu aplikasi meminta login ulang | ditangani (`AuthTest`) |
 | Sidebar Filter Status di halaman detail dan buat pesanan | Dulu selalu tertulis 0; sekarang dihitung dari data | ditangani (`PesananCrudTest`) |
-| Pesanan diterima belum punya layanan | Boleh Mulai Kerjakan, karena layanan baru jelas setelah mobil diperiksa; jasa yang ditambah saat dikerjakan menunggu persetujuan pelanggan | ditangani (keputusan ucil 13 Nov, `PesananCrudTest`, dilihat di browser) |
+| Pesanan diterima belum punya layanan | Mulai Kerjakan ditolak sampai admin mencatat estimasi dan pelanggan menyetujui minimal satu item (keputusan ucil 14 Nov) | ditangani (`PesananCrudTest`, `MulaiKerjakanGerbangTest`) |
 | Pelanggan tidak tahu pesanannya sudah sampai mana | Pelacak 5 langkah di Pesan Servis, Konfirmasi, dan Detail Pesanan (aplikasi) serta detail pesanan web; ditolak/dibatalkan berhenti di langkahnya dengan alasan | ditangani (`pelacak_pesanan_test.dart`, `PelacakPesananTest`, dilihat 13 Nov) |
 | Booking gagal (mobil masih punya pesanan aktif) saat tombol menempel | Pesan gagal tampil di panel tombol, terlihat tanpa menggulir; tombol nonaktif | ditangani (`pesanan_konfirmasi_screen_test.dart`, dilihat di emulator 13 Nov) |
 | Lanjutkan ke Konfirmasi ditekan sebelum memilih jam | Snackbar "Pilih jam kedatangan dulu." (sebelumnya tombol diam saja) | ditangani (dilihat di emulator 13 Nov) |

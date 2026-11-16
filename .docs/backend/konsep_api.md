@@ -944,15 +944,17 @@ Sparepart yang dicatat saat `dikerjakan` membawa `alasan` (teks dari bengkel, wa
 
 | Akses | Pelanggan (token) — hanya pesanan milik sendiri |
 |---|---|
-| Body | — |
+| Body | `alasan` (opsional, maks 255, hanya dipakai saat menolak) |
 
 Sparepart yang dicatat admin saat pesanan `dikerjakan` muncul di `detail_sparepart` dengan `status_persetujuan: "menunggu"` dan belum masuk `total_biaya`. Pelanggan juga menerima notifikasi `jenis: "persetujuan_sparepart"`. Setujui mengurangi stok dan menambah total; tolak tidak mengubah keduanya. Admin tidak dapat menandai pesanan selesai selama masih ada jasa atau sparepart yang menunggu.
 
-Batas waktu: setiap baris menunggu membawa `batas_jawab_at` (UTC, 120 menit setelah dicatat, `PERSETUJUAN_BATAS_MENIT`). Satu jam setelah dicatat (`PERSETUJUAN_PENGINGAT_MENIT`) pelanggan menerima satu notifikasi pengingat. Lewat batas, command `persetujuan:kedaluwarsa` (tiap 5 menit) mengubahnya menjadi `ditolak` dengan `ditolak_otomatis: true`; jawaban yang datang setelah batas juga langsung ditolak otomatis tanpa menunggu scheduler. Aturan ini sama untuk jasa dan sparepart.
+Sparepart yang dicatat admin saat `diterima` juga menunggu, dengan `jenis_persetujuan: "estimasi_awal"` dan batas 24 jam (`PERSETUJUAN_ESTIMASI_MENIT`). Bila semua estimasi ditolak atau tidak dijawab, pesanan otomatis `dibatalkan` tanpa biaya dan kuota slot kembali; `alasan_pelanggan` menyimpan alasan penolakan bila diisi. Mulai Kerjakan ditolak selama masih ada item menunggu atau belum ada item disetujui.
+
+Batas waktu: setiap baris menunggu membawa `batas_jawab_at` (UTC), `jenis_persetujuan`, dan `alasan_pelanggan`. Tambahan saat dikerjakan 120 menit (`PERSETUJUAN_BATAS_MENIT`), estimasi awal 1440 menit (`PERSETUJUAN_ESTIMASI_MENIT`). Pengingat dikirim sekali: 60 menit setelah dicatat untuk tambahan, sisa 3 jam untuk estimasi (`PERSETUJUAN_ESTIMASI_PENGINGAT_MENIT`). Lewat batas, command `persetujuan:kedaluwarsa` (tiap 5 menit) mengubahnya menjadi `ditolak` dengan `ditolak_otomatis: true`; jawaban setelah batas juga langsung ditolak otomatis. Aturan ini sama untuk jasa dan sparepart.
 
 `POST /api/v1/pesanan/{id}/layanan/{id_detail}/setujui` dan `POST /api/v1/pesanan/{id}/layanan/{id_detail}/tolak`
 
-Jasa yang ditambahkan admin saat `dikerjakan` (wajib dengan `alasan`) muncul di `detail_layanan` dengan `status_persetujuan: "menunggu"`, `batas_jawab_at`, `ditolak_otomatis`, dan `alasan`; notifikasinya `jenis: "persetujuan_jasa"`. Layanan yang dipilih saat booking atau sebelum dikerjakan langsung `disetujui`. Setujui menambah `total_biaya`; nota hanya memuat jasa yang disetujui. Error sama dengan sparepart, tanpa `STOK_TIDAK_CUKUP`.
+Jasa yang ditambahkan admin saat `diterima` atau `dikerjakan` (wajib dengan `alasan`) muncul di `detail_layanan` dengan `status_persetujuan: "menunggu"`, `jenis_persetujuan`, `batas_jawab_at`, `ditolak_otomatis`, dan `alasan`; notifikasinya `jenis: "persetujuan_jasa"`. Layanan yang dipilih saat booking langsung `disetujui`. Setujui menambah `total_biaya`; nota hanya memuat jasa yang disetujui. Error sama dengan sparepart, tanpa `STOK_TIDAK_CUKUP`.
 
 ```json
 // HTTP 200

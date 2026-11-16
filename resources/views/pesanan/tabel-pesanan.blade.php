@@ -10,7 +10,7 @@
                     Hasil pencarian "<strong>{{ $pencarian }}</strong>".
                 @endif
                 @if ($lewatDeadline)
-                    Menampilkan pesanan <strong class="text-rose-700">yang melewati target selesai</strong>,
+                    Pesanan <strong class="text-rose-700">yang melewati target selesai</strong>,
                     paling terlambat lebih dulu.
                 @else
                     {{ $pesanan->total() }} pesanan ditemukan, terbaru lebih dulu.
@@ -262,13 +262,13 @@
                             </p>
                             <p class="text-xs text-slate-500 mt-1">
                                 @if ($lewatDeadline)
-                                    Semua pesanan aktif masih dalam target selesai masing-masing.
+                                    Semua pesanan aktif masih dalam target selesai.
                                 @elseif ($pencarian)
-                                    Coba kata kunci lain, atau lihat seluruh pesanan.
+                                    Coba kata kunci lain atau lihat semua pesanan.
                                 @elseif ($status)
-                                    Pesanan akan muncul di sini setelah pelanggan memesan dari aplikasi mobile.
+                                    Pesanan muncul di sini setelah pelanggan memesan dari aplikasi mobile.
                                 @else
-                                    Pesanan dari aplikasi mobile akan tampil di sini.
+                                    Pesanan dari aplikasi mobile tampil di sini.
                                 @endif
                             </p>
                             @if ($pencarian || $status || $lewatDeadline)

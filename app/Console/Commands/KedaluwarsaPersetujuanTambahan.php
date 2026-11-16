@@ -8,27 +8,26 @@ use App\Services\PersetujuanTambahanService;
 use Illuminate\Console\Command;
 
 /**
- * Jasa dan sparepart tambahan yang belum dijawab: kirim pengingat sekali, lalu tolak
- * otomatis setelah batas waktu; idempoten dan aman dijalankan berulang.
+ * Estimasi awal dan item tambahan yang belum dijawab: kirim pengingat sekali,
+ * lalu tolak otomatis; estimasi yang habis membatalkan pesanannya.
  */
 class KedaluwarsaPersetujuanTambahan extends Command
 {
     protected $signature = 'persetujuan:kedaluwarsa';
 
-    protected $description = 'Ingatkan lalu tolak otomatis jasa dan sparepart tambahan yang tidak dijawab pelanggan';
+    protected $description = 'Ingatkan lalu tolak otomatis estimasi awal dan jasa/sparepart tambahan yang tidak dijawab';
 
     public function handle(PersetujuanTambahanService $persetujuan): int
     {
         $diingatkan = 0;
         $ditolak = 0;
-        $batasPengingat = now()->subMinutes(config('app.persetujuan_pengingat_menit'));
 
         foreach ([DetailLayanan::class, DetailSparepart::class] as $model) {
-            $model::query()->menunggu()->chunkById(200, function ($daftar) use ($persetujuan, $batasPengingat, &$diingatkan, &$ditolak) {
+            $model::query()->menunggu()->chunkById(200, function ($daftar) use ($persetujuan, &$diingatkan, &$ditolak) {
                 foreach ($daftar as $detail) {
                     if ($detail->lewatBatasJawab()) {
                         $ditolak += (int) $persetujuan->tolakOtomatis($detail);
-                    } elseif ($detail->diingatkan_at === null && $detail->created_at->lessThanOrEqualTo($batasPengingat)) {
+                    } elseif ($detail->diingatkan_at === null && $detail->sudahWaktunyaDiingatkan()) {
                         $diingatkan += (int) $persetujuan->ingatkan($detail);
                     }
                 }

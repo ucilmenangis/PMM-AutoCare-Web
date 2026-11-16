@@ -3,7 +3,7 @@
     <div>
         <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1F3864] tracking-tight">Dashboard Admin</h1>
         <p class="text-slate-500 text-sm mt-1 flex items-center gap-2">
-            <span>Ringkasan aktivitas operasional bengkel</span>
+            <span>Ringkasan operasional bengkel</span>
             <span class="inline-block w-1.5 h-1.5 rounded-full bg-slate-300"></span>
             @php($hariIni = \App\Support\WaktuBisnis::hariIni())
             <time datetime="{{ $hariIni->toDateString() }}"

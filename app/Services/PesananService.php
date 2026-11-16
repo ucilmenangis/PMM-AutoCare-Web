@@ -179,6 +179,70 @@ class PesananService
         });
     }
 
+    public const ALASAN_ESTIMASI_DITOLAK = 'Semua estimasi ditolak pelanggan, pesanan dibatalkan sistem. Mobil Anda bisa diambil di bengkel.';
+
+    /**
+     * Batalkan pesanan diterima yang estimasinya habis: semua ditolak pelanggan
+     * atau tidak dijawab sampai batas. Pesanan kosong tanpa estimasi dibiarkan.
+     */
+    public function batalkanBilaSemuaEstimasiDitolak(Pesanan $pesanan, ?int $idUser = null): bool
+    {
+        return DB::transaction(function () use ($pesanan, $idUser) {
+            $segar = Pesanan::whereKey($pesanan->id_pesanan)->lockForUpdate()->firstOrFail();
+
+            if ($segar->status !== Pesanan::STATUS_DITERIMA) {
+                return false;
+            }
+
+            $adaDisetujui = $segar->detailLayanan()->disetujui()->exists()
+                || $segar->detailSparepart()->disetujui()->exists();
+            $adaMenunggu = $segar->detailLayanan()->menunggu()->exists()
+                || $segar->detailSparepart()->menunggu()->exists();
+            $adaEstimasi = $segar->detailLayanan()->estimasi()->exists()
+                || $segar->detailSparepart()->estimasi()->exists();
+
+            if ($adaDisetujui || $adaMenunggu || ! $adaEstimasi) {
+                return false;
+            }
+
+            $keterangan = $this->keteranganEstimasiDitolak($segar);
+
+            $segar->update([
+                'status' => Pesanan::STATUS_DIBATALKAN,
+                'alasan_tolak' => $keterangan,
+            ]);
+            $this->lepasSlot($segar);
+            $segar->pengerjaan()->whereNull('waktu_mulai')->delete();
+
+            $this->bookingService->catatRiwayat($segar, Pesanan::STATUS_DIBATALKAN, $idUser, $keterangan);
+
+            $segar->notifikasi()->create([
+                'judul' => 'Pesanan Dibatalkan',
+                'pesan' => "Pesanan {$segar->kode_pesanan} dibatalkan. {$keterangan}",
+                'waktu_kirim' => now(),
+                'dibaca' => false,
+            ]);
+
+            return true;
+        });
+    }
+
+    private function keteranganEstimasiDitolak(Pesanan $pesanan): string
+    {
+        $otomatis = $pesanan->detailLayanan()->estimasi()->where('ditolak_otomatis', true)
+            ->orderByDesc('batas_jawab_at')->first()
+            ?? $pesanan->detailSparepart()->estimasi()->where('ditolak_otomatis', true)
+                ->orderByDesc('batas_jawab_at')->first();
+
+        if ($otomatis?->batas_jawab_at === null) {
+            return self::ALASAN_ESTIMASI_DITOLAK;
+        }
+
+        return 'Estimasi tidak dijawab sampai '
+            .WaktuBisnis::tampil($otomatis->batas_jawab_at)->format('H:i')
+            .' WIB, dibatalkan sistem. Mobil Anda bisa diambil di bengkel.';
+    }
+
     private function lepasSlot(Pesanan $pesanan): void
     {
         $slot = $pesanan->slot()->lockForUpdate()->first();

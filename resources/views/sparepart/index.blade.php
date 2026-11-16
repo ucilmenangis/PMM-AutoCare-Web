@@ -2,12 +2,6 @@
     description="Master Data Sparepart PMM AutoCare - Sistem Informasi Pelayanan dan Penjadwalan Servis Mobil"
     :jumlah-menunggu="$jumlahMenunggu ?? 0">
 
-    <x-slot:info>
-        <x-sidebar-info judul="Stok Berkurang Otomatis">
-            Stok berkurang setiap admin mencatat pemakaian sparepart pada pesanan.
-        </x-sidebar-info>
-    </x-slot:info>
-
     <header
         class="page-header bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
@@ -15,8 +9,7 @@
                 Master Data Sparepart
             </h1>
             <p class="text-slate-500 text-sm mt-1">
-                Kelola harga dan persediaan sparepart bengkel. Pemakaian pada pesanan dicatat dari
-                halaman detail pesanan.
+                Pemakaian dicatat dari halaman detail pesanan.
             </p>
         </div>
 
@@ -53,7 +46,7 @@
                 <p class="text-2xl font-extrabold text-[#E5A919] tracking-tight mt-2">
                     {{ $ringkasan['stok_menipis'] }}
                 </p>
-                <span class="text-xs text-slate-500 mt-1 block">Sudah mencapai stok minimal</span>
+                <span class="text-xs text-slate-500 mt-1 block">Mencapai stok minimal</span>
             </li>
             <li class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
                 <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Stok Habis</h3>

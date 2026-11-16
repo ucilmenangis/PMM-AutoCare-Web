@@ -1,20 +1,13 @@
 <x-layout-admin title="Data Mekanik" description="Data Mekanik Bengkel PMM AutoCare"
     :jumlah-menunggu="$jumlahMenunggu ?? 0">
 
-    <x-slot:info>
-        <x-sidebar-info judul="Tanpa Akun Login">
-            Mekanik tidak login ke sistem. Admin mencatat penugasan dan progres atas nama mereka.
-        </x-sidebar-info>
-    </x-slot:info>
-
     <header
         class="page-header bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1F3864] tracking-tight">Data Mekanik Bengkel
             </h1>
             <p class="text-slate-500 text-sm mt-1">
-                Mekanik tidak memiliki akun login, seluruh penugasan dan progres dicatat oleh admin
-                berdasarkan laporan lisan di lokasi.
+                Progres dicatat dari laporan lisan di lokasi.
             </p>
         </div>
 
@@ -64,7 +57,6 @@
                     <h2 id="judul-daftar-mekanik" class="text-lg font-bold text-[#1F3864]">Daftar Mekanik</h2>
                     <p class="text-xs text-slate-500 mt-0.5">
                         {{ $mekanik->count() }} dari {{ $ringkasan['total_mekanik'] }} mekanik ditampilkan
-                        · ketersediaan dan keahlian spesialisasi
                     </p>
                 </div>
 
@@ -162,7 +154,7 @@
                 @else
                     <p class="text-sm font-bold text-slate-700">Belum ada data mekanik</p>
                     <p class="text-xs text-slate-500 mt-1">
-                        Tambahkan identitas mekanik agar pesanan dari aplikasi mobile dapat ditugaskan.
+                        Tambahkan mekanik agar pesanan dari aplikasi bisa ditugaskan.
                     </p>
                     @can('kelola-panel')
                     <button type="button"
@@ -289,7 +281,7 @@
                                 @if ($bertugas)
                                     <button type="button" disabled
                                         class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-400 cursor-not-allowed"
-                                        title="Tidak dapat dihapus: mekanik masih mengerjakan {{ $m->tugas_berjalan }} pesanan. Selesaikan atau alihkan tugasnya terlebih dahulu.">
+                                        title="Tidak dapat dihapus: masih mengerjakan {{ $m->tugas_berjalan }} pesanan.">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
@@ -300,7 +292,7 @@
                                 @else
                                     <button type="button"
                                         class="btn-hapus-mekanik inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-600 hover:text-white transition-all cursor-pointer"
-                                        title="Hapus mekanik. Riwayat pengerjaannya tetap tersimpan."
+                                        title="Hapus mekanik; riwayat pengerjaan tetap tersimpan."
                                         data-nama="{{ $m->nama }}"
                                         data-total-penugasan="{{ $m->total_penugasan }}"
                                         data-url="{{ route('admin.mekanik.destroy', $m) }}">
@@ -362,7 +354,7 @@
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse text-sm">
                             <caption class="sr-only">
-                                Daftar mekanik dengan jumlah tugas, tanggal input, dan status keaktifan
+                                Daftar mekanik beserta tugas dan status keaktifan
                             </caption>
                             <thead>
                                 <tr
@@ -478,13 +470,13 @@
                                                 @if ($bertugas)
                                                     <button type="button" disabled
                                                         class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-400 cursor-not-allowed"
-                                                        title="Tidak dapat dihapus: mekanik masih mengerjakan {{ $m->tugas_berjalan }} pesanan. Selesaikan atau alihkan tugasnya terlebih dahulu.">
+                                                        title="Tidak dapat dihapus: masih mengerjakan {{ $m->tugas_berjalan }} pesanan.">
                                                         <span>Hapus</span>
                                                     </button>
                                                 @else
                                                     <button type="button"
                                                         class="btn-hapus-mekanik inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-600 hover:text-white transition-all cursor-pointer"
-                                                        title="Hapus mekanik. Riwayat pengerjaannya tetap tersimpan."
+                                                        title="Hapus mekanik; riwayat pengerjaan tetap tersimpan."
                                                         data-nama="{{ $m->nama }}"
                                                         data-total-penugasan="{{ $m->total_penugasan }}"
                                                         data-url="{{ route('admin.mekanik.destroy', $m) }}">

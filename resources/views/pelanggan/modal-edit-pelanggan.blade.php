@@ -10,7 +10,7 @@
                 <h3 id="modal-edit-pelanggan-title" class="font-bold text-base text-white tracking-tight">
                     Ubah Data Pelanggan
                 </h3>
-                <p class="text-xs text-slate-300">Perbarui informasi akun pelanggan</p>
+                <p class="text-xs text-slate-300">Perbarui data akun.</p>
             </div>
             <button type="button"
                 class="btn-close-edit-pelanggan text-slate-300 hover:text-white p-1.5 rounded-lg transition-colors focus:outline-none"
@@ -39,7 +39,7 @@
                 </label>
                 <input type="email" id="edit-email-pelanggan" name="email" required maxlength="150"
                     class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white shadow-sm">
-                <p class="text-[11px] text-slate-400 mt-1">Dipakai pelanggan untuk masuk ke aplikasi.</p>
+                <p class="text-[11px] text-slate-400 mt-1">Dipakai untuk masuk aplikasi.</p>
             </div>
 
             <div>
@@ -69,8 +69,7 @@
                     autocomplete="new-password" spellcheck="false"
                     class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white shadow-sm">
                 <p class="text-[11px] text-slate-400 mt-1">
-                    Isi hanya bila pelanggan lupa password, minimal 8 karakter. Kosongkan bila tidak diganti.
-                    Pelanggan keluar dari aplikasi dan masuk lagi dengan password ini.
+                    Kosongkan bila tidak diganti; minimal 8 karakter dan pelanggan login ulang.
                 </p>
             </div>
 

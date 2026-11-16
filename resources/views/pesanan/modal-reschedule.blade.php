@@ -79,8 +79,7 @@
                     placeholder="Contoh: Menunggu sparepart yang kompatibel / Antrean mekanik padat…"
                     class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white shadow-sm resize-none"></textarea>
                 <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">
-                    Alasan ini dikirim ke aplikasi mobile pelanggan bersama notifikasi
-                    penundaan, dan tercatat di riwayat deadline untuk keperluan audit.
+                    Alasan dikirim ke pelanggan dan dicatat di riwayat.
                 </p>
             </div>
 

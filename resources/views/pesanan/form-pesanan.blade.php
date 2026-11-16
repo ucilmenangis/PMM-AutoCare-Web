@@ -30,7 +30,7 @@
                         {{ $pesanan->pelanggan?->nama }}
                         <span class="text-slate-400 font-medium">· {{ $pesanan->pelanggan?->no_hp }}</span>
                     </p>
-                    <p class="text-[11px] text-slate-400 mt-1">Pelanggan tidak dapat diganti. Buat pesanan baru untuk pelanggan lain.</p>
+                    <p class="text-[11px] text-slate-400 mt-1">Pelanggan tidak dapat diganti; buat pesanan baru untuk pelanggan lain.</p>
                 @else
                     {{-- Dropdown dengan pencarian; nilai terpilih disimpan di input tersembunyi --}}
                     <input type="hidden" id="pesanan-pelanggan" name="id_pelanggan" value="">
@@ -92,7 +92,7 @@
                 @endforeach
             </select>
             <p class="text-[11px] text-slate-400 mt-1">
-                Hanya slot yang masih dibuka dan belum penuh. Walk-in tidak memakai kuota slot.
+                Hanya slot yang dibuka dan belum penuh. Walk-in tidak memakai kuota.
             </p>
         </div>
     </section>
@@ -102,7 +102,7 @@
             Layanan Servis <span class="text-slate-400 normal-case font-semibold tracking-normal">(opsional)</span>
         </h2>
         <p class="text-[11px] text-slate-400 -mt-2">
-            Kosongkan bila pelanggan belum tahu layanan yang dibutuhkan. Layanan dan sparepart ditetapkan setelah mekanik memeriksa mobil.
+            Kosongkan bila layanan belum ditentukan; layanan dan sparepart ditetapkan setelah pemeriksaan mekanik.
         </p>
 
         @if ($daftarLayanan->isEmpty())

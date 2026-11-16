@@ -115,9 +115,9 @@
                     max="{{ max(1, \App\Models\Mekanik::where('aktif', true)->count()) }}" required value="1"
                     class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
                 <p class="text-[11px] text-slate-500 mt-1">
-                    Terisi saat ini: <strong id="edit-terisi-info" class="text-[#1F3864]">0 Mobil</strong>.
-                    Maksimal {{ max(1, \App\Models\Mekanik::where('aktif', true)->count()) }},
-                    disesuaikan dengan jumlah mekanik aktif.
+                    Terisi <strong id="edit-terisi-info" class="text-[#1F3864]">0 Mobil</strong>
+                    dari maksimal {{ max(1, \App\Models\Mekanik::where('aktif', true)->count()) }}
+                    (jumlah mekanik aktif).
                 </p>
             </div>
 
@@ -127,11 +127,11 @@
                 </label>
                 <select id="edit-status" name="status"
                     class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm cursor-pointer">
-                    <option value="dibuka">🟢 Dibuka (Tersedia untuk Booking Mobile)</option>
+                    <option value="dibuka">🟢 Dibuka (Kuota Booking Tersedia untuk Mobil)</option>
                     <option value="ditutup">🔴 Ditutup / Non-Aktifkan Sementara</option>
                 </select>
                 <p class="text-[11px] text-amber-700 font-medium mt-1.5 bg-amber-50 p-2 rounded-lg border border-amber-200">
-                    * Catatan: Menutup slot tidak menghapus data pesanan yang telah terdaftar sebelumnya.
+                    Catatan: menutup slot tidak menghapus pesanan yang sudah terdaftar.
                 </p>
             </div>
 

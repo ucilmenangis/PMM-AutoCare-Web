@@ -18,7 +18,7 @@
                     <h3 id="modal-edit-sparepart-title" class="font-bold text-base text-white tracking-tight">
                         Edit Data Sparepart
                     </h3>
-                    <p class="text-xs text-slate-300">Perbarui harga dan persediaan</p>
+                    <p class="text-xs text-slate-300">Perbarui harga dan stok.</p>
                 </div>
             </div>
             <button type="button"
@@ -101,8 +101,8 @@
             </div>
 
             <p class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3 leading-relaxed">
-                Kolom <strong class="text-slate-700">Stok</strong> di sini untuk koreksi manual (mis. stok opname).
-                Pengurangan stok otomatis terjadi saat pemakaian dicatat pada pesanan.
+                <strong class="text-slate-700">Stok</strong> di sini untuk koreksi manual (mis. stok opname);
+                pengurangan otomatis terjadi saat pemakaian dicatat pada pesanan.
             </p>
 
             <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">

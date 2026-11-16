@@ -9,8 +9,7 @@
     <header class="border-b border-slate-100 pb-4">
         <h2 id="judul-sparepart-pesanan" class="text-lg font-bold text-[#1F3864]">Pemakaian Sparepart</h2>
         <p class="text-xs text-slate-500 mt-0.5">
-            Sparepart yang dipakai mekanik. Mencatat pemakaian akan mengurangi stok persediaan.
-            Sparepart yang ditambah saat pesanan dikerjakan menunggu persetujuan pelanggan lebih dulu.
+            Sparepart dipakai mekanik; hasil pemeriksaan atau tambahan menunggu persetujuan pelanggan.
         </p>
     </header>
 
@@ -92,10 +91,9 @@
             <div class="rounded-xl border border-amber-200 bg-amber-50 p-4">
                 <p class="text-xs text-amber-900 leading-relaxed">
                     <strong>Tidak ada sparepart dengan stok tersedia.</strong>
-                    Tambahkan stok terlebih dahulu di menu
+                    Tambahkan stok di menu
                     <a href="{{ route('admin.sparepart.index') }}"
-                        class="font-semibold underline hover:text-amber-700">Master Data Sparepart</a>
-                    agar pemakaian dapat dicatat.
+                        class="font-semibold underline hover:text-amber-700">Master Data Sparepart</a>.
                 </p>
             </div>
         @else
@@ -156,7 +154,7 @@
                     </div>
                 </div>
 
-                {{-- Saat dikerjakan pelanggan harus setuju dulu, jadi bengkel wajib menulis alasannya. --}}
+                {{-- Alasan wajib saat dikerjakan; saat diterima opsional sebagai estimasi awal. --}}
                 @if ($pesanan->status === \App\Models\Pesanan::STATUS_DIKERJAKAN)
                     <div>
                         <label for="catat-alasan" class="block text-xs font-semibold text-slate-600 mb-1.5">
@@ -166,14 +164,25 @@
                             placeholder="Contoh: Ketebalan kampas tinggal 2 mm, batas aman 3 mm."
                             class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F3864] shadow-sm"></textarea>
                     </div>
+                @elseif ($pesanan->status === \App\Models\Pesanan::STATUS_DITERIMA)
+                    <div>
+                        <label for="catat-alasan" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                            Alasan untuk pelanggan (opsional)
+                        </label>
+                        <textarea id="catat-alasan" name="alasan" rows="2" maxlength="255"
+                            placeholder="Contoh: Busi sudah aus, perlu diganti agar mesin tidak bergetar."
+                            class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F3864] shadow-sm"></textarea>
+                    </div>
                 @endif
 
                 <div class="flex items-center justify-between gap-3 pt-1">
                     <p class="text-[11px] text-slate-500 leading-relaxed">
                         @if ($pesanan->status === \App\Models\Pesanan::STATUS_DIKERJAKAN)
-                            Pesanan sedang dikerjakan: sparepart ini dikirim ke pelanggan untuk disetujui dulu.
+                            Sparepart dikirim ke pelanggan untuk disetujui dulu.
+                        @elseif ($pesanan->status === \App\Models\Pesanan::STATUS_DITERIMA)
+                            Menjadi estimasi awal; stok berkurang setelah disetujui.
                         @else
-                            Stok berkurang otomatis dan total biaya pesanan diperbarui.
+                            Stok berkurang otomatis dan total biaya diperbarui.
                         @endif
                     </p>
                     <button type="submit"
@@ -190,10 +199,10 @@
     @else
         <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <p class="text-xs text-slate-600 leading-relaxed">
-                <strong class="text-slate-700">Rincian sparepart tidak dapat diubah</strong> karena pesanan
+                <strong class="text-slate-700">Rincian terkunci</strong> karena pesanan
                 berstatus <span class="font-semibold">{{ $pesanan->status }}</span>.
                 @if ($pesanan->status === 'menunggu')
-                    Terima pesanan terlebih dahulu untuk mulai mencatat pemakaian sparepart.
+                    Terima pesanan dulu untuk mencatat pemakaian.
                 @else
                     Nota pesanan ini sudah final.
                 @endif

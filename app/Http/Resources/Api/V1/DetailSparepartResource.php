@@ -19,8 +19,10 @@ class DetailSparepartResource extends JsonResource
             'subtotal' => (float) $this->subtotal,
             'alasan' => $this->alasan,
             'status_persetujuan' => $this->status_persetujuan,
+            'jenis_persetujuan' => $this->jenis_persetujuan,
             'batas_jawab_at' => $this->batas_jawab_at?->copy()->utc()->toIso8601ZuluString(),
             'ditolak_otomatis' => (bool) $this->ditolak_otomatis,
+            'alasan_pelanggan' => $this->alasan_pelanggan,
         ];
     }
 }

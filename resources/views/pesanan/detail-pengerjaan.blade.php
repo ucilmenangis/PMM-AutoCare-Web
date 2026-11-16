@@ -3,8 +3,8 @@
     <header class="border-b border-slate-100 pb-4">
         <h2 id="judul-pengerjaan" class="text-lg font-bold text-[#1F3864]">Penugasan Mekanik</h2>
         <p class="text-xs text-slate-500 mt-0.5">
-            Satu mobil dikerjakan 1 sampai {{ \App\Models\Pengerjaan::MEKANIK_PER_MOBIL_MAKS }} mekanik: satu penanggung jawab dan pembantu.
-            Mekanik tanpa akun login, seluruh penugasan dicatat atas nama admin.
+            1–{{ \App\Models\Pengerjaan::MEKANIK_PER_MOBIL_MAKS }} mekanik per mobil: satu penanggung jawab dan pembantu.
+            Tanpa akun login, penugasan dicatat atas nama admin.
         </p>
     </header>
 
@@ -19,9 +19,9 @@
             <p class="text-sm font-semibold text-slate-600">Belum ada mekanik yang ditugaskan</p>
             <p class="text-xs text-slate-500 mt-1">
                 @if ($pesanan->status === 'menunggu')
-                    Gunakan tombol <strong>Proses Pesanan</strong> di atas untuk menerima pesanan dan menugaskan mekanik.
+                    Terima lewat tombol <strong>Proses Pesanan</strong> di atas untuk menugaskan mekanik.
                 @else
-                    Pesanan ini tidak memiliki penugasan mekanik (mis. ditolak atau dibatalkan).
+                    Tidak ada penugasan mekanik (mis. ditolak atau dibatalkan).
                 @endif
             </p>
         </div>

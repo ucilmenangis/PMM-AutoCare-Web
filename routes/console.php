@@ -21,8 +21,8 @@ Schedule::command('deadline:pantau')->everyMinute()->withoutOverlapping();
 Schedule::command('pesanan:kedaluwarsa')->everyFifteenMinutes()->withoutOverlapping();
 
 /*
- * Jasa dan sparepart tambahan yang belum dijawab pelanggan: pengingat sekali, lalu
- * otomatis ditolak setelah batas waktu (config app.persetujuan_batas_menit).
+ * Estimasi awal (24 jam) dan tambahan saat dikerjakan (2 jam): pengingat sekali,
+ * lalu otomatis ditolak; estimasi yang habis membatalkan pesanan.
  */
 Schedule::command('persetujuan:kedaluwarsa')->everyFiveMinutes()->withoutOverlapping();
 

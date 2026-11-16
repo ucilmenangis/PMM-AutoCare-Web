@@ -20,6 +20,7 @@ class JasaTambahanService
     {
         return DB::transaction(function () use ($pesanan, $idLayanan, $alasan) {
             $layanan = JenisLayanan::whereKey($idLayanan)->where('aktif', true)->firstOrFail();
+            $jenis = $this->persetujuan->jenisUntukStatus($pesanan);
 
             $detail = $pesanan->detailLayanan()->create([
                 'id_layanan' => $layanan->id_layanan,
@@ -29,7 +30,8 @@ class JasaTambahanService
                 'subtotal' => $layanan->harga_jasa,
                 'alasan' => $alasan,
                 'status_persetujuan' => DetailLayanan::PERSETUJUAN_MENUNGGU,
-                'batas_jawab_at' => $this->persetujuan->batasJawabBaru(),
+                'jenis_persetujuan' => $jenis,
+                'batas_jawab_at' => $this->persetujuan->batasJawabBaru($jenis),
             ]);
 
             $this->persetujuan->kabariDitambah($pesanan, $detail, "jasa {$layanan->nama_layanan}");
@@ -70,9 +72,16 @@ class JasaTambahanService
     }
 
     /** @throws ApiException */
-    public function putuskan(Pesanan $pesanan, int $idDetail, bool $setuju): DetailLayanan
+    public function putuskan(Pesanan $pesanan, int $idDetail, bool $setuju, ?string $alasanPelanggan = null): DetailLayanan
     {
-        $detail = $this->persetujuan->putuskan($pesanan, $pesanan->detailLayanan(), $idDetail, $setuju, 'Jasa');
+        $detail = $this->persetujuan->putuskan(
+            $pesanan,
+            $pesanan->detailLayanan(),
+            $idDetail,
+            $setuju,
+            'Jasa',
+            $alasanPelanggan,
+        );
 
         return $detail->load('layanan');
     }

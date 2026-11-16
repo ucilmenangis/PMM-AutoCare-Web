@@ -17,11 +17,11 @@
                 @if ($pencarian && $pelanggan->total() === 0)
                     Tidak ada pelanggan yang cocok dengan "<strong>{{ $pencarian }}</strong>".
                 @elseif ($pencarian)
-                    Hasil pencarian "<strong>{{ $pencarian }}</strong>": {{ $pelanggan->total() }} pelanggan cocok,
-                    {{ $totalMobil }} kendaraan di halaman ini, diurutkan nama A sampai Z.
+                    Hasil pencarian "<strong>{{ $pencarian }}</strong>": {{ $pelanggan->total() }} pelanggan,
+                    {{ $totalMobil }} kendaraan di halaman ini, urut nama A–Z.
                 @else
                     {{ $pelanggan->total() }} pelanggan terdaftar,
-                    {{ $totalMobil }} kendaraan di halaman ini, diurutkan nama A sampai Z.
+                    {{ $totalMobil }} kendaraan di halaman ini, urut nama A–Z.
                 @endif
             </p>
         </div>
@@ -48,7 +48,7 @@
     @if ($pelanggan->isEmpty() && $pencarian)
         <div class="py-14 px-6 text-center">
             <p class="text-sm font-bold text-slate-700">Pelanggan "{{ $pencarian }}" tidak ditemukan</p>
-            <p class="text-xs text-slate-500 mt-1">Periksa ejaan atau cari dengan no HP, email, dan plat nomor.</p>
+            <p class="text-xs text-slate-500 mt-1">Periksa ejaan atau gunakan kata kunci lain.</p>
             <a href="{{ route('admin.pelanggan.index') }}"
                 class="inline-flex items-center gap-1.5 mt-4 px-4 py-2.5 rounded-xl bg-white text-[#1F3864] border border-slate-300 text-xs sm:text-sm font-semibold hover:bg-slate-100 transition-colors">
                 Tampilkan semua pelanggan
@@ -65,7 +65,7 @@
             </div>
             <p class="text-sm font-bold text-slate-700">Belum ada pelanggan terdaftar</p>
             <p class="text-xs text-slate-500 mt-1">
-                Akun pelanggan dibuat sendiri lewat aplikasi mobile, jadi tidak ada tombol tambah di sini.
+                Akun dibuat sendiri lewat aplikasi, jadi tidak ada tombol tambah.
             </p>
         </div>
     @else

@@ -2,12 +2,6 @@
     description="Master Data Layanan PMM AutoCare - Sistem Informasi Pelayanan dan Penjadwalan Servis Mobil"
     :jumlah-menunggu="$jumlahMenunggu ?? 0">
 
-    <x-slot:info>
-        <x-sidebar-info judul="Harga Lama Tetap">
-            Pesanan menyimpan harga saat dipesan, jadi mengubah harga di sini tidak mengubah tagihan yang sudah ada.
-        </x-sidebar-info>
-    </x-slot:info>
-
     <header
         class="page-header bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
@@ -15,7 +9,7 @@
                 Master Data Layanan
             </h1>
             <p class="text-slate-500 text-sm mt-1">
-                Kelola jenis layanan, kategori, harga jasa, dan estimasi pengerjaan yang bisa dipesan pelanggan.
+                Jenis layanan, kategori, harga jasa, dan estimasi pengerjaan.
             </p>
         </div>
 
