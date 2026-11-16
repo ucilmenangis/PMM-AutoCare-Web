@@ -16,6 +16,7 @@
 
     @include('laporan.filter-laporan')
     @include('laporan.ringkasan-laporan')
+    @include('laporan.grafik-laporan')
     @include('laporan.tabel-laporan')
 
 </x-layout-admin>

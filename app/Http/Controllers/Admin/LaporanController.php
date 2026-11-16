@@ -53,6 +53,7 @@ class LaporanController extends Controller
             'transaksi' => $transaksi,
             'produktivitas' => $produktivitas,
             'rasioNonTunai' => $rasioNonTunai,
+            'grafik' => $this->reportService->grafik($rentang, $transaksi),
             'harian' => $this->hariBeraktivitas($transaksi, $produktivitas, $rasioNonTunai),
             'rentang' => [
                 'mulai' => $rentang['start']->toDateString(),

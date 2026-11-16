@@ -9,7 +9,7 @@ Ditulis 14 November 2026. Isinya keputusan ucil tanggal 13 dan 14 November setel
 | Backend Laravel dan panel admin web | **Alif** | `pmmauto-web` |
 | Aplikasi mobile Flutter | **Ucil** | `pmmauto_mobile` |
 
-Grafik di halaman Laporan web (revisi dosen 13 November) juga tugas **Alif**; rinciannya di `.docs/TUGAS_LANJUTAN.md`.
+Grafik di halaman Laporan web (revisi dosen 13 November) sudah dibuat; rinciannya di `.docs/TUGAS_LANJUTAN.md`.
 
 Setelah satu fitur selesai, orang yang lain me-review sebelum lanjut ke fitur berikutnya.
 
@@ -126,11 +126,11 @@ Fitur saling bergantung, jadi kerjakan berurutan. Mobile bisa mulai setelah API 
 - Pelanggan bisa **membatalkan sendiri sampai 2 jam sebelum slot**. Sekarang pelanggan hanya bisa membatalkan selama pesanan Menunggu.
 
 **Tugas web (Alif)**
-- [ ] Kolom `datang_at` di `tb_pesanan`, diisi oleh tombol Mobil Datang, Mulai Kerjakan, dan Walk-in.
-- [ ] Scheduler tiap 15 menit mencari pesanan Diterima yang slotnya sudah habis dan `datang_at` masih kosong, lalu memanggil `PesananService::tandaiTidakDatang` yang sudah ada.
-- [ ] Command pengingat H-1 dan 1 jam sebelum slot, masing-masing hanya sekali per pesanan.
-- [ ] `Pesanan::dapatDibatalkan()` mengizinkan pesanan Diterima sampai 2 jam sebelum slot.
-- [ ] Tombol Mobil Datang di detail pesanan dan di dashboard.
+- [x] Kolom `datang_at` di `tb_pesanan`, diisi oleh tombol Mobil Datang, Mulai Kerjakan, dan Walk-in.
+- [x] Scheduler tiap 15 menit mencari pesanan Diterima yang slotnya sudah habis dan `datang_at` masih kosong, lalu memanggil `PesananService::tandaiTidakDatang` yang sudah ada.
+- [x] Command pengingat H-1 dan 1 jam sebelum slot, masing-masing hanya sekali per pesanan.
+- [x] `Pesanan::dapatDibatalkan()` mengizinkan pesanan Diterima sampai 2 jam sebelum slot.
+- [x] Tombol Mobil Datang di detail pesanan dan di dashboard.
 
 **Tugas mobile (Ucil)**
 - [ ] Tombol Batalkan muncul sampai 2 jam sebelum slot, dengan dialog konfirmasi.

@@ -259,6 +259,57 @@ class ReportService
         ];
     }
 
+    public function grafik(array $rentang, array $transaksi): array
+    {
+        $harian = [];
+        foreach ($transaksi['harian'] as $hari) {
+            $harian[$hari['tanggal']] = ['tanggal' => $hari['tanggal'], 'pesanan' => $hari['pesanan'], 'selesai' => 0, 'jasa' => 0.0, 'sparepart' => 0.0, 'lainnya' => 0.0];
+        }
+
+        $selesai = DB::table('tb_riwayat_status')
+            ->select('id_pesanan')->selectRaw('MAX(waktu) as waktu')
+            ->where('status', Pesanan::STATUS_SELESAI)
+            ->where('jenis_peristiwa', 'status_changed')
+            ->groupBy('id_pesanan');
+        $barisSelesai = DB::query()->fromSub($selesai, 'selesai')
+            ->join('tb_pesanan', 'tb_pesanan.id_pesanan', '=', 'selesai.id_pesanan')
+            ->where('tb_pesanan.status', Pesanan::STATUS_SELESAI)
+            ->whereBetween('selesai.waktu', [$rentang['start_utc'], $rentang['end_utc']])
+            ->get(['selesai.waktu']);
+        foreach ($barisSelesai as $baris) {
+            $harian[$this->tanggalLokal($baris->waktu, $rentang['timezone'])]['selesai']++;
+        }
+
+        $jasa = DB::table('tb_detail_layanan')->where('status_persetujuan', 'disetujui')
+            ->select('id_pesanan')->selectRaw('SUM(subtotal) as jumlah')->groupBy('id_pesanan');
+        $sparepart = DB::table('tb_detail_sparepart')->where('status_persetujuan', 'disetujui')
+            ->select('id_pesanan')->selectRaw('SUM(subtotal) as jumlah')->groupBy('id_pesanan');
+        $pembayaran = DB::table('tb_pembayaran')
+            ->leftJoinSub($jasa, 'jasa', 'jasa.id_pesanan', '=', 'tb_pembayaran.id_pesanan')
+            ->leftJoinSub($sparepart, 'sparepart', 'sparepart.id_pesanan', '=', 'tb_pembayaran.id_pesanan')
+            ->where('status_bayar', Pembayaran::STATUS_LUNAS)
+            ->whereBetween('waktu_bayar', [$rentang['start_utc'], $rentang['end_utc']])
+            ->get(['waktu_bayar', 'tb_pembayaran.jumlah', 'jasa.jumlah as jasa', 'sparepart.jumlah as sparepart']);
+        foreach ($pembayaran as $bayar) {
+            $tanggal = $this->tanggalLokal($bayar->waktu_bayar, $rentang['timezone']);
+            $harian[$tanggal]['jasa'] += (float) $bayar->jasa;
+            $harian[$tanggal]['sparepart'] += (float) $bayar->sparepart;
+            $harian[$tanggal]['lainnya'] += (float) $bayar->jumlah - (float) $bayar->jasa - (float) $bayar->sparepart;
+        }
+
+        $terpakai = DB::table('tb_detail_sparepart')
+            ->join('tb_sparepart', 'tb_sparepart.id_sparepart', '=', 'tb_detail_sparepart.id_sparepart')
+            ->where('tb_detail_sparepart.status_persetujuan', 'disetujui')
+            ->whereBetween('tb_detail_sparepart.created_at', [$rentang['start_utc'], $rentang['end_utc']])
+            ->select('tb_sparepart.id_sparepart', 'tb_sparepart.nama')
+            ->selectRaw('SUM(tb_detail_sparepart.jumlah) as jumlah')
+            ->groupBy('tb_sparepart.id_sparepart', 'tb_sparepart.nama')
+            ->orderByDesc('jumlah')->orderBy('tb_sparepart.nama')->limit(5)->get()
+            ->map(fn ($item) => ['nama' => $item->nama, 'jumlah' => (int) $item->jumlah])->all();
+
+        return ['harian' => array_values($harian), 'sparepart' => $terpakai];
+    }
+
     /**
      * @return list<string>
      */

@@ -14,10 +14,11 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Dua pelanggan merebut kuota terakhir bersamaan | Baris slot dikunci (`lockForUpdate`), hanya satu yang masuk. Kunci baris tidak berefek di SQLite, uji bersamaan dilakukan di MySQL | ditangani |
 | Mobil yang sama dipesan lagi saat pesanan lama masih aktif | Ditolak `MOBIL_SEDANG_DIPESAN`, aplikasi memberi tombol ke pesanan aktif | ditangani |
 | Admin tidak memproses pesanan `menunggu` sampai slotnya habis | `pesanan:kedaluwarsa` tiap 15 menit menolak otomatis dan mengembalikan kuota; tombol Terima juga menolak slot yang sudah lewat | ditangani |
-| Pelanggan batal | Hanya saat `menunggu`, idempoten, kuota dikembalikan | ditangani |
-| Pesanan `diterima` tetapi pelanggan tidak datang | Setelah jam mulai slot + toleransi 15 menit (`TOLERANSI_TELAT_MENIT`, mengikuti Honda Autoland), detail pesanan menampilkan panel "Pelanggan belum datang?". Tidak Datang: pesanan dibatalkan, kuota kembali, mekanik yang belum mulai dibebaskan, pelanggan diminta booking ulang. Pesanan tanpa slot bisa ditandai kapan saja | ditangani (`KedatanganPelangganTest`) |
-| Pelanggan datang terlambat | Jadikan Walk-in: slot dilepas, kuota kembali, tim mekanik tetap, pelanggan diberi tahu waktu tunggu bisa lebih lama. Riwayat menyimpan slot lama | ditangani (`KedatanganPelangganTest`) |
-| Admin menandai kedatangan sebelum toleransi habis | Ditolak dengan pesan jam batas toleransinya; panel juga belum muncul | ditangani |
+| Pelanggan batal | Pesanan menunggu atau diterima hingga dua jam sebelum slot dapat dibatalkan; kuota dan penugasan yang belum dimulai dilepas | ditangani (`PesananBatalTest`) |
+| Pelanggan tidak datang sampai slot berakhir | `pesanan:kedatangan` membatalkan otomatis, mengembalikan kuota dan mengirim Pesanan Hangus; admin tetap dapat menandai manual setelah toleransi | ditangani (`PesananKedaluwarsaTest`) |
+| Pelanggan datang terlambat | Jadikan Walk-in melepas slot, mengembalikan kuota dan mencatat kedatangan | ditangani (`KedatanganPelangganTest`) |
+| Admin menandai tidak datang sebelum toleransi habis | Ditolak dengan jam batas toleransi | ditangani |
+| Pelanggan belum tiba | Pengingat jadwal dikirim sekali pada H-1 dan sekali satu jam sebelumnya | ditangani (`PesananKedaluwarsaTest`) |
 | Koneksi putus atau server lambat di aplikasi | Batas waktu 15 detik, pesan Indonesia lewat `pesanError()`, isian form tidak hilang | ditangani |
 | Token habis | Error 401 membuat pengguna keluar otomatis (`jalankanDenganSesi`) | ditangani |
 | Pelanggan baru menekan Pesan Servis sebelum punya mobil | Tombol lanjut nonaktif, kartu kendaraan memberi jalan pintas "Tambah kendaraan" | ditangani (dilihat di emulator 31 Okt) |
@@ -102,6 +103,8 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Laporan: filter tanggal tidak valid, masa depan, atau lebih dari 366 hari | Pesan tampil di halaman yang sama dengan periode bawaan, tanpa redirect (dulu bisa redirect loop saat dibuka ulang); 366 hari tepat diterima, sama dengan API | ditangani (`LaporanTest`, `ReportTest`) |
 | Laporan: pesanan selesai tapi belum dibayar | Bukan pendapatan; pendapatan hanya dari pembayaran lunas pada tanggal bayarnya | ditangani (`LaporanTest`, `ReportTest`) |
 | Laporan: satu mobil dikerjakan tim 2 sampai 3 mekanik | Dihitung satu pesanan mulai dikerjakan | ditangani (`LaporanTest`, `ReportTest`) |
+| Grafik laporan: periode kosong | Grafik diganti pesan satu baris | ditangani (`GrafikLaporanTest`) |
+| Grafik pendapatan: biaya di luar jasa dan sparepart | Selisih pembayaran ditampilkan sebagai biaya lainnya agar jumlah sama dengan kartu | ditangani |
 | Admin mengubah harga layanan | Pesanan lama tetap memakai harga saat dipesan | ditangani (`LayananTest`) |
 | Admin menghapus layanan yang sudah pernah dipesan | Ditolak; layanan bisa dinonaktifkan supaya tidak ditawarkan lagi | ditangani (`LayananTest`, dilihat di browser 11 Nov) |
 | Nama layanan sama beda huruf atau spasi ("SERVIS  rem") | Ditolak dengan pesan "Nama ini sudah terdaftar" | ditangani |
@@ -119,6 +122,7 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 
 | Komponen | Jumlah data realistis | Pilihan UI | Alasan untuk dosen |
 |---|---|---|---|
+| Kedatangan di dashboard | Lima pesanan terlama yang menunggu kedatangan | Daftar ringkas dan tautan detail | Aksi cepat tanpa daftar panjang |
 | Pilih pelanggan (buat pesanan, web) | Ratusan, terus bertambah | Dropdown dengan kotak cari | Dicari dengan nama, no HP, atau plat, tanpa scroll |
 | Pilih sparepart (catat pemakaian, web) | Puluhan sampai ratusan | Dropdown dengan kotak cari, menampilkan harga dan stok | Pola sama dengan pilih pelanggan |
 | Master sparepart (web) | Puluhan sampai ratusan | Kotak cari dan 15 per halaman | Ringkasan stok tetap dihitung dari seluruh data |
@@ -133,6 +137,7 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Metode bayar (web) | 2 | Select | Tetap |
 | Riwayat pesanan (aplikasi) | Terus bertambah | 10 per halaman, "Muat pesanan lainnya", filter status | Tidak memuat semua sekaligus |
 | Rincian harian laporan (web) | Sampai 366 hari | Hanya hari yang ada aktivitas, keadaan kosong bila tidak ada | Setahun tanpa transaksi tidak menjadi 366 baris berisi nol |
+| Grafik laporan (web) | Sampai 366 hari, sparepart bertambah | Lebih dari 62 hari dikelompokkan per 7 hari; maksimal 5 sparepart | Batang tetap terbaca |
 | Notifikasi (aplikasi) | Terus bertambah | 15 per halaman | Sama |
 | Mobil saya (aplikasi) | 1 sampai 3 | Daftar biasa | Milik satu pelanggan |
 
