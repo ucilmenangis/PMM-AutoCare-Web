@@ -155,6 +155,9 @@ Setiap daftar di atas punya keadaan kosong, gagal muat, dan sedang memuat.
 
 | Jalur | Dilihat di | Hasil |
 |---|---|---|
+| Alur bengkel 2–6 | Browser admin, SQLite demo, 16 Nov | Mobil Datang dan Maafkan tercatat; Buka Blokir menghapus label blokir; label 2x tidak datang dan Diblokir sampai terlihat. |
+| Pemeriksaan dan biaya inap | Browser admin, SQLite demo, 16 Nov | Siap Dicek menolak item menunggu lalu berhasil; alasan wajib, servis ulang kembali Dikerjakan, Mobil Sudah Oke menjadi Selesai. Pelacak enam langkah dan biaya inap 2 hari Rp 100.000 terlihat. |
+| Garansi dan peran | Browser, SQLite demo, 16 Nov | Buat Garansi memakai form jadwal dan membuat pesanan berlabel Garansi dari; label tampil juga di daftar dan rincian biaya. Pemilik tidak melihat aksi pelanggan. |
 | Cari sparepart "busi" saat catat pemakaian | Browser | Hanya Busi Iridium muncul, dengan harga dan stok |
 | Batas jawab sparepart | Browser dan emulator | Admin: "Otomatis ditolak pukul 16:17 WIB"; aplikasi: "Jawab sebelum 16.17" |
 | Setujui setelah batas | Emulator | Pesan kedaluwarsa, kartu hilang, database `ditolak_otomatis` |
