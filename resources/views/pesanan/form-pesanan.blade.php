@@ -1,6 +1,6 @@
 @php
     $modeUbah = isset($pesanan);
-    $mobilTerpilih = $pesanan->id_mobil ?? '';
+    $mobilTerpilih = $pesanan->id_mobil ?? ($asalGaransi ?? null)?->id_mobil ?? '';
     $slotTerpilih = $pesanan->id_slot ?? '';
     $layananTerpilih = $modeUbah
         ? $pesanan->detailLayanan->pluck('jumlah', 'id_layanan')->all()
@@ -15,6 +15,10 @@
 <form id="form-pesanan" action="{{ $aksiUrl }}" data-method="{{ $modeUbah ? 'put' : 'post' }}" method="post"
     class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 space-y-6">
     @csrf
+    @if ($asalGaransi ?? null)
+        <input type="hidden" name="id_pesanan_asal" value="{{ $asalGaransi->id_pesanan }}">
+        <p class="font-semibold">Garansi dari {{ $asalGaransi->kode_pesanan }}</p>
+    @endif
 
     <section class="space-y-4">
         <h2 class="text-sm font-extrabold text-[#1F3864] uppercase tracking-wider">Pelanggan &amp; Kendaraan</h2>
@@ -24,13 +28,11 @@
                 <label for="pesanan-pelanggan" class="{{ $kelasLabel }}">
                     Pelanggan <span class="text-rose-500">*</span>
                 </label>
-                @if ($modeUbah)
-                    <input type="hidden" id="pesanan-pelanggan" value="{{ $pesanan->id_pelanggan }}">
+                @if ($modeUbah || ($asalGaransi ?? null))
+                    <input type="hidden" id="pesanan-pelanggan" name="id_pelanggan" value="{{ ($pesanan ?? $asalGaransi)->id_pelanggan }}">
                     <p class="{{ $kelasInput }} bg-slate-100">
-                        {{ $pesanan->pelanggan?->nama }}
-                        <span class="text-slate-400 font-medium">· {{ $pesanan->pelanggan?->no_hp }}</span>
+                        {{ ($pesanan ?? $asalGaransi)->pelanggan?->nama }}
                     </p>
-                    <p class="text-[11px] text-slate-400 mt-1">Pelanggan tidak dapat diganti; buat pesanan baru untuk pelanggan lain.</p>
                 @else
                     {{-- Dropdown dengan pencarian; nilai terpilih disimpan di input tersembunyi --}}
                     <input type="hidden" id="pesanan-pelanggan" name="id_pelanggan" value="">

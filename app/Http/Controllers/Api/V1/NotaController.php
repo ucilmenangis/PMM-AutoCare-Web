@@ -54,6 +54,10 @@ class NotaController extends Controller
         return ApiResponse::success([
             'id_pesanan' => $pesanan->id_pesanan,
             'kode_pesanan' => $pesanan->kode_pesanan,
+            'pesanan_asal' => $pesanan->pesananAsal ? [
+                'id_pesanan' => $pesanan->pesananAsal->id_pesanan,
+                'kode_pesanan' => $pesanan->pesananAsal->kode_pesanan,
+            ] : null,
             'status' => $pesanan->status,
             'tanggal_slot' => $pesanan->slot?->tanggal?->format('Y-m-d'),
             'waktu_selesai' => $selesai?->waktu?->copy()->utc()->toIso8601ZuluString(),

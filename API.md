@@ -49,6 +49,7 @@ Error menyertakan kode stabil pada `data.kode`:
 | `BATAS_BATAL_LEWAT` | 422 |
 | `BOOKING_DIBLOKIR` | 422 (+ `data.diblokir_sampai`) |
 | `STATUS_TIDAK_SESUAI` | 422 (+ `data.status_saat_ini`) |
+| `GARANSI_TIDAK_BERLAKU` | 422 (+ `data.garansi_sampai`) |
 | `PEMBAYARAN_LUNAS` | 409 |
 | `RATE_LIMIT` | 429 |
 
@@ -107,6 +108,7 @@ Aplikasi mobile hanya untuk pelanggan. Token pelanggan berlaku 30 hari.
 | PATCH | `/api/v1/pesanan/{id}/batal` | Batalkan saat menunggu atau diterima sampai dua jam sebelum slot (idempoten) |
 | POST | `/api/v1/pesanan/{id}/cek-oke` | Mobil sudah oke, pesanan selesai |
 | POST | `/api/v1/pesanan/{id}/cek-bermasalah` | Servis ulang, body `alasan` 10–255 karakter |
+| POST | `/api/v1/pesanan/{id}/garansi` | Ajukan garansi dengan `keluhan` dan `id_slot` |
 | GET | `/api/v1/pesanan/{id}/nota` | Nota digital (jasa + sparepart disetujui + status pembayaran) |
 | POST | `/api/v1/pesanan/{id}/sparepart/{id_detail}/setujui` | Setujui sparepart tambahan |
 | POST | `/api/v1/pesanan/{id}/sparepart/{id_detail}/tolak` | Tolak sparepart tambahan |

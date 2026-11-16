@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'merk',
     'tipe',
     'id_slot',
+    'id_pesanan_asal',
     'keluhan',
     'status',
     'kanal_pesan',
@@ -178,6 +179,28 @@ class Pesanan extends Model
     public function pelanggan(): BelongsTo
     {
         return $this->belongsTo(Pelanggan::class, 'id_pelanggan', 'id_pelanggan');
+    }
+
+    public function pesananAsal(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'id_pesanan_asal', 'id_pesanan');
+    }
+
+    public function garansiSampai(): ?Carbon
+    {
+        if ($this->status !== self::STATUS_SELESAI) {
+            return null;
+        }
+        $selesai = $this->riwayatStatus()->where('status', self::STATUS_SELESAI)->reorder('waktu', 'desc')->first();
+
+        return $selesai?->waktu?->copy()->addDays((int) config('app.garansi_hari'));
+    }
+
+    public function dapatAjukanGaransi(): bool
+    {
+        $batas = $this->garansiSampai();
+
+        return $this->id_pesanan_asal === null && $batas !== null && $batas->greaterThanOrEqualTo(now());
     }
 
     public function mobil(): BelongsTo

@@ -86,6 +86,7 @@ Diperbarui 14 November 2026. Dicek langsung ke kode.
 - Tiga tidak datang dalam 30 hari memblokir booking selama 30 hari. Maafkan atau Buka Blokir mencatat `dimaafkan_at` tanpa menghapus riwayat; migration `2026_11_16_000002_add_dimaafkan_to_tb_pesanan_table` menambah kolom tersebut.
 - Migration `2026_11_16_000003_add_siap_dicek_to_tb_pesanan_table` menambah status Siap Dicek, waktu masuk dan jumlah servis ulang. Keputusan pelanggan atau admin memakai `PemeriksaanService`.
 - Biaya inap dihitung `pesanan:biaya-inap`; migration `2026_11_16_000004_add_biaya_inap_to_tb_pesanan_table` menambah batas ambil, biaya dan penanda pengingat. API aturan tersedia tanpa token.
+- Garansi 14 hari terhubung ke pesanan asal; migration `2026_11_16_000005_add_pesanan_asal_to_tb_pesanan_table` menambah relasi. Tarif jasa garansi nol, sparepart tetap normal.
 
 ## Migration
 

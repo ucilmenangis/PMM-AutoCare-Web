@@ -24,11 +24,21 @@ class BookingService
      *
      * @param  array{id_mobil:int, id_slot:int, keluhan:string, detail_layanan:array<int, array{id_layanan:int, jumlah:int}>}  $data
      */
-    public function buatPesanan(Pelanggan $pelanggan, array $data): Pesanan
+    public function buatPesanan(Pelanggan $pelanggan, array $data, ?Pesanan $asal = null): Pesanan
     {
-        return DB::transaction(function () use ($pelanggan, $data) {
+        return DB::transaction(function () use ($pelanggan, $data, $asal) {
             $pelanggan = Pelanggan::whereKey($pelanggan->id_pelanggan)->lockForUpdate()->firstOrFail();
-            if ($batas = $pelanggan->diblokirSampai()) {
+            if ($asal !== null) {
+                $asal = Pesanan::whereKey($asal->id_pesanan)->lockForUpdate()->firstOrFail();
+                if ($asal->id_pelanggan !== $pelanggan->id_pelanggan || ! $asal->dapatAjukanGaransi()) {
+                    throw new ApiException('Garansi tidak berlaku.', 'GARANSI_TIDAK_BERLAKU', 422, [
+                        'kode' => 'GARANSI_TIDAK_BERLAKU',
+                        'garansi_sampai' => $asal->garansiSampai()?->utc()->toIso8601ZuluString(),
+                    ]);
+                }
+                $data['id_mobil'] = $asal->id_mobil;
+            }
+            if ($asal === null && ($batas = $pelanggan->diblokirSampai())) {
                 throw new ApiException('Booking diblokir sementara.', 'BOOKING_DIBLOKIR', 422, [
                     'kode' => 'BOOKING_DIBLOKIR',
                     'diblokir_sampai' => $batas->utc()->toIso8601ZuluString(),
@@ -57,12 +67,21 @@ class BookingService
             );
 
             [$rincian, $total] = $this->susunRincianLayanan($data['detail_layanan'] ?? []);
+            if ($asal !== null) {
+                foreach ($rincian as &$item) {
+                    $item['harga_jasa'] = 0;
+                    $item['subtotal'] = 0;
+                }
+                unset($item);
+                $total = 0;
+            }
 
             $pesanan = Pesanan::create([
                 'kode_pesanan' => $this->generateKodePesanan($slot->tanggal),
                 'id_pelanggan' => $pelanggan->id_pelanggan,
                 'id_mobil' => $mobil->id_mobil,
                 'id_slot' => $slot->id_slot,
+                'id_pesanan_asal' => $asal?->id_pesanan,
                 'keluhan' => $data['keluhan'],
                 'status' => Pesanan::STATUS_MENUNGGU,
                 'kanal_pesan' => Pesanan::KANAL_MOBILE,
@@ -169,6 +188,13 @@ class BookingService
 
             $hargaLama = $pesanan->detailLayanan()->pluck('harga_jasa', 'id_layanan')->all();
             [$rincian] = $this->susunRincianLayanan($data['detail_layanan'] ?? [], $hargaLama);
+            if ($pesanan->id_pesanan_asal !== null) {
+                foreach ($rincian as &$item) {
+                    $item['harga_jasa'] = 0;
+                    $item['subtotal'] = 0;
+                }
+                unset($item);
+            }
 
             $pesanan->detailLayanan()->delete();
             $pesanan->detailLayanan()->createMany($rincian);

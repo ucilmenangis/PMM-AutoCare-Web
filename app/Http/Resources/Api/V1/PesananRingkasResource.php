@@ -16,6 +16,7 @@ class PesananRingkasResource extends JsonResource
         return [
             'id_pesanan' => $this->id_pesanan,
             'kode_pesanan' => $this->kode_pesanan,
+            'id_pesanan_asal' => $this->id_pesanan_asal,
             'mobil' => ($mobil = $this->kendaraan()) ? [
                 'merk' => $mobil->merk,
                 'tipe' => $mobil->tipe,

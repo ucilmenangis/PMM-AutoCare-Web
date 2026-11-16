@@ -10,6 +10,7 @@ use App\Models\Pengerjaan;
 use App\Models\Pesanan;
 use App\Models\SlotJadwal;
 use App\Models\User;
+use App\Services\JasaTambahanService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -82,6 +83,34 @@ class PesananBookingTest extends TestCase
             ],
             ...$override,
         ];
+    }
+
+    public function test_garansi_terhubung_ke_pesanan_asal_dan_berakhir_hari_ke_lima_belas(): void
+    {
+        $asal = Pesanan::create([
+            'kode_pesanan' => 'PMM-TEST-ASAL', 'id_pelanggan' => $this->pelanggan->id_pelanggan,
+            'id_mobil' => $this->mobil->id_mobil, 'keluhan' => 'Rem masih berbunyi',
+            'status' => Pesanan::STATUS_SELESAI, 'kanal_pesan' => Pesanan::KANAL_MOBILE,
+            'total_biaya' => 0, 'waktu_pesan' => now()->subDays(3),
+        ]);
+        $asal->riwayatStatus()->create(['status' => Pesanan::STATUS_SELESAI, 'jenis_peristiwa' => 'status_changed', 'waktu' => now()->subDay()]);
+        $response = $this->actingAs($this->user)->postJson("/api/v1/pesanan/{$asal->id_pesanan}/garansi", [
+            'keluhan' => 'Rem masih berbunyi', 'id_slot' => $this->slot->id_slot,
+        ])->assertCreated();
+        $garansi = Pesanan::findOrFail($response->json('data.id_pesanan'));
+        $this->assertSame($asal->id_pesanan, $garansi->id_pesanan_asal);
+        $garansi->update(['status' => Pesanan::STATUS_DITERIMA]);
+        $jasa = app(JasaTambahanService::class)->tambah($garansi, $this->oli->id_layanan, 'Pemeriksaan rem');
+        $this->assertEquals(0, $jasa->harga_jasa);
+        $this->assertEquals(0, $jasa->subtotal);
+        $this->actingAs($this->user)->getJson("/api/v1/pesanan/{$garansi->id_pesanan}/nota")
+            ->assertJsonPath('data.pesanan_asal.kode_pesanan', 'PMM-TEST-ASAL');
+        $this->actingAs($this->user)->getJson("/api/v1/pesanan/{$garansi->id_pesanan}")
+            ->assertJsonPath('data.pesanan_asal.kode_pesanan', 'PMM-TEST-ASAL');
+        $this->travel(15)->days();
+        $this->actingAs($this->user)->postJson("/api/v1/pesanan/{$asal->id_pesanan}/garansi", [
+            'keluhan' => 'Rem masih berbunyi', 'id_slot' => $this->slot->id_slot,
+        ])->assertUnprocessable()->assertJsonPath('data.kode', 'GARANSI_TIDAK_BERLAKU');
     }
 
     public function test_tiga_tidak_datang_memblokir_booking_sampai_dimaafkan(): void

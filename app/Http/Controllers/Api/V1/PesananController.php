@@ -53,6 +53,20 @@ class PesananController extends Controller
         );
     }
 
+    public function garansi(Request $request, int $id): JsonResponse
+    {
+        $asal = $this->temukanMilikPelanggan($request, $id);
+        $request->merge(['keluhan' => ValidasiNama::rapikan($request->input('keluhan'))]);
+        $data = $request->validate([
+            'keluhan' => ['required', 'string', 'min:10', 'max:2000', 'regex:'.ValidasiNama::POLA],
+            'id_slot' => ['required', 'integer', 'exists:tb_slot_jadwal,id_slot'],
+        ]);
+        $data['id_mobil'] = $asal->id_mobil;
+        $pesanan = $this->bookingService->buatPesanan($request->user()->pelanggan, $data, $asal);
+
+        return ApiResponse::success(new PesananDibuatResource($pesanan), 'Pesanan berhasil diajukan', 201);
+    }
+
     /**
      * GET /api/v1/pesanan: riwayat pesanan, terbaru dulu.
      */

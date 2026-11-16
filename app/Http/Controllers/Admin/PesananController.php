@@ -47,7 +47,7 @@ class PesananController extends Controller
             abort(422, 'Status tidak dikenali.');
         }
 
-        $pesanan = Pesanan::with(['pelanggan', 'mobil', 'slot'])
+        $pesanan = Pesanan::with(['pelanggan', 'mobil', 'slot', 'pesananAsal'])
             ->when($status, fn ($q) => $q->where('status', $status))
             ->when($pencarian, fn ($q) => $q->cari($pencarian))
             // "Lewat Deadline": hanya pesanan non-terminal yang targetnya sudah lewat.
@@ -101,9 +101,12 @@ class PesananController extends Controller
     }
 
     /** Form pesanan baru atas nama pelanggan terdaftar (telepon / walk-in). */
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('pesanan.create', $this->dataForm());
+        $asalGaransi = $request->filled('garansi') ? Pesanan::findOrFail($request->integer('garansi')) : null;
+        abort_if($asalGaransi !== null && ! $asalGaransi->dapatAjukanGaransi(), 422, 'Garansi tidak berlaku.');
+
+        return view('pesanan.create', [...$this->dataForm($asalGaransi), 'asalGaransi' => $asalGaransi]);
     }
 
     public function store(Request $request): JsonResponse
@@ -113,16 +116,23 @@ class PesananController extends Controller
         $data = $request->validate(
             [
                 'id_pelanggan' => ['required', 'integer', 'min:1', Rule::exists('tb_pelanggan', 'id_pelanggan')],
+                'id_pesanan_asal' => ['nullable', 'integer', Rule::exists('tb_pesanan', 'id_pesanan')],
                 ...$this->aturanRincian(),
             ],
             $this->pesanValidasi(),
         );
 
-        $pesanan = $this->bookingService->buatPesananAdmin(
-            Pelanggan::findOrFail($data['id_pelanggan']),
-            $data,
-            $request->user()->id_user,
-        );
+        $asal = isset($data['id_pesanan_asal']) ? Pesanan::findOrFail($data['id_pesanan_asal']) : null;
+        if ($asal !== null) {
+            $request->validate(['id_slot' => ['required', 'integer', Rule::exists('tb_slot_jadwal', 'id_slot')]]);
+            $pesanan = $this->bookingService->buatPesanan(Pelanggan::findOrFail($data['id_pelanggan']), $data, $asal);
+        } else {
+            $pesanan = $this->bookingService->buatPesananAdmin(
+                Pelanggan::findOrFail($data['id_pelanggan']),
+                $data,
+                $request->user()->id_user,
+            );
+        }
 
         return response()->json([
             'status' => 'success',

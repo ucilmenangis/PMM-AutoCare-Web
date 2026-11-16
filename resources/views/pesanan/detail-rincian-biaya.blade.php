@@ -15,6 +15,9 @@
     <header class="section-header p-5 sm:p-6 border-b border-slate-100">
         <h2 id="judul-rincian-biaya" class="text-lg font-bold text-[#1F3864]">Rincian Biaya Servis</h2>
         <p class="text-xs text-slate-500 mt-0.5">Layanan dari booking dan hasil pemeriksaan bengkel</p>
+        @if ($pesanan->pesananAsal)
+            <p class="text-xs font-semibold">Garansi dari {{ $pesanan->pesananAsal->kode_pesanan }}</p>
+        @endif
     </header>
 
     <div class="p-5 sm:p-6 space-y-3">

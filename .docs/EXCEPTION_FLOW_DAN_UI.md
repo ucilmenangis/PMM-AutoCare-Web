@@ -22,6 +22,7 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Tiga kali tidak datang dalam 30 hari | Booking aplikasi diblokir 30 hari; Maafkan atau Buka Blokir menghapus hitungan tanpa menghapus riwayat | ditangani (`PesananBookingTest`) |
 | Mobil masih bermasalah | Alasan wajib, pesanan kembali dikerjakan dan jumlah servis ulang bertambah | ditangani (`PesananCrudTest`) |
 | Mobil belum diambil | Pengingat hari pertama dan kedua, biaya inap harian setelah tiga hari, berhenti saat mobil dinyatakan oke | ditangani (`PesananCrudTest`) |
+| Garansi lewat 14 hari atau pesanan asal tidak berlaku | Ditolak `GARANSI_TIDAK_BERLAKU`; jasa garansi gratis dan sparepart tetap ditagih | ditangani (`PesananBookingTest`) |
 | Koneksi putus atau server lambat di aplikasi | Batas waktu 15 detik, pesan Indonesia lewat `pesanError()`, isian form tidak hilang | ditangani |
 | Token habis | Error 401 membuat pengguna keluar otomatis (`jalankanDenganSesi`) | ditangani |
 | Pelanggan baru menekan Pesan Servis sebelum punya mobil | Tombol lanjut nonaktif, kartu kendaraan memberi jalan pintas "Tambah kendaraan" | ditangani (dilihat di emulator 31 Okt) |
@@ -129,6 +130,7 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Status tidak datang pelanggan | Pelanggan terus bertambah | Label dan aksi di tabel 15 per halaman | Pencarian dan pagination tetap dipakai |
 | Keputusan pemeriksaan | Dua tindakan per pesanan | Tombol dan isian alasan | Pilihan tetap dan singkat |
 | Biaya inap | Satu baris per pesanan | Label hari terlambat dan baris biaya | Nominal terlihat tanpa daftar tambahan |
+| Pengajuan garansi | Satu pesanan asal dan slot | Form pesanan dengan pelanggan tetap | Pilihan slot memakai alur yang sudah ada |
 | Pilih pelanggan (buat pesanan, web) | Ratusan, terus bertambah | Dropdown dengan kotak cari | Dicari dengan nama, no HP, atau plat, tanpa scroll |
 | Pilih sparepart (catat pemakaian, web) | Puluhan sampai ratusan | Dropdown dengan kotak cari, menampilkan harga dan stok | Pola sama dengan pilih pelanggan |
 | Master sparepart (web) | Puluhan sampai ratusan | Kotak cari dan 15 per halaman | Ringkasan stok tetap dihitung dari seluruh data |

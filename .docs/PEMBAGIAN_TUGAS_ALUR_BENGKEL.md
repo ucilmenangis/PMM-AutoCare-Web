@@ -221,10 +221,10 @@ Fitur saling bergantung, jadi kerjakan berurutan. Mobile bisa mulai setelah API 
 - Lewat 14 hari, atau keluhannya berbeda, pelanggan memakai booking biasa.
 
 **Tugas web (Alif)**
-- [ ] Kolom `id_pesanan_asal` di `tb_pesanan`. Validasi tanggal: maksimal 14 hari sejak pesanan asal Selesai.
-- [ ] Harga jasa di pesanan garansi otomatis Rp 0. Sparepart tetap pakai harga normal.
-- [ ] Label "Garansi dari PMM-..." di daftar, detail, dan nota.
-- [ ] API: `POST pesanan/{id}/garansi` (body `keluhan`, `id_slot`).
+- [x] Kolom `id_pesanan_asal` di `tb_pesanan`. Validasi tanggal: maksimal 14 hari sejak pesanan asal Selesai.
+- [x] Harga jasa di pesanan garansi otomatis Rp 0. Sparepart tetap pakai harga normal.
+- [x] Label "Garansi dari PMM-..." di daftar, detail, dan nota.
+- [x] API: `POST pesanan/{id}/garansi` (body `keluhan`, `id_slot`).
 
 **Tugas mobile (Ucil)**
 - [ ] Tombol Ajukan Garansi di detail pesanan Selesai, dengan sisa hari garansi.

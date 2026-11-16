@@ -37,6 +37,12 @@ class PesananDetailResource extends JsonResource
             'batas_ambil_at' => $this->batas_ambil_at?->copy()->utc()->toIso8601ZuluString(),
             'hari_inap' => $this->hari_inap,
             'denda_inap' => (float) $this->denda_inap,
+            'pesanan_asal' => $this->pesananAsal ? [
+                'id_pesanan' => $this->pesananAsal->id_pesanan,
+                'kode_pesanan' => $this->pesananAsal->kode_pesanan,
+            ] : null,
+            'garansi_sampai' => $this->garansiSampai()?->utc()->toIso8601ZuluString(),
+            'dapat_ajukan_garansi' => $this->dapatAjukanGaransi(),
             'batas_batal_at' => in_array($this->status, ['menunggu', 'diterima'], true)
                 ? $this->batasBatal()?->copy()->utc()->toIso8601ZuluString()
                 : null,

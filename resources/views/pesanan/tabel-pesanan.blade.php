@@ -65,6 +65,9 @@
                                     class="font-bold text-[#1F3864] hover:text-[#E5A919] transition-colors whitespace-nowrap max-md:text-base">
                                     {{ $p->kode_pesanan }}
                                 </a>
+                                @if ($p->pesananAsal)
+                                    <span class="text-xs">Garansi dari {{ $p->pesananAsal->kode_pesanan }}</span>
+                                @endif
                                 <span class="text-xs text-slate-500 whitespace-nowrap">
                                     {{ $p->waktu_pesan ? \App\Support\WaktuBisnis::tampil($p->waktu_pesan)->translatedFormat('d M Y, H:i') : '' }}
                                 </span>

@@ -26,8 +26,8 @@ class JasaTambahanService
                 'id_layanan' => $layanan->id_layanan,
                 'jumlah' => 1,
                 // Snapshot tarif agar perubahan master tidak mengubah tagihan berjalan.
-                'harga_jasa' => $layanan->harga_jasa,
-                'subtotal' => $layanan->harga_jasa,
+                'harga_jasa' => $pesanan->id_pesanan_asal === null ? $layanan->harga_jasa : 0,
+                'subtotal' => $pesanan->id_pesanan_asal === null ? $layanan->harga_jasa : 0,
                 'alasan' => $alasan,
                 'status_persetujuan' => DetailLayanan::PERSETUJUAN_MENUNGGU,
                 'jenis_persetujuan' => $jenis,

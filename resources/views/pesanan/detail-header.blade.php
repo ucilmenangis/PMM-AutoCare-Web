@@ -36,6 +36,9 @@
             @if ($pesanan->status === 'siap_dicek' && $pesanan->hari_inap > 0)
                 <p class="text-xs text-rose-700">Belum diambil, {{ $pesanan->hari_inap }} hari terlambat</p>
             @endif
+            @if ($pesanan->pesananAsal)
+                <p class="text-xs font-semibold">Garansi dari {{ $pesanan->pesananAsal->kode_pesanan }}</p>
+            @endif
 
             <p class="text-sm text-slate-500">
                 Diajukan
@@ -51,6 +54,9 @@
         <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
             @can('kelola-panel')
                 <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                    @if ($pesanan->dapatAjukanGaransi())
+                        <a href="{{ route('admin.pesanan.create', ['garansi' => $pesanan->id_pesanan]) }}" class="px-4 py-2 rounded-xl border font-semibold">Buat Garansi</a>
+                    @endif
                     @if ($pesanan->tidak_datang_at !== null && $pesanan->dimaafkan_at === null)
                         <button type="button" class="btn-maafkan px-4 py-2 rounded-xl border font-semibold"
                             data-url="{{ route('admin.pesanan.maafkan', $pesanan) }}" data-kode="{{ $pesanan->kode_pesanan }}">Maafkan</button>
