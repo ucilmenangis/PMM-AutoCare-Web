@@ -248,35 +248,89 @@ class PesananSeeder extends Seeder
         }
 
         foreach ([12, 6] as $hari) {
-            Pesanan::create([
-                'kode_pesanan' => $this->kodePesanan(today()->subDays($hari)->toDateString()),
-                'id_pelanggan' => $budi->id_pelanggan, 'id_mobil' => $mobilBudi->first()->id_mobil,
-                'keluhan' => 'Pemeriksaan kendaraan.', 'status' => Pesanan::STATUS_DIBATALKAN,
-                'kanal_pesan' => Pesanan::KANAL_MOBILE, 'waktu_pesan' => now()->subDays($hari),
-                'tidak_datang_at' => now()->subDays($hari),
+            $tanggal = today()->subDays($hari)->toDateString();
+            $tidakDatang = $this->buatPesanan(
+                $budi, $mobilBudi->first(), $tanggal, '08:30',
+                'Pemeriksaan kendaraan sebelum perjalanan.', [['Tune Up Mesin', 1]],
+                Pesanan::STATUS_DITERIMA, $admin,
+            );
+            $waktu = WaktuBisnis::gabung($tanggal, '10:30')->utc();
+            $tidakDatang->update(['status' => Pesanan::STATUS_DIBATALKAN, 'tidak_datang_at' => $waktu]);
+            $tidakDatang->slot->decrement('terisi');
+            $tidakDatang->riwayatStatus()->create([
+                'status' => Pesanan::STATUS_DIBATALKAN,
+                'jenis_peristiwa' => 'tidak_datang',
+                'keterangan' => 'Dibatalkan bengkel karena pelanggan tidak datang pada jadwal '.$tanggal.' pukul 08:30.',
+                'waktu' => $waktu,
             ]);
+            $this->kirimNotifikasi($tidakDatang, 'Pesanan Hangus', 'Pesanan dibatalkan karena Anda tidak datang. Silakan buat pesanan baru bila masih ingin servis.');
         }
-        $siap = Pesanan::create([
-            'kode_pesanan' => $this->kodePesanan(today()->subDays(5)->toDateString()),
-            'id_pelanggan' => $siti->id_pelanggan, 'id_mobil' => $mobilSiti->first()->id_mobil,
-            'keluhan' => 'Rem masih perlu diperiksa.', 'status' => Pesanan::STATUS_SIAP_DICEK,
-            'kanal_pesan' => Pesanan::KANAL_MOBILE, 'waktu_pesan' => now()->subDays(6),
-            'siap_dicek_at' => now()->subDays(5),
+
+        $agus = Pelanggan::whereHas('user', fn ($q) => $q->where('email', 'agus@example.com'))->firstOrFail();
+        $mobilAgus = Mobil::where('id_pelanggan', $agus->id_pelanggan)->orderBy('id_mobil')->get();
+        $mekanik = Mekanik::whereHas('keahlian', fn ($q) => $q->where('keahlian', 'mesin'))->value('id_mekanik');
+
+        $siap = $this->buatPesanan(
+            $agus, $mobilAgus[0], today()->subDays(6)->toDateString(), '13:30',
+            'Mesin bergetar saat putaran rendah.', [['Tune Up Mesin', 1]],
+            Pesanan::STATUS_DIKERJAKAN, $admin,
+        );
+        $mulai = $this->waktuMulaiKerja(today()->subDays(6)->toDateString(), '13:30');
+        Pengerjaan::create([
+            'id_pesanan' => $siap->id_pesanan, 'id_mekanik' => $mekanik,
+            'dicatat_oleh' => $admin->id_user, 'waktu_mulai' => $mulai,
+            'waktu_selesai' => now()->subDays(5),
         ]);
+        $siap->update(['status' => Pesanan::STATUS_SIAP_DICEK, 'datang_at' => $mulai, 'siap_dicek_at' => now()->subDays(5)]);
+        $this->tambahSparepart($siap, 'Filter Udara', 1);
+        $this->catatRiwayat($siap, Pesanan::STATUS_DITERIMA, $admin->id_user, 'Mobil tiba di bengkel.', $mulai->copy()->subMinute(), 'mobil_datang');
+        $this->catatRiwayat($siap, Pesanan::STATUS_SIAP_DICEK, $admin->id_user, 'Mobil siap dicoba pelanggan.', now()->subDays(5));
+        $this->kirimNotifikasi($siap, 'Mobil Siap Dicek', 'Mobil Anda siap dicoba di bengkel.');
         app(BiayaInapService::class)->perbarui($siap);
-        Pesanan::create([
-            'kode_pesanan' => $this->kodePesanan(today()->subDays(1)->toDateString()),
-            'id_pelanggan' => $siti->id_pelanggan, 'id_mobil' => $mobilSiti->first()->id_mobil,
-            'keluhan' => 'Suara mesin masih terdengar.', 'status' => Pesanan::STATUS_DIKERJAKAN,
-            'kanal_pesan' => Pesanan::KANAL_MOBILE, 'waktu_pesan' => now()->subDays(1),
-            'servis_ulang' => 1, 'datang_at' => now()->subDay(),
+
+        $ulang = $this->buatPesanan(
+            $agus, $mobilAgus[1], today()->subDays(3)->toDateString(), '08:30',
+            'Suara mesin terdengar saat berjalan.', [['Tune Up Mesin', 1]],
+            Pesanan::STATUS_DIKERJAKAN, $admin,
+        );
+        $mulai = $this->waktuMulaiKerja(today()->subDays(3)->toDateString(), '08:30');
+        Pengerjaan::create([
+            'id_pesanan' => $ulang->id_pesanan, 'id_mekanik' => $mekanik,
+            'dicatat_oleh' => $admin->id_user, 'waktu_mulai' => $mulai,
         ]);
-        Pesanan::create([
-            'kode_pesanan' => $this->kodePesanan(today()->toDateString()),
-            'id_pelanggan' => $budi->id_pelanggan, 'id_mobil' => $mobilBudi->first()->id_mobil,
-            'id_pesanan_asal' => $selesai->id_pesanan, 'keluhan' => 'Mesin masih bergetar.',
-            'status' => Pesanan::STATUS_MENUNGGU, 'kanal_pesan' => Pesanan::KANAL_MOBILE,
-            'waktu_pesan' => now(),
+        $ulang->update(['datang_at' => $mulai, 'servis_ulang' => 1]);
+        $this->catatRiwayat($ulang, Pesanan::STATUS_DITERIMA, $admin->id_user, 'Mobil tiba di bengkel.', $mulai->copy()->subMinute(), 'mobil_datang');
+        $this->catatRiwayat($ulang, Pesanan::STATUS_SIAP_DICEK, $admin->id_user, 'Mobil siap dicoba pelanggan.', $mulai->copy()->addHours(2));
+        $this->catatRiwayat($ulang, Pesanan::STATUS_DIKERJAKAN, $agus->id_user, 'Suara mesin masih terdengar saat berjalan.', $mulai->copy()->addHours(3), 'servis_ulang');
+        $this->kirimNotifikasi($ulang, 'Servis Ulang', 'Mobil kembali dikerjakan setelah pemeriksaan pelanggan.');
+
+        foreach ([[$mobilAgus[2], 3], [$mobilAgus[3], 8]] as [$mobil, $hari]) {
+            $tanggal = today()->subDays($hari)->toDateString();
+            $pesananSelesai = $this->buatPesanan(
+                $agus, $mobil, $tanggal, '10:30', 'Mesin bergetar saat putaran rendah.',
+                [['Tune Up Mesin', 1]], Pesanan::STATUS_SELESAI, $admin,
+            );
+            $mulai = $this->waktuMulaiKerja($tanggal, '10:30');
+            $pesananSelesai->update(['datang_at' => $mulai, 'siap_dicek_at' => $mulai->copy()->addHour()]);
+            Pengerjaan::create([
+                'id_pesanan' => $pesananSelesai->id_pesanan, 'id_mekanik' => $mekanik,
+                'dicatat_oleh' => $admin->id_user, 'waktu_mulai' => $mulai,
+                'waktu_selesai' => $mulai->copy()->addMinutes(self::LAMA_KERJA_MENIT),
+            ]);
+            $this->catatRiwayat($pesananSelesai, Pesanan::STATUS_DITERIMA, $admin->id_user, 'Mobil tiba di bengkel.', $mulai->copy()->subMinute(), 'mobil_datang');
+            $this->catatRiwayat($pesananSelesai, Pesanan::STATUS_SIAP_DICEK, $admin->id_user, 'Mobil siap dicoba pelanggan.', $mulai->copy()->addHour());
+        }
+
+        $garansi = $this->buatPesanan(
+            $agus, $mobilAgus[3], today()->addDay()->toDateString(), '13:30',
+            'Mesin masih bergetar saat putaran rendah.', [['Tune Up Mesin', 1]],
+            Pesanan::STATUS_DITERIMA, $admin,
+        );
+        $garansi->update(['id_pesanan_asal' => $pesananSelesai->id_pesanan, 'total_biaya' => 0]);
+        $garansi->detailLayanan()->update(['harga_jasa' => 0, 'subtotal' => 0]);
+        Pengerjaan::create([
+            'id_pesanan' => $garansi->id_pesanan, 'id_mekanik' => $mekanik,
+            'dicatat_oleh' => $admin->id_user, 'catatan' => 'Menunggu kedatangan pelanggan.',
         ]);
 
         // Tandai pesanan yang lewat deadline, sama seperti scheduler tiap menit.
@@ -404,10 +458,11 @@ class PesananSeeder extends Seeder
         return $prefix.str_pad((string) $urutan, 3, '0', STR_PAD_LEFT);
     }
 
-    private function catatRiwayat(Pesanan $pesanan, string $status, ?int $idUser, string $keterangan, Carbon $waktu): void
+    private function catatRiwayat(Pesanan $pesanan, string $status, ?int $idUser, string $keterangan, Carbon $waktu, string $jenis = 'status_changed'): void
     {
         $pesanan->riwayatStatus()->create([
             'status' => $status,
+            'jenis_peristiwa' => $jenis,
             'keterangan' => $keterangan,
             'diubah_oleh' => $idUser,
             'waktu' => $waktu,

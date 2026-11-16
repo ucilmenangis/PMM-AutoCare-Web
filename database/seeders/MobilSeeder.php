@@ -22,6 +22,12 @@ class MobilSeeder extends Seeder
                 ['N 8899 GH', 'Mitsubishi', 'Xpander', 2021],
                 ['N 2211 IJ', 'Suzuki', 'Ertiga', 2019],
             ],
+            'agus@example.com' => [
+                ['B 1717 AG', 'Mitsubishi', 'Xpander', 2019],
+                ['B 2828 AG', 'Toyota', 'Innova', 2020],
+                ['B 3939 AG', 'Daihatsu', 'Terios', 2021],
+                ['B 4949 AG', 'Suzuki', 'Ertiga', 2018],
+            ],
         ];
 
         foreach ($mobil as $email => $daftar) {

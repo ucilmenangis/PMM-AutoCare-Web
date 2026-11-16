@@ -57,6 +57,7 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | `budi@example.com` | Pelanggan, 2 mobil, keduanya punya pesanan aktif | Aplikasi |
 | `siti@example.com` | Pelanggan, pesanan sedang dikerjakan dengan 2 sparepart menunggu persetujuan | Aplikasi |
 | `rian@example.com` | Pelanggan, Xpander dan Ertiga diterima hari ini 08:30 tapi belum datang | Aplikasi |
+| `agus@example.com` | Pelanggan, empat mobil untuk contoh siap dicek, servis ulang, dan garansi | Aplikasi |
 | Akun baru saat demo | Pelanggan tanpa data, dibuat di langkah 1 | Aplikasi |
 
 ### Isi database demo setelah seed
@@ -72,6 +73,11 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | Hari ini +4 | Budi | Dibatalkan | Filter Dibatalkan |
 | Hari ini, 08:30 | Rian, N 8899 GH (Xpander), tim Joko | Diterima, belum datang | E4 Tidak Datang |
 | Hari ini, 08:30 | Rian, N 2211 IJ (Ertiga), tim Hendra | Diterima, belum datang | E5 Jadikan Walk-in |
+| `PMM-YYYYMMDD-NNN`, hari ini -12 dan -6 | Budi, N 1234 AB | Dibatalkan, tidak datang | Peringatan 2 kali tidak datang |
+| `PMM-YYYYMMDD-NNN`, hari ini -6 | Agus, B 1717 AG | Siap dicek sejak 5 hari lalu | Denda inap 2 hari dan nota |
+| `PMM-YYYYMMDD-NNN`, hari ini -3 | Agus, B 2828 AG | Dikerjakan, servis ulang 1 kali | Riwayat alasan pelanggan |
+| `PMM-YYYYMMDD-NNN`, hari ini -3 | Agus, B 3939 AG | Selesai, lunas | Ajukan garansi, mobil tanpa pesanan aktif |
+| `PMM-YYYYMMDD-NNN`, hari ini -8 dan +1 | Agus, B 4949 AG | Selesai, lalu diterima sebagai garansi | Hubungan pesanan asal dan jasa gratis |
 | Slot besok 10:30 | | Penuh | Booking ke slot penuh ditolak |
 | Slot lusa 13:30 | | Ditutup admin | Tidak muncul di aplikasi |
 | Layanan Pasang Kaca Film | | Nonaktif | Tampil di menu Layanan, tidak ditawarkan di aplikasi |

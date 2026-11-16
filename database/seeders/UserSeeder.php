@@ -47,6 +47,7 @@ class UserSeeder extends Seeder
             ['Budi Santoso', 'budi@example.com', '081234567890', 'Jl. Melati No. 12'],
             ['Siti Aminah', 'siti@example.com', '081298765432', 'Jl. Anggrek No. 3'],
             ['Rian Pratama', 'rian@example.com', '081377788899', 'Jl. Soekarno Hatta No. 88'],
+            ['Agus Setiawan', 'agus@example.com', '081388899900', 'Jl. Mawar No. 17'],
         ];
 
         foreach ($pelanggan as [$nama, $email, $noHp, $alamat]) {

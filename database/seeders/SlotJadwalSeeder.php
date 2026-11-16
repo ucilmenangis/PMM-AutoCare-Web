@@ -37,6 +37,19 @@ class SlotJadwalSeeder extends Seeder
             }
         }
 
+        foreach ([3, 5, 6, 8, 12] as $hari) {
+            foreach ($jamKerja as [$mulai, $selesai]) {
+                SlotJadwal::create([
+                    'tanggal' => today()->subDays($hari)->toDateString(),
+                    'jam_mulai' => $mulai,
+                    'jam_selesai' => $selesai,
+                    'kapasitas' => 3,
+                    'terisi' => 0,
+                    'status' => SlotJadwal::STATUS_DIBUKA,
+                ]);
+            }
+        }
+
         // Contoh slot yang sudah penuh.
         SlotJadwal::whereDate('tanggal', today()->addDays(1))
             ->where('jam_mulai', '10:30')
