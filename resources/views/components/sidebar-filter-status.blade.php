@@ -7,12 +7,12 @@
     $jumlahPerStatus ??= \App\Models\Pesanan::jumlahPerStatus();
     // Urutan mengikuti alur bisnis: menunggu → diterima → dikerjakan → selesai.
     $status = [
-        'menunggu' => ['label' => 'Menunggu Antrean', 'warna' => 'bg-amber-500'],
-        'diterima' => ['label' => 'Diterima', 'warna' => 'bg-blue-500'],
-        'dikerjakan' => ['label' => 'Dikerjakan', 'warna' => 'bg-indigo-500'],
-        'selesai' => ['label' => 'Selesai', 'warna' => 'bg-emerald-500'],
-        'ditolak' => ['label' => 'Ditolak', 'warna' => 'bg-rose-500'],
-        'dibatalkan' => ['label' => 'Dibatalkan', 'warna' => 'bg-slate-400'],
+        'menunggu' => ['label' => 'Menunggu Antrean', 'warna' => \App\Support\StatusWarna::titik('menunggu')],
+        'diterima' => ['label' => 'Diterima', 'warna' => \App\Support\StatusWarna::titik('diterima')],
+        'dikerjakan' => ['label' => 'Dikerjakan', 'warna' => \App\Support\StatusWarna::titik('dikerjakan')],
+        'selesai' => ['label' => 'Selesai', 'warna' => \App\Support\StatusWarna::titik('selesai')],
+        'ditolak' => ['label' => 'Ditolak', 'warna' => \App\Support\StatusWarna::titik('ditolak')],
+        'dibatalkan' => ['label' => 'Dibatalkan', 'warna' => \App\Support\StatusWarna::titik('dibatalkan')],
     ];
 @endphp
 

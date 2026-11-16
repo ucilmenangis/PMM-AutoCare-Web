@@ -99,10 +99,10 @@
                                 </a>
                             </h3>
                             <span
-                                class="badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200"
-                                data-status-pesanan="menunggu">
-                                <span class="w-1.5 h-1.5 rounded-full bg-[#E5A919]"></span>
-                                Menunggu
+                                class="badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border {{ \App\Support\StatusWarna::badge($pesanan->status) }}"
+                                data-status-pesanan="{{ $pesanan->status }}">
+                                <span class="w-1.5 h-1.5 rounded-full {{ \App\Support\StatusWarna::titik($pesanan->status) }}"></span>
+                                {{ \App\Support\StatusWarna::label($pesanan->status) }}
                             </span>
                         </div>
                         <p class="text-xs text-slate-400 font-medium">

@@ -10,7 +10,11 @@
 
     @include('dashboard.page-header')
 
+    @include('dashboard.perlu-tindakan')
+
     @include('dashboard.ringkasan')
+
+    @include('dashboard.grafik')
 
     @include('dashboard.jadwal-booking')
 
