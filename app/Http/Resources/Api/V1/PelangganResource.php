@@ -19,6 +19,8 @@ class PelangganResource extends JsonResource
             'email' => $this->user?->email,
             'no_hp' => $this->no_hp,
             'alamat' => $this->alamat,
+            'tidak_datang_30_hari' => $this->tidakDatang30Hari(),
+            'diblokir_sampai' => $this->diblokirSampai()?->utc()->toIso8601ZuluString(),
         ];
     }
 }

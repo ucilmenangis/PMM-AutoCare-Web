@@ -17,6 +17,17 @@ class PesananKedatanganController extends Controller
 {
     public function __construct(private PesananService $pesananService) {}
 
+    public function maafkan(Pesanan $pesanan): JsonResponse
+    {
+        if ($pesanan->tidak_datang_at === null || $pesanan->dimaafkan_at !== null) {
+            return $this->tolakAksi('Pesanan tidak dapat dimaafkan.');
+        }
+
+        $pesanan->forceFill(['dimaafkan_at' => now()])->save();
+
+        return response()->json(['status' => 'success', 'message' => 'Ketidakhadiran dimaafkan.']);
+    }
+
     public function datang(Request $request, Pesanan $pesanan): JsonResponse
     {
         if (! $this->pesananService->tandaiDatang($pesanan, $request->user()->id_user)) {

@@ -22,6 +22,15 @@ class PelangganController extends Controller
 {
     private const PER_HALAMAN = 15;
 
+    public function bukaBlokir(Pelanggan $pelanggan): JsonResponse
+    {
+        $pelanggan->pesanan()->whereNotNull('tidak_datang_at')->whereNull('dimaafkan_at')
+            ->where('tidak_datang_at', '>=', now()->subDays(60))
+            ->update(['dimaafkan_at' => now()]);
+
+        return response()->json(['status' => 'success', 'message' => 'Blokir booking dibuka.']);
+    }
+
     public function index(Request $request): View
     {
         $pencarian = mb_substr(trim((string) $request->query('q')), 0, 100);

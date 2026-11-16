@@ -47,6 +47,10 @@
         <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
             @can('kelola-panel')
                 <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                    @if ($pesanan->tidak_datang_at !== null && $pesanan->dimaafkan_at === null)
+                        <button type="button" class="btn-maafkan px-4 py-2 rounded-xl border font-semibold"
+                            data-url="{{ route('admin.pesanan.maafkan', $pesanan) }}" data-kode="{{ $pesanan->kode_pesanan }}">Maafkan</button>
+                    @endif
                     @if ($pesanan->dapatDiubah())
                         <a href="{{ route('admin.pesanan.edit', $pesanan) }}"
                             class="inline-flex items-center justify-center gap-2 h-10 px-4 bg-white hover:bg-slate-100 text-[#1F3864] border border-slate-300 font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm">

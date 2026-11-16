@@ -94,6 +94,11 @@
                                     <span class="font-bold text-[#1F3864]">{{ $p->nama }}</span>
                                     <span class="text-xs text-slate-500">{{ $p->user?->email }}</span>
                                     <span class="text-xs text-slate-500 font-mono whitespace-nowrap">{{ $p->no_hp }}</span>
+                                    @if ($batasBlokir = $p->diblokirSampai())
+                                        <span class="text-xs text-rose-700">Diblokir sampai {{ $batasBlokir->format('d M Y') }}</span>
+                                    @elseif ($p->tidakDatang30Hari() >= 2)
+                                        <span class="text-xs text-amber-700">{{ $p->tidakDatang30Hari() }}x tidak datang</span>
+                                    @endif
                                 </div>
                             </td>
 
@@ -124,6 +129,10 @@
                                     <span
                                         class="hidden max-md:inline text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0">Aksi</span>
                                     <div class="inline-flex items-center gap-2">
+                                        @if ($p->diblokirSampai())
+                                            <button type="button" class="btn-buka-blokir rounded-xl border px-3 py-1.5 text-xs font-semibold"
+                                                data-url="{{ route('admin.pelanggan.buka-blokir', $p) }}" data-kode="{{ $p->nama }}">Buka Blokir</button>
+                                        @endif
                                         <button type="button"
                                             class="btn-edit-pelanggan inline-flex items-center rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-[#1F3864] hover:text-white transition-all cursor-pointer whitespace-nowrap"
                                             data-url="{{ route('admin.pelanggan.update', $p) }}"

@@ -27,6 +27,14 @@ class BookingService
     public function buatPesanan(Pelanggan $pelanggan, array $data): Pesanan
     {
         return DB::transaction(function () use ($pelanggan, $data) {
+            $pelanggan = Pelanggan::whereKey($pelanggan->id_pelanggan)->lockForUpdate()->firstOrFail();
+            if ($batas = $pelanggan->diblokirSampai()) {
+                throw new ApiException('Booking diblokir sementara.', 'BOOKING_DIBLOKIR', 422, [
+                    'kode' => 'BOOKING_DIBLOKIR',
+                    'diblokir_sampai' => $batas->utc()->toIso8601ZuluString(),
+                ]);
+            }
+
             // Kunci baris slot agar dua permintaan bersamaan tidak sama-sama lolos gate.
             $slot = SlotJadwal::whereKey($data['id_slot'])->lockForUpdate()->first();
 

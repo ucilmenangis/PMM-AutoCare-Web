@@ -47,6 +47,7 @@ Error menyertakan kode stabil pada `data.kode`:
 | `MOBIL_TIDAK_TERSEDIA` | 422 |
 | `PESANAN_TIDAK_DAPAT_DIBATALKAN` | 422 |
 | `BATAS_BATAL_LEWAT` | 422 |
+| `BOOKING_DIBLOKIR` | 422 (+ `data.diblokir_sampai`) |
 | `PEMBAYARAN_LUNAS` | 409 |
 | `RATE_LIMIT` | 429 |
 
@@ -111,6 +112,7 @@ Aplikasi mobile hanya untuk pelanggan. Token pelanggan berlaku 30 hari.
 | PATCH | `/api/v1/notifikasi/{id}/baca` | Tandai dibaca (idempoten) |
 
 Detail pesanan menyertakan `datang_at`, `tidak_datang_at`, dan `batas_batal_at` dalam UTC. Pembatalan setelah batas mengirim `BATAS_BATAL_LEWAT` dan `batas_batal_at`.
+Profil menambahkan `tidak_datang_30_hari` dan `diblokir_sampai`.
 
 Semua field datetime yang merepresentasikan instant (`waktu`, `waktu_kirim`,
 `waktu_pesan`, `status_terakhir_diubah`, `waktu_mulai`, `waktu_selesai`) memakai

@@ -146,11 +146,12 @@ Fitur saling bergantung, jadi kerjakan berurutan. Mobile bisa mulai setelah API 
 - **3 kali tidak datang dalam 30 hari** membuat pelanggan tidak bisa booking dari aplikasi selama **30 hari**.
 - Yang dihitung hanya pesanan yang hangus tanpa kabar. Pembatalan sendiri, Walk-in, dan "Maafkan" dari admin tidak dihitung.
 - Admin bisa menekan **Maafkan** di pesanan tidak datang (misalnya pelanggan menelepon dengan alasan), dan **Buka Blokir** di menu Pelanggan.
+- Buka Blokir memaafkan semua tidak datang yang belum dimaafkan dalam 60 hari terakhir, sehingga blokir dan hitungannya terhapus tanpa menghapus riwayat.
 
 **Tugas web (Alif)**
-- [ ] Kolom `tidak_datang_at` dan `dimaafkan_at` di `tb_pesanan`.
-- [ ] Booking dari API ditolak dengan kode `BOOKING_DIBLOKIR` (422), berikut tanggal blokir berakhir.
-- [ ] Label "2× tidak datang" atau "Diblokir sampai [tanggal]" di menu Pelanggan, plus tombol Maafkan dan Buka Blokir.
+- [x] Kolom `tidak_datang_at` dan `dimaafkan_at` di `tb_pesanan`.
+- [x] Booking dari API ditolak dengan kode `BOOKING_DIBLOKIR` (422), berikut tanggal blokir berakhir.
+- [x] Label "2× tidak datang" atau "Diblokir sampai [tanggal]" di menu Pelanggan, plus tombol Maafkan dan Buka Blokir.
 
 **Tugas mobile (Ucil)**
 - [ ] Form Pesan Servis menampilkan pesan blokir beserta tanggal berakhirnya.

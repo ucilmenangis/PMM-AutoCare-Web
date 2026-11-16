@@ -84,6 +84,32 @@ class PesananBookingTest extends TestCase
         ];
     }
 
+    public function test_tiga_tidak_datang_memblokir_booking_sampai_dimaafkan(): void
+    {
+        $pesanan = [];
+        foreach ([10, 5, 1] as $hari) {
+            $pesanan[] = Pesanan::create([
+                'kode_pesanan' => 'PMM-TEST-'.$hari,
+                'id_pelanggan' => $this->pelanggan->id_pelanggan,
+                'id_mobil' => $this->mobil->id_mobil,
+                'keluhan' => 'Mesin berbunyi',
+                'status' => Pesanan::STATUS_DIBATALKAN,
+                'kanal_pesan' => Pesanan::KANAL_MOBILE,
+                'total_biaya' => 0,
+                'waktu_pesan' => now()->subDays($hari),
+                'tidak_datang_at' => now()->subDays($hari),
+            ]);
+        }
+
+        $this->actingAs($this->user)->postJson('/api/v1/pesanan', $this->payload())
+            ->assertUnprocessable()->assertJsonPath('data.kode', 'BOOKING_DIBLOKIR');
+
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->patchJson(route('admin.pesanan.maafkan', $pesanan[0]))->assertOk();
+
+        $this->actingAs($this->user)->postJson('/api/v1/pesanan', $this->payload())->assertCreated();
+    }
+
     public function test_pelanggan_dapat_mengajukan_pesanan(): void
     {
         $response = $this->actingAs($this->user)

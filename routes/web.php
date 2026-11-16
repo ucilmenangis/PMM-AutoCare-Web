@@ -70,6 +70,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::delete('/pelanggan/{pelanggan}', [PelangganController::class, 'destroy'])
                 ->whereNumber('pelanggan')
                 ->name('pelanggan.destroy');
+            Route::patch('/pelanggan/{pelanggan}/buka-blokir', [PelangganController::class, 'bukaBlokir'])->name('pelanggan.buka-blokir');
 
             Route::get('/pesanan/buat', [PesananController::class, 'create'])->name('pesanan.create');
             Route::post('/pesanan', [PesananController::class, 'store'])->name('pesanan.store');
@@ -92,6 +93,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::delete('/pesanan/{pesanan}/pembayaran', [PembayaranController::class, 'destroy'])->name('pesanan.pembayaran.destroy');
             Route::patch('/pesanan/{pesanan}/datang', [PesananKedatanganController::class, 'datang'])->name('pesanan.datang');
             Route::patch('/pesanan/{pesanan}/tidak-datang', [PesananKedatanganController::class, 'tidakDatang'])->name('pesanan.tidak-datang');
+            Route::patch('/pesanan/{pesanan}/maafkan', [PesananKedatanganController::class, 'maafkan'])->name('pesanan.maafkan');
             Route::patch('/pesanan/{pesanan}/walk-in', [PesananKedatanganController::class, 'walkIn'])->name('pesanan.walk-in');
             Route::post('/pesanan/{pesanan}/mekanik', [PenugasanMekanikController::class, 'store'])->name('pesanan.mekanik.store');
             Route::delete('/pesanan/{pesanan}/mekanik/{pengerjaan}', [PenugasanMekanikController::class, 'destroy'])->name('pesanan.mekanik.destroy');

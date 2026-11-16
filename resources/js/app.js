@@ -1064,6 +1064,21 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    document.querySelectorAll('.btn-maafkan, .btn-buka-blokir').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const buka = this.classList.contains('btn-buka-blokir');
+            kirimAksiPesanan(this, {
+                pesan: (kode) => buka ? `Buka blokir ${kode}?` : `Maafkan ketidakhadiran ${kode}?`,
+                judulKonfirmasi: buka ? 'Buka Blokir?' : 'Maafkan?',
+                teksKonfirmasi: 'Ya, Lanjutkan',
+                pesanSukses: buka ? 'Blokir dibuka.' : 'Ketidakhadiran dimaafkan.',
+                judulSukses: 'Berhasil',
+                pesanGagal: 'Tindakan gagal.',
+                logGalat: 'Tindakan gagal:',
+            });
+        });
+    });
+
     // Pelanggan tidak datang setelah toleransi: pesanan dibatalkan, kuota kembali.
     document.querySelectorAll('.btn-tidak-datang').forEach(btn => {
         btn.addEventListener('click', function () {

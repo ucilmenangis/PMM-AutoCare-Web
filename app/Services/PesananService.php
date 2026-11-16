@@ -163,6 +163,15 @@ class PesananService
                 'dibaca' => false,
             ]);
 
+            if ($segar->pelanggan->diblokirSampai() !== null) {
+                $segar->notifikasi()->create([
+                    'judul' => 'Booking Diblokir',
+                    'pesan' => 'Booking diblokir sementara karena tidak datang.',
+                    'waktu_kirim' => now(),
+                    'dibaca' => false,
+                ]);
+            }
+
             return true;
         });
     }
