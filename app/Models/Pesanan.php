@@ -32,6 +32,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'tidak_datang_at',
     'siap_dicek_at',
     'servis_ulang',
+    'batas_ambil_at',
+    'hari_inap',
+    'denda_inap',
     'overdue_detected_at',
 ])]
 class Pesanan extends Model
@@ -138,6 +141,9 @@ class Pesanan extends Model
             'tidak_datang_at' => 'datetime',
             'siap_dicek_at' => 'datetime',
             'servis_ulang' => 'integer',
+            'batas_ambil_at' => 'datetime',
+            'hari_inap' => 'integer',
+            'denda_inap' => 'decimal:2',
         ];
     }
 

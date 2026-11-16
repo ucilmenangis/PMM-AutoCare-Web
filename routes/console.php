@@ -20,6 +20,7 @@ Schedule::command('deadline:pantau')->everyMinute()->withoutOverlapping();
  */
 Schedule::command('pesanan:kedaluwarsa')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('pesanan:kedatangan')->everyFifteenMinutes()->withoutOverlapping();
+Schedule::command('pesanan:biaya-inap')->daily()->withoutOverlapping();
 
 /*
  * Estimasi awal (24 jam) dan tambahan saat dikerjakan (2 jam): pengingat sekali,

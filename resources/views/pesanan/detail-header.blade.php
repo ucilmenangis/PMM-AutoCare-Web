@@ -33,6 +33,9 @@
                     {{ $pesanan->status === 'siap_dicek' ? 'Siap Dicek' : ucfirst($pesanan->status) }}
                 </span>
             </div>
+            @if ($pesanan->status === 'siap_dicek' && $pesanan->hari_inap > 0)
+                <p class="text-xs text-rose-700">Belum diambil, {{ $pesanan->hari_inap }} hari terlambat</p>
+            @endif
 
             <p class="text-sm text-slate-500">
                 Diajukan

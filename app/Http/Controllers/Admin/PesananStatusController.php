@@ -315,7 +315,11 @@ class PesananStatusController extends Controller
         }
 
         DB::transaction(function () use ($request, $pesanan) {
-            $pesanan->update(['status' => Pesanan::STATUS_SIAP_DICEK, 'siap_dicek_at' => now()]);
+            $pesanan->update([
+                'status' => Pesanan::STATUS_SIAP_DICEK,
+                'siap_dicek_at' => now(),
+                'batas_ambil_at' => now()->addDays((int) config('app.batas_ambil_hari')),
+            ]);
 
             $pesanan->pengerjaan()
                 ->whereNull('waktu_selesai')

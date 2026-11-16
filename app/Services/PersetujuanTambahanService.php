@@ -212,7 +212,8 @@ class PersetujuanTambahanService
     public function hitungUlangTotal(Pesanan $pesanan): void
     {
         $total = (float) $pesanan->detailLayanan()->disetujui()->sum('subtotal')
-            + (float) $pesanan->detailSparepart()->disetujui()->sum('subtotal');
+            + (float) $pesanan->detailSparepart()->disetujui()->sum('subtotal')
+            + (float) $pesanan->denda_inap;
 
         $pesanan->update(['total_biaya' => $total]);
     }

@@ -199,9 +199,9 @@ Fitur saling bergantung, jadi kerjakan berurutan. Mobile bisa mulai setelah API 
 - Aturan denda ini harus terlihat pelanggan **sebelum** booking, yaitu di layar konfirmasi.
 
 **Tugas web (Alif)**
-- [ ] Kolom `denda_inap` di `tb_pesanan`. Scheduler harian menghitungnya, dan `total_biaya` ikut naik.
-- [ ] Label "Belum diambil, 2 hari terlambat" di daftar dan detail pesanan.
-- [ ] Nota dan API mengirim `denda_inap` dan `batas_ambil_at`.
+- [x] Kolom `denda_inap` di `tb_pesanan`. Scheduler harian menghitungnya, dan `total_biaya` ikut naik.
+- [x] Label "Belum diambil, 2 hari terlambat" di daftar dan detail pesanan.
+- [x] Nota dan API mengirim `denda_inap` dan `batas_ambil_at`.
 
 **Tugas mobile (Ucil)**
 - [ ] Kartu Siap Dicek menampilkan batas ambil dan denda yang sudah berjalan.

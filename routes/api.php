@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\NotifikasiController;
 use App\Http\Controllers\Api\V1\PesananController;
 use App\Http\Controllers\Api\V1\ProfilController;
 use App\Http\Controllers\Api\V1\SlotController;
+use App\Http\Responses\ApiResponse;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -28,6 +29,13 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
         Route::post('auth/register', [AuthController::class, 'register']);
         Route::post('auth/login', [AuthController::class, 'login']);
     });
+
+    Route::get('aturan', fn () => ApiResponse::success([
+        'batas_batal_menit' => config('app.batas_batal_menit'),
+        'batas_ambil_hari' => config('app.batas_ambil_hari'),
+        'denda_inap_per_hari' => config('app.denda_inap_per_hari'),
+        'garansi_hari' => config('app.garansi_hari'),
+    ], 'Aturan bengkel'));
 
     Route::get('layanan', [LayananController::class, 'index']);
     Route::get('layanan/{id}', [LayananController::class, 'show'])->whereNumber('id');

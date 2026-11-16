@@ -68,6 +68,8 @@ class NotaController extends Controller
             'detail_sparepart' => DetailSparepartResource::collection($pesanan->detailSparepart),
             'subtotal_jasa' => $subtotalJasa,
             'subtotal_sparepart' => $subtotalSparepart,
+            'hari_inap' => $pesanan->hari_inap,
+            'denda_inap' => (float) $pesanan->denda_inap,
             'total_biaya' => (float) $pesanan->total_biaya,
             'pembayaran' => $pesanan->pembayaran ? new PembayaranResource($pesanan->pembayaran) : null,
         ], 'Nota pesanan');

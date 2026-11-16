@@ -81,6 +81,7 @@ Aplikasi mobile hanya untuk pelanggan. Token pelanggan berlaku 30 hari.
 |---|---|---|
 | POST | `/api/v1/auth/register` | Daftar akun + profil pelanggan, langsung dapat token |
 | POST | `/api/v1/auth/login` | Login pelanggan; akun admin dan pemilik ditolak `403` "Akun ini hanya untuk panel web." |
+| GET | `/api/v1/aturan` | Batas pembatalan, batas ambil, denda harian, dan masa garansi |
 | GET | `/api/v1/layanan` | Daftar layanan & tarif |
 | GET | `/api/v1/layanan/{id}` | Detail satu layanan |
 | GET | `/api/v1/slot/tanggal-tersedia` | Tanggal yang masih punya slot (opsional `?dari=&sampai=`) |
@@ -117,6 +118,7 @@ Aplikasi mobile hanya untuk pelanggan. Token pelanggan berlaku 30 hari.
 Detail pesanan menyertakan `datang_at`, `tidak_datang_at`, dan `batas_batal_at` dalam UTC. Pembatalan setelah batas mengirim `BATAS_BATAL_LEWAT` dan `batas_batal_at`.
 Profil menambahkan `tidak_datang_30_hari` dan `diblokir_sampai`.
 Detail pesanan menyertakan `siap_dicek_at` dan `servis_ulang`.
+Detail mengirim `batas_ambil_at`, `hari_inap`, dan `denda_inap`; nota mengirim `hari_inap` dan `denda_inap`.
 
 Semua field datetime yang merepresentasikan instant (`waktu`, `waktu_kirim`,
 `waktu_pesan`, `status_terakhir_diubah`, `waktu_mulai`, `waktu_selesai`) memakai

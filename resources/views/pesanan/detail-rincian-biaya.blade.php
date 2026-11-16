@@ -144,6 +144,10 @@
         @endif
     </div>
 
+    @if ($pesanan->hari_inap > 0)
+        <div class="px-5 py-3 flex justify-between"><span>Biaya inap {{ $pesanan->hari_inap }} hari</span><strong>Rp {{ number_format((float) $pesanan->denda_inap, 0, ',', '.') }}</strong></div>
+    @endif
+
     {{-- Total akhir, dibaca dari kolom pesanan, tidak dihitung ulang --}}
     <div class="px-5 sm:px-6 py-5 bg-[#1F3864]/5 border-t border-[#1F3864]/10 flex flex-wrap items-center justify-between gap-3">
         <div>

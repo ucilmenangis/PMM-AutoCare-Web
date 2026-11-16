@@ -155,6 +155,9 @@
                                     <span class="w-1.5 h-1.5 rounded-full {{ $badge[1] }}"></span>
                                     {{ $p->status === 'siap_dicek' ? 'Siap Dicek' : ucfirst($p->status) }}
                                 </span>
+                                @if ($p->status === 'siap_dicek' && $p->hari_inap > 0)
+                                    <p class="text-xs text-rose-700">Belum diambil, {{ $p->hari_inap }} hari terlambat</p>
+                                @endif
                                 @if ($p->status === 'ditolak' && $p->alasan_tolak)
                                     <p class="text-[11px] text-slate-500 mt-1 max-w-48 leading-snug"
                                         title="{{ $p->alasan_tolak }}">

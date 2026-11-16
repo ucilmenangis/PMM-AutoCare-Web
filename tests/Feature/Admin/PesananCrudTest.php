@@ -154,6 +154,43 @@ class PesananCrudTest extends TestCase
             ->assertOk()->assertJsonPath('data.status', 'selesai');
     }
 
+    public function test_lima_hari_siap_dicek_dikenakan_dua_hari_biaya_inap(): void
+    {
+        [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 3030 ZZ');
+        $pesanan = $this->pesanan($pelanggan, $mobil, status: Pesanan::STATUS_SIAP_DICEK);
+        $pesanan->update(['siap_dicek_at' => now()->subDays(5)]);
+
+        $this->artisan('pesanan:biaya-inap')->assertSuccessful();
+        $this->artisan('pesanan:biaya-inap')->assertSuccessful();
+        $this->assertSame(2, $pesanan->fresh()->hari_inap);
+        $this->assertEquals(100000, $pesanan->fresh()->denda_inap);
+        $this->assertEquals(100000, $pesanan->fresh()->total_biaya);
+        $this->actingAs($pelanggan->user)->getJson("/api/v1/pesanan/{$pesanan->id_pesanan}/nota")
+            ->assertOk()->assertJsonPath('data.hari_inap', 2)->assertJsonPath('data.denda_inap', 100000);
+    }
+
+    public function test_pengingat_ambil_dan_denda_berhenti_setelah_mobil_oke(): void
+    {
+        [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 4040 ZZ');
+        $pesanan = $this->pesanan($pelanggan, $mobil, status: Pesanan::STATUS_SIAP_DICEK);
+        $pesanan->update(['siap_dicek_at' => now()]);
+
+        $this->travel(1)->days();
+        $this->artisan('pesanan:biaya-inap')->assertSuccessful();
+        $this->artisan('pesanan:biaya-inap')->assertSuccessful();
+        $this->assertSame(1, $pesanan->notifikasi()->where('judul', 'Pengingat Ambil Mobil')->count());
+        $this->travel(1)->days();
+        $this->artisan('pesanan:biaya-inap')->assertSuccessful();
+        $this->assertSame(2, $pesanan->notifikasi()->where('judul', 'Pengingat Ambil Mobil')->count());
+        $this->travel(3)->days();
+        $this->actingAs($pelanggan->user)->postJson("/api/v1/pesanan/{$pesanan->id_pesanan}/cek-oke")->assertOk();
+        $this->assertSame(2, $pesanan->fresh()->hari_inap);
+        $this->assertSame(1, $pesanan->notifikasi()->where('judul', 'Biaya Inap Berjalan')->count());
+        $this->travel(3)->days();
+        $this->artisan('pesanan:biaya-inap')->assertSuccessful();
+        $this->assertSame(2, $pesanan->fresh()->hari_inap);
+    }
+
     /** Sidebar filter status di halaman detail dan buat pesanan menghitung pesanan sebenarnya, bukan 0. */
     public function test_sidebar_detail_dan_buat_pesanan_menampilkan_jumlah_per_status(): void
     {

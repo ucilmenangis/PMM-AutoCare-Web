@@ -18,6 +18,8 @@ class PemeriksaanService
                     'status_saat_ini' => $segar->status,
                 ]);
             }
+            app(BiayaInapService::class)->perbarui($segar);
+            $segar->refresh();
 
             $bermasalah = $alasan !== null;
             $segar->update([

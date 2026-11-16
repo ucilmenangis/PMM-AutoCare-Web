@@ -99,6 +99,9 @@ return [
      */
     'toleransi_telat_menit' => (int) env('TOLERANSI_TELAT_MENIT', 15),
     'batas_batal_menit' => (int) env('BATAS_BATAL_MENIT', 120),
+    'batas_ambil_hari' => 3,
+    'denda_inap_per_hari' => (int) env('DENDA_INAP_PER_HARI', 50000),
+    'garansi_hari' => 14,
 
     /*
      | Template slot harian untuk jadwal otomatis (command slot:buat-otomatis).
