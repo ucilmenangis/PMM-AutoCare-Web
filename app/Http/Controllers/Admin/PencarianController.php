@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pesanan;
+use App\Support\StatusWarna;
 use App\Support\WaktuBisnis;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,7 +37,8 @@ class PencarianController extends Controller
                 'pelanggan' => $pesanan->pelanggan?->nama ?? '—',
                 'plat' => $pesanan->kendaraan()?->plat_nomor ?? '—',
                 'status' => $pesanan->status,
-                'label_status' => $this->labelStatus($pesanan->status),
+                'label_status' => StatusWarna::label($pesanan->status),
+                'chip' => StatusWarna::badge($pesanan->status),
                 'waktu' => $pesanan->waktu_pesan
                     ? WaktuBisnis::tampil($pesanan->waktu_pesan)->translatedFormat('d M Y, H:i')
                     : null,
@@ -44,19 +46,5 @@ class PencarianController extends Controller
             ]);
 
         return response()->json(['status' => 'success', 'hasil' => $hasil]);
-    }
-
-    private function labelStatus(string $status): string
-    {
-        return match ($status) {
-            Pesanan::STATUS_MENUNGGU => 'Menunggu',
-            Pesanan::STATUS_DITERIMA => 'Diterima',
-            Pesanan::STATUS_DIKERJAKAN => 'Dikerjakan',
-            Pesanan::STATUS_SIAP_DICEK => 'Siap Dicek',
-            Pesanan::STATUS_SELESAI => 'Selesai',
-            Pesanan::STATUS_DITOLAK => 'Ditolak',
-            Pesanan::STATUS_DIBATALKAN => 'Dibatalkan',
-            default => ucfirst($status),
-        };
     }
 }

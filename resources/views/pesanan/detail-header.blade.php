@@ -1,14 +1,7 @@
 @php
     $mobil = $pesanan->kendaraan();
-    $badge = match ($pesanan->status) {
-        'menunggu' => ['bg-amber-50 text-amber-800 border-amber-200', 'bg-[#E5A919]'],
-        'diterima' => ['bg-blue-50 text-blue-700 border-blue-200', 'bg-blue-500'],
-        'dikerjakan' => ['bg-indigo-50 text-indigo-700 border-indigo-200', 'bg-indigo-500'],
-        'siap_dicek' => ['bg-cyan-50 text-cyan-700 border-cyan-200', 'bg-cyan-500'],
-        'selesai' => ['bg-emerald-50 text-emerald-700 border-emerald-200', 'bg-emerald-500'],
-        'ditolak' => ['bg-rose-50 text-rose-700 border-rose-200', 'bg-rose-500'],
-        default => ['bg-slate-100 text-slate-600 border-slate-200', 'bg-slate-400'],
-    };
+    // Warna badge dari satu sumber, App\Support\StatusWarna.
+    $badge = [\App\Support\StatusWarna::badge($pesanan->status), \App\Support\StatusWarna::titik($pesanan->status)];
 @endphp
 
 <header class="page-header bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 space-y-5">
@@ -30,7 +23,7 @@
                     class="badge inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold border {{ $badge[0] }}"
                     data-status-pesanan="{{ $pesanan->status }}">
                     <span class="w-1.5 h-1.5 rounded-full {{ $badge[1] }}"></span>
-                    {{ $pesanan->status === 'siap_dicek' ? 'Siap Dicek' : ucfirst($pesanan->status) }}
+                    {{ \App\Support\StatusWarna::label($pesanan->status) }}
                 </span>
             </div>
             @if ($pesanan->tidak_datang_at)

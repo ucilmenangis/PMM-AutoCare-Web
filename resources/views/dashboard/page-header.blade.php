@@ -10,6 +10,10 @@
                 class="font-semibold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-md text-xs">
                 {{ $hariIni->translatedFormat('l, d F Y') }}
             </time>
+            <span class="inline-block w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+            <span class="text-xs text-slate-500">
+                Dihitung pukul {{ \App\Support\WaktuBisnis::sekarang()->format('H:i') }} WIB
+            </span>
         </p>
     </div>
     <div class="flex items-center gap-2">

@@ -103,7 +103,7 @@ validasinya sesuai konsep data modul masing-masing.
 | `UpdateSlotRequest`, `TerimaPesananRequest` | Input fixed-format/int; `after()` sudah kuat (gate slot masa lalu, jam buka, kuota ≥ terisi, tumpang tindih) |
 | `Admin/StoreDeadlineRequest`, `Admin/RescheduleDeadlineRequest` (API) | `alasan min:10`, trim, idempotency `max:100` sudah ada |
 | `IndexPesananRequest`, `IndexNotifikasiRequest`, `ReportRequest` | `per_page` 1..100, rentang 366 hari sudah ada |
-| `StoreMobilRequest` / `UpdateMobilRequest` | Normalkan plat + `POLA_PLAT` + duplikat — pola teladan |
+| `StoreMobilRequest` / `UpdateMobilRequest` | Normalkan plat + rule `PlatNomor` + duplikat tanpa spasi — pola teladan |
 | `DeadlineController@overdue` | Clamp manual `max(1, min(100))` aman |
 | Output Blade | Nol `{!!` di seluruh views — simbol yang lolos pun netral saat render |
 

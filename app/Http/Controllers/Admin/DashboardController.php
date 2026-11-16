@@ -3,13 +3,18 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\DetailLayanan;
+use App\Models\DetailSparepart;
 use App\Models\Mekanik;
+use App\Models\Pembayaran;
 use App\Models\Pesanan;
 use App\Models\SlotJadwal;
 use App\Support\WaktuBisnis;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /** Dashboard admin: ringkasan aktivitas bengkel hari ini, dihitung dari server. */
@@ -18,10 +23,19 @@ class DashboardController extends Controller
     /** Jumlah antrean per halaman pada panel "Pesanan Masuk". */
     private const int ANTREAN_PER_HALAMAN = 5;
 
+    /** Rentang deret harian yang dipakai kartu mini dan panel grafik. */
+    private const int RENTANG_BAKU = 14;
+
+    /** Pilihan rentang yang boleh datang dari query `rentang`. */
+    private const array RENTANG_TERSEDIA = [14, 30, 90];
+
     public function index(Request $request): View
     {
+        $rentang = $this->rentangTren($request);
+        $lewatDeadline = $this->lewatDeadline();
+
         return view('index', [
-            'ringkasan' => $this->ringkasanHariIni(),
+            'ringkasan' => $this->ringkasanHariIni($lewatDeadline),
             'slotHariIni' => $this->slotHariIni(),
             'pesananMasuk' => $this->pesananMasuk($request),
             'menungguKedatangan' => Pesanan::with('pelanggan')
@@ -31,6 +45,10 @@ class DashboardController extends Controller
                 ->limit(5)
                 ->get(),
             'daftarMekanik' => $this->daftarMekanik(),
+            'perluTindakan' => $this->perluTindakan($lewatDeadline),
+            'tren' => $this->trenHarian($rentang),
+            'rentangTren' => $rentang,
+            'rentangTersedia' => self::RENTANG_TERSEDIA,
         ]);
     }
 
@@ -39,7 +57,7 @@ class DashboardController extends Controller
      *
      * @return array<string, int>
      */
-    private function ringkasanHariIni(): array
+    private function ringkasanHariIni(int $lewatDeadline): array
     {
         // "Hari ini" mengikuti kalender bisnis (WIB). `whereDate(..., today())`
         // akan salah antara 00:00–07:00 WIB karena UTC masih hari kemarin.
@@ -52,6 +70,9 @@ class DashboardController extends Controller
                 ->count(),
             'menunggu_antrean' => Pesanan::where('status', Pesanan::STATUS_MENUNGGU)->count(),
             'sedang_dikerjakan' => Pesanan::where('status', Pesanan::STATUS_DIKERJAKAN)->count(),
+            'menunggu_persetujuan' => $this->estimasiMenunggu(),
+            'perlu_penugasan' => $this->perluPenugasan(),
+            'belum_datang' => $this->belumDatang(),
             // Diambil dari waktu pesanan ditandai selesai di riwayat, bukan
             // updated_at yang ikut berubah setiap pesanan disentuh.
             'selesai_hari_ini' => Pesanan::where('status', Pesanan::STATUS_SELESAI)
@@ -60,17 +81,243 @@ class DashboardController extends Controller
                     ->where('waktu', '>=', $mulaiUtc)
                     ->where('waktu', '<', $berikutnyaUtc))
                 ->count(),
-            // pesanan aktif yang deadline-nya terlewat, angka ini
-            // yang memicu tindakan reschedule, bukan sekadar statistik.
-            'lewat_deadline' => Pesanan::whereNotNull('target_selesai_at')
-                ->whereNotIn('status', [
-                    Pesanan::STATUS_SELESAI,
-                    Pesanan::STATUS_DITOLAK,
-                    Pesanan::STATUS_DIBATALKAN,
-                ])
-                ->where('target_selesai_at', '<', now())
-                ->count(),
+            'lewat_deadline' => $lewatDeadline,
         ];
+    }
+
+    /**
+     * Baris panel "Perlu Tindakan Hari Ini", satu baris per alasan. Baris
+     * bernilai nol dibuang supaya panel hanya berisi pekerjaan nyata.
+     *
+     * Mobil siap dicek yang lewat batas ambil ikut dihitung; blokir pelanggan
+     * dikelola di menu Pelanggan, jadi tidak masuk panel ini.
+     *
+     * @return list<array{kunci: string, label: string, jumlah: int, batas: string, bawaan: string, url: string}>
+     */
+    private function perluTindakan(int $lewatDeadline): array
+    {
+        $baris = [
+            [
+                'kunci' => 'estimasi',
+                'label' => 'Estimasi belum dijawab pelanggan',
+                'jumlah' => $this->estimasiMenunggu(),
+                'batas' => 'Batas jawab 24 jam sejak item dicatat',
+                'bawaan' => 'Pesanan dibatalkan sistem, tanpa biaya pemeriksaan',
+                'url' => route('admin.pesanan.index', ['status' => Pesanan::STATUS_DITERIMA]),
+            ],
+            [
+                'kunci' => 'belum-datang',
+                'label' => 'Mobil belum ditandai datang padahal slotnya lewat',
+                'jumlah' => $this->belumDatang(),
+                'batas' => 'Toleransi keterlambatan '.(int) config('app.toleransi_telat_menit').' menit setelah jam slot',
+                'bawaan' => 'Otomatis hangus saat slot berakhir tanpa Mobil Datang',
+                'url' => route('admin.pesanan.index', ['status' => Pesanan::STATUS_DITERIMA]),
+            ],
+            [
+                'kunci' => 'penugasan',
+                'label' => 'Dikerjakan tanpa mekanik yang ditugaskan',
+                'jumlah' => $this->perluPenugasan(),
+                'batas' => 'Tanpa batas: deadline tetap berjalan',
+                'bawaan' => 'Admin menugaskan mekanik di detail pesanan',
+                'url' => route('admin.pesanan.index', ['status' => Pesanan::STATUS_DIKERJAKAN]),
+            ],
+            [
+                'kunci' => 'belum-diambil',
+                'label' => 'Mobil siap dicek belum diambil lewat 3 hari',
+                'jumlah' => Pesanan::where('status', Pesanan::STATUS_SIAP_DICEK)->where('hari_inap', '>', 0)->count(),
+                'batas' => 'Batas ambil '.(int) config('app.batas_ambil_hari', 3).' hari sejak Siap Dicek',
+                'bawaan' => 'Biaya inap per hari masuk tagihan',
+                'url' => route('admin.pesanan.index', ['status' => Pesanan::STATUS_SIAP_DICEK]),
+            ],
+            [
+                'kunci' => 'lewat-deadline',
+                'label' => 'Lewat target selesai',
+                'jumlah' => $lewatDeadline,
+                'batas' => 'Target per pesanan di kolom target_selesai_at',
+                'bawaan' => 'Jadwalkan ulang deadline dari detail pesanan',
+                'url' => route('admin.pesanan.index', ['overdue' => 1]),
+            ],
+        ];
+
+        return array_values(array_filter(
+            $baris,
+            fn (array $baris): bool => $baris['jumlah'] > 0
+        ));
+    }
+
+    /**
+     * Deret harian untuk kartu mini dan panel grafik, dibungkus menurut tanggal
+     * bisnis (WIB) supaya pesanan pukul 06.00 WIB tidak dihitung hari kemarin.
+     *
+     * @return array{hari: list<array{tanggal: string, label: string, masuk: int, selesai: int, jasa: float, sparepart: float}>, masuk: list<int>, selesai: list<int>, jasa: list<float>, sparepart: list<float>}
+     */
+    private function trenHarian(int $jumlahHari): array
+    {
+        $zona = (string) config('app.business_timezone', 'Asia/Jakarta');
+        $akhir = CarbonImmutable::now($zona)->endOfDay();
+        $awal = $akhir->subDays($jumlahHari - 1)->startOfDay();
+        [$mulaiUtc, $sampaiUtc] = [$awal->setTimezone('UTC'), $akhir->setTimezone('UTC')];
+
+        $hari = [];
+
+        for ($penunjuk = 0; $penunjuk < $jumlahHari; $penunjuk++) {
+            $tanggal = $awal->addDays($penunjuk);
+            $hari[$tanggal->toDateString()] = [
+                'tanggal' => $tanggal->toDateString(),
+                'label' => $tanggal->translatedFormat('d M'),
+                'masuk' => 0,
+                'selesai' => 0,
+                'jasa' => 0.0,
+                'sparepart' => 0.0,
+            ];
+        }
+
+        foreach (Pesanan::whereBetween('waktu_pesan', [$mulaiUtc, $sampaiUtc])->get(['waktu_pesan']) as $baris) {
+            $kunci = $this->tanggalLokal($baris->waktu_pesan, $zona);
+
+            if (isset($hari[$kunci])) {
+                $hari[$kunci]['masuk']++;
+            }
+        }
+
+        $selesai = DB::table('tb_riwayat_status')
+            ->where('status', Pesanan::STATUS_SELESAI)
+            ->whereBetween('waktu', [$mulaiUtc, $sampaiUtc])
+            ->get(['waktu']);
+
+        foreach ($selesai as $baris) {
+            $kunci = $this->tanggalLokal($baris->waktu, $zona);
+
+            if (isset($hari[$kunci])) {
+                $hari[$kunci]['selesai']++;
+            }
+        }
+
+        foreach ($this->rincianPesananLunas($mulaiUtc, $sampaiUtc, $zona) as $kunci => $nilai) {
+            if (isset($hari[$kunci])) {
+                $hari[$kunci]['jasa'] += $nilai['jasa'];
+                $hari[$kunci]['sparepart'] += $nilai['sparepart'];
+            }
+        }
+
+        $deret = array_values($hari);
+
+        return [
+            'hari' => $deret,
+            'masuk' => array_column($deret, 'masuk'),
+            'selesai' => array_column($deret, 'selesai'),
+            'jasa' => array_column($deret, 'jasa'),
+            'sparepart' => array_column($deret, 'sparepart'),
+        ];
+    }
+
+    /**
+     * Biaya jasa dan sparepart per tanggal bayar. `tb_pembayaran.id_pesanan` unik,
+     * jadi satu pesanan lunas hanya menyumbang satu tanggal; rincian yang belum
+     * disetujui pelanggan tidak dihitung karena belum masuk tagihan.
+     *
+     * @return array<string, array{jasa: float, sparepart: float}>
+     */
+    private function rincianPesananLunas(CarbonImmutable $mulaiUtc, CarbonImmutable $sampaiUtc, string $zona): array
+    {
+        $pembayaranLunas = DB::table('tb_pembayaran')
+            ->where('status_bayar', Pembayaran::STATUS_LUNAS)
+            ->whereNotNull('waktu_bayar')
+            ->whereBetween('waktu_bayar', [$mulaiUtc, $sampaiUtc])
+            ->orderBy('waktu_bayar')
+            ->get(['id_pesanan', 'waktu_bayar']);
+
+        if ($pembayaranLunas->isEmpty()) {
+            return [];
+        }
+
+        $idPesanan = $pembayaranLunas->pluck('id_pesanan')->all();
+
+        $jasa = DB::table('tb_detail_layanan')
+            ->whereIn('id_pesanan', $idPesanan)
+            ->where('status_persetujuan', DetailLayanan::PERSETUJUAN_DISETUJUI)
+            ->selectRaw('id_pesanan, SUM(subtotal) as total')
+            ->groupBy('id_pesanan')
+            ->get()
+            ->keyBy('id_pesanan');
+
+        $sparepart = DB::table('tb_detail_sparepart')
+            ->whereIn('id_pesanan', $idPesanan)
+            ->where('status_persetujuan', DetailSparepart::PERSETUJUAN_DISETUJUI)
+            ->selectRaw('id_pesanan, SUM(subtotal) as total')
+            ->groupBy('id_pesanan')
+            ->get()
+            ->keyBy('id_pesanan');
+
+        $hasil = [];
+
+        foreach ($pembayaranLunas as $bayar) {
+            $kunci = $this->tanggalLokal($bayar->waktu_bayar, $zona);
+            $hasil[$kunci]['jasa'] ??= 0.0;
+            $hasil[$kunci]['sparepart'] ??= 0.0;
+            $hasil[$kunci]['jasa'] += (float) ($jasa[$bayar->id_pesanan]->total ?? 0);
+            $hasil[$kunci]['sparepart'] += (float) ($sparepart[$bayar->id_pesanan]->total ?? 0);
+        }
+
+        return $hasil;
+    }
+
+    /** Pesanan diterima yang slotnya sudah lewat toleransi dan belum ditandai datang. */
+    private function belumDatang(): int
+    {
+        return Pesanan::query()
+            ->where('status', Pesanan::STATUS_DITERIMA)
+            ->whereNotNull('id_slot')
+            ->whereHas('slot', fn ($q) => $q->whereDate('tanggal', '<=', WaktuBisnis::tanggalHariIni()))
+            ->with('slot')
+            ->get()
+            ->filter(fn (Pesanan $pesanan): bool => $pesanan->bolehTandaiKedatangan())
+            ->count();
+    }
+
+    /** Pesanan diterima yang masih punya item estimasi menunggu jawaban. */
+    private function estimasiMenunggu(): int
+    {
+        return Pesanan::query()
+            ->where('status', Pesanan::STATUS_DITERIMA)
+            ->where(fn ($q) => $q
+                ->whereHas('detailLayanan', fn ($d) => $d->estimasi()->menunggu())
+                ->orWhereHas('detailSparepart', fn ($d) => $d->estimasi()->menunggu()))
+            ->count();
+    }
+
+    /** Pesanan dikerjakan yang tidak punya penugasan mekanik aktif. */
+    private function perluPenugasan(): int
+    {
+        return Pesanan::where('status', Pesanan::STATUS_DIKERJAKAN)
+            ->whereDoesntHave('pengerjaan', fn ($q) => $q->aktif())
+            ->count();
+    }
+
+    /** Jumlah pesanan aktif yang target selesainya sudah lewat. */
+    private function lewatDeadline(): int
+    {
+        return Pesanan::whereNotNull('target_selesai_at')
+            ->whereNotIn('status', [
+                Pesanan::STATUS_SELESAI,
+                Pesanan::STATUS_DITOLAK,
+                Pesanan::STATUS_DIBATALKAN,
+            ])
+            ->where('target_selesai_at', '<', now())
+            ->count();
+    }
+
+    /** Rentang deret dari query, dengan fallback ke bawaan bila nilainya asing. */
+    private function rentangTren(Request $request): int
+    {
+        $diminta = (int) $request->query('rentang');
+
+        return in_array($diminta, self::RENTANG_TERSEDIA, true) ? $diminta : self::RENTANG_BAKU;
+    }
+
+    private function tanggalLokal(mixed $waktu, string $zona): string
+    {
+        return CarbonImmutable::parse((string) $waktu, 'UTC')->setTimezone($zona)->toDateString();
     }
 
     /**

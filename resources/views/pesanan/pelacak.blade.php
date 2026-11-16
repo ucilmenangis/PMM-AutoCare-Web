@@ -1,12 +1,7 @@
 {{-- Pelacak enam langkah pesanan, dari dipesan sampai lunas. --}}
 @php
     $aktif = collect($pelacak['langkah'])->keys()->filter(fn ($i) => $pelacak['langkah'][$i]['keadaan'] !== 'belum')->last() ?? 0;
-    $nada = match ($pelacak['nada']) {
-        'menunggu' => 'bg-amber-50 text-amber-800 border-amber-200',
-        'berhasil' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-        'gagal' => 'bg-rose-50 text-rose-700 border-rose-200',
-        default => 'bg-blue-50 text-blue-700 border-blue-200',
-    };
+    $nada = \App\Support\StatusWarna::nada($pelacak['nada']);
     $jumlah = count($pelacak['langkah']);
 @endphp
 

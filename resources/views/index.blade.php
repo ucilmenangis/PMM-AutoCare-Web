@@ -10,21 +10,32 @@
 
     @include('dashboard.page-header')
 
+    @include('dashboard.perlu-tindakan')
+
     @include('dashboard.ringkasan')
+
+    @include('dashboard.grafik')
 
     @include('dashboard.jadwal-booking')
 
     @can('kelola-panel')
         @if ($menungguKedatangan->isNotEmpty())
-            <section class="bg-white rounded-xl border p-5 space-y-3">
-                <h2 class="font-bold text-lg">Menunggu Kedatangan</h2>
-                @foreach ($menungguKedatangan as $pesanan)
-                    <div class="flex items-center justify-between gap-3">
-                        <a href="{{ route('admin.pesanan.show', $pesanan) }}">{{ $pesanan->kode_pesanan }} · {{ $pesanan->pelanggan?->nama }}</a>
-                        <button type="button" class="btn-mobil-datang px-4 py-2 rounded-xl border font-semibold"
-                            data-url="{{ route('admin.pesanan.datang', $pesanan) }}" data-kode="{{ $pesanan->kode_pesanan }}">Mobil Datang</button>
-                    </div>
-                @endforeach
+            <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden" aria-labelledby="judul-menunggu-kedatangan">
+                <header class="p-5 sm:p-6 border-b border-slate-100">
+                    <h2 id="judul-menunggu-kedatangan" class="text-lg font-bold text-[#1F3864]">Menunggu Kedatangan</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Tekan Mobil Datang saat mobil masuk bengkel.</p>
+                </header>
+                <ul class="divide-y divide-slate-100">
+                    @foreach ($menungguKedatangan as $pesanan)
+                        <li class="px-5 sm:px-6 py-3 flex items-center justify-between gap-3">
+                            <a href="{{ route('admin.pesanan.show', $pesanan) }}" class="text-sm text-slate-700 hover:text-[#1F3864]">
+                                <span class="font-bold text-[#1F3864]">{{ $pesanan->kode_pesanan }}</span> · {{ $pesanan->pelanggan?->nama }}
+                            </a>
+                            <button type="button" class="btn-mobil-datang inline-flex items-center h-9 px-3 rounded-xl border border-slate-300 text-xs font-semibold text-[#1F3864] hover:bg-slate-50 cursor-pointer shrink-0"
+                                data-url="{{ route('admin.pesanan.datang', $pesanan) }}" data-kode="{{ $pesanan->kode_pesanan }}">Mobil Datang</button>
+                        </li>
+                    @endforeach
+                </ul>
             </section>
         @endif
     @endcan
