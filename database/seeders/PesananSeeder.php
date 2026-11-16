@@ -11,6 +11,7 @@ use App\Models\Pesanan;
 use App\Models\SlotJadwal;
 use App\Models\Sparepart;
 use App\Models\User;
+use App\Services\BiayaInapService;
 use App\Services\DeadlineService;
 use App\Services\JasaTambahanService;
 use App\Services\PenugasanMekanikService;
@@ -245,6 +246,38 @@ class PesananSeeder extends Seeder
                 'catatan' => 'Menunggu kedatangan pelanggan.',
             ]);
         }
+
+        foreach ([12, 6] as $hari) {
+            Pesanan::create([
+                'kode_pesanan' => $this->kodePesanan(today()->subDays($hari)->toDateString()),
+                'id_pelanggan' => $budi->id_pelanggan, 'id_mobil' => $mobilBudi->first()->id_mobil,
+                'keluhan' => 'Pemeriksaan kendaraan.', 'status' => Pesanan::STATUS_DIBATALKAN,
+                'kanal_pesan' => Pesanan::KANAL_MOBILE, 'waktu_pesan' => now()->subDays($hari),
+                'tidak_datang_at' => now()->subDays($hari),
+            ]);
+        }
+        $siap = Pesanan::create([
+            'kode_pesanan' => $this->kodePesanan(today()->subDays(5)->toDateString()),
+            'id_pelanggan' => $siti->id_pelanggan, 'id_mobil' => $mobilSiti->first()->id_mobil,
+            'keluhan' => 'Rem masih perlu diperiksa.', 'status' => Pesanan::STATUS_SIAP_DICEK,
+            'kanal_pesan' => Pesanan::KANAL_MOBILE, 'waktu_pesan' => now()->subDays(6),
+            'siap_dicek_at' => now()->subDays(5),
+        ]);
+        app(BiayaInapService::class)->perbarui($siap);
+        Pesanan::create([
+            'kode_pesanan' => $this->kodePesanan(today()->subDays(1)->toDateString()),
+            'id_pelanggan' => $siti->id_pelanggan, 'id_mobil' => $mobilSiti->first()->id_mobil,
+            'keluhan' => 'Suara mesin masih terdengar.', 'status' => Pesanan::STATUS_DIKERJAKAN,
+            'kanal_pesan' => Pesanan::KANAL_MOBILE, 'waktu_pesan' => now()->subDays(1),
+            'servis_ulang' => 1, 'datang_at' => now()->subDay(),
+        ]);
+        Pesanan::create([
+            'kode_pesanan' => $this->kodePesanan(today()->toDateString()),
+            'id_pelanggan' => $budi->id_pelanggan, 'id_mobil' => $mobilBudi->first()->id_mobil,
+            'id_pesanan_asal' => $selesai->id_pesanan, 'keluhan' => 'Mesin masih bergetar.',
+            'status' => Pesanan::STATUS_MENUNGGU, 'kanal_pesan' => Pesanan::KANAL_MOBILE,
+            'waktu_pesan' => now(),
+        ]);
 
         // Tandai pesanan yang lewat deadline, sama seperti scheduler tiap menit.
         Artisan::call('deadline:pantau');
