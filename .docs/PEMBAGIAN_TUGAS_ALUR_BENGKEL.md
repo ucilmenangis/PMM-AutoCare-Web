@@ -1,6 +1,6 @@
 # Pembagian Tugas: Alur Bengkel Baru
 
-Ditulis 14 November 2026. Isinya keputusan ucil tanggal 13 dan 14 November setelah revisi dosen. **Belum ada yang dikerjakan.**
+Ditulis 14 November 2026. Isinya keputusan ucil tanggal 13 dan 14 November setelah revisi dosen. Fitur 1 web dikerjakan Alif 15 November. Mulai 16 November, karena waktu sampai presentasi tinggal sekitar seminggu, ucil meminta fitur 2 sampai 6 di web dan mobile dikerjakan sekaligus mengikuti **Kontrak API** di bawah. Alif tidak perlu mengerjakan ulang; dia me-review.
 
 ## Siapa mengerjakan apa
 
@@ -12,6 +12,55 @@ Ditulis 14 November 2026. Isinya keputusan ucil tanggal 13 dan 14 November setel
 Grafik di halaman Laporan web (revisi dosen 13 November) juga tugas **Alif**; rinciannya di `.docs/TUGAS_LANJUTAN.md`.
 
 Setelah satu fitur selesai, orang yang lain me-review sebelum lanjut ke fitur berikutnya.
+
+## Kontrak API fitur 2 sampai 6
+
+Nama di sini mengikat web dan mobile. Semua waktu dikirim ISO 8601 UTC dengan akhiran `Z`. Error memakai bentuk yang sudah ada: `{success: false, message, data: {kode, ...}}`.
+
+**Status pesanan baru:** `siap_dicek` (antara `dikerjakan` dan `selesai`). Masuk `STATUS_AKTIF`, filter Berjalan, dan servis aktif di beranda.
+
+**Field baru di `GET /api/v1/pesanan/{id}`**
+
+| Field | Isi |
+|---|---|
+| `datang_at` | Waktu mobil datang (Mobil Datang, Mulai Kerjakan, atau Walk-in), null bila belum |
+| `tidak_datang_at` | Waktu pesanan hangus karena tidak datang, null bila tidak |
+| `batas_batal_at` | Batas pelanggan boleh membatalkan: jam mulai slot dikurangi 2 jam. Null bila pesanan tidak bisa dibatalkan dari aplikasi |
+| `dapat_dibatalkan` | Sudah ada; sekarang juga true untuk `diterima` sebelum `batas_batal_at` |
+| `siap_dicek_at` | Waktu masuk Siap Dicek terakhir, null bila belum |
+| `servis_ulang` | Angka, berapa kali pelanggan menekan Masih Bermasalah |
+| `batas_ambil_at` | `siap_dicek_at` + 3 hari, null bila belum Siap Dicek |
+| `hari_inap` | Hari terlambat yang ditagih (mulai hari ke-4), 0 bila belum |
+| `denda_inap` | Rupiah, sudah ikut `total_biaya` |
+| `pesanan_asal` | `{id_pesanan, kode_pesanan}` untuk pesanan garansi, null bila bukan |
+| `garansi_sampai` | Waktu Selesai + 14 hari, hanya untuk pesanan `selesai`, null bila tidak |
+| `dapat_ajukan_garansi` | true bila `selesai`, bukan pesanan garansi, dan belum lewat `garansi_sampai` |
+
+`GET /api/v1/pesanan` (ringkasan) menambah `id_pesanan_asal` (null bila bukan garansi). `GET /api/v1/pesanan/{id}/nota` menambah `denda_inap`, `hari_inap`, dan `pesanan_asal`. Riwayat status memakai judul `Siap Dicek`, `Servis Ulang`, `Mobil Datang`, `Tidak Datang`.
+
+**Endpoint baru**
+
+| Method | Path | Isi |
+|---|---|---|
+| GET | `/api/v1/aturan` (publik) | `{batas_batal_menit: 120, batas_ambil_hari: 3, denda_inap_per_hari: 50000, garansi_hari: 14}` dari config |
+| POST | `/api/v1/pesanan/{id}/cek-oke` | Siap Dicek ke Selesai. Balasan: detail pesanan |
+| POST | `/api/v1/pesanan/{id}/cek-bermasalah` | Body `alasan` (wajib, 10 sampai 255 karakter, aturan karakter keluhan). Siap Dicek ke Dikerjakan, `servis_ulang` + 1. Balasan: detail pesanan |
+| POST | `/api/v1/pesanan/{id}/garansi` | Body `keluhan`, `id_slot`. 201, bentuk sama dengan `POST /api/v1/pesanan` |
+
+`GET /api/v1/profil` menambah `tidak_datang_30_hari` (angka) dan `diblokir_sampai` (null bila tidak diblokir).
+
+**Kode error baru (semua 422)**
+
+| Kode | Kapan | Data tambahan |
+|---|---|---|
+| `BATAS_BATAL_LEWAT` | Batal kurang dari 2 jam sebelum slot | `batas_batal_at` |
+| `BOOKING_DIBLOKIR` | Booking saat diblokir (garansi tidak diblokir) | `diblokir_sampai` |
+| `STATUS_TIDAK_SESUAI` | cek-oke atau cek-bermasalah saat bukan `siap_dicek` | `status_saat_ini` |
+| `GARANSI_TIDAK_BERLAKU` | Garansi untuk pesanan yang bukan `selesai`, pesanan garansi, atau lewat 14 hari | `garansi_sampai` |
+
+`MOBIL_SEDANG_DIPESAN` dan aturan slot yang sudah ada tetap berlaku untuk garansi.
+
+**Notifikasi baru (judul):** `Pengingat Jadwal Servis` (H-1 dan 1 jam sebelum slot), `Pesanan Hangus` (tidak datang), `Booking Diblokir`, `Mobil Siap Dicek`, `Pengingat Ambil Mobil` (hari ke-1 dan ke-2), `Biaya Inap Berjalan` (hari ke-4, sekali).
 
 ## Aturan kerja
 
