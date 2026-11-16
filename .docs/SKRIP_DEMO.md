@@ -188,6 +188,7 @@ Dijalankan 30 Oktober 2026 pukul 17.00 sampai 18.15 WIB pada `PMM_AUTOCARE_DEMO`
 | E1 scheduler | Command manual, lalu `APP_ENV=demo php artisan schedule:work` dari terminal biasa | Lulus: command manual dan putaran otomatis 18:15 sama-sama mengubah sparepart lewat batas menjadi "Ditolak otomatis"; total tidak berubah |
 | Aplikasi di emulator | APK rilis, server port 8011 `APP_ENV=demo`, akun baru Dewi, 31 Oktober 12.00 sampai 12.30 WIB | Lulus: langkah 1 sampai 11 dari aplikasi dan web, ditambah E2, E9, E10, E11, E13, E15, E16, tolak sparepart, ketuk Konfirmasi tiga kali (satu pesanan), password salah, email terdaftar. E4 dan E5 di aplikasi dilihat sesi 30 Oktober |
 | Gladi penuh 9 November | Seed segar, server 8011 `APP_ENV=demo` dan `schedule:work`, emulator APK rilis, browser; 20.45 sampai 21.35 WIB | Lulus semua: langkah 1 sampai 11 (termasuk layar persetujuan 08 dan nota 09 dengan PDF) dan E1 sampai E21. E2 di layar 08: setuju sesudah batas ditolak dengan pesan dan layar berubah "sudah diputuskan". Satu temuan di skrip: E7 sebelumnya menyebut Bayu, padahal setelah langkah 9 Bayu sudah bebas; baris E7 diganti memakai Andi |
+| Gladi alur baru 16 November | Seed segar, server 8011 `APP_ENV=demo`, emulator APK rilis, browser; 17.30 sampai 18.10 WIB | Langkah 1 sampai 14 lulus di aplikasi dan web: daftar Dewi, plat dirapikan dan plat Siti ditolak, booking besok 08.30 (10.30 penuh, lusa 13.30 ditutup tidak muncul), terima, Mobil Datang, estimasi tune up dan busi, busi ditolak dengan alasan, Mulai Kerjakan ditolak selama menunggu, tambahan filter udara disetujui (total Rp 445.000), Siap Dicek, Mobil sudah oke, bayar Tunai, nota dan PDF, pemilik tanpa tombol aksi dan aplikasi menolak pemilik. E24, E26, E27, E29, E30 dicek lewat command dan API yang dipakai aplikasi; banner blokir dan baris biaya inap di aplikasi hanya dicek lewat widget test karena emulator sedang dipakai sesi lain |
 
 Temuan yang sudah diperbaiki selama verifikasi:
 
@@ -199,6 +200,10 @@ Temuan yang sudah diperbaiki selama verifikasi:
 6. Nota menulis tanggal jadwal, bukan tanggal servis selesai; pesanan walk-in tertulis "Belum tersedia". Sekarang memakai `waktu_selesai`.
 7. Beranda aplikasi tetap menulis "0 Mobil terdaftar" setelah mobil ditambah, dan tidak punya tombol Coba lagi saat gagal muat.
 8. Pesan validasi dan petunjuk yang panjang terpotong ("angk…", "Pisahkan denga…").
+9. Mekanik yang disebut bebas di langkah 4 ternyata sedang membantu pesanan Siti, dan contoh servis ulang membuat Andi mengerjakan dua mobil sekaligus. Seed diperbaiki (servis ulang dipegang Joko) dan langkah 4 memakai Hendra.
+10. Tombol Ajukan Garansi masih muncul untuk pesanan yang sudah punya pesanan garansi. Sekarang disembunyikan dan ditolak server dengan pesan yang menyebut kode garansinya.
+11. Kartu target masih menulis "hitung mundur mulai saat mobil datang" padahal mobil sudah datang. Sekarang hitung mundur langsung berjalan.
+12. Pesan blokir dan garansi terlalu umum ("Booking diblokir sementara."); sekarang menyebut tanggal dan alasannya dalam satu baris.
 
 Kasus nyata yang sengaja ditunda ada di `.docs/EXCEPTION_FLOW_DAN_UI.md`: mobil berganti pemilik (halaman Pelanggan hanya mengelola data akun sejak 4 November). Slot hari Minggu memang benar karena PMM buka setiap hari.
 
