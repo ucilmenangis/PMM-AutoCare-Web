@@ -90,13 +90,16 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | 2 | Pelanggan, aplikasi | Mobil Saya, Tambah: plat `n1234xy`, lalu plat yang dipakai mobil lain (`N 4321 EF`) | Plat dirapikan jadi `N 1234 XY`; plat ganda ditolak |
 | 3 | Pelanggan, aplikasi | Pesan Servis: pilih mobil, tanggal **besok**, slot **08:30**, tulis keluhan minimal 10 karakter | Slot penuh (besok 10:30) dan yang ditutup (lusa 13:30) tidak muncul; layar konfirmasi lalu status Menunggu |
 | 4 | Admin, web | Dashboard, pesanan baru muncul; Proses Pesanan, Terima: penanggung jawab **Bayu** (satu satunya yang bebas setelah seed), pembantu boleh kosong, isi perkiraan selesai | Status Diterima; pelanggan dapat notifikasi |
-| 5 | Pelanggan, aplikasi | Buka detail pesanan | Hitung mundur target selesai, nama tim mekanik |
-| 6 | Admin, web | Ubah Pesanan: tambah layanan (boleh dilewati); Mulai Kerjakan | Status Dikerjakan; tanpa layanan pun bisa mulai, tapi Selesai butuh jasa atau sparepart yang disetujui |
-| 7 | Admin, web | Catat Pemakaian Sparepart: ketik "busi" di kotak cari, isi Alasan untuk pelanggan (contoh "Elektroda busi sudah aus"). Langsung lanjut ke langkah 8, batas jawab saat demo hanya 2 menit | Baris "Menunggu persetujuan" dengan jam batas dan alasannya; total belum berubah |
-| 8 | Pelanggan, aplikasi | Kartu kuning "Perlu persetujuan Anda", Lihat dan putuskan, lalu Setuju | Layar Persetujuan Tambahan: pemeriksa, alasan, estimasi sebelumnya + tambahan = estimasi baru. Setelah Setuju kembali ke detail, total bertambah, stok berkurang |
-| 9 | Admin, web | Tandai Selesai, lalu Catat Pembayaran (Tunai) | Status Selesai, Lunas |
-| 10 | Pelanggan, aplikasi | Lihat Nota, lalu Unduh Nota PDF | Satu kartu nota: kode, pelanggan, mobil, mekanik, waktu selesai, rincian, Lunas dengan metode dan waktu; PDF terbuka di lembar bagikan |
-| 11 | Pemilik, web lalu aplikasi | Masuk sebagai pemilik di web, lalu coba masuk di aplikasi | Web tanpa tombol ubah; aplikasi menolak "Akun ini hanya untuk panel web." |
+| 5 | Pelanggan, aplikasi | Buka detail pesanan | Pelacak 6 langkah di langkah 2 "Datang sesuai jadwal"; tombol Batalkan dengan batas 2 jam sebelum slot; nama tim mekanik |
+| 6 | Admin, web | Mobil Datang, lalu Catat Estimasi Jasa: Tune Up Mesin dengan alasan, dan Catat Estimasi Sparepart: "busi" dengan alasan | Kedua item "Menunggu persetujuan" dengan batas jawab besok; Mulai Kerjakan ditolak selama masih menunggu |
+| 7 | Pelanggan, aplikasi | Kartu "Perlu persetujuan Anda", Lihat dan putuskan: Tolak busi dengan alasan, Setuju tune up | Layar Estimasi dari Bengkel; setelah Setuju total bertambah; busi tercatat ditolak beserta alasannya |
+| 8 | Admin, web | Mulai Kerjakan, lalu Catat Pemakaian Sparepart "filter udara" dengan alasan (tambahan saat dikerjakan, batas jawab demo 2 menit) | Status Dikerjakan; baris tambahan "Menunggu persetujuan" |
+| 9 | Pelanggan, aplikasi | Persetujuan Tambahan, Setuju | Total dan stok berubah |
+| 10 | Admin, web | Siap Dicek | Pelanggan dapat notifikasi "Mobil Siap Dicek"; pelacak langkah 4 dengan batas ambil 3 hari |
+| 11 | Pelanggan, aplikasi | Kartu "Mobil siap dicek": Mobil Sudah Oke | Status Selesai; tombol Ajukan Garansi dengan sisa 14 hari |
+| 12 | Admin, web | Catat Pembayaran (Tunai) | Lunas, pelacak langkah 6 |
+| 13 | Pelanggan, aplikasi | Lihat Nota, lalu Unduh Nota PDF | Satu kartu nota: kode, pelanggan, mobil, mekanik, waktu selesai, rincian, Lunas dengan metode dan waktu; PDF terbuka di lembar bagikan |
+| 14 | Pemilik, web lalu aplikasi | Masuk sebagai pemilik di web, lalu coba masuk di aplikasi | Web tanpa tombol ubah, Laporan dengan grafik; aplikasi menolak "Akun ini hanya untuk panel web." |
 
 ## 3. Skenario exception (pilih sesuai pertanyaan dosen)
 
@@ -125,19 +128,29 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | E21 | Pelanggan menekan kembali saat mengisi Pesan Servis | Tulis keluhan, tekan kembali | "Keluar dari Pesan Servis?" dengan Lanjut mengisi dan Keluar; tanpa isian langsung keluar |
 | E22 | Mekanik menemukan pekerjaan lain saat dikerjakan | Detail pesanan Siti (dikerjakan): Catat Jasa Tambahan, pilih Balancing & Spooring, isi alasan, Kirim ke Pelanggan. Di aplikasi Siti: Lihat dan putuskan, lalu Setuju | Admin: baris "Menunggu persetujuan" dengan batas jawab, total belum berubah. Aplikasi: layar Persetujuan Tambahan dengan alasan dan estimasi baru; setelah Setuju total bertambah Rp 250.000. Alasan kosong ditolak |
 | E23 | Harga layanan naik | Menu Layanan: Edit Ganti Oli Mesin, ubah harga; coba Hapus layanan yang sudah dipesan | Harga baru tersimpan; nota lama tetap harga lama; Hapus nonaktif, yang bisa hanya Nonaktifkan |
+| E24 | Pelanggan tidak datang tanpa kabar | Biarkan pesanan diterima melewati jam selesai slot tanpa Mobil Datang, lalu jalankan `APP_ENV=demo php artisan pesanan:kedatangan` | Dibatalkan otomatis "Pesanan Hangus", kuota slot kembali, mekanik dilepas, notifikasi ke pelanggan |
+| E25 | Batal mepet jadwal | Pesanan diterima kurang dari 2 jam sebelum slot: Batalkan di aplikasi | Tombol hilang; lewat API ditolak `BATAS_BATAL_LEWAT` |
+| E26 | Sering tidak datang | Budi sudah 2 kali tidak datang (seed); buat satu lagi tidak datang, lalu Budi booking | Peringatan 2 kali di form; setelah yang ketiga booking ditolak "Diblokir sampai ..."; admin Maafkan atau Buka Blokir di menu Pelanggan, Budi bisa booking lagi |
+| E27 | Mobil masih bermasalah setelah dicek | Agus, pesanan siap dicek: Masih Bermasalah (alasan kosong dulu) | Alasan wajib; status kembali Dikerjakan, servis ulang 1, admin pasang target baru lewat Jadwalkan Ulang |
+| E28 | Mobil tidak diambil | Agus B 1717 AG (siap dicek 5 hari lalu) | Label "Belum diambil, 2 hari terlambat"; aplikasi dan nota menulis biaya inap 2 hari Rp 100.000 |
+| E29 | Keluhan sama setelah servis | Agus B 3939 AG (selesai 3 hari lalu): Ajukan Garansi, pilih jadwal | Pesanan baru "Garansi dari PMM-..."; jasa Rp 0, sparepart tetap dibayar |
+| E30 | Garansi lewat | Pesanan selesai lebih dari 14 hari | Tombol Ajukan Garansi tidak ada; lewat API ditolak `GARANSI_TIDAK_BERLAKU` |
 
 ## 4. Pertanyaan dosen yang mungkin muncul
 
 | Pertanyaan | Jawaban singkat | Bukti |
 |---|---|---|
-| Kalau pelanggan tidak merespons persetujuan sparepart? | Diingatkan sekali setelah 60 menit, otomatis ditolak setelah 120 menit; stok dan total tidak berubah | `sparepart:kedaluwarsa`, E1 |
+| Kalau pelanggan tidak merespons persetujuan? | Estimasi awal: batas 1 hari, lalu pesanan dibatalkan sistem tanpa biaya. Tambahan saat dikerjakan: diingatkan setelah 60 menit, ditolak otomatis setelah 120 menit; stok dan total tidak berubah | `persetujuan:kedaluwarsa`, E1 |
 | Kalau admin tidak memproses pesanan? | Pesanan menunggu yang slotnya sudah berakhir ditolak otomatis tiap 15 menit, kuota dikembalikan | `pesanan:kedaluwarsa` |
-| Kalau pelanggan tidak datang atau terlambat? | Lewat toleransi 15 menit (seperti Honda Autoland): Tidak Datang membatalkan, Walk-in melepas slot | E4, E5 |
+| Kalau pelanggan tidak datang atau terlambat? | Lewat toleransi 15 menit: admin Tidak Datang atau Walk-in. Kalau admin lupa, slot yang habis tanpa Mobil Datang otomatis hangus. 3 kali tidak datang dalam 30 hari diblokir 30 hari, admin bisa Maafkan | E4, E5, E24, E26 |
 | Dua pelanggan memesan kuota terakhir bersamaan? | Baris slot dikunci (`lockForUpdate`) dalam transaksi; hanya satu yang masuk | `BookingService` |
 | Servis yang lama atau menginap? | Slot hanya jadwal kedatangan; lama pengerjaan diatur deadline yang bisa lintas hari dan dijadwalkan ulang | Jadwalkan Ulang |
-| Kenapa pelanggan tidak memilih layanan? | Pelanggan tidak tahu kerusakannya; bengkel menentukan layanan setelah memeriksa mobil, pelanggan cukup menulis keluhan | Langkah 3 dan 6 |
-| Kenapa sparepart tambahan perlu persetujuan? | Mencegah tagihan naik tanpa izin pelanggan (perlindungan konsumen) | Langkah 7 dan 8 |
-| Kenapa tidak ada payment gateway? | Pembayaran di bengkel; admin mencatat lunas dan metodenya, nota menampilkan statusnya | Langkah 9 |
+| Kenapa pelanggan tidak memilih layanan? | Pelanggan tidak tahu kerusakannya; bengkel memeriksa dulu lalu mengirim estimasi, pelanggan menyetujui per item seperti SPK di bengkel resmi | Langkah 6 dan 7 |
+| Kenapa sparepart tambahan perlu persetujuan? | Mencegah tagihan naik tanpa izin pelanggan (perlindungan konsumen) | Langkah 8 dan 9 |
+| Selesai menurut mekanik belum tentu beres? | Status Siap Dicek: pelanggan mencoba dulu, lalu Mobil Sudah Oke atau Masih Bermasalah (kembali dikerjakan, servis ulang dicatat) | Langkah 10 dan 11, E27 |
+| Mobil tidak diambil? | Batas ambil 3 hari sejak Siap Dicek, pengingat hari 1 dan 2, mulai hari ke-4 biaya inap per hari masuk tagihan; aturannya terlihat sebelum booking | E28 |
+| Keluhan muncul lagi setelah servis? | Garansi 14 hari untuk keluhan yang sama: jasa gratis, sparepart tetap dibayar, pesanan baru terhubung ke pesanan asal | E29, E30 |
+| Kenapa tidak ada payment gateway? | Pembayaran di bengkel; admin mencatat lunas dan metodenya, nota menampilkan statusnya | Langkah 12 |
 | Kalau admin salah catat pembayaran? | Dibatalkan dengan alasan, data lama tersimpan di riwayat, lalu dicatat ulang (praktik void di POS) | E6 |
 | Satu mekanik bisa memegang banyak mobil? | Tidak di slot yang sama dan tidak saat sedang mengerjakan mobil lain; satu mobil 1 sampai 3 mekanik | E7, E8 |
 | Kenapa mekanik tidak punya akun? | Mekanik bekerja di lantai bengkel; penugasan dan progres dicatat admin atas nama mekanik | Penugasan Mekanik |
@@ -145,7 +158,7 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | Keamanan login? | Password di-hash, login web dikunci setelah 5 kali gagal per menit, API dibatasi 10 percobaan per menit, token Sanctum, peran admin, pemilik, pelanggan dipisah | E12, E14 |
 | Kenapa waktu disimpan UTC? | Supaya jam HP yang salah tidak memengaruhi data; tampilan dikonversi ke WIB, hitung mundur memakai jam server | Detail pesanan |
 | Notifikasinya real time? | Notifikasi dibaca saat aplikasi dibuka (polling); push notification di luar lingkup, karena itu setiap alur yang menunggu manusia punya batas waktu | `.docs/EXCEPTION_FLOW_DAN_UI.md` |
-| Pemilik bisa apa? | Melihat semua data dan laporan di panel web, tidak bisa mengubah. Aplikasi hanya untuk pelanggan | Langkah 11 |
+| Pemilik bisa apa? | Melihat semua data dan laporan dengan grafik di panel web, tidak bisa mengubah. Aplikasi hanya untuk pelanggan | Langkah 14 |
 | Kenapa admin bisa kelola layanan dan harga? Pesanan lama berubah? | Menu Layanan: tambah, ubah, cari, nonaktifkan; hapus hanya yang belum pernah dipesan. Harga disalin ke rincian saat dipesan, jadi pesanan lama tidak berubah | E23 |
 | Mekanik menemukan kerusakan lain, langsung dikerjakan? | Tidak. Jasa atau sparepart tambahan menunggu persetujuan pelanggan maksimal 2 jam, lalu otomatis ditolak | E22, E1 |
 | Admin bisa mengelola data pelanggan? | Menu Pelanggan: cari dan 15 per halaman, ubah nama, email, HP, alamat; hapus hanya akun tanpa riwayat pesanan. Akun dibuat pelanggan sendiri dari aplikasi | E20 |
