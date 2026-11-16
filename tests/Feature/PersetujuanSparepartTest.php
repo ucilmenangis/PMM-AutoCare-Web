@@ -89,6 +89,8 @@ class PersetujuanSparepartTest extends TestCase
         $this->pesanan->update(['status' => Pesanan::STATUS_DITERIMA]);
 
         $this->catat()->assertOk();
+        $this->assertNotNull($this->pesanan->fresh()->datang_at);
+        $this->assertSame(1, $this->pesanan->riwayatStatus()->where('jenis_peristiwa', 'mobil_datang')->count());
 
         $this->assertSame(DetailSparepart::PERSETUJUAN_MENUNGGU, $this->detail()->status_persetujuan);
         $this->assertSame(DetailSparepart::JENIS_ESTIMASI, $this->detail()->jenis_persetujuan);

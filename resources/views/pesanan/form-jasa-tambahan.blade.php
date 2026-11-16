@@ -14,7 +14,7 @@
 <form id="form-jasa-tambahan" action="{{ route('admin.pesanan.layanan.store', $pesanan) }}"
     method="post" class="bg-slate-50/75 border border-slate-200 rounded-xl p-4 space-y-3">
     @csrf
-    <h3 class="text-xs font-bold text-slate-600 uppercase tracking-wider">Catat Jasa Tambahan</h3>
+    <h3 class="text-xs font-bold text-slate-600 uppercase tracking-wider">{{ $pesanan->status === \App\Models\Pesanan::STATUS_DITERIMA ? 'Catat Estimasi Jasa' : 'Catat Jasa Tambahan' }}</h3>
 
     @if ($pilihanJasa->isEmpty())
         <p class="text-xs text-slate-500">Semua layanan aktif sudah ada di pesanan ini.</p>

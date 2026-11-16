@@ -30,11 +30,10 @@ class PantauKedatangan extends Command
 
                     $mulai = $pesanan->waktuMulaiSlot();
                     $sekarang = WaktuBisnis::sekarang();
-                    if ($mulai->isFuture() && $sekarang->greaterThanOrEqualTo($mulai->copy()->subDay())) {
-                        $this->ingatkan($pesanan, 'pengingat_hari_at');
-                    }
                     if ($mulai->isFuture() && $sekarang->greaterThanOrEqualTo($mulai->copy()->subHour())) {
                         $this->ingatkan($pesanan, 'pengingat_jam_at');
+                    } elseif ($mulai->isFuture() && $sekarang->greaterThanOrEqualTo($mulai->copy()->subDay())) {
+                        $this->ingatkan($pesanan, 'pengingat_hari_at');
                     }
                 }
             }, 'id_pesanan');

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\JenisLayanan;
 use App\Models\Mekanik;
 use App\Models\Mobil;
 use App\Models\Pesanan;
@@ -74,6 +75,27 @@ class PesananKedaluwarsaTest extends TestCase
         $this->assertSame(Pesanan::STATUS_DITERIMA, $datang->fresh()->status);
     }
 
+    public function test_estimasi_mencatat_kedatangan_dan_tetap_kedaluwarsa_setelah_sehari(): void
+    {
+        $slot = $this->slot('12:30', '14:30');
+        $pesanan = $this->pesanan($slot->id_slot, Pesanan::STATUS_DITERIMA);
+        $layanan = JenisLayanan::create([
+            'nama_layanan' => 'Servis Rem', 'kategori' => 'kaki-kaki', 'harga_jasa' => 120000, 'estimasi_menit' => 60, 'aktif' => true,
+        ]);
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->postJson("/admin/pesanan/{$pesanan->id_pesanan}/layanan", [
+            'id_layanan' => $layanan->id_layanan, 'alasan' => 'Rem perlu diperiksa segera.',
+        ])->assertOk();
+        $this->travel(3)->hours();
+        $this->artisan('pesanan:kedatangan')->assertSuccessful();
+        $this->assertSame(Pesanan::STATUS_DITERIMA, $pesanan->fresh()->status);
+        $this->assertNull($pesanan->fresh()->tidak_datang_at);
+        $this->travel(22)->hours();
+        $this->artisan('persetujuan:kedaluwarsa')->assertSuccessful();
+        $this->assertSame(Pesanan::STATUS_DIBATALKAN, $pesanan->fresh()->status);
+        $this->assertNull($pesanan->fresh()->tidak_datang_at);
+    }
+
     public function test_pengingat_jadwal_dikirim_sekali_untuk_setiap_batas(): void
     {
         $slot = $this->slot('13:30', '15:30');
@@ -87,6 +109,16 @@ class PesananKedaluwarsaTest extends TestCase
         $this->artisan('pesanan:kedatangan')->assertSuccessful();
         $this->artisan('pesanan:kedatangan')->assertSuccessful();
         $this->assertSame(2, $pesanan->notifikasi()->where('judul', 'Pengingat Jadwal Servis')->count());
+    }
+
+    public function test_pesanan_diterima_kurang_sejam_sebelum_slot_hanya_dapat_satu_pengingat(): void
+    {
+        $slot = $this->slot('12:30', '14:30');
+        $pesanan = $this->pesanan($slot->id_slot, Pesanan::STATUS_DITERIMA);
+        $this->artisan('pesanan:kedatangan')->assertSuccessful();
+        $this->assertSame(1, $pesanan->notifikasi()->where('judul', 'Pengingat Jadwal Servis')->count());
+        $this->assertNull($pesanan->fresh()->pengingat_hari_at);
+        $this->assertNotNull($pesanan->fresh()->pengingat_jam_at);
     }
 
     public function test_dry_run_tidak_mengubah_data(): void

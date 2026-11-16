@@ -410,13 +410,13 @@ class Pesanan extends Model
 
     public function dapatDibatalkan(): bool
     {
-        if ($this->status === self::STATUS_MENUNGGU) {
+        if ($this->status === self::STATUS_MENUNGGU && $this->id_slot === null) {
             return true;
         }
 
         $batas = $this->batasBatal();
 
-        return $this->status === self::STATUS_DITERIMA && $this->datang_at === null
+        return in_array($this->status, [self::STATUS_MENUNGGU, self::STATUS_DITERIMA], true) && $this->datang_at === null
             && $batas !== null && WaktuBisnis::sekarang()->lessThanOrEqualTo($batas);
     }
 

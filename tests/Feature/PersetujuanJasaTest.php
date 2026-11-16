@@ -104,6 +104,8 @@ class PersetujuanJasaTest extends TestCase
         $this->pesanan->update(['status' => Pesanan::STATUS_DITERIMA]);
 
         $this->tambah()->assertOk();
+        $this->assertNotNull($this->pesanan->fresh()->datang_at);
+        $this->assertSame(1, $this->pesanan->riwayatStatus()->where('jenis_peristiwa', 'mobil_datang')->count());
 
         $detail = $this->tambahan();
         $this->assertSame(DetailSparepart::PERSETUJUAN_MENUNGGU, $detail->status_persetujuan);
@@ -168,7 +170,7 @@ class PersetujuanJasaTest extends TestCase
 
         $keterangan = "Estimasi tidak dijawab sampai {$batas} WIB, dibatalkan sistem. Mobil Anda bisa diambil di bengkel.";
         $this->assertSame(Pesanan::STATUS_DIBATALKAN, $this->pesanan->fresh()->status);
-        $this->assertSame($keterangan, $this->pesanan->riwayatStatus()->latest('id_riwayat')->value('keterangan'));
+        $this->assertSame($keterangan, $this->pesanan->riwayatStatus()->where('status', Pesanan::STATUS_DIBATALKAN)->value('keterangan'));
     }
 
     /** Pesanan diterima tanpa item disetujui, sehingga semua yang dicatat admin adalah estimasi awal. */

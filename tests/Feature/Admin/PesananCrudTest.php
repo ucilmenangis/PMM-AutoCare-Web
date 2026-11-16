@@ -124,6 +124,23 @@ class PesananCrudTest extends TestCase
         $this->assertSame(Pesanan::STATUS_DIKERJAKAN, $diterima->fresh()->status);
     }
 
+    public function test_klik_ganda_kerjakan_dan_siap_dicek_hanya_mencatat_sekali(): void
+    {
+        $admin = User::factory()->admin()->create();
+        [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 2929 ZZ');
+        $pesanan = $this->pesanan($pelanggan, $mobil, status: Pesanan::STATUS_DITERIMA);
+        $layanan = $this->layanan('Servis Rem', 100000);
+        $pesanan->detailLayanan()->create(['id_layanan' => $layanan->id_layanan, 'jumlah' => 1, 'harga_jasa' => 100000, 'subtotal' => 100000]);
+        $this->actingAs($admin)->patchJson(route('admin.pesanan.kerjakan', $pesanan))->assertOk();
+        $this->actingAs($admin)->patchJson(route('admin.pesanan.kerjakan', $pesanan))->assertUnprocessable();
+        $this->assertSame(1, $pesanan->riwayatStatus()->where('status', Pesanan::STATUS_DIKERJAKAN)->count());
+        $this->assertSame(1, $pesanan->notifikasi()->where('judul', 'Servis Sedang Dikerjakan')->count());
+        $this->actingAs($admin)->patchJson(route('admin.pesanan.selesai', $pesanan))->assertOk();
+        $this->actingAs($admin)->patchJson(route('admin.pesanan.selesai', $pesanan))->assertUnprocessable();
+        $this->assertSame(1, $pesanan->riwayatStatus()->where('status', Pesanan::STATUS_SIAP_DICEK)->count());
+        $this->assertSame(1, $pesanan->notifikasi()->where('judul', 'Mobil Siap Dicek')->count());
+    }
+
     /** Selesai butuh tagihan: minimal satu jasa atau sparepart yang disetujui; sparepart saja cukup. */
     public function test_pesanan_tanpa_jasa_maupun_sparepart_disetujui_tidak_dapat_diselesaikan(): void
     {
@@ -154,6 +171,31 @@ class PesananCrudTest extends TestCase
             ->assertOk()->assertJsonPath('data.status', 'selesai');
     }
 
+    public function test_biaya_inap_bertambah_setiap_putaran_tanpa_menghitung_servis_ulang(): void
+    {
+        $admin = User::factory()->admin()->create();
+        [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 3434 ZZ');
+        $pesanan = $this->pesanan($pelanggan, $mobil, status: Pesanan::STATUS_SIAP_DICEK);
+        $layanan = $this->layanan('Servis Rem', 100000);
+        $pesanan->detailLayanan()->create(['id_layanan' => $layanan->id_layanan, 'jumlah' => 1, 'harga_jasa' => 100000, 'subtotal' => 100000]);
+        $pesanan->update(['siap_dicek_at' => now()->subDays(4)]);
+        $this->artisan('pesanan:biaya-inap')->assertSuccessful();
+        $this->assertSame(1, $pesanan->fresh()->hari_inap);
+        $this->actingAs($pelanggan->user)->postJson("/api/v1/pesanan/{$pesanan->id_pesanan}/cek-bermasalah", ['alasan' => 'Rem masih berbunyi'])->assertOk();
+        $this->travel(10)->days();
+        $this->artisan('pesanan:biaya-inap')->assertSuccessful();
+        $this->assertSame(1, $pesanan->fresh()->hari_inap);
+        $this->actingAs($admin)->patchJson(route('admin.pesanan.selesai', $pesanan))->assertOk();
+        $this->travel(5)->days();
+        $this->artisan('pesanan:biaya-inap')->assertSuccessful();
+        $this->assertSame(3, $pesanan->fresh()->hari_inap);
+        $this->assertEquals(150000, $pesanan->fresh()->denda_inap);
+        $this->actingAs($pelanggan->user)->postJson("/api/v1/pesanan/{$pesanan->id_pesanan}/cek-oke")->assertOk();
+        $this->travel(3)->days();
+        $this->artisan('pesanan:biaya-inap')->assertSuccessful();
+        $this->assertSame(3, $pesanan->fresh()->hari_inap);
+    }
+
     public function test_lima_hari_siap_dicek_dikenakan_dua_hari_biaya_inap(): void
     {
         [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 3030 ZZ');
@@ -179,6 +221,7 @@ class PesananCrudTest extends TestCase
         $this->artisan('pesanan:biaya-inap')->assertSuccessful();
         $this->artisan('pesanan:biaya-inap')->assertSuccessful();
         $this->assertSame(1, $pesanan->notifikasi()->where('judul', 'Pengingat Ambil Mobil')->count());
+        $this->assertSame('Mobil N 4040 ZZ belum diambil 1 hari, biaya inap Rp 0.', $pesanan->notifikasi()->where('judul', 'Pengingat Ambil Mobil')->value('pesan'));
         $this->travel(1)->days();
         $this->artisan('pesanan:biaya-inap')->assertSuccessful();
         $this->assertSame(2, $pesanan->notifikasi()->where('judul', 'Pengingat Ambil Mobil')->count());
@@ -186,6 +229,7 @@ class PesananCrudTest extends TestCase
         $this->actingAs($pelanggan->user)->postJson("/api/v1/pesanan/{$pesanan->id_pesanan}/cek-oke")->assertOk();
         $this->assertSame(2, $pesanan->fresh()->hari_inap);
         $this->assertSame(1, $pesanan->notifikasi()->where('judul', 'Biaya Inap Berjalan')->count());
+        $this->assertSame('Mobil N 4040 ZZ belum diambil 5 hari, biaya inap Rp 100.000.', $pesanan->notifikasi()->where('judul', 'Biaya Inap Berjalan')->value('pesan'));
         $this->travel(3)->days();
         $this->artisan('pesanan:biaya-inap')->assertSuccessful();
         $this->assertSame(2, $pesanan->fresh()->hari_inap);

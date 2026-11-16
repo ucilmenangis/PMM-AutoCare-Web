@@ -153,6 +153,16 @@ class PesananBatalTest extends TestCase
             ->assertOk()->assertJsonPath('data.dapat_dibatalkan', false)->assertJsonPath('data.batas_batal_at', null);
     }
 
+    public function test_pesanan_menunggu_tidak_dapat_dibatalkan_setelah_batas_slot(): void
+    {
+        $pesanan = $this->buatPesanan();
+        $this->travelTo($pesanan->waktuMulaiSlot()->subHour());
+        $this->actingAs($this->user)->patchJson("/api/v1/pesanan/{$pesanan->id_pesanan}/batal")
+            ->assertUnprocessable()->assertJsonPath('data.kode', 'BATAS_BATAL_LEWAT');
+        $this->actingAs($this->user)->getJson("/api/v1/pesanan/{$pesanan->id_pesanan}")
+            ->assertOk()->assertJsonPath('data.dapat_dibatalkan', false);
+    }
+
     public function test_pelanggan_tidak_dapat_membatalkan_pesanan_orang_lain(): void
     {
         $pesanan = $this->buatPesanan();

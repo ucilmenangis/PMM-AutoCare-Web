@@ -95,7 +95,7 @@
                                     <span class="text-xs text-slate-500">{{ $p->user?->email }}</span>
                                     <span class="text-xs text-slate-500 font-mono whitespace-nowrap">{{ $p->no_hp }}</span>
                                     @if ($batasBlokir = $p->diblokirSampai())
-                                        <span class="text-xs text-rose-700">Diblokir sampai {{ $batasBlokir->format('d M Y') }}</span>
+                                        <span class="text-xs text-rose-700">Diblokir sampai {{ \App\Support\WaktuBisnis::tampil($batasBlokir)->format('d M Y') }}</span>
                                     @elseif ($p->tidakDatang30Hari() >= 2)
                                         <span class="text-xs text-amber-700">{{ $p->tidakDatang30Hari() }}x tidak datang</span>
                                     @endif

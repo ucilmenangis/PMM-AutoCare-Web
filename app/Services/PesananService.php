@@ -16,7 +16,7 @@ class PesananService
 {
     public function __construct(private BookingService $bookingService) {}
 
-    public function tandaiDatang(Pesanan $pesanan, int $idUser): bool
+    public function tandaiDatang(Pesanan $pesanan, ?int $idUser): bool
     {
         return DB::transaction(function () use ($pesanan, $idUser): bool {
             $segar = Pesanan::whereKey($pesanan->id_pesanan)->lockForUpdate()->firstOrFail();
@@ -51,7 +51,7 @@ class PesananService
                 return $segar;
             }
 
-            if ($segar->status === Pesanan::STATUS_DITERIMA && $segar->batasBatal()?->isPast()) {
+            if (in_array($segar->status, [Pesanan::STATUS_MENUNGGU, Pesanan::STATUS_DITERIMA], true) && $segar->batasBatal()?->isPast()) {
                 throw new ApiException('Batas pembatalan sudah lewat.', 'BATAS_BATAL_LEWAT', 422, [
                     'kode' => 'BATAS_BATAL_LEWAT',
                     'batas_batal_at' => $segar->batasBatal()->copy()->utc()->toIso8601ZuluString(),
@@ -141,6 +141,7 @@ class PesananService
             if ($segar->datang_at !== null || ! $segar->bolehTandaiKedatangan()) {
                 return false;
             }
+            $sudahDiblokir = $segar->pelanggan->diblokirSampai() !== null;
 
             $segar->update(['status' => Pesanan::STATUS_DIBATALKAN, 'tidak_datang_at' => now()]);
             $this->lepasSlot($segar);
@@ -163,7 +164,7 @@ class PesananService
                 'dibaca' => false,
             ]);
 
-            if ($segar->pelanggan->diblokirSampai() !== null) {
+            if (! $sudahDiblokir && $segar->pelanggan->diblokirSampai() !== null) {
                 $segar->notifikasi()->create([
                     'judul' => 'Booking Diblokir',
                     'pesan' => 'Booking diblokir sementara karena tidak datang.',

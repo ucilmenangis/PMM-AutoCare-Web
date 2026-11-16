@@ -88,6 +88,26 @@ class KedatanganPelangganTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.pesanan.show', $this->pesanan))->assertSee('Pesanan Hangus');
     }
 
+    public function test_notifikasi_blokir_hanya_dikirim_saat_blokir_baru_terbentuk(): void
+    {
+        foreach ([2, 1] as $hari) {
+            $lama = $this->pesanan->replicate();
+            $lama->kode_pesanan = 'PMM-LAMA-'.$hari;
+            $lama->status = Pesanan::STATUS_DIBATALKAN;
+            $lama->tidak_datang_at = now()->subDays($hari);
+            $lama->save();
+        }
+        $this->actingAs($this->admin)->patchJson(route('admin.pesanan.tidak-datang', $this->pesanan))->assertOk();
+        $this->assertSame(1, $this->pesanan->notifikasi()->where('judul', 'Booking Diblokir')->count());
+        $berikut = $this->pesanan->replicate();
+        $berikut->kode_pesanan = 'PMM-LAMA-4';
+        $berikut->status = Pesanan::STATUS_DITERIMA;
+        $berikut->tidak_datang_at = null;
+        $berikut->save();
+        $this->actingAs($this->admin)->patchJson(route('admin.pesanan.tidak-datang', $berikut))->assertOk();
+        $this->assertSame(0, $berikut->notifikasi()->where('judul', 'Booking Diblokir')->count());
+    }
+
     public function test_mobil_datang_tidak_dibatalkan_otomatis(): void
     {
         $this->actingAs($this->admin)

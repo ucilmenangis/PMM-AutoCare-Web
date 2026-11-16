@@ -25,6 +25,14 @@ class SparepartService
     public function catatPemakaian(Pesanan $pesanan, int $idSparepart, int $jumlah, ?string $alasan = null): DetailSparepart
     {
         return DB::transaction(function () use ($pesanan, $idSparepart, $jumlah, $alasan) {
+            $statusAwal = $pesanan->status;
+            $pesanan = Pesanan::whereKey($pesanan->id_pesanan)->lockForUpdate()->firstOrFail();
+            if ($pesanan->status !== $statusAwal) {
+                throw new ApiException('Status pesanan sudah berubah.', 'STATUS_TIDAK_SESUAI', 422);
+            }
+            if ($pesanan->status === Pesanan::STATUS_DITERIMA && $pesanan->datang_at === null) {
+                app(PesananService::class)->tandaiDatang($pesanan, auth()->id());
+            }
             $sparepart = Sparepart::whereKey($idSparepart)->lockForUpdate()->first();
 
             if ($sparepart === null) {

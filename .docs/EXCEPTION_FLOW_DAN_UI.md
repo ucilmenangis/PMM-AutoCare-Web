@@ -18,10 +18,11 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Pelanggan tidak datang sampai slot berakhir | `pesanan:kedatangan` membatalkan otomatis, mengembalikan kuota dan mengirim Pesanan Hangus; admin tetap dapat menandai manual setelah toleransi | ditangani (`PesananKedaluwarsaTest`) |
 | Pelanggan datang terlambat | Jadikan Walk-in melepas slot, mengembalikan kuota dan mencatat kedatangan | ditangani (`KedatanganPelangganTest`) |
 | Admin menandai tidak datang sebelum toleransi habis | Ditolak dengan jam batas toleransi | ditangani |
-| Pelanggan belum tiba | Pengingat jadwal dikirim sekali pada H-1 dan sekali satu jam sebelumnya | ditangani (`PesananKedaluwarsaTest`) |
-| Tiga kali tidak datang dalam 30 hari | Booking aplikasi diblokir 30 hari; Maafkan atau Buka Blokir menghapus hitungan tanpa menghapus riwayat | ditangani (`PesananBookingTest`) |
+| Pelanggan belum tiba | Pengingat H-1 dan satu jam sebelumnya masing-masing sekali; bila baru diterima kurang dari satu jam sebelum slot, hanya pengingat satu jam | ditangani (`PesananKedaluwarsaTest`) |
+| Tiga kali tidak datang dalam 30 hari | Booking aplikasi diblokir 30 hari; notifikasi blokir hanya dikirim saat blokir baru terbentuk; Maafkan atau Buka Blokir menghapus hitungan tanpa menghapus riwayat | ditangani |
 | Mobil masih bermasalah | Alasan wajib, pesanan kembali dikerjakan dan jumlah servis ulang bertambah | ditangani (`PesananCrudTest`) |
-| Mobil belum diambil | Pengingat hari pertama dan kedua, biaya inap harian setelah tiga hari, berhenti saat mobil dinyatakan oke | ditangani (`PesananCrudTest`) |
+| Mobil belum diambil | Pengingat hari pertama dan kedua; biaya diperbarui setiap jam setelah tiga hari, berhenti saat mobil oke; servis ulang tidak ditagih, putaran baru punya tiga hari dan biaya lama tetap ditambahkan | ditangani (`PesananCrudTest`) |
+| Admin menekan Mulai Kerjakan atau Siap Dicek dua kali | Status diperiksa ulang dalam transaksi; riwayat dan notifikasi hanya dicatat sekali | ditangani (`PesananCrudTest`) |
 | Garansi lewat 14 hari atau pesanan asal tidak berlaku | Ditolak `GARANSI_TIDAK_BERLAKU`; jasa garansi gratis dan sparepart tetap ditagih | ditangani (`PesananBookingTest`) |
 | Koneksi putus atau server lambat di aplikasi | Batas waktu 15 detik, pesan Indonesia lewat `pesanError()`, isian form tidak hilang | ditangani |
 | Token habis | Error 401 membuat pengguna keluar otomatis (`jalankanDenganSesi`) | ditangani |
@@ -42,7 +43,7 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 
 | Skenario | Perilaku sistem | Status |
 |---|---|---|
-| Admin mencatat jasa atau sparepart saat pesanan diterima | Berstatus "Menunggu persetujuan", batas 24 jam (`persetujuan_estimasi_menit`), stok dan total belum berubah. Item pilihan pelanggan saat booking tetap disetujui otomatis | ditangani (`PersetujuanEstimasiAwalTest`) |
+| Admin mencatat jasa atau sparepart saat pesanan diterima | Kedatangan dan riwayat Mobil Datang dicatat bila belum ada; estimasi menunggu persetujuan 24 jam dan tidak mengubah stok atau total | ditangani (`PersetujuanJasaTest`, `PersetujuanSparepartTest`) |
 | Pelanggan tidak menjawab estimasi | Pengingat sekali saat sisa 3 jam, lalu ditolak otomatis dan pesanan dibatalkan dengan keterangan "Mobil Anda bisa diambil di bengkel", tanpa biaya, kuota slot kembali | ditangani (`PersetujuanEstimasiAwalTest`) |
 | Pelanggan menolak semua estimasi | Pesanan dibatalkan sistem, kuota kembali, tidak ada tagihan, notifikasi dan riwayat memuat alasannya | ditangani |
 | Pelanggan menolak sebagian estimasi | Item ditolak tidak ditagihkan; pesanan tetap diterima dan mekanik mengerjakan item yang disetujui | ditangani |
@@ -156,6 +157,7 @@ Setiap daftar di atas punya keadaan kosong, gagal muat, dan sedang memuat.
 | Jalur | Dilihat di | Hasil |
 |---|---|---|
 | Alur bengkel 2–6 | Browser admin, SQLite demo, 16 Nov | Mobil Datang dan Maafkan tercatat; Buka Blokir menghapus label blokir; label 2x tidak datang dan Diblokir sampai terlihat. |
+| Judul estimasi dan klik ganda Siap Dicek | Browser admin, SQLite terisolasi, 16 Nov | Diterima menampilkan Catat Estimasi Jasa dan Sparepart; Dikerjakan menampilkan Tambahan. Klik ganda konfirmasi Siap Dicek menghasilkan satu riwayat baru dan satu notifikasi. |
 | Pemeriksaan dan biaya inap | Browser admin, SQLite demo, 16 Nov | Siap Dicek menolak item menunggu lalu berhasil; alasan wajib, servis ulang kembali Dikerjakan, Mobil Sudah Oke menjadi Selesai. Pelacak enam langkah dan biaya inap 2 hari Rp 100.000 terlihat. |
 | Garansi dan peran | Browser, SQLite demo, 16 Nov | Buat Garansi memakai form jadwal dan membuat pesanan berlabel Garansi dari; label tampil juga di daftar dan rincian biaya. Pemilik tidak melihat aksi pelanggan. |
 | Cari sparepart "busi" saat catat pemakaian | Browser | Hanya Busi Iridium muncul, dengan harga dan stok |

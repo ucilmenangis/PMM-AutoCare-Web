@@ -254,7 +254,11 @@ class PesananStatusController extends Controller
             return $this->tolakAksi($alasan);
         }
 
-        DB::transaction(function () use ($request, $pesanan) {
+        $berhasil = DB::transaction(function () use ($request, $pesanan) {
+            $pesanan = Pesanan::whereKey($pesanan->id_pesanan)->lockForUpdate()->firstOrFail();
+            if ($pesanan->status !== Pesanan::STATUS_DITERIMA || $pesanan->tidak_datang_at !== null) {
+                return false;
+            }
             $pesanan->update(['status' => Pesanan::STATUS_DIKERJAKAN, 'datang_at' => $pesanan->datang_at ?? now()]);
 
             $pesanan->pengerjaan()
@@ -273,7 +277,13 @@ class PesananStatusController extends Controller
                 'Servis Sedang Dikerjakan',
                 "Pesanan {$pesanan->kode_pesanan} sedang dikerjakan oleh mekanik kami.",
             );
+
+            return true;
         });
+
+        if (! $berhasil) {
+            return $this->tolakAksi('Status pesanan sudah berubah, pesanan tidak dapat mulai dikerjakan.');
+        }
 
         return response()->json([
             'status' => 'success',
@@ -314,12 +324,22 @@ class PesananStatusController extends Controller
             );
         }
 
-        DB::transaction(function () use ($request, $pesanan) {
+        $berhasil = DB::transaction(function () use ($request, $pesanan) {
+            $pesanan = Pesanan::whereKey($pesanan->id_pesanan)->lockForUpdate()->firstOrFail();
+            if ($pesanan->status !== Pesanan::STATUS_DIKERJAKAN) {
+                return false;
+            }
             $pesanan->update([
                 'status' => Pesanan::STATUS_SIAP_DICEK,
                 'siap_dicek_at' => now(),
                 'batas_ambil_at' => now()->addDays((int) config('app.batas_ambil_hari')),
             ]);
+            $pesanan->forceFill([
+                'hari_inap_awal_putaran' => $pesanan->hari_inap,
+                'pengingat_ambil_1_at' => null,
+                'pengingat_ambil_2_at' => null,
+                'pengingat_biaya_inap_at' => null,
+            ])->save();
 
             $pesanan->pengerjaan()
                 ->whereNull('waktu_selesai')
@@ -337,7 +357,13 @@ class PesananStatusController extends Controller
                 'Mobil Siap Dicek',
                 "Pesanan {$pesanan->kode_pesanan} siap dicoba.",
             );
+
+            return true;
         });
+
+        if (! $berhasil) {
+            return $this->tolakAksi('Status pesanan sudah berubah, pesanan tidak dapat ditandai siap dicek.');
+        }
 
         return response()->json([
             'status' => 'success',
