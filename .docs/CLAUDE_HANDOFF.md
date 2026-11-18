@@ -69,7 +69,7 @@ Diperbarui 14 November 2026. Dicek langsung ke kode.
 ## Perubahan 13 November 2026
 
 - Mulai Kerjakan tidak lagi mewajibkan layanan (keputusan ucil): layanan baru jelas setelah mobil diperiksa. Tandai Selesai mewajibkan minimal satu jasa atau sparepart `disetujui` (`PesananStatusController::selesai`).
-- Revisi dosen soal grafik laporan dicatat di `.docs/TUGAS_LANJUTAN.md`, belum dikerjakan; dikerjakan Alif (web saja).
+- Revisi dosen soal grafik: dashboard sudah dibuat Alif (`02ecf11`), halaman Laporan belum. Hasil review dan sisa pekerjaan di `.docs/PRD_REVISI_GRAFIK.md`; dikerjakan Alif (web saja).
 - Pelacak pesanan 5 langkah di kartu judul detail pesanan (`App\Support\PelacakPesanan`, `pesanan/pelacak.blade.php`), sama dengan aplikasi. Kotak "Alasan Penolakan" lama dihapus karena alasannya sudah di keterangan pelacak.
 - Merge Alif `5c541cc` (14 Nov): aturan global `border-radius: 5px` di `app.css` dimatikan, jadi titik pelacak kembali bulat; `schedule/sidebar.blade.php` dihapus karena tidak dipakai. `.gitignore` Alif sempat mengabaikan seluruh folder `tests`; dikembalikan ke `/test` (`09c1293`).
 

@@ -56,7 +56,9 @@ Daftar di audit sudah selesai kecuali yang ditunda di bawah. Test untuk no 6 dan
 - Exception flow per fitur ada di `.docs/EXCEPTION_FLOW_DAN_UI.md`; per 11 November tidak ada yang berstatus `belum`.
 - Servis yang lama atau menginap: slot adalah jadwal kedatangan mobil, bukan lama pengerjaan. Lama pengerjaan diatur lewat deadline (`target_selesai_at`) yang bisa lintas hari dan bisa dijadwalkan ulang.
 
-### Revisi dosen 13 November 2026: grafik (selesai)
+### Revisi dosen 13 November 2026: grafik (dashboard sudah, perlu perbaikan; Laporan belum; tugas Alif)
+
+Status, hasil review 17 November, dan test yang perlu ditulis ada di `.docs/PRD_REVISI_GRAFIK.md`.
 
 Dosen minta grafik supaya pergerakan data terlihat. Keputusan ucil (13 Nov), diubah 16 Nov:
 
@@ -77,3 +79,7 @@ Dosen minta grafik supaya pergerakan data terlihat. Keputusan ucil (13 Nov), diu
 
 - Demo memakai database terpisah `PMM_AUTOCARE_DEMO` yang diisi ulang dari seed sebelum demo, jadi kondisi database lokal utama tidak berpengaruh. Langkah lengkapnya di `.docs/SKRIP_DEMO.md`.
 - Database lokal utama: pesanan menunggu lama dengan slot yang sudah lewat ditolak otomatis oleh `pesanan:kedaluwarsa` begitu scheduler jalan (terjadi 30 Oktober untuk `PMM-20260929-001` dan `-002`).
+
+### Revisi dosen 17 November 2026: flow akhir servis (belum dikerjakan; web Alif, mobile Ucil)
+
+Tes mekanik sebelum Siap Dicek, biaya servis ulang, dan Selesai dengan Catatan: `.docs/PRD_REVISI_FLOW_AKHIR_SERVIS.md`.
