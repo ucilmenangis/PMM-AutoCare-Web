@@ -1,4 +1,13 @@
 {{-- Status persetujuan item, batas jawab, dan alasan dari kedua pihak. --}}
+@if ($detail->ditanggung_bengkel)
+    <span class="ml-1.5 inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Ditanggung bengkel</span>
+    @if ($detail->alasan_ditanggung)
+        <span class="block text-[11px] font-normal text-emerald-700 mt-0.5">Alasan ditanggung: {{ $detail->alasan_ditanggung }}</span>
+    @endif
+@endif
+@if ($detail->kerusakan_lain ?? false)
+    <span class="ml-1.5 inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-orange-50 text-orange-700 border border-orange-200">Kerusakan lain</span>
+@endif
 @if ($detail->estimasiAwal())
     <span class="ml-1.5 inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">Estimasi awal</span>
 @endif

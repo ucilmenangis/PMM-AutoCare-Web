@@ -37,8 +37,8 @@ class PencarianController extends Controller
                 'pelanggan' => $pesanan->pelanggan?->nama ?? '—',
                 'plat' => $pesanan->kendaraan()?->plat_nomor ?? '—',
                 'status' => $pesanan->status,
-                'label_status' => StatusWarna::label($pesanan->status),
-                'chip' => StatusWarna::badge($pesanan->status),
+                'label_status' => StatusWarna::labelPesanan($pesanan),
+                'chip' => StatusWarna::badgePesanan($pesanan),
                 'waktu' => $pesanan->waktu_pesan
                     ? WaktuBisnis::tampil($pesanan->waktu_pesan)->translatedFormat('d M Y, H:i')
                     : null,

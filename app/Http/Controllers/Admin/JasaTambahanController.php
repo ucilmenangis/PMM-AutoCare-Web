@@ -34,6 +34,7 @@ class JasaTambahanController extends Controller
                 Rule::unique('tb_detail_layanan', 'id_layanan')->where('id_pesanan', $pesanan->id_pesanan),
             ],
             'alasan' => ['required', 'string', 'min:10', 'max:255', 'regex:'.ValidasiNama::POLA],
+            'kerusakan_lain' => ['boolean'],
         ], [
             'id_layanan.required' => 'Harap pilih jasa tambahan.',
             'id_layanan.exists' => 'Jasa yang dipilih tidak ditemukan atau sudah tidak aktif.',
@@ -44,12 +45,58 @@ class JasaTambahanController extends Controller
             'alasan.regex' => 'Alasan hanya boleh berisi huruf, angka, spasi, dan tanda baca wajar.',
         ]);
 
-        $detail = $this->jasaTambahan->tambah($pesanan, (int) $data['id_layanan'], $data['alasan']);
+        $kerusakanLain = $request->boolean('kerusakan_lain');
+        if ($kerusakanLain && $pesanan->servis_ulang < 1) {
+            return $this->tolak('Pilihan kerusakan lain hanya untuk pesanan yang sudah servis ulang.');
+        }
+
+        $detail = $this->jasaTambahan->tambah($pesanan, (int) $data['id_layanan'], $data['alasan'], $kerusakanLain);
 
         return response()->json([
             'status' => 'success',
-            'message' => "{$detail->namaItem()} dicatat dan menunggu persetujuan pelanggan. Total bertambah setelah disetujui.",
+            'message' => $detail->ditanggung_bengkel
+                ? "{$detail->namaItem()} dicatat tanpa biaya karena servis ulang."
+                : "{$detail->namaItem()} dicatat dan menunggu persetujuan pelanggan. Total bertambah setelah disetujui.",
         ]);
+    }
+
+    public function tandaiDitanggung(Request $request, Pesanan $pesanan, int $detail): JsonResponse
+    {
+        if ($alasan = $this->alasanTidakBolehMeninjau($pesanan)) {
+            return $this->tolak($alasan);
+        }
+
+        $ditanggung = $request->boolean('ditanggung');
+        $request->merge(['alasan' => ValidasiNama::rapikan($request->input('alasan')) ?: null]);
+        $data = $request->validate([
+            'alasan' => [$ditanggung ? 'required' : 'nullable', 'string', 'min:10', 'max:255', 'regex:'.ValidasiNama::POLA],
+        ], [
+            'alasan.required' => 'Tulis alasan jasa ditanggung bengkel.',
+            'alasan.min' => 'Alasan minimal :min karakter.',
+        ]);
+
+        $jasa = $this->jasaTambahan->tandaiDitanggung($pesanan, $detail, $ditanggung, $data['alasan'] ?? null);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => $ditanggung
+                ? "{$jasa->namaItem()} ditanggung bengkel, tagihan menjadi Rp 0."
+                : "{$jasa->namaItem()} kembali ditagihkan normal.",
+        ]);
+    }
+
+    private function alasanTidakBolehMeninjau(Pesanan $pesanan): ?string
+    {
+        if ($pesanan->status === Pesanan::STATUS_SIAP_DICEK && $pesanan->servis_ulang >= 1) {
+            return null;
+        }
+
+        if ($pesanan->status === Pesanan::STATUS_SELESAI && $pesanan->selesai_dengan_catatan
+            && ! $pesanan->pembayaran?->sudahLunas()) {
+            return null;
+        }
+
+        return 'Tagihan hanya bisa ditinjau saat Siap Dicek setelah servis ulang, atau sebelum pembayaran Selesai dengan Catatan.';
     }
 
     public function destroy(Pesanan $pesanan, int $detail): JsonResponse

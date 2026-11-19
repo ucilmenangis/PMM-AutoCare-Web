@@ -121,6 +121,23 @@ class PesananController extends Controller
         return $this->show($request, $id);
     }
 
+    public function berhenti(Request $request, int $id, PemeriksaanService $pemeriksaan): JsonResponse
+    {
+        $pesanan = $this->temukanMilikPelanggan($request, $id);
+        $request->merge(['alasan' => ValidasiNama::rapikan($request->input('alasan'))]);
+        $data = $request->validate(['alasan' => ['required', 'string', 'min:10', 'max:255', 'regex:'.ValidasiNama::POLA]], [
+            'alasan.required' => 'Tulis alasan berhenti dan ambil mobil.',
+            'alasan.min' => 'Alasan minimal 10 karakter.',
+        ]);
+
+        $pemeriksaan->berhenti($pesanan, $request->user()->id_user, $data['alasan']);
+
+        return ApiResponse::success(new PesananDetailResource($pesanan->fresh()->load([
+            'detailLayanan.layanan', 'detailSparepart.sparepart', 'pengerjaan.mekanik',
+            'pembayaran.metode', 'tesAkhir.mekanik',
+        ])), 'Pesanan selesai dengan catatan');
+    }
+
     /**
      * GET /api/v1/pesanan/{id}/riwayat-status: pelacakan status.
      */

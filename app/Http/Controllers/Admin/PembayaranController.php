@@ -29,14 +29,18 @@ class PembayaranController extends Controller
         }
 
         $request->merge(['catatan' => ValidasiNama::rapikan($request->input('catatan'))]);
+        $wajibTinjau = (bool) $pesanan->selesai_dengan_catatan;
         $data = $request->validate([
             'id_metode' => ['required', 'integer', Rule::exists('tb_metode_bayar', 'id_metode')->where('aktif', true)],
             'catatan' => ['nullable', 'string', 'max:255', 'regex:'.ValidasiNama::POLA],
+            'tagihan_ditinjau' => $wajibTinjau ? ['required', 'accepted'] : ['nullable', 'boolean'],
         ], [
             'id_metode.required' => 'Harap pilih metode pembayaran.',
             'id_metode.exists' => 'Metode pembayaran tidak ditemukan atau sudah tidak aktif.',
             'catatan.max' => 'Catatan maksimal :max karakter.',
             'catatan.regex' => 'Catatan hanya boleh berisi huruf, angka, spasi, dan tanda baca wajar.',
+            'tagihan_ditinjau.required' => 'Centang "Tagihan sudah ditinjau" sebelum mencatat pembayaran.',
+            'tagihan_ditinjau.accepted' => 'Centang "Tagihan sudah ditinjau" sebelum mencatat pembayaran.',
         ]);
 
         $sudahLunas = DB::transaction(function () use ($request, $pesanan, $data) {

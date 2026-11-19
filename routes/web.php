@@ -83,6 +83,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 ->name('pesanan.reschedule');
             Route::patch('/pesanan/{pesanan}/kerjakan', [PesananStatusController::class, 'kerjakan'])->name('pesanan.kerjakan');
             Route::patch('/pesanan/{pesanan}/selesai', [PesananStatusController::class, 'selesai'])->name('pesanan.selesai');
+            Route::patch('/pesanan/{pesanan}/berhenti', [PesananStatusController::class, 'berhenti'])->name('pesanan.berhenti');
             Route::post('/pesanan/{pesanan}/cek-oke', [PesananStatusController::class, 'cekOke'])->name('pesanan.cek-oke');
             Route::post('/pesanan/{pesanan}/cek-bermasalah', [PesananStatusController::class, 'cekBermasalah'])->name('pesanan.cek-bermasalah');
             Route::post('/pesanan/{pesanan}/sparepart', [PesananController::class, 'catatSparepart'])->name('pesanan.sparepart.store');
@@ -91,6 +92,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::delete('/pesanan/{pesanan}/layanan/{detail}', [JasaTambahanController::class, 'destroy'])
                 ->whereNumber('detail')
                 ->name('pesanan.layanan.destroy');
+            Route::patch('/pesanan/{pesanan}/layanan/{detail}/ditanggung', [JasaTambahanController::class, 'tandaiDitanggung'])
+                ->whereNumber('detail')
+                ->name('pesanan.layanan.ditanggung');
+            Route::patch('/pesanan/{pesanan}/sparepart/{detail}/ditanggung', [PesananController::class, 'tandaiSparepartDitanggung'])
+                ->whereNumber('detail')
+                ->name('pesanan.sparepart.ditanggung');
             Route::post('/pesanan/{pesanan}/pembayaran', [PembayaranController::class, 'store'])->name('pesanan.pembayaran.store');
             Route::delete('/pesanan/{pesanan}/pembayaran', [PembayaranController::class, 'destroy'])->name('pesanan.pembayaran.destroy');
             Route::patch('/pesanan/{pesanan}/datang', [PesananKedatanganController::class, 'datang'])->name('pesanan.datang');

@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Mekanik;
 use App\Models\Pengerjaan;
 use App\Models\Pesanan;
+use App\Models\RiwayatStatus;
 use App\Services\BookingService;
 use App\Services\DeadlineService;
 use App\Services\PemeriksaanService;
@@ -295,8 +297,8 @@ class PesananStatusController extends Controller
     }
 
     /**
-     * Selesaikan pengerjaan. Alur wajib berurutan:
-     * diterima → dikerjakan → selesai.
+     * Siap Dicek setelah tes mekanik. Form tes wajib agar mobil tidak diserahkan
+     * tanpa pemeriksaan akhir.
      */
     public function selesai(Request $request, Pesanan $pesanan): JsonResponse
     {
@@ -327,11 +329,53 @@ class PesananStatusController extends Controller
             );
         }
 
-        $berhasil = DB::transaction(function () use ($request, $pesanan) {
+        $request->merge(['catatan' => ValidasiNama::rapikan($request->input('catatan'))]);
+        $data = $request->validate([
+            'id_mekanik' => [
+                'required', 'integer',
+                Rule::exists('tb_mekanik', 'id_mekanik')->where('aktif', true),
+            ],
+            'keluhan_teratasi' => ['accepted'],
+            'uji_jalan' => ['accepted'],
+            'cek_keselamatan' => ['accepted'],
+            'catatan' => ['required', 'string', 'min:10', 'max:255', 'regex:'.ValidasiNama::POLA],
+        ], [
+            'id_mekanik.required' => 'Pilih mekanik penguji.',
+            'id_mekanik.exists' => 'Mekanik penguji tidak ditemukan atau sudah nonaktif.',
+            'keluhan_teratasi.accepted' => 'Centang bahwa keluhan awal sudah tidak muncul.',
+            'uji_jalan.accepted' => 'Centang bahwa uji jalan sudah dilakukan.',
+            'cek_keselamatan.accepted' => 'Centang pemeriksaan keselamatan.',
+            'catatan.required' => 'Tulis catatan hasil tes.',
+            'catatan.min' => 'Catatan minimal :min karakter.',
+            'catatan.max' => 'Catatan maksimal :max karakter.',
+            'catatan.regex' => 'Catatan hanya boleh berisi huruf, angka, spasi, dan tanda baca wajar.',
+        ]);
+
+        $berhasil = DB::transaction(function () use ($request, $pesanan, $data) {
             $pesanan = Pesanan::whereKey($pesanan->id_pesanan)->lockForUpdate()->firstOrFail();
             if ($pesanan->status !== Pesanan::STATUS_DIKERJAKAN) {
                 return false;
             }
+
+            if ($pesanan->tesAkhirSemua()->where('putaran', $pesanan->servis_ulang)->exists()) {
+                throw ValidationException::withMessages([
+                    'catatan' => 'Tes putaran ini sudah tercatat. Muat ulang halaman.',
+                ]);
+            }
+
+            $mekanik = Mekanik::findOrFail($data['id_mekanik']);
+
+            $pesanan->tesAkhirSemua()->create([
+                'id_mekanik' => $mekanik->id_mekanik,
+                'putaran' => $pesanan->servis_ulang,
+                'keluhan_teratasi' => true,
+                'uji_jalan' => true,
+                'cek_keselamatan' => true,
+                'catatan' => $data['catatan'],
+                'dicatat_oleh' => $request->user()->id_user,
+                'waktu' => now(),
+            ]);
+
             $pesanan->update([
                 'status' => Pesanan::STATUS_SIAP_DICEK,
                 'siap_dicek_at' => now(),
@@ -348,6 +392,14 @@ class PesananStatusController extends Controller
                 ->whereNull('waktu_selesai')
                 ->update(['waktu_selesai' => now()]);
 
+            $pesanan->riwayatStatus()->create([
+                'status' => Pesanan::STATUS_SIAP_DICEK,
+                'jenis_peristiwa' => RiwayatStatus::PERISTIWA_TES_AKHIR,
+                'keterangan' => "Dites mekanik {$mekanik->nama}. {$data['catatan']}",
+                'diubah_oleh' => $request->user()->id_user,
+                'waktu' => now(),
+            ]);
+
             $this->bookingService->catatRiwayat(
                 $pesanan,
                 Pesanan::STATUS_SIAP_DICEK,
@@ -360,6 +412,12 @@ class PesananStatusController extends Controller
                 'Mobil Siap Dicek',
                 "Pesanan {$pesanan->kode_pesanan} siap dicoba.",
             );
+            $this->kirimNotifikasi(
+                $pesanan,
+                'Mobil Sudah Dites',
+                "Mobil sudah dites mekanik {$mekanik->nama}. Silakan coba mobil Anda. "
+                ."Catatan: {$data['catatan']}",
+            );
 
             return true;
         });
@@ -371,6 +429,26 @@ class PesananStatusController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Pesanan siap dicek.',
+        ]);
+    }
+
+    public function berhenti(Request $request, Pesanan $pesanan, PemeriksaanService $pemeriksaan): JsonResponse
+    {
+        $request->merge(['alasan' => ValidasiNama::rapikan($request->input('alasan'))]);
+        $data = $request->validate([
+            'alasan' => ['required', 'string', 'min:10', 'max:255', 'regex:'.ValidasiNama::POLA],
+        ], [
+            'alasan.required' => 'Tulis alasan berhenti dan ambil mobil.',
+            'alasan.min' => 'Alasan minimal :min karakter.',
+            'alasan.max' => 'Alasan maksimal :max karakter.',
+            'alasan.regex' => 'Alasan hanya boleh berisi huruf, angka, spasi, dan tanda baca wajar.',
+        ]);
+
+        $pemeriksaan->berhenti($pesanan, $request->user()->id_user, $data['alasan']);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Pesanan selesai dengan catatan.',
         ]);
     }
 

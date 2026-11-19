@@ -18,6 +18,18 @@
         @if (in_array($pesanan->status, ['diterima', 'dikerjakan']) && $pesanan->target_selesai_at)
             @include('pesanan.modal-reschedule')
         @endif
+        @if ($pesanan->status === \App\Models\Pesanan::STATUS_DIKERJAKAN)
+            @include('pesanan.modal-siap-dicek')
+        @endif
+        @if ($pesanan->status === \App\Models\Pesanan::STATUS_SIAP_DICEK)
+            @include('pesanan.modal-cek-bermasalah')
+        @endif
+        @if ($pesanan->dapatBerhenti())
+            @include('pesanan.modal-berhenti')
+        @endif
+        @if ($bolehTinjauTagihan ?? false)
+            @include('pesanan.modal-tandai-ditanggung')
+        @endif
     </x-slot:modal>
 
 </x-layout-admin>

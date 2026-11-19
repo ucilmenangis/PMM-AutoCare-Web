@@ -22,9 +22,15 @@ class SparepartService
      *
      * @throws ApiException bila sparepart tidak ada atau stok tidak cukup
      */
-    public function catatPemakaian(Pesanan $pesanan, int $idSparepart, int $jumlah, ?string $alasan = null): DetailSparepart
-    {
-        return DB::transaction(function () use ($pesanan, $idSparepart, $jumlah, $alasan) {
+    public function catatPemakaian(
+        Pesanan $pesanan,
+        int $idSparepart,
+        int $jumlah,
+        ?string $alasan = null,
+        bool $ditanggungBengkel = false,
+        ?string $alasanDitanggung = null,
+    ): DetailSparepart {
+        return DB::transaction(function () use ($pesanan, $idSparepart, $jumlah, $alasan, $ditanggungBengkel, $alasanDitanggung) {
             $statusAwal = $pesanan->status;
             $pesanan = Pesanan::whereKey($pesanan->id_pesanan)->lockForUpdate()->firstOrFail();
             if ($pesanan->status !== $statusAwal) {
@@ -41,21 +47,34 @@ class SparepartService
 
             $this->pastikanStokCukup($sparepart, $jumlah);
 
-            $perluPersetujuan = in_array($pesanan->status, [Pesanan::STATUS_DITERIMA, Pesanan::STATUS_DIKERJAKAN], true);
+            if ($ditanggungBengkel && $pesanan->servis_ulang < 1) {
+                throw new ApiException(
+                    'Sparepart ditanggung bengkel hanya untuk pesanan yang sudah servis ulang.',
+                    'DITANGGUNG_TIDAK_BOLEH',
+                    422,
+                    ['kode' => 'DITANGGUNG_TIDAK_BOLEH'],
+                );
+            }
+
+            $perluPersetujuan = ! $ditanggungBengkel
+                && in_array($pesanan->status, [Pesanan::STATUS_DITERIMA, Pesanan::STATUS_DIKERJAKAN], true);
             $jenis = $this->persetujuan->jenisUntukStatus($pesanan);
+            $subtotal = $ditanggungBengkel ? 0 : (float) $sparepart->harga * $jumlah;
 
             $detail = $pesanan->detailSparepart()->create([
                 'id_sparepart' => $sparepart->id_sparepart,
                 'jumlah' => $jumlah,
                 // Snapshot harga agar perubahan master tidak mengubah nota berjalan.
                 'harga' => $sparepart->harga,
-                'subtotal' => (float) $sparepart->harga * $jumlah,
+                'subtotal' => $subtotal,
                 'alasan' => $alasan,
                 'status_persetujuan' => $perluPersetujuan
                     ? DetailSparepart::PERSETUJUAN_MENUNGGU
                     : DetailSparepart::PERSETUJUAN_DISETUJUI,
                 'jenis_persetujuan' => $perluPersetujuan ? $jenis : null,
                 'batas_jawab_at' => $perluPersetujuan ? $this->persetujuan->batasJawabBaru($jenis) : null,
+                'ditanggung_bengkel' => $ditanggungBengkel,
+                'alasan_ditanggung' => $ditanggungBengkel ? $alasanDitanggung : null,
             ]);
 
             if ($perluPersetujuan) {
@@ -91,6 +110,30 @@ class SparepartService
         );
 
         return $detail->load('sparepart');
+    }
+
+    /** Tandai sparepart ditanggung bengkel (Rp 0) atau kembalikan ke harga normal. */
+    public function tandaiDitanggung(Pesanan $pesanan, int $idDetail, bool $ditanggung, ?string $alasan = null): DetailSparepart
+    {
+        return DB::transaction(function () use ($pesanan, $idDetail, $ditanggung, $alasan) {
+            $detail = $pesanan->detailSparepart()->with('sparepart')->whereKey($idDetail)->lockForUpdate()->first();
+
+            if ($detail === null) {
+                throw new ApiException('Sparepart tidak ditemukan pada pesanan ini.', 'NOT_FOUND', 404, ['kode' => 'NOT_FOUND']);
+            }
+
+            $detail->update([
+                'ditanggung_bengkel' => $ditanggung,
+                'alasan_ditanggung' => $ditanggung ? $alasan : null,
+                'subtotal' => $ditanggung ? 0 : (float) $detail->harga * $detail->jumlah,
+                'status_persetujuan' => DetailSparepart::PERSETUJUAN_DISETUJUI,
+                'batas_jawab_at' => null,
+            ]);
+
+            $this->hitungUlangTotal($pesanan);
+
+            return $detail;
+        });
     }
 
     /**

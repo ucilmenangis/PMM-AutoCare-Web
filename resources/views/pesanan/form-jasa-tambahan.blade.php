@@ -57,9 +57,26 @@
                 class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F3864] shadow-sm"></textarea>
         </div>
 
+        @if ($pesanan->servis_ulang > 0)
+            <label class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3 cursor-pointer">
+                <input type="checkbox" id="jasa-kerusakan-lain" name="kerusakan_lain" value="1"
+                    class="mt-0.5 w-4 h-4 rounded border-amber-300 text-[#1F3864] focus:ring-[#1F3864]">
+                <span>
+                    <span class="block text-xs font-semibold text-amber-900">Kerusakan lain, bukan akibat servis ulang</span>
+                    <span class="block text-[11px] text-amber-800 mt-0.5">
+                        Tanpa centang, jasa Rp 0 dan tidak perlu persetujuan.
+                    </span>
+                </span>
+            </label>
+        @endif
+
         <div class="flex items-center justify-between gap-3 pt-1">
             <p class="text-[11px] text-slate-500 leading-relaxed">
-                Jasa ini dikirim ke pelanggan untuk disetujui dulu. Total bertambah setelah disetujui.
+                @if ($pesanan->servis_ulang > 0)
+                    Jasa tanpa centang kerusakan lain dicatat Rp 0.
+                @else
+                    Jasa ini dikirim ke pelanggan untuk disetujui dulu. Total bertambah setelah disetujui.
+                @endif
             </p>
             <button type="submit"
                 class="px-4 py-2.5 rounded-xl bg-[#1F3864] hover:bg-[#152747] text-white font-bold text-xs sm:text-sm transition-all shadow-md hover:shadow-lg cursor-pointer shrink-0">

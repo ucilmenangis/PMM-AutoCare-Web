@@ -108,6 +108,7 @@ Aplikasi mobile hanya untuk pelanggan. Token pelanggan berlaku 30 hari.
 | PATCH | `/api/v1/pesanan/{id}/batal` | Batalkan saat menunggu atau diterima sampai dua jam sebelum slot (idempoten) |
 | POST | `/api/v1/pesanan/{id}/cek-oke` | Mobil sudah oke, pesanan selesai |
 | POST | `/api/v1/pesanan/{id}/cek-bermasalah` | Servis ulang, body `alasan` 10–255 karakter |
+| POST | `/api/v1/pesanan/{id}/berhenti` | Selesai dengan Catatan setelah servis ulang, body `alasan` 10–255 karakter |
 | POST | `/api/v1/pesanan/{id}/garansi` | Ajukan garansi dengan `keluhan` dan `id_slot` |
 | GET | `/api/v1/pesanan/{id}/nota` | Nota digital (jasa + sparepart disetujui + status pembayaran) |
 | POST | `/api/v1/pesanan/{id}/sparepart/{id_detail}/setujui` | Setujui sparepart tambahan |
@@ -119,7 +120,7 @@ Aplikasi mobile hanya untuk pelanggan. Token pelanggan berlaku 30 hari.
 
 Detail pesanan menyertakan `datang_at`, `tidak_datang_at`, dan `batas_batal_at` dalam UTC. Pembatalan setelah batas mengirim `BATAS_BATAL_LEWAT` dan `batas_batal_at`.
 Profil mengirim `tidak_datang_30_hari`, `diblokir_sampai`, `jumlah_pesanan`, dan `jumlah_selesai`.
-Detail pesanan menyertakan `siap_dicek_at` dan `servis_ulang`.
+Detail pesanan menyertakan `siap_dicek_at`, `servis_ulang`, `tes_akhir`, `selesai_dengan_catatan`, `catatan_selesai`, dan `dapat_berhenti`. Item jasa/sparepart menyertakan `ditanggung_bengkel`, `alasan_ditanggung`, dan `kerusakan_lain`.
 Detail mengirim `batas_ambil_at`, `hari_inap`, dan `denda_inap`; nota mengirim `hari_inap` dan `denda_inap`.
 Ringkasan pesanan mengirim `id_pesanan_asal` dan `mobil` (`merk`, `tipe`, `plat_nomor`). Detail mengirim `pesanan_asal`, `garansi_sampai`, dan `dapat_ajukan_garansi`; nota mengirim `pesanan_asal`.
 

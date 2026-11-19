@@ -8,6 +8,9 @@
         \App\Models\Pesanan::STATUS_DITERIMA,
         \App\Models\Pesanan::STATUS_DIKERJAKAN,
     ], true);
+    // Tinjau tagihan membuka tombol tanggung bengkel per baris.
+    $bolehTinjau = $bolehTinjauTagihan ?? false;
+    $tampilAksiJasa = $bolehJasaTambahan || $bolehTinjau;
 @endphp
 
 <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden"
@@ -35,7 +38,7 @@
                             <th scope="col" class="py-3 px-4 text-center">Jumlah</th>
                             <th scope="col" class="py-3 px-4 text-right">Harga Jasa</th>
                             <th scope="col" class="py-3 px-4 text-right">Subtotal</th>
-                            @if ($bolehJasaTambahan)
+                            @if ($tampilAksiJasa)
                                 <th scope="col" class="py-3 px-4 text-right">Aksi</th>
                             @endif
                         </tr>
@@ -49,24 +52,51 @@
                                 </td>
                                 <td class="py-3 px-4 text-center text-slate-700">{{ $detail->jumlah }}×</td>
                                 <td class="py-3 px-4 text-right text-slate-700 whitespace-nowrap">
-                                    Rp {{ number_format((float) $detail->harga_jasa, 0, ',', '.') }}
+                                    {{-- Jasa gratis karena servis ulang menyimpan harga 0; tarif master dipakai sebagai harga asli. --}}
+                                    @php
+                                        $hargaAsliJasa = (float) $detail->harga_jasa
+                                            ?: (float) ($detail->layanan?->harga_jasa ?? 0);
+                                    @endphp
+                                    @if ($detail->ditanggung_bengkel && $hargaAsliJasa > 0)
+                                        <span class="line-through text-slate-400">Rp {{ number_format($hargaAsliJasa, 0, ',', '.') }}</span>
+                                    @else
+                                        Rp {{ number_format((float) $detail->harga_jasa, 0, ',', '.') }}
+                                    @endif
                                 </td>
                                 <td class="py-3 px-4 text-right font-bold text-slate-800 whitespace-nowrap">
-                                    Rp {{ number_format((float) $detail->subtotal, 0, ',', '.') }}
+                                    @if ($detail->ditanggung_bengkel)
+                                        <span class="text-emerald-700">Rp 0</span>
+                                    @else
+                                        Rp {{ number_format((float) $detail->subtotal, 0, ',', '.') }}
+                                    @endif
                                 </td>
-                                @if ($bolehJasaTambahan)
+                                @if ($tampilAksiJasa)
                                     <td class="py-3 px-4 text-right">
-                                        {{-- Hanya jasa tambahan yang bisa dibatalkan; jasa awal diubah lewat Ubah Pesanan. --}}
-                                        @if ($detail->alasan !== null)
-                                            <button type="button"
-                                                class="btn-batal-jasa inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-600 hover:text-white transition-all cursor-pointer"
-                                                data-nama="{{ $detail->layanan?->nama_layanan }}"
-                                                data-url="{{ route('admin.pesanan.layanan.destroy', [$pesanan, $detail->id_detail]) }}">
-                                                Batal
-                                            </button>
-                                        @else
-                                            <span class="text-[11px] text-slate-400">Jasa awal</span>
-                                        @endif
+                                        <div class="flex flex-wrap items-center justify-end gap-1.5">
+                                            @if ($bolehTinjau)
+                                                <button type="button"
+                                                    class="btn-tandai-ditanggung inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-all cursor-pointer"
+                                                    data-nama="{{ $detail->layanan?->nama_layanan }}"
+                                                    data-jenis="Jasa"
+                                                    data-ditanggung="{{ $detail->ditanggung_bengkel ? '0' : '1' }}"
+                                                    data-url="{{ route('admin.pesanan.layanan.ditanggung', [$pesanan, $detail->id_detail]) }}">
+                                                    {{ $detail->ditanggung_bengkel ? 'Batalkan' : 'Tanggung bengkel' }}
+                                                </button>
+                                            @endif
+                                            @if ($bolehJasaTambahan)
+                                                {{-- Hanya jasa tambahan yang bisa dibatalkan; jasa awal diubah lewat Ubah Pesanan. --}}
+                                                @if ($detail->alasan !== null)
+                                                    <button type="button"
+                                                        class="btn-batal-jasa inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-600 hover:text-white transition-all cursor-pointer"
+                                                        data-nama="{{ $detail->layanan?->nama_layanan }}"
+                                                        data-url="{{ route('admin.pesanan.layanan.destroy', [$pesanan, $detail->id_detail]) }}">
+                                                        Batal
+                                                    </button>
+                                                @else
+                                                    <span class="text-[11px] text-slate-400">Jasa awal</span>
+                                                @endif
+                                            @endif
+                                        </div>
                                     </td>
                                 @endif
                             </tr>
@@ -80,7 +110,7 @@
                             <td class="py-3 px-4 text-right font-extrabold text-[#1F3864] whitespace-nowrap">
                                 Rp {{ number_format($subtotalJasa, 0, ',', '.') }}
                             </td>
-                            @if ($bolehJasaTambahan)
+                            @if ($tampilAksiJasa)
                                 <td></td>
                             @endif
                         </tr>
@@ -112,6 +142,9 @@
                             <th scope="col" class="py-3 px-4 text-center">Jumlah</th>
                             <th scope="col" class="py-3 px-4 text-right">Harga</th>
                             <th scope="col" class="py-3 px-4 text-right">Subtotal</th>
+                            @if ($bolehTinjau)
+                                <th scope="col" class="py-3 px-4 text-right">Aksi</th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -124,17 +157,37 @@
                                 <td class="py-3 px-4 text-slate-600 text-xs">{{ $detail->sparepart?->satuan }}</td>
                                 <td class="py-3 px-4 text-center text-slate-700">{{ $detail->jumlah }}</td>
                                 <td class="py-3 px-4 text-right text-slate-700">
-                                    Rp {{ number_format((float) $detail->harga, 0, ',', '.') }}
+                                    @if ($detail->ditanggung_bengkel && (float) $detail->harga > 0)
+                                        <span class="line-through text-slate-400">Rp {{ number_format((float) $detail->harga, 0, ',', '.') }}</span>
+                                    @else
+                                        Rp {{ number_format((float) $detail->harga, 0, ',', '.') }}
+                                    @endif
                                 </td>
                                 <td class="py-3 px-4 text-right font-bold text-slate-800">
-                                    Rp {{ number_format((float) $detail->subtotal, 0, ',', '.') }}
+                                    @if ($detail->ditanggung_bengkel)
+                                        <span class="text-emerald-700">Rp 0</span>
+                                    @else
+                                        Rp {{ number_format((float) $detail->subtotal, 0, ',', '.') }}
+                                    @endif
                                 </td>
+                                @if ($bolehTinjau)
+                                    <td class="py-3 px-4 text-right">
+                                        <button type="button"
+                                            class="btn-tandai-ditanggung inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-all cursor-pointer"
+                                            data-nama="{{ $detail->sparepart?->nama }}"
+                                            data-jenis="Sparepart"
+                                            data-ditanggung="{{ $detail->ditanggung_bengkel ? '0' : '1' }}"
+                                            data-url="{{ route('admin.pesanan.sparepart.ditanggung', [$pesanan, $detail->id_detail]) }}">
+                                            {{ $detail->ditanggung_bengkel ? 'Batalkan' : 'Tanggung bengkel' }}
+                                        </button>
+                                    </td>
+                                @endif
                             </tr>
                         @endforeach
                     </tbody>
                     <tfoot>
                         <tr class="bg-slate-50/75 border-t border-slate-200">
-                            <td colspan="4" class="py-3 px-4 text-right text-xs font-bold text-slate-500 uppercase">
+                            <td colspan="{{ $bolehTinjau ? 5 : 4 }}" class="py-3 px-4 text-right text-xs font-bold text-slate-500 uppercase">
                                 Subtotal Sparepart
                             </td>
                             <td class="py-3 px-4 text-right font-extrabold text-[#1F3864]">
@@ -208,12 +261,29 @@
                             class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] shadow-sm">
                     </div>
                 </div>
+
+                @if ($pesanan->selesai_dengan_catatan)
+                    <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2">
+                        <p class="text-xs font-semibold text-amber-900">
+                            Pesanan selesai dengan catatan. Tinjau tagihan sebelum mencatat pembayaran.
+                        </p>
+                        @if ($pesanan->catatan_selesai)
+                            <p class="text-[11px] text-amber-800 leading-relaxed">Catatan akhir: {{ $pesanan->catatan_selesai }}</p>
+                        @endif
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="bayar-tinjau-tagihan" name="tagihan_ditinjau" value="1" required
+                                class="w-4 h-4 rounded border-amber-300 text-[#1F3864] focus:ring-[#1F3864]">
+                            <span class="text-xs font-semibold text-amber-900">Tagihan sudah ditinjau</span>
+                        </label>
+                    </div>
+                @endif
+
                 <div class="flex items-center justify-between gap-3">
                     <p class="text-[11px] text-slate-500 leading-relaxed">
                         Dicatat lunas sebesar total biaya Rp {{ number_format((float) $pesanan->total_biaya, 0, ',', '.') }}.
                     </p>
-                    <button type="submit"
-                        class="px-4 py-2.5 rounded-xl bg-[#1F3864] hover:bg-[#152747] text-white font-bold text-xs sm:text-sm transition-all shadow-md hover:shadow-lg cursor-pointer shrink-0">
+                    <button type="submit" id="btn-bayar-submit" @disabled($pesanan->selesai_dengan_catatan)
+                        class="px-4 py-2.5 rounded-xl bg-[#1F3864] hover:bg-[#152747] text-white font-bold text-xs sm:text-sm transition-all shadow-md hover:shadow-lg cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed">
                         Catat Pembayaran
                     </button>
                 </div>

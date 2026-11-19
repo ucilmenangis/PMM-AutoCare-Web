@@ -7,7 +7,7 @@ use App\Models\RiwayatStatus;
 use Illuminate\Support\Collection;
 
 /**
- * Lima langkah pesanan untuk panel admin, sama dengan pelacak di aplikasi:
+ * Enam langkah pesanan untuk panel admin, sama dengan pelacak di aplikasi:
  * jam tiap langkah dari perubahan status pertama, ditolak/dibatalkan berhenti
  * setelah langkah terakhir yang dicapai.
  */
@@ -29,7 +29,13 @@ class PelacakPesanan
     public static function susun(Pesanan $pesanan): array
     {
         $perubahan = $pesanan->riwayatStatus
-            ->whereIn('jenis_peristiwa', [RiwayatStatus::PERISTIWA_STATUS, 'tidak_datang', 'servis_ulang'])
+            ->whereIn('jenis_peristiwa', [
+                RiwayatStatus::PERISTIWA_STATUS,
+                RiwayatStatus::PERISTIWA_TES_AKHIR,
+                RiwayatStatus::PERISTIWA_BERHENTI,
+                'tidak_datang',
+                'servis_ulang',
+            ])
             ->values();
         $waktu = fn (string $status): ?string => self::format($perubahan->firstWhere('status', $status)?->waktu);
 
@@ -42,6 +48,9 @@ class PelacakPesanan
         $langkah = [];
 
         foreach (self::LABEL as $i => $label) {
+            if ($i === 4 && $pesanan->selesai_dengan_catatan) {
+                $label = 'Selesai dengan Catatan';
+            }
             $langkah[] = [
                 'label' => $label,
                 'keadaan' => $i < $sekarang ? 'selesai' : ($i === $sekarang ? 'sekarang' : 'belum'),
@@ -119,6 +128,13 @@ class PelacakPesanan
 
         if ($pesanan->status === Pesanan::STATUS_SIAP_DICEK) {
             return ['Mobil siap dicek pelanggan.', 'proses'];
+        }
+
+        if ($pesanan->selesai_dengan_catatan) {
+            return [
+                'Selesai dengan Catatan: '.$pesanan->catatan_selesai.($lunas ? ' Lunas.' : ' Belum dibayar.'),
+                'catatan',
+            ];
         }
 
         if ($lunas) {

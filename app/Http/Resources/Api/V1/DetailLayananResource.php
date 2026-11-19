@@ -26,6 +26,9 @@ class DetailLayananResource extends JsonResource
             'ditolak_otomatis' => (bool) $this->ditolak_otomatis,
             'alasan' => $this->alasan,
             'alasan_pelanggan' => $this->alasan_pelanggan,
+            'ditanggung_bengkel' => (bool) $this->ditanggung_bengkel,
+            'alasan_ditanggung' => $this->alasan_ditanggung,
+            'kerusakan_lain' => (bool) $this->kerusakan_lain,
         ];
     }
 }

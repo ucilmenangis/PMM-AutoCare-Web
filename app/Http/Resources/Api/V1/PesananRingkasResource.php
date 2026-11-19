@@ -26,6 +26,7 @@ class PesananRingkasResource extends JsonResource
             'jam_mulai' => $this->slot ? substr((string) $this->slot->jam_mulai, 0, 5) : null,
             'jam_selesai' => $this->slot ? substr((string) $this->slot->jam_selesai, 0, 5) : null,
             'status' => $this->status,
+            'selesai_dengan_catatan' => (bool) $this->selesai_dengan_catatan,
             'total_biaya' => (float) $this->total_biaya,
             'waktu_pesan' => $this->waktu_pesan?->copy()->utc()->toIso8601ZuluString(),
         ];

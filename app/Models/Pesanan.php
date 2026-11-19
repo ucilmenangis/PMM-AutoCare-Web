@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\StatusWarna;
 use App\Support\WaktuBisnis;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -36,6 +37,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'batas_ambil_at',
     'hari_inap',
     'denda_inap',
+    'selesai_dengan_catatan',
+    'catatan_selesai',
     'overdue_detected_at',
 ])]
 class Pesanan extends Model
@@ -145,6 +148,7 @@ class Pesanan extends Model
             'batas_ambil_at' => 'datetime',
             'hari_inap' => 'integer',
             'denda_inap' => 'decimal:2',
+            'selesai_dengan_catatan' => 'boolean',
         ];
     }
 
@@ -188,7 +192,7 @@ class Pesanan extends Model
 
     public function garansiSampai(): ?Carbon
     {
-        if ($this->status !== self::STATUS_SELESAI) {
+        if ($this->status !== self::STATUS_SELESAI || $this->selesai_dengan_catatan) {
             return null;
         }
         $selesai = $this->riwayatStatus()->where('status', self::STATUS_SELESAI)->reorder('waktu', 'desc')->first();
@@ -200,7 +204,8 @@ class Pesanan extends Model
     {
         $batas = $this->garansiSampai();
 
-        return $this->id_pesanan_asal === null && $batas !== null && $batas->greaterThanOrEqualTo(now())
+        return ! $this->selesai_dengan_catatan && $this->id_pesanan_asal === null
+            && $batas !== null && $batas->greaterThanOrEqualTo(now())
             && ! self::where('id_pesanan_asal', $this->id_pesanan)->exists();
     }
 
@@ -228,6 +233,29 @@ class Pesanan extends Model
     public function detailSparepart(): HasMany
     {
         return $this->hasMany(DetailSparepart::class, 'id_pesanan', 'id_pesanan');
+    }
+
+    public function tesAkhir(): HasOne
+    {
+        return $this->hasOne(TesAkhir::class, 'id_pesanan', 'id_pesanan')->latestOfMany('putaran');
+    }
+
+    public function tesAkhirSemua(): HasMany
+    {
+        return $this->hasMany(TesAkhir::class, 'id_pesanan', 'id_pesanan')->orderBy('putaran');
+    }
+
+    /** Pelanggan boleh berhenti setelah pernah servis ulang dan mobil siap dicek. */
+    public function dapatBerhenti(): bool
+    {
+        return $this->status === self::STATUS_SIAP_DICEK && $this->servis_ulang >= 1;
+    }
+
+    public function labelStatus(): string
+    {
+        return $this->status === self::STATUS_SELESAI && $this->selesai_dengan_catatan
+            ? 'Selesai dengan Catatan'
+            : StatusWarna::label($this->status);
     }
 
     /** Di API disebut "penugasan". Urutan: yang masih bertugas, penanggung jawab dulu, lalu urutan dicatat. */

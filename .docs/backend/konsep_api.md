@@ -827,6 +827,8 @@ Detail pesanan mengirim `datang_at`, `tidak_datang_at`, dan `batas_batal_at` seb
 
 Status `siap_dicek` menunggu keputusan pelanggan. `POST /api/v1/pesanan/{id}/cek-oke` menyelesaikan pesanan; `POST /api/v1/pesanan/{id}/cek-bermasalah` menerima `alasan` 10 sampai 255 karakter dan mengembalikan pesanan ke pengerjaan. Keduanya mengembalikan detail pesanan; status lain ditolak `STATUS_TIDAK_SESUAI` beserta `status_saat_ini`. Detail juga mengirim `siap_dicek_at` dan `servis_ulang`.
 
+Sebelum `siap_dicek`, admin wajib mengisi tes mekanik di web sehingga detail mengirim `tes_akhir` (mekanik, catatan, waktu, putaran), `selesai_dengan_catatan`, `catatan_selesai`, dan `dapat_berhenti`. Setelah pernah servis ulang, pelanggan boleh `POST /api/v1/pesanan/{id}/berhenti` dengan `alasan` 10 sampai 255 karakter; status menjadi `selesai` dengan `selesai_dengan_catatan: true`. Status lain atau `servis_ulang` 0 ditolak `BERHENTI_TIDAK_BOLEH`. Item jasa/sparepart mengirim `ditanggung_bengkel`, `alasan_ditanggung`, dan `kerusakan_lain`; item Rp 0 tidak perlu persetujuan.
+
 Pesan `BATAS_BATAL_LEWAT`: "Pembatalan hanya bisa sampai 2 jam sebelum jadwal. Hubungi bengkel." Pesan `STATUS_TIDAK_SESUAI` untuk keputusan pemeriksaan: "Pesanan belum siap dicek. Tunggu informasi dari bengkel." Validasi `alasan` mengirim "Tulis apa yang masih bermasalah." jika kosong dan "Alasan minimal 10 karakter." jika terlalu pendek.
 
 `BOOKING_DIBLOKIR` menyebut tanggal akhir blokir dalam WIB dan menyertakan `data.diblokir_sampai` dalam UTC. `GARANSI_TIDAK_BERLAKU` menyebut kode pesanan garansi yang sudah diajukan, tanggal akhir garansi dalam WIB jika kedaluwarsa, atau syarat pesanan selesai; `data.garansi_sampai` tetap dalam UTC.
@@ -1034,6 +1036,7 @@ Berikut hal yang belum terkunci dan perlu keputusan (mungkin dari dosen/tim). Ja
 | 2026-11-16 | Profil juga mengirim `jumlah_pesanan` dan `jumlah_selesai` untuk statistik pelanggan. |
 | 2026-11-16 | Endpoint publik aturan serta batas ambil, hari dan biaya inap pada detail dan nota. |
 | 2026-11-16 | Garansi 14 hari: `POST /api/v1/pesanan/{id}/garansi`, detail dan nota mengirim pesanan asal. |
+| 2026-11-18 | Tes mekanik sebelum Siap Dicek, Selesai dengan Catatan (`berhenti`), dan item ditanggung bengkel. |
 | 2026-09-16 | Versi awal. Pecahan dari `konsep_pemrograman.md`: seluruh endpoint mobile dirinci (request/response/error). Menambah aturan ketersediaan slot (gate booking, § 1.4), tabel kode error (§ 1.5), modul slot sebagai bacaan publik yang disediakan admin (§ 5), perilaku app dikala daftar slot kosong, langkah atomik `POST /pesanan` (§ 6.1), dan daftar pertanyaan terbuka (§ 10) |
 | 2026-09-24 | Memperbarui gate slot menjadi strict `tanggal + jam_mulai` WIB; mendokumentasikan login API role pelanggan/admin/pemilik dengan `token` + `user` + `pelanggan` opsional; menambahkan batas password 8–72 byte UTF-8 dan hash storage untuk register/profile. |
 | 2026-10-29 | `status` riwayat pesanan boleh beberapa nilai dipisah koma; `DELETE /mobil/{id}` untuk mobil tanpa riwayat; plat terkunci saat pesanan aktif; persetujuan sparepart tambahan (§ 8.2); pembayaran dicatat admin (§ 8.3) menggantikan rancangan konfirmasi bayar oleh pelanggan. |

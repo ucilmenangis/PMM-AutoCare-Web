@@ -1,7 +1,7 @@
 @php
     $mobil = $pesanan->kendaraan();
     // Warna badge dari satu sumber, App\Support\StatusWarna.
-    $badge = [\App\Support\StatusWarna::badge($pesanan->status), \App\Support\StatusWarna::titik($pesanan->status)];
+    $badge = [\App\Support\StatusWarna::badgePesanan($pesanan), \App\Support\StatusWarna::titikPesanan($pesanan)];
 @endphp
 
 <header class="page-header bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 space-y-5">
@@ -23,7 +23,7 @@
                     class="badge inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold border {{ $badge[0] }}"
                     data-status-pesanan="{{ $pesanan->status }}">
                     <span class="w-1.5 h-1.5 rounded-full {{ $badge[1] }}"></span>
-                    {{ \App\Support\StatusWarna::label($pesanan->status) }}
+                    {{ \App\Support\StatusWarna::labelPesanan($pesanan) }}
                 </span>
             </div>
             @if ($pesanan->tidak_datang_at)
@@ -34,6 +34,11 @@
             @endif
             @if ($pesanan->pesananAsal)
                 <p class="text-xs font-semibold">Garansi dari {{ $pesanan->pesananAsal->kode_pesanan }}</p>
+            @endif
+            @if ($pesanan->servis_ulang >= 2 && in_array($pesanan->status, \App\Models\Pesanan::STATUS_AKTIF, true))
+                <p class="text-xs font-semibold text-rose-700">
+                    Sudah {{ $pesanan->servis_ulang }} kali servis ulang. Pertimbangkan berhenti dan ambil mobil.
+                </p>
             @endif
 
             <p class="text-sm text-slate-500">
@@ -140,11 +145,10 @@
                         </button>
                     @endif
 
-                    {{-- Dikerjakan → Selesaikan --}}
+                    {{-- Dikerjakan → buka form tes akhir, bukan kirim langsung --}}
                     @if ($pesanan->status === 'dikerjakan')
                         <button type="button"
-                            class="btn-selesai-pesanan inline-flex items-center justify-center gap-2 h-10 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
-                            data-url="{{ route('admin.pesanan.selesai', $pesanan) }}"
+                            class="btn-open-modal-siap-dicek inline-flex items-center justify-center gap-2 h-10 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
                             data-kode="{{ $pesanan->kode_pesanan }}">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -155,13 +159,25 @@
                     @endif
 
                     @if ($pesanan->status === 'siap_dicek')
-                        <button type="button" class="btn-cek-oke px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold"
-                            data-url="{{ route('admin.pesanan.cek-oke', $pesanan) }}" data-kode="{{ $pesanan->kode_pesanan }}">Mobil Sudah Oke</button>
-                        <form id="form-cek-bermasalah" action="{{ route('admin.pesanan.cek-bermasalah', $pesanan) }}" method="post" class="flex gap-2">
-                            @csrf
-                            <input name="alasan" required minlength="10" maxlength="255" placeholder="Alasan masih bermasalah" class="rounded-xl border px-3 py-2">
-                            <button type="submit" class="px-4 py-2 rounded-xl border font-semibold">Masih Bermasalah</button>
-                        </form>
+                        <button type="button"
+                            class="btn-cek-oke inline-flex items-center justify-center gap-2 h-10 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                            data-url="{{ route('admin.pesanan.cek-oke', $pesanan) }}" data-kode="{{ $pesanan->kode_pesanan }}">
+                            <span>Mobil Sudah Oke</span>
+                        </button>
+                        <button type="button"
+                            class="btn-open-modal-cek-bermasalah inline-flex items-center justify-center gap-2 h-10 px-4 bg-amber-500 hover:bg-amber-600 text-[#1F3864] font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                            data-kode="{{ $pesanan->kode_pesanan }}">
+                            <span>Masih Bermasalah</span>
+                        </button>
+                    @endif
+
+                    {{-- Pelanggan memilih berhenti setelah servis ulang --}}
+                    @if ($pesanan->dapatBerhenti())
+                        <button type="button"
+                            class="btn-open-modal-berhenti inline-flex items-center justify-center gap-2 h-10 px-4 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                            data-kode="{{ $pesanan->kode_pesanan }}">
+                            <span>Berhenti dan Ambil Mobil</span>
+                        </button>
                     @endif
 
                     {{-- Jadwalkan ulang deadline, hanya pesanan aktif yang sudah punya deadline (PRD § 7.4). --}}
@@ -199,6 +215,20 @@
             <div>
                 <p class="text-sm font-bold text-rose-900">Keterangan Pembatalan</p>
                 <p class="text-xs text-rose-800 mt-0.5 leading-relaxed">{{ $pesanan->alasan_tolak }}</p>
+            </div>
+        </div>
+    @endif
+
+    {{-- Catatan penutup saat pelanggan berhenti setelah servis ulang --}}
+    @if ($pesanan->catatan_selesai)
+        <div class="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5" role="status">
+            <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <div>
+                <p class="text-sm font-bold text-amber-900">Catatan Akhir Servis</p>
+                <p class="text-xs text-amber-800 mt-0.5 leading-relaxed">{{ $pesanan->catatan_selesai }}</p>
             </div>
         </div>
     @endif

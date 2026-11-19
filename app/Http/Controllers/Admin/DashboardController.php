@@ -130,6 +130,16 @@ class DashboardController extends Controller
                 'url' => route('admin.pesanan.index', ['status' => Pesanan::STATUS_SIAP_DICEK]),
             ],
             [
+                'kunci' => 'servis-ulang',
+                'label' => 'Servis ulang 2 kali atau lebih',
+                'jumlah' => Pesanan::where('servis_ulang', '>=', 2)
+                    ->whereIn('status', [Pesanan::STATUS_DIKERJAKAN, Pesanan::STATUS_SIAP_DICEK])
+                    ->count(),
+                'batas' => 'Tanpa batas otomatis; tawarkan pelanggan berhenti',
+                'bawaan' => 'Pelanggan tetap boleh minta perbaikan lagi',
+                'url' => route('admin.pesanan.index', ['servis_ulang' => 2]),
+            ],
+            [
                 'kunci' => 'lewat-deadline',
                 'label' => 'Lewat target selesai',
                 'jumlah' => $lewatDeadline,

@@ -1003,19 +1003,6 @@ document.addEventListener('DOMContentLoaded', () => {
         await kirimForm(formTambahPembantu, 'Mekanik pembantu ditambahkan.', 'Tim Diperbarui', reloadAfter);
     });
 
-    const formCekBermasalah = document.getElementById('form-cek-bermasalah');
-    const alasanCekBermasalah = formCekBermasalah?.elements.alasan;
-    alasanCekBermasalah?.addEventListener('invalid', () => {
-        alasanCekBermasalah.setCustomValidity(alasanCekBermasalah.validity.valueMissing
-            ? 'Tulis apa yang masih bermasalah.'
-            : alasanCekBermasalah.validity.tooShort ? 'Alasan minimal 10 karakter.' : '');
-    });
-    alasanCekBermasalah?.addEventListener('input', () => alasanCekBermasalah.setCustomValidity(''));
-    formCekBermasalah?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        await kirimForm(formCekBermasalah, 'Pesanan kembali dikerjakan.', 'Servis Ulang', reloadAfter);
-    });
-
     document.querySelectorAll('.btn-cek-oke').forEach(btn => {
         btn.addEventListener('click', function () {
             kirimAksiPesanan(this, {
@@ -1137,20 +1124,197 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Selesaikan: pengerjaan tuntas, kendaraan siap diambil.
-    document.querySelectorAll('.btn-selesai-pesanan').forEach(btn => {
-        btn.addEventListener('click', function () {
-            kirimAksiPesanan(this, {
-                pesan: (kode) => `Tandai ${kode} siap dicek?`,
-                judulKonfirmasi: 'Siap Dicek?',
-                teksKonfirmasi: 'Ya, Siap Dicek',
-                pesanSukses: 'Pesanan siap dicek.',
-                judulSukses: 'Siap Dicek',
-                pesanGagal: 'Pesanan gagal ditandai siap dicek.',
-                logGalat: 'Gagal menandai siap dicek:',
-            });
+    // --- Modal tes akhir sebelum Siap Dicek: form wajib, bukan PATCH tanpa body ---
+    const modalSiapDicek = document.getElementById('modal-siap-dicek');
+    const modalSiapDicekCard = document.getElementById('modal-siap-dicek-card');
+    const formSiapDicek = document.getElementById('form-siap-dicek');
+
+    document.querySelectorAll('.btn-open-modal-siap-dicek').forEach(btn => {
+        btn.addEventListener('click', () => {
+            formSiapDicek?.reset();
+            bukaModal(modalSiapDicek, modalSiapDicekCard);
         });
     });
+
+    document.querySelectorAll('.btn-close-siap-dicek, .btn-cancel-siap-dicek').forEach(btn => {
+        btn.addEventListener('click', () => tutupModal(modalSiapDicek, modalSiapDicekCard));
+    });
+
+    if (modalSiapDicek) {
+        modalSiapDicek.addEventListener('click', (e) => {
+            if (e.target === modalSiapDicek) tutupModal(modalSiapDicek, modalSiapDicekCard);
+        });
+    }
+
+    if (formSiapDicek) {
+        formSiapDicek.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const berhasil = await kirimForm(formSiapDicek, 'Pesanan siap dicek.', 'Siap Dicek', () => {
+                tutupModal(modalSiapDicek, modalSiapDicekCard);
+                reloadAfter();
+            });
+
+            if (berhasil) formSiapDicek.reset();
+        });
+    }
+
+    // --- Modal berhenti dan ambil mobil setelah servis ulang ---
+    const modalBerhenti = document.getElementById('modal-berhenti');
+    const modalBerhentiCard = document.getElementById('modal-berhenti-card');
+    const formBerhenti = document.getElementById('form-berhenti');
+
+    document.querySelectorAll('.btn-open-modal-berhenti').forEach(btn => {
+        btn.addEventListener('click', () => {
+            formBerhenti?.reset();
+            bukaModal(modalBerhenti, modalBerhentiCard);
+        });
+    });
+
+    document.querySelectorAll('.btn-close-berhenti, .btn-cancel-berhenti').forEach(btn => {
+        btn.addEventListener('click', () => tutupModal(modalBerhenti, modalBerhentiCard));
+    });
+
+    if (modalBerhenti) {
+        modalBerhenti.addEventListener('click', (e) => {
+            if (e.target === modalBerhenti) tutupModal(modalBerhenti, modalBerhentiCard);
+        });
+    }
+
+    if (formBerhenti) {
+        formBerhenti.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const berhasil = await kirimForm(formBerhenti, 'Pesanan selesai dengan catatan.', 'Pesanan Ditutup', () => {
+                tutupModal(modalBerhenti, modalBerhentiCard);
+                reloadAfter();
+            });
+
+            if (berhasil) formBerhenti.reset();
+        });
+    }
+
+    // --- Modal pelanggan masih bermasalah setelah Siap Dicek ---
+    const modalCekBermasalah = document.getElementById('modal-cek-bermasalah');
+    const modalCekBermasalahCard = document.getElementById('modal-cek-bermasalah-card');
+    const formCekBermasalah = document.getElementById('form-cek-bermasalah');
+
+    document.querySelectorAll('.btn-open-modal-cek-bermasalah').forEach(btn => {
+        btn.addEventListener('click', () => {
+            formCekBermasalah?.reset();
+            bukaModal(modalCekBermasalah, modalCekBermasalahCard);
+        });
+    });
+
+    document.querySelectorAll('.btn-cancel-cek-bermasalah').forEach(btn => {
+        btn.addEventListener('click', () => tutupModal(modalCekBermasalah, modalCekBermasalahCard));
+    });
+
+    if (modalCekBermasalah) {
+        modalCekBermasalah.addEventListener('click', (e) => {
+            if (e.target === modalCekBermasalah) tutupModal(modalCekBermasalah, modalCekBermasalahCard);
+        });
+    }
+
+    if (formCekBermasalah) {
+        formCekBermasalah.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const berhasil = await kirimForm(formCekBermasalah, 'Pesanan kembali dikerjakan.', 'Masih Bermasalah', () => {
+                tutupModal(modalCekBermasalah, modalCekBermasalahCard);
+                reloadAfter();
+            });
+
+            if (berhasil) formCekBermasalah.reset();
+        });
+    }
+
+    // --- Modal tandai item ditanggung bengkel (jasa / sparepart) ---
+    const modalTandaiDitanggung = document.getElementById('modal-tandai-ditanggung');
+    const modalTandaiDitanggungCard = document.getElementById('modal-tandai-ditanggung-card');
+    const formTandaiDitanggung = document.getElementById('form-tandai-ditanggung');
+    const inputTandaiNilai = document.getElementById('tandai-ditanggung-nilai');
+    const inputTandaiAlasan = document.getElementById('tandai-ditanggung-alasan');
+    const infoTandaiNama = document.getElementById('tandai-ditanggung-nama');
+    const judulTandai = document.getElementById('modal-tandai-ditanggung-title');
+
+    document.querySelectorAll('.btn-tandai-ditanggung').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const ditanggung = btn.dataset.ditanggung === '1';
+
+            formTandaiDitanggung?.reset();
+            if (formTandaiDitanggung) {
+                formTandaiDitanggung.dataset.url = btn.dataset.url || '';
+                formTandaiDitanggung.dataset.method = 'patch';
+            }
+
+            if (inputTandaiNilai) inputTandaiNilai.value = ditanggung ? '1' : '0';
+            if (inputTandaiAlasan) inputTandaiAlasan.required = ditanggung;
+            if (infoTandaiNama) {
+                infoTandaiNama.textContent = [btn.dataset.jenis, btn.dataset.nama].filter(Boolean).join(' ');
+            }
+            if (judulTandai) judulTandai.textContent = ditanggung ? 'Tanggung Bengkel' : 'Batalkan Tanggungan';
+
+            bukaModal(modalTandaiDitanggung, modalTandaiDitanggungCard);
+        });
+    });
+
+    document.querySelectorAll('.btn-close-tandai-ditanggung, .btn-cancel-tandai-ditanggung').forEach(btn => {
+        btn.addEventListener('click', () => tutupModal(modalTandaiDitanggung, modalTandaiDitanggungCard));
+    });
+
+    if (modalTandaiDitanggung) {
+        modalTandaiDitanggung.addEventListener('click', (e) => {
+            if (e.target === modalTandaiDitanggung) tutupModal(modalTandaiDitanggung, modalTandaiDitanggungCard);
+        });
+    }
+
+    if (formTandaiDitanggung) {
+        formTandaiDitanggung.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!formTandaiDitanggung.dataset.url) {
+                notify.error('Tautan aksi tidak ditemukan. Muat ulang halaman.', { title: 'Gagal' });
+
+                return;
+            }
+
+            const berhasil = await kirimForm(formTandaiDitanggung, 'Tagihan diperbarui.', 'Tagihan Diperbarui', () => {
+                tutupModal(modalTandaiDitanggung, modalTandaiDitanggungCard);
+                reloadAfter();
+            });
+
+            if (berhasil) formTandaiDitanggung.reset();
+        });
+    }
+
+    // --- Pengingat tinjau tagihan sebelum mencatat pembayaran ---
+    const cekTinjauTagihan = document.getElementById('bayar-tinjau-tagihan');
+    const btnBayarSubmit = document.getElementById('btn-bayar-submit');
+
+    if (cekTinjauTagihan && btnBayarSubmit) {
+        const perbaruiTombolBayar = () => {
+            btnBayarSubmit.disabled = !cekTinjauTagihan.checked;
+        };
+
+        cekTinjauTagihan.addEventListener('change', perbaruiTombolBayar);
+        perbaruiTombolBayar();
+    }
+
+    // --- Sparepart ditanggung bengkel saat servis ulang ---
+    const cekDitanggungBengkel = document.getElementById('catat-ditanggung-bengkel');
+    const wadahAlasanDitanggung = document.getElementById('catat-alasan-ditanggung-wadah');
+    const inputAlasanDitanggung = document.getElementById('catat-alasan-ditanggung');
+
+    if (cekDitanggungBengkel && wadahAlasanDitanggung && inputAlasanDitanggung) {
+        const perbaruiAlasanDitanggung = () => {
+            wadahAlasanDitanggung.classList.toggle('hidden', !cekDitanggungBengkel.checked);
+            inputAlasanDitanggung.required = cekDitanggungBengkel.checked;
+        };
+
+        cekDitanggungBengkel.addEventListener('change', perbaruiAlasanDitanggung);
+        perbaruiAlasanDitanggung();
+    }
 
     // 7. MODAL JADWALKAN ULANG DEADLINE
     const modalReschedule = document.getElementById('modal-reschedule');
@@ -1179,6 +1343,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         document.getElementById('reschedule-target').value = isoLokal;
         document.getElementById('reschedule-ambang').value = btn.dataset.ambang || 30;
+        document.getElementById('reschedule-versi').value = btn.dataset.versi || '';
 
         bukaModal(modalReschedule, modalRescheduleCard);
     }

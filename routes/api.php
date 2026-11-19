@@ -69,6 +69,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
             Route::patch('pesanan/{id}/batal', [PesananController::class, 'batal'])->whereNumber('id');
             Route::post('pesanan/{id}/cek-oke', [PesananController::class, 'cekOke'])->whereNumber('id');
             Route::post('pesanan/{id}/cek-bermasalah', [PesananController::class, 'cekBermasalah'])->whereNumber('id');
+            Route::post('pesanan/{id}/berhenti', [PesananController::class, 'berhenti'])->whereNumber('id');
             Route::post('pesanan/{id}/garansi', [PesananController::class, 'garansi'])->whereNumber('id');
             Route::get('pesanan/{id}/nota', [NotaController::class, 'show'])->whereNumber('id');
             Route::post('pesanan/{id}/sparepart/{detail}/setujui', [PesananController::class, 'setujuiSparepart'])

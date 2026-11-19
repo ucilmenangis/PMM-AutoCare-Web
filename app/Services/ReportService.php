@@ -86,11 +86,15 @@ class ReportService
 
         $barisPesanan = Pesanan::query()
             ->whereBetween('waktu_pesan', [$rentang['start_utc'], $rentang['end_utc']])
-            ->get(['status', 'waktu_pesan']);
+            ->get(['status', 'waktu_pesan', 'selesai_dengan_catatan']);
+        $selesaiDenganCatatan = 0;
 
         foreach ($barisPesanan as $baris) {
             $status = (string) $baris->status;
             $jumlahStatus[$status]++;
+            if ($baris->selesai_dengan_catatan) {
+                $selesaiDenganCatatan++;
+            }
             $tanggal = $this->tanggalLokal($baris->waktu_pesan, $rentang['timezone']);
 
             if (isset($harian[$tanggal])) {
@@ -122,6 +126,7 @@ class ReportService
                 'total_pendapatan' => round($totalPendapatan, 2),
                 'pesanan_per_status' => $jumlahStatus,
                 'pesanan_selesai' => $jumlahStatus[Pesanan::STATUS_SELESAI],
+                'pesanan_selesai_dengan_catatan' => $selesaiDenganCatatan,
                 'pesanan_batal' => $jumlahStatus[Pesanan::STATUS_DIBATALKAN] + $jumlahStatus[Pesanan::STATUS_DITOLAK],
             ],
             'harian' => $this->formatHarian($harian),
@@ -269,7 +274,7 @@ class ReportService
         $selesai = DB::table('tb_riwayat_status')
             ->select('id_pesanan')->selectRaw('MAX(waktu) as waktu')
             ->where('status', Pesanan::STATUS_SELESAI)
-            ->where('jenis_peristiwa', 'status_changed')
+            ->whereIn('jenis_peristiwa', ['status_changed', 'berhenti'])
             ->groupBy('id_pesanan');
         $barisSelesai = DB::query()->fromSub($selesai, 'selesai')
             ->join('tb_pesanan', 'tb_pesanan.id_pesanan', '=', 'selesai.id_pesanan')

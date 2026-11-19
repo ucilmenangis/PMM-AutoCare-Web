@@ -32,6 +32,14 @@ class DashboardResource extends JsonResource
             'id_pesanan' => $pesanan->id_pesanan,
             'kode_pesanan' => $pesanan->kode_pesanan,
             'status' => $pesanan->status,
+            'servis_ulang' => $pesanan->servis_ulang,
+            'selesai_dengan_catatan' => (bool) $pesanan->selesai_dengan_catatan,
+            'dapat_berhenti' => $pesanan->dapatBerhenti(),
+            'tes_akhir' => $pesanan->tesAkhir ? [
+                'mekanik' => $pesanan->tesAkhir->mekanik?->nama,
+                'catatan' => $pesanan->tesAkhir->catatan,
+                'waktu' => $pesanan->tesAkhir->waktu?->copy()->utc()->toIso8601ZuluString(),
+            ] : null,
             'mobil' => [
                 'merk' => $pesanan->kendaraan()->merk,
                 'tipe' => $pesanan->kendaraan()->tipe,
@@ -52,6 +60,8 @@ class DashboardResource extends JsonResource
             'id_pesanan' => $pesanan->id_pesanan,
             'kode_pesanan' => $pesanan->kode_pesanan,
             'status' => $pesanan->status,
+            'selesai_dengan_catatan' => (bool) $pesanan->selesai_dengan_catatan,
+            'catatan_selesai' => $pesanan->catatan_selesai,
             'mobil' => [
                 'merk' => $pesanan->kendaraan()->merk,
                 'tipe' => $pesanan->kendaraan()->tipe,

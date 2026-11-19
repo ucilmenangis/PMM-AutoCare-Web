@@ -59,6 +59,8 @@ class NotaController extends Controller
                 'kode_pesanan' => $pesanan->pesananAsal->kode_pesanan,
             ] : null,
             'status' => $pesanan->status,
+            'selesai_dengan_catatan' => (bool) $pesanan->selesai_dengan_catatan,
+            'catatan_selesai' => $pesanan->catatan_selesai,
             'tanggal_slot' => $pesanan->slot?->tanggal?->format('Y-m-d'),
             'waktu_selesai' => $selesai?->waktu?->copy()->utc()->toIso8601ZuluString(),
             'nama_pelanggan' => $pesanan->pelanggan?->nama,

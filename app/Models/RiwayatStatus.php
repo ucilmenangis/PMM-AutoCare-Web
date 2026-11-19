@@ -25,6 +25,10 @@ class RiwayatStatus extends Model
     /** Catatan pembayaran yang salah dibatalkan admin; data lama ada di metadata. */
     public const PERISTIWA_PEMBAYARAN_DIBATALKAN = 'pembayaran_dibatalkan';
 
+    public const PERISTIWA_TES_AKHIR = 'tes_akhir';
+
+    public const PERISTIWA_BERHENTI = 'berhenti';
+
     /** Jejak audit setiap perubahan status pesanan. */
     protected $table = 'tb_riwayat_status';
 
@@ -50,6 +54,8 @@ class RiwayatStatus extends Model
             'mobil_datang' => 'Mobil Datang',
             'tidak_datang' => 'Tidak Datang',
             'servis_ulang' => 'Servis Ulang',
+            self::PERISTIWA_TES_AKHIR => 'Dites Mekanik',
+            self::PERISTIWA_BERHENTI => 'Selesai dengan Catatan',
             self::PERISTIWA_PEMBAYARAN_DIBATALKAN => 'Pembayaran Dibatalkan',
             default => $this->status === Pesanan::STATUS_SIAP_DICEK ? 'Siap Dicek' : ucfirst($this->status),
         };

@@ -285,6 +285,16 @@ class PesananSeeder extends Seeder
         $this->tambahSparepart($siap, 'Filter Udara', 1);
         $this->catatRiwayat($siap, Pesanan::STATUS_DITERIMA, $admin->id_user, 'Mobil tiba di bengkel.', $mulai->copy()->subMinute(), 'mobil_datang');
         $this->catatRiwayat($siap, Pesanan::STATUS_SIAP_DICEK, $admin->id_user, 'Mobil siap dicoba pelanggan.', now()->subDays(5));
+        $siap->tesAkhirSemua()->create([
+            'id_mekanik' => $mekanik,
+            'putaran' => 0,
+            'keluhan_teratasi' => true,
+            'uji_jalan' => true,
+            'cek_keselamatan' => true,
+            'catatan' => 'Getaran mesin hilang setelah tune up dan uji jalan 10 menit.',
+            'dicatat_oleh' => $admin->id_user,
+            'waktu' => now()->subDays(5),
+        ]);
         $this->kirimNotifikasi($siap, 'Mobil Siap Dicek', 'Mobil Anda siap dicoba di bengkel.');
         app(BiayaInapService::class)->perbarui($siap);
 
@@ -301,6 +311,16 @@ class PesananSeeder extends Seeder
         $ulang->update(['datang_at' => $mulai, 'servis_ulang' => 1]);
         $this->catatRiwayat($ulang, Pesanan::STATUS_DITERIMA, $admin->id_user, 'Mobil tiba di bengkel.', $mulai->copy()->subMinute(), 'mobil_datang');
         $this->catatRiwayat($ulang, Pesanan::STATUS_SIAP_DICEK, $admin->id_user, 'Mobil siap dicoba pelanggan.', $mulai->copy()->addHours(2));
+        $ulang->tesAkhirSemua()->create([
+            'id_mekanik' => Mekanik::where('nama', 'Joko Susilo')->firstOrFail()->id_mekanik,
+            'putaran' => 0,
+            'keluhan_teratasi' => true,
+            'uji_jalan' => true,
+            'cek_keselamatan' => true,
+            'catatan' => 'Suara mesin sudah halus saat uji jalan pertama.',
+            'dicatat_oleh' => $admin->id_user,
+            'waktu' => $mulai->copy()->addHours(2),
+        ]);
         $this->catatRiwayat($ulang, Pesanan::STATUS_DIKERJAKAN, $agus->id_user, 'Suara mesin masih terdengar saat berjalan.', $mulai->copy()->addHours(3), 'servis_ulang');
         $this->kirimNotifikasi($ulang, 'Servis Ulang', 'Mobil kembali dikerjakan setelah pemeriksaan pelanggan.');
 

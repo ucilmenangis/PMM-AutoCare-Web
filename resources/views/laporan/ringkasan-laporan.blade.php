@@ -51,10 +51,16 @@
         <div class="flex flex-wrap gap-2">
             @foreach ($transaksi['ringkasan']['pesanan_per_status'] as $status => $jumlah)
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border bg-slate-50 text-slate-700 border-slate-200">
-                    {{ ucfirst($status) }}
+                    {{ \App\Support\StatusWarna::label($status) }}
                     <strong class="text-[#1F3864]">{{ $jumlah }}</strong>
                 </span>
             @endforeach
+            @if ($transaksi['ringkasan']['pesanan_selesai_dengan_catatan'] > 0)
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border bg-amber-50 text-amber-800 border-amber-200">
+                    Selesai dengan Catatan
+                    <strong class="text-[#1F3864]">{{ $transaksi['ringkasan']['pesanan_selesai_dengan_catatan'] }}</strong>
+                </span>
+            @endif
         </div>
     </div>
 </section>

@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\Pesanan;
+
 /**
  * Satu sumber label dan palet status pesanan: badge di tabel dan detail, titik
  * legend filter, kelas chip autocomplete, dan warna keterangan pelacak.
@@ -35,6 +37,7 @@ class StatusWarna
         'berhasil' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
         'gagal' => 'bg-rose-50 text-rose-700 border-rose-200',
         'proses' => 'bg-blue-50 text-blue-700 border-blue-200',
+        'catatan' => 'bg-amber-50 text-amber-800 border-amber-200',
     ];
 
     public static function label(string $status): string
@@ -67,5 +70,27 @@ class StatusWarna
     public static function statusTerdaftar(): array
     {
         return array_keys(self::PETA);
+    }
+
+    /** Selesai dengan Catatan memakai status `selesai` tetapi labelnya berbeda. */
+    public static function labelPesanan(Pesanan $pesanan): string
+    {
+        return $pesanan->selesai_dengan_catatan && $pesanan->status === Pesanan::STATUS_SELESAI
+            ? 'Selesai dengan Catatan'
+            : self::label($pesanan->status);
+    }
+
+    public static function badgePesanan(Pesanan $pesanan): string
+    {
+        return $pesanan->selesai_dengan_catatan && $pesanan->status === Pesanan::STATUS_SELESAI
+            ? self::NADA['catatan']
+            : self::badge($pesanan->status);
+    }
+
+    public static function titikPesanan(Pesanan $pesanan): string
+    {
+        return $pesanan->selesai_dengan_catatan && $pesanan->status === Pesanan::STATUS_SELESAI
+            ? 'bg-amber-500'
+            : self::titik($pesanan->status);
     }
 }

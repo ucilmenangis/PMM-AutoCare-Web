@@ -40,7 +40,7 @@
                         $mobil = $p->kendaraan();
                         $slot = $p->slot;
                         // Warna dan label badge dari satu sumber, App\Support\StatusWarna.
-                        $badge = [\App\Support\StatusWarna::badge($p->status), \App\Support\StatusWarna::titik($p->status)];
+                        $badge = [\App\Support\StatusWarna::badgePesanan($p), \App\Support\StatusWarna::titikPesanan($p)];
                         // Badge deadline: hanya pesanan aktif yang targetnya terlewat.
                         $terlambat = $p->target_selesai_at !== null
                             && ! in_array($p->status, ['selesai', 'ditolak', 'dibatalkan'], true)
@@ -148,8 +148,14 @@
                                     class="badge inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border whitespace-nowrap {{ $badge[0] }}"
                                     data-status-pesanan="{{ $p->status }}">
                                     <span class="w-1.5 h-1.5 rounded-full {{ $badge[1] }}"></span>
-                                    {{ \App\Support\StatusWarna::label($p->status) }}
+                                    {{ \App\Support\StatusWarna::labelPesanan($p) }}
                                 </span>
+                                @if ($p->selesai_dengan_catatan && $p->catatan_selesai)
+                                    <p class="text-[11px] text-amber-700 mt-1 max-w-48 leading-snug"
+                                        title="{{ $p->catatan_selesai }}">
+                                        {{ Str::limit($p->catatan_selesai, 60) }}
+                                    </p>
+                                @endif
                                 @if ($p->status === 'siap_dicek' && $p->hari_inap > 0)
                                     <p class="text-xs text-rose-700">Belum diambil, {{ $p->hari_inap }} hari terlambat</p>
                                 @endif
@@ -221,17 +227,16 @@
                                 @endif
 
                                 @if ($p->status === 'dikerjakan')
-                                    <button type="button"
-                                        class="btn-selesai-pesanan inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition-all cursor-pointer max-md:justify-center max-md:min-h-11 max-md:text-sm"
-                                        title="Tandai pengerjaan selesai dan kendaraan siap diambil"
-                                        data-url="{{ route('admin.pesanan.selesai', $p) }}"
-                                        data-kode="{{ $p->kode_pesanan }}">
+                                    {{-- Form tes akhir ada di halaman detail, jadi tombol ini membuka detail. --}}
+                                    <a href="{{ route('admin.pesanan.show', $p) }}"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition-all max-md:justify-center max-md:min-h-11 max-md:text-sm"
+                                        title="Buka detail untuk mengisi tes akhir Siap Dicek">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M5 13l4 4L19 7"></path>
                                         </svg>
-                                        <span>Selesaikan</span>
-                                    </button>
+                                        <span>Siap Dicek</span>
+                                    </a>
                                 @endif
                                 @endcan
                             </div>

@@ -24,6 +24,15 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Mobil belum diambil | Pengingat hari pertama dan kedua; biaya diperbarui setiap jam setelah tiga hari, berhenti saat mobil oke; servis ulang tidak ditagih, putaran baru punya tiga hari dan biaya lama tetap ditambahkan | ditangani (`PesananCrudTest`) |
 | Admin menekan Mulai Kerjakan atau Siap Dicek dua kali | Status diperiksa ulang dalam transaksi; riwayat dan notifikasi hanya dicatat sekali | ditangani (`PesananCrudTest`) |
 | Garansi lewat 14 hari atau pesanan asal tidak berlaku | Ditolak `GARANSI_TIDAK_BERLAKU`; jasa garansi gratis dan sparepart tetap ditagih | ditangani (`PesananBookingTest`) |
+| Admin menekan Siap Dicek tanpa mengisi tes | Ditolak 422 dan kolom yang kurang disebut; status tetap Dikerjakan | ditangani (`RevisiAkhirServisTest`) |
+| Dua tes pada putaran yang sama | Unik per pesanan+putaran; permintaan kedua mendapat 422 | ditangani |
+| Jasa ditambahkan setelah servis ulang | Otomatis Rp 0, disetujui, tanpa notifikasi persetujuan | ditangani (`RevisiAkhirServisTest`) |
+| Kerusakan lain dipilih saat servis ulang | Jasa ditagih normal dan tetap menunggu persetujuan pelanggan | ditangani |
+| Part ditanggung bengkel tanpa alasan | Ditolak validasi; alasan wajib 10–255 karakter | ditangani |
+| Pelanggan berhenti sebelum pernah servis ulang | Tombol tidak tampil; server menolak `BERHENTI_TIDAK_BOLEH` | ditangani |
+| Pelanggan dan admin menekan berhenti bersamaan | Baris dikunci; permintaan kedua ditolak karena status sudah berubah | ditangani |
+| Pembayaran Selesai dengan Catatan tanpa centang tinjau | Ditolak validasi `tagihan_ditinjau` | ditangani |
+| Garansi untuk Selesai dengan Catatan | Tombol disembunyikan dan server menolak `GARANSI_TIDAK_BERLAKU` | ditangani (`RevisiAkhirServisTest`) |
 | Koneksi putus atau server lambat di aplikasi | Batas waktu 15 detik, pesan Indonesia lewat `pesanError()`, isian form tidak hilang | ditangani |
 | Token habis | Error 401 membuat pengguna keluar otomatis (`jalankanDenganSesi`) | ditangani |
 | Pelanggan baru menekan Pesan Servis sebelum punya mobil | Tombol lanjut nonaktif, kartu kendaraan memberi jalan pintas "Tambah kendaraan" | ditangani (dilihat di emulator 31 Okt) |

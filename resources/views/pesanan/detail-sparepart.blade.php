@@ -175,6 +175,30 @@
                     </div>
                 @endif
 
+                @if ($pesanan->servis_ulang > 0 && $pesanan->status === \App\Models\Pesanan::STATUS_DIKERJAKAN)
+                    <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-3 space-y-3">
+                        <label class="flex items-start gap-3 cursor-pointer">
+                            <input type="checkbox" id="catat-ditanggung-bengkel" name="ditanggung_bengkel" value="1"
+                                class="mt-0.5 w-4 h-4 rounded border-amber-300 text-[#1F3864] focus:ring-[#1F3864]">
+                            <span>
+                                <span class="block text-xs font-semibold text-amber-900">Ditanggung bengkel</span>
+                                <span class="block text-[11px] text-amber-800 mt-0.5">
+                                    Stok tetap berkurang; tagihan sparepart menjadi Rp 0.
+                                </span>
+                            </span>
+                        </label>
+
+                        <div id="catat-alasan-ditanggung-wadah" class="hidden">
+                            <label for="catat-alasan-ditanggung" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                                Alasan ditanggung <span class="text-rose-500">*</span>
+                            </label>
+                            <textarea id="catat-alasan-ditanggung" name="alasan_ditanggung" rows="2" minlength="10" maxlength="255"
+                                placeholder="Contoh: Sparepart pengganti rusak lagi setelah servis ulang."
+                                class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1F3864] shadow-sm"></textarea>
+                        </div>
+                    </div>
+                @endif
+
                 <div class="flex items-center justify-between gap-3 pt-1">
                     <p class="text-[11px] text-slate-500 leading-relaxed">
                         @if ($pesanan->status === \App\Models\Pesanan::STATUS_DIKERJAKAN)

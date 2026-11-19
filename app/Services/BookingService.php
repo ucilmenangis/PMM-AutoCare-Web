@@ -36,6 +36,7 @@ class BookingService
                         ? Pesanan::where('id_pesanan_asal', $asal->id_pesanan)->first()
                         : null;
                     $pesan = match (true) {
+                        $asal->selesai_dengan_catatan => 'Pesanan Selesai dengan Catatan tidak bergaransi karena keluhan belum beres. Silakan pesan servis biasa.',
                         $garansi !== null => "Garansi untuk pesanan ini sudah diajukan ({$garansi->kode_pesanan}).",
                         $asal->id_pelanggan === $pelanggan->id_pelanggan && $asal->id_pesanan_asal === null && $asal->status === Pesanan::STATUS_SELESAI && $batasGaransi !== null => 'Masa garansi berakhir '.WaktuBisnis::tampil($batasGaransi)->locale('id')->translatedFormat('j M Y').'. Silakan pesan servis biasa.',
                         default => 'Garansi hanya untuk pesanan yang sudah selesai.',

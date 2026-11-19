@@ -50,6 +50,7 @@ class PesananController extends Controller
         $pesanan = Pesanan::with(['pelanggan', 'mobil', 'slot', 'pesananAsal'])
             ->when($status, fn ($q) => $q->where('status', $status))
             ->when($pencarian, fn ($q) => $q->cari($pencarian))
+            ->when($request->integer('servis_ulang') >= 2, fn ($q) => $q->where('servis_ulang', '>=', 2))
             // "Lewat Deadline": hanya pesanan non-terminal yang targetnya sudah lewat.
             ->when($lewatDeadline, function ($q) {
                 $q->whereNotNull('target_selesai_at')
@@ -81,8 +82,14 @@ class PesananController extends Controller
         $pesanan->load([
             'pelanggan.user', 'mobil', 'slot', 'detailLayanan.layanan',
             'detailSparepart.sparepart', 'pengerjaan.mekanik.keahlian',
-            'riwayatStatus.diubahOleh', 'pembayaran.metode',
+            'riwayatStatus.diubahOleh', 'pembayaran.metode', 'tesAkhir.mekanik',
         ]);
+
+        $bolehTinjau = Gate::allows('kelola-panel')
+            && (($pesanan->status === Pesanan::STATUS_SIAP_DICEK && $pesanan->servis_ulang >= 1)
+                || ($pesanan->status === Pesanan::STATUS_SELESAI
+                    && $pesanan->selesai_dengan_catatan
+                    && ! $pesanan->pembayaran?->sudahLunas()));
 
         return view('pesanan.show', [
             'pesanan' => $pesanan,
@@ -97,6 +104,7 @@ class PesananController extends Controller
             'bolehUbahTim' => in_array($pesanan->status, [Pesanan::STATUS_DITERIMA, Pesanan::STATUS_DIKERJAKAN], true)
                 && Gate::allows('kelola-panel'),
             'daftarMetodeBayar' => MetodeBayar::where('aktif', true)->orderBy('nama_metode')->get(),
+            'bolehTinjauTagihan' => $bolehTinjau,
         ]);
     }
 
@@ -190,13 +198,19 @@ class PesananController extends Controller
 
         // Saat dikerjakan sparepart menunggu persetujuan pelanggan, jadi alasannya wajib.
         $alasan = ValidasiNama::rapikan($request->input('alasan'));
-        $request->merge(['alasan' => $alasan === '' ? null : $alasan]);
+        $request->merge([
+            'alasan' => $alasan === '' ? null : $alasan,
+            'alasan_ditanggung' => ValidasiNama::rapikan($request->input('alasan_ditanggung')) ?: null,
+        ]);
         $perluAlasan = $pesanan->status === Pesanan::STATUS_DIKERJAKAN;
+        $ditanggung = $request->boolean('ditanggung_bengkel');
 
         $data = $request->validate([
             'id_sparepart' => ['required', 'integer', 'exists:tb_sparepart,id_sparepart'],
             'jumlah' => ['required', 'integer', 'min:1', 'max:'.Sparepart::JUMLAH_PAKAI_MAKS],
-            'alasan' => [$perluAlasan ? 'required' : 'nullable', 'string', 'min:10', 'max:255', 'regex:'.ValidasiNama::POLA],
+            'alasan' => [$perluAlasan && ! $ditanggung ? 'required' : 'nullable', 'string', 'min:10', 'max:255', 'regex:'.ValidasiNama::POLA],
+            'ditanggung_bengkel' => ['boolean'],
+            'alasan_ditanggung' => ['required_if:ditanggung_bengkel,1', 'nullable', 'string', 'min:10', 'max:255', 'regex:'.ValidasiNama::POLA],
         ], [
             'id_sparepart.required' => 'Harap pilih sparepart yang dipakai.',
             'id_sparepart.exists' => 'Sparepart yang dipilih tidak ditemukan.',
@@ -207,22 +221,71 @@ class PesananController extends Controller
             'alasan.min' => 'Alasan minimal :min karakter.',
             'alasan.max' => 'Alasan maksimal :max karakter.',
             'alasan.regex' => 'Alasan hanya boleh berisi huruf, angka, spasi, dan tanda baca wajar.',
+            'alasan_ditanggung.required_if' => 'Tulis alasan sparepart ditanggung bengkel.',
+            'alasan_ditanggung.min' => 'Alasan minimal :min karakter.',
         ]);
+
+        if ($ditanggung && $pesanan->servis_ulang < 1) {
+            return $this->tolakAksi('Sparepart ditanggung bengkel hanya untuk pesanan yang sudah servis ulang.');
+        }
 
         $detail = $this->sparepartService->catatPemakaian(
             $pesanan,
             (int) $data['id_sparepart'],
             (int) $data['jumlah'],
             $data['alasan'] ?? null,
+            $ditanggung,
+            $data['alasan_ditanggung'] ?? null,
         );
         $sparepart = $detail->sparepart;
 
         return response()->json([
             'status' => 'success',
-            'message' => $detail->menungguPersetujuan()
-                ? "{$sparepart->nama} dicatat dan menunggu persetujuan pelanggan. Stok berkurang setelah disetujui."
-                : "Pemakaian {$sparepart->nama} berhasil dicatat. Stok tersisa {$sparepart->fresh()->stok} {$sparepart->satuan}.",
+            'message' => $detail->ditanggung_bengkel
+                ? "{$sparepart->nama} dicatat dan ditanggung bengkel."
+                : ($detail->menungguPersetujuan()
+                    ? "{$sparepart->nama} dicatat dan menunggu persetujuan pelanggan. Stok berkurang setelah disetujui."
+                    : "Pemakaian {$sparepart->nama} berhasil dicatat. Stok tersisa {$sparepart->fresh()->stok} {$sparepart->satuan}."),
         ]);
+    }
+
+    public function tandaiSparepartDitanggung(Request $request, Pesanan $pesanan, int $detail): JsonResponse
+    {
+        if ($alasan = $this->alasanTidakBolehMeninjau($pesanan)) {
+            return $this->tolakAksi($alasan);
+        }
+
+        $ditanggung = $request->boolean('ditanggung');
+        $request->merge(['alasan' => ValidasiNama::rapikan($request->input('alasan')) ?: null]);
+        $data = $request->validate([
+            'alasan' => [$ditanggung ? 'required' : 'nullable', 'string', 'min:10', 'max:255', 'regex:'.ValidasiNama::POLA],
+        ], [
+            'alasan.required' => 'Tulis alasan sparepart ditanggung bengkel.',
+            'alasan.min' => 'Alasan minimal :min karakter.',
+        ]);
+
+        $sparepart = $this->sparepartService->tandaiDitanggung($pesanan, $detail, $ditanggung, $data['alasan'] ?? null);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => $ditanggung
+                ? "{$sparepart->namaItem()} ditanggung bengkel, tagihan menjadi Rp 0."
+                : "{$sparepart->namaItem()} kembali ditagihkan normal.",
+        ]);
+    }
+
+    private function alasanTidakBolehMeninjau(Pesanan $pesanan): ?string
+    {
+        if ($pesanan->status === Pesanan::STATUS_SIAP_DICEK && $pesanan->servis_ulang >= 1) {
+            return null;
+        }
+
+        if ($pesanan->status === Pesanan::STATUS_SELESAI && $pesanan->selesai_dengan_catatan
+            && ! $pesanan->pembayaran?->sudahLunas()) {
+            return null;
+        }
+
+        return 'Tagihan hanya bisa ditinjau saat Siap Dicek setelah servis ulang, atau sebelum pembayaran Selesai dengan Catatan.';
     }
 
     /** Batalkan sparepart; stok dikembalikan bila sudah sempat berkurang. */
