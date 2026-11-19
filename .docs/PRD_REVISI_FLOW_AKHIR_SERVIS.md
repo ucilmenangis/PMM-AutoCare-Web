@@ -133,15 +133,16 @@ Notifikasi baru: "Mobil Sudah Dites" (bersama Siap Dicek).
 
 ## 6. Tugas mobile (Ucil)
 
-- [ ] Model: `servis_ulang`, `selesai_dengan_catatan`, `catatan_selesai`, `dapat_berhenti`, `tes_akhir`,
+- [x] Model: `servis_ulang`, `selesai_dengan_catatan`, `catatan_selesai`, `dapat_berhenti`, `tes_akhir`,
       `ditanggung_bengkel`.
-- [ ] Kartu Siap Dicek menampilkan hasil tes satu baris ("Dites Hendra, 14.20: AC dingin setelah 15 menit jalan.").
-- [ ] Tombol **Berhenti dan ambil mobil** di kartu Siap Dicek bila `dapat_berhenti`, dialog konfirmasi dengan alasan
+- [x] Kartu Siap Dicek menampilkan hasil tes satu baris ("Dites Hendra, 14.20: AC dingin setelah 15 menit jalan.").
+- [x] Tombol **Berhenti dan ambil mobil** di kartu Siap Dicek bila `dapat_berhenti`, dialog konfirmasi dengan alasan
       wajib, panggil `POST berhenti`, tangani 422 dengan pesan server.
-- [ ] Label dan pelacak: Selesai dengan Catatan beserta catatannya; detail, daftar, Beranda, nota, PDF.
-- [ ] Item ditanggung bengkel tampil "Ditanggung bengkel" Rp 0 di rincian, persetujuan, dan nota.
-- [ ] Tombol Ajukan Garansi tidak muncul untuk Selesai dengan Catatan.
-- [ ] Widget dan model test untuk semua di atas; cek emulator setelah API web siap.
+- [x] Label dan pelacak: Selesai dengan Catatan beserta catatannya; detail, daftar, Beranda, nota, PDF.
+- [x] Item ditanggung bengkel tampil "Ditanggung bengkel" Rp 0 di rincian, persetujuan, dan nota.
+- [x] Tombol Ajukan Garansi tidak muncul untuk Selesai dengan Catatan.
+- [x] Widget dan model test untuk semua di atas (`flow_akhir_garansi_test.dart`, 19 November).
+- [ ] Cek emulator setelah API web siap.
 
 ## 7. Exception flow
 

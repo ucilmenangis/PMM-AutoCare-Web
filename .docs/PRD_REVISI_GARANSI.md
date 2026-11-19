@@ -77,11 +77,13 @@ dengan nama admin, dan jumlah garansi per periode tampil di halaman Laporan.
 
 ## 6. Tugas mobile (Ucil)
 
-- [ ] Sisa hari garansi dari `garansi_sampai` baru; belum lunas tidak menampilkan tombol.
-- [ ] Banner blokir tidak menghalangi form garansi.
-- [ ] Label "Bukan garansi: alasan" di detail, daftar, dan nota; item jasa muncul di layar persetujuan.
-- [ ] Garansi lunas Rp 0 tampil "Lunas · Garansi" di nota.
-- [ ] Test model dan widget untuk semua di atas.
+- [x] Sisa hari garansi dari `garansi_sampai` baru; belum lunas tidak menampilkan tombol (server mengirim `null`).
+- [x] Banner blokir tidak menghalangi form garansi.
+- [x] Label "Bukan garansi: alasan" di detail; item jasa muncul di layar persetujuan lewat alur yang sudah ada.
+- [ ] Label "Bukan garansi" di daftar dan nota: butuh field `bukan_garansi` di ringkasan dan nota (belum ada di kontrak).
+- [x] Garansi lunas Rp 0 tampil metode "Garansi" di nota (memakai metode dari server).
+- [x] Test model dan widget (`flow_akhir_garansi_test.dart`, 19 November).
+- [ ] Cek emulator setelah API web siap.
 
 ## 7. Exception flow
 
