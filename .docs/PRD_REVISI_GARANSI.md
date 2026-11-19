@@ -52,6 +52,9 @@ dengan nama admin, dan jumlah garansi per periode tampil di halaman Laporan.
 - `dapat_ajukan_garansi`: false bila belum lunas, lewat batas, Selesai dengan Catatan, pesanan garansi, atau sudah
   ada garansi aktif/selesai.
 - Pesanan garansi menambah `bukan_garansi` dan `alasan_bukan_garansi`.
+- Tambahan 19 November: ringkasan pesanan (`GET /api/v1/pesanan`), riwayat dashboard (`GET /api/v1/dashboard`),
+  dan nota (`GET /api/v1/pesanan/{id}/nota`) juga mengirim `bukan_garansi` dan `alasan_bukan_garansi`, supaya
+  aplikasi bisa menampilkan label "Bukan garansi" di daftar, Beranda, dan nota.
 
 **`POST /api/v1/pesanan/{id}/garansi`** (body `keluhan`, `id_slot`)
 - Tidak lagi ditolak oleh blokir (`BOOKING_DIBLOKIR`).
@@ -70,7 +73,7 @@ dengan nama admin, dan jumlah garansi per periode tampil di halaman Laporan.
       dihitung ulang ke harga master, item jasa kembali menunggu persetujuan, riwayat dan notifikasi.
 - [ ] Pesanan garansi Selesai dengan total Rp 0 otomatis lunas metode Garansi.
 - [ ] Jumlah garansi dan Bukan Garansi per periode di Laporan.
-- [ ] Field API bagian 4, `konsep_api.md`, `API.md`.
+- [ ] Field API bagian 4 (termasuk `bukan_garansi` di ringkasan, dashboard, dan nota), `konsep_api.md`, `API.md`.
 - [ ] Test: garansi dihitung dari tanggal bayar; belum lunas ditolak; hari ke-15 setelah bayar ditolak; garansi
       hangus boleh diajukan lagi; pelanggan diblokir boleh garansi; Bukan Garansi tanpa alasan ditolak; Bukan Garansi
       membuat jasa menunggu persetujuan dengan harga normal; total Rp 0 otomatis lunas.
