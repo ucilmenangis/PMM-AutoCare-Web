@@ -131,6 +131,23 @@ Notifikasi baru: "Mobil Sudah Dites" (bersama Siap Dicek).
       tanpa alasan ditolak; berhenti sebelum servis ulang ditolak; berhenti oleh pelanggan lain 403; garansi untuk
       Selesai dengan Catatan ditolak; pembayaran tanpa centang tinjau ditolak.
 
+**Hasil cek 20 November (commit Alif `14d54ab`).** Dicek lewat API dan browser dengan database demo:
+
+- [x] Form tes Siap Dicek: form kosong ditolak per kolom; isi lengkap tersimpan dengan `putaran` yang benar.
+- [x] Berhenti: sebelum servis ulang ditolak `BERHENTI_TIDAK_BOLEH`; tanpa alasan ditolak; berhasil menjadi
+      Selesai dengan Catatan, garansi tidak berlaku.
+- [x] Field API (`tes_akhir`, `dapat_berhenti`, `selesai_dengan_catatan`, `catatan_selesai`, `ditanggung_bengkel`)
+      sama persis dengan yang dibaca aplikasi, termasuk di daftar, dashboard, dan nota.
+- [ ] **Belum ada test baru** untuk semua poin test di atas.
+- [ ] **5 test lama gagal** karena menekan Siap Dicek tanpa form tes (aturan baru, jadi test-nya yang disesuaikan):
+      `PesananCrudTest::test_klik_ganda_kerjakan_dan_siap_dicek_hanya_mencatat_sekali`,
+      `test_pesanan_tanpa_jasa_maupun_sparepart_disetujui_tidak_dapat_diselesaikan`,
+      `test_biaya_inap_bertambah_setiap_putaran_tanpa_menghitung_servis_ulang`,
+      `PersetujuanSparepartTest::test_pesanan_tidak_dapat_selesai_selama_ada_sparepart_menunggu`,
+      `test_tidak_dijawab_dua_jam_otomatis_ditolak_tanpa_mengubah_stok_dan_total`.
+      Cek: `php artisan test --compact` harus hijau.
+- [ ] Belum dicek: peringatan servis ulang ke-2, form pembayaran Selesai dengan Catatan, label di laporan.
+
 ## 6. Tugas mobile (Ucil)
 
 - [x] Model: `servis_ulang`, `selesai_dengan_catatan`, `catatan_selesai`, `dapat_berhenti`, `tes_akhir`,
