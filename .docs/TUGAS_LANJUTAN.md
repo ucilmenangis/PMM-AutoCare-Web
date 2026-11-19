@@ -83,3 +83,7 @@ Dosen minta grafik supaya pergerakan data terlihat. Keputusan ucil (13 Nov), diu
 ### Revisi dosen 17 November 2026: flow akhir servis (belum dikerjakan; web Alif, mobile Ucil)
 
 Tes mekanik sebelum Siap Dicek, biaya servis ulang, dan Selesai dengan Catatan: `.docs/PRD_REVISI_FLOW_AKHIR_SERVIS.md`.
+
+### Revisi garansi 19 November 2026 (belum dikerjakan; web Alif, mobile Ucil)
+
+Garansi dihitung dari lunas, Bukan Garansi, garansi hangus boleh diajukan ulang, tetap boleh saat diblokir, Rp 0 lunas otomatis: `.docs/PRD_REVISI_GARANSI.md`.
