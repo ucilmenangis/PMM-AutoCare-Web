@@ -159,7 +159,8 @@ Notifikasi baru: "Mobil Sudah Dites" (bersama Siap Dicek).
 - [x] Item ditanggung bengkel tampil "Ditanggung bengkel" Rp 0 di rincian, persetujuan, dan nota.
 - [x] Tombol Ajukan Garansi tidak muncul untuk Selesai dengan Catatan.
 - [x] Widget dan model test untuk semua di atas (`flow_akhir_garansi_test.dart`, 19 November).
-- [ ] Cek emulator setelah API web siap.
+- [x] Cek emulator 21 November (APK rilis, DB demo, akun Agus): hasil tes di kartu Siap Dicek, alasan kosong ditolak,
+      Berhenti mengubah status jadi Selesai dengan Catatan di pelacak, detail, daftar, Beranda, dan nota.
 
 ## 7. Exception flow
 
