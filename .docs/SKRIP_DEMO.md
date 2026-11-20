@@ -75,7 +75,7 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | Hari ini, 08:30 | Rian, N 2211 IJ (Ertiga), tim Hendra | Diterima, belum datang | E5 Jadikan Walk-in |
 | `PMM-YYYYMMDD-NNN`, hari ini -12 dan -6 | Budi, N 1234 AB | Dibatalkan, tidak datang | Peringatan 2 kali tidak datang |
 | `PMM-YYYYMMDD-NNN`, hari ini -6 | Agus, B 1717 AG | Siap dicek sejak 5 hari lalu | Denda inap 2 hari dan nota |
-| `PMM-YYYYMMDD-NNN`, hari ini -3 | Agus, B 2828 AG, mekanik Joko | Dikerjakan, servis ulang 1 kali | Riwayat alasan pelanggan |
+| `PMM-YYYYMMDD-NNN`, hari ini -3 | Agus, B 2828 AG, mekanik Joko | Dikerjakan, servis ulang 1 kali, tes putaran pertama sudah ada | Riwayat alasan pelanggan; E31 tes ulang dan E32 Berhenti dan ambil mobil |
 | `PMM-YYYYMMDD-NNN`, hari ini -3 | Agus, B 3939 AG | Selesai, lunas | Ajukan garansi, mobil tanpa pesanan aktif |
 | `PMM-YYYYMMDD-NNN`, hari ini -8 dan +1 | Agus, B 4949 AG | Selesai, lalu diterima sebagai garansi | Hubungan pesanan asal dan jasa gratis |
 | Slot besok 10:30 | | Penuh | Booking ke slot penuh ditolak |
@@ -95,7 +95,7 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | 7 | Pelanggan, aplikasi | Kartu "Perlu persetujuan Anda", Lihat dan putuskan: Tolak busi dengan alasan, Setuju tune up | Layar Estimasi dari Bengkel; setelah Setuju total bertambah; busi tercatat ditolak beserta alasannya |
 | 8 | Admin, web | Mulai Kerjakan, lalu Catat Pemakaian Sparepart "filter udara" dengan alasan (tambahan saat dikerjakan, batas jawab demo 2 menit) | Status Dikerjakan; baris tambahan "Menunggu persetujuan" |
 | 9 | Pelanggan, aplikasi | Persetujuan Tambahan, Setuju | Total dan stok berubah |
-| 10 | Admin, web | Siap Dicek | Pelanggan dapat notifikasi "Mobil Siap Dicek"; pelacak langkah 4 dengan batas ambil 3 hari |
+| 10 | Admin, web | Siap Dicek: form tes mekanik muncul. Kirim kosong dulu, lalu pilih Hendra, centang keluhan teratasi, uji jalan, dan cek keselamatan, tulis catatan (contoh "Mesin halus setelah uji jalan 10 menit.") | Kosong ditolak per kolom. Setelah lengkap: pelanggan dapat notifikasi; di aplikasi kartu Siap Dicek menulis "Dites Hendra Gunawan, jam: catatan"; pelacak langkah 4 dengan batas ambil 3 hari |
 | 11 | Pelanggan, aplikasi | Kartu "Mobil siap dicek": Mobil Sudah Oke | Status Selesai; tombol Ajukan Garansi dengan sisa 14 hari |
 | 12 | Admin, web | Catat Pembayaran (Tunai) | Lunas, pelacak langkah 6 |
 | 13 | Pelanggan, aplikasi | Lihat Nota, lalu Unduh Nota PDF | Satu kartu nota: kode, pelanggan, mobil, mekanik, waktu selesai, rincian, Lunas dengan metode dan waktu; PDF terbuka di lembar bagikan |
@@ -135,6 +135,10 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | E28 | Mobil tidak diambil | Agus B 1717 AG (siap dicek 5 hari lalu) | Label "Belum diambil, 2 hari terlambat"; aplikasi dan nota menulis biaya inap 2 hari Rp 100.000 |
 | E29 | Keluhan sama setelah servis | Agus B 3939 AG (selesai 3 hari lalu): Ajukan Garansi, pilih jadwal | Pesanan baru "Garansi dari PMM-..."; jasa Rp 0, sparepart tetap dibayar |
 | E30 | Garansi lewat | Pesanan selesai lebih dari 14 hari | Tombol Ajukan Garansi tidak ada; lewat API ditolak `GARANSI_TIDAK_BERLAKU` |
+| E31 | Servis ulang: cari akar masalah | Agus B 2828 AG (dikerjakan, servis ulang 1): Catat Jasa Tambahan tanpa centang "Kerusakan lain", lalu Catat Pemakaian Sparepart dengan centang "Ditanggung bengkel" | Jasa otomatis Rp 0 tanpa persetujuan; sparepart ditanggung bengkel Rp 0 (alasan wajib); di aplikasi tertulis "Ditanggung bengkel" |
+| E32 | Pelanggan berhenti dan ambil mobil | Pesanan yang sama: Siap Dicek dengan form tes, lalu di aplikasi Agus tekan Berhenti dan ambil mobil (alasan kosong dulu) | Alasan wajib; status Selesai dengan Catatan di pelacak, detail, daftar, Beranda, dan nota; tidak ada tombol garansi; admin meninjau tagihan sebelum Catat Pembayaran |
+| E33 | Berhenti sebelum pernah servis ulang | Agus B 1717 AG (siap dicek, belum servis ulang) | Tombol Berhenti tidak ada; lewat API ditolak `BERHENTI_TIDAK_BOLEH` |
+| E34 | Servis ulang berkali-kali | Pesanan siap dicek: Masih Bermasalah dua kali | Detail web dan panel Perlu Tindakan menulis "Sudah 2 kali servis ulang. Pertimbangkan berhenti dan ambil mobil."; panel Perlu Tindakan mendapat baris "Servis ulang 2 kali atau lebih" |
 
 ## 4. Pertanyaan dosen yang mungkin muncul
 
@@ -147,7 +151,7 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | Servis yang lama atau menginap? | Slot hanya jadwal kedatangan; lama pengerjaan diatur deadline yang bisa lintas hari dan dijadwalkan ulang | Jadwalkan Ulang |
 | Kenapa pelanggan tidak memilih layanan? | Pelanggan tidak tahu kerusakannya; bengkel memeriksa dulu lalu mengirim estimasi, pelanggan menyetujui per item seperti SPK di bengkel resmi | Langkah 6 dan 7 |
 | Kenapa sparepart tambahan perlu persetujuan? | Mencegah tagihan naik tanpa izin pelanggan (perlindungan konsumen) | Langkah 8 dan 9 |
-| Selesai menurut mekanik belum tentu beres? | Status Siap Dicek: pelanggan mencoba dulu, lalu Mobil Sudah Oke atau Masih Bermasalah (kembali dikerjakan, servis ulang dicatat) | Langkah 10 dan 11, E27 |
+| Selesai menurut mekanik belum tentu beres? | Mekanik mengetes dulu (form tes wajib: keluhan teratasi, uji jalan, cek keselamatan, catatan), baru Siap Dicek: pelanggan mencoba, lalu Mobil Sudah Oke atau Masih Bermasalah (kembali dikerjakan, servis ulang dicatat). Sama dengan final inspection di bengkel resmi | Langkah 10 dan 11, E27 |
 | Mobil tidak diambil? | Batas ambil 3 hari sejak Siap Dicek, pengingat hari 1 dan 2, mulai hari ke-4 biaya inap per hari masuk tagihan; aturannya terlihat sebelum booking | E28 |
 | Keluhan muncul lagi setelah servis? | Garansi 14 hari untuk keluhan yang sama: jasa gratis, sparepart tetap dibayar, pesanan baru terhubung ke pesanan asal | E29, E30 |
 | Kenapa tidak ada payment gateway? | Pembayaran di bengkel; admin mencatat lunas dan metodenya, nota menampilkan statusnya | Langkah 12 |
@@ -162,6 +166,8 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | Kenapa admin bisa kelola layanan dan harga? Pesanan lama berubah? | Menu Layanan: tambah, ubah, cari, nonaktifkan; hapus hanya yang belum pernah dipesan. Harga disalin ke rincian saat dipesan, jadi pesanan lama tidak berubah | E23 |
 | Mekanik menemukan kerusakan lain, langsung dikerjakan? | Tidak. Jasa atau sparepart tambahan menunggu persetujuan pelanggan maksimal 2 jam, lalu otomatis ditolak | E22, E1 |
 | Admin bisa mengelola data pelanggan? | Menu Pelanggan: cari dan 15 per halaman, ubah nama, email, HP, alamat; hapus hanya akun tanpa riwayat pesanan. Akun dibuat pelanggan sendiri dari aplikasi | E20 |
+| Masih bermasalah, siapa yang bayar part baru? | Mekanik mencari akar masalah dulu. Jasa servis ulang gratis; part baru dibayar setelah disetujui pelanggan; kalau kesalahan bengkel atau part cacat, ditanggung bengkel. Kerusakan lain yang tidak berhubungan ditagih normal | E31 |
+| Sudah diperbaiki ulang tapi pelanggan menyerah? | Berhenti dan ambil mobil: status Selesai dengan Catatan, part terpasang tetap dibayar, jasa untuk keluhan yang belum beres tidak ditagih, tanpa garansi | E32, E33 |
 | Pelanggan lupa password? | Pelanggan menghubungi admin; admin mengisi password baru di form Ubah Pelanggan dan sesi lama dicabut. Tidak memakai email karena butuh layanan pengirim dan hosting belum ditentukan | E20 |
 | Mobil dijual ke orang lain? | Belum ada alur pindah pemilik; plat yang sudah terdaftar di akun lain ditolak dengan pesan untuk memeriksa plat | E19 |
 
