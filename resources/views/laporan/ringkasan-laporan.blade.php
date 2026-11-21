@@ -61,6 +61,18 @@
                     <strong class="text-[#1F3864]">{{ $transaksi['ringkasan']['pesanan_selesai_dengan_catatan'] }}</strong>
                 </span>
             @endif
+            @if (($transaksi['ringkasan']['jumlah_garansi'] ?? 0) > 0)
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border bg-sky-50 text-sky-800 border-sky-200">
+                    Garansi
+                    <strong class="text-[#1F3864]">{{ $transaksi['ringkasan']['jumlah_garansi'] }}</strong>
+                </span>
+            @endif
+            @if (($transaksi['ringkasan']['jumlah_bukan_garansi'] ?? 0) > 0)
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border bg-rose-50 text-rose-700 border-rose-200">
+                    Bukan Garansi
+                    <strong class="text-[#1F3864]">{{ $transaksi['ringkasan']['jumlah_bukan_garansi'] }}</strong>
+                </span>
+            @endif
         </div>
     </div>
 </section>

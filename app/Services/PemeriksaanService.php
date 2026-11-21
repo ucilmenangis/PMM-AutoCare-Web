@@ -38,6 +38,8 @@ class PemeriksaanService
                 'waktu' => now(),
             ]);
 
+            app(GaransiService::class)->lunaskanBilaNol($segar, $idUser);
+
             return $segar;
         });
     }

@@ -18,8 +18,10 @@
     <header class="section-header p-5 sm:p-6 border-b border-slate-100">
         <h2 id="judul-rincian-biaya" class="text-lg font-bold text-[#1F3864]">Rincian Biaya Servis</h2>
         <p class="text-xs text-slate-500 mt-0.5">Layanan dari booking dan hasil pemeriksaan bengkel</p>
-        @if ($pesanan->pesananAsal)
-            <p class="text-xs font-semibold">Garansi dari {{ $pesanan->pesananAsal->kode_pesanan }}</p>
+        @if ($pesanan->labelGaransi())
+            <p class="text-xs font-semibold {{ $pesanan->bukan_garansi ? 'text-rose-700' : '' }}">
+                {{ $pesanan->labelGaransi() }}
+            </p>
         @endif
     </header>
 

@@ -29,6 +29,8 @@ class RiwayatStatus extends Model
 
     public const PERISTIWA_BERHENTI = 'berhenti';
 
+    public const PERISTIWA_BUKAN_GARANSI = 'bukan_garansi';
+
     /** Jejak audit setiap perubahan status pesanan. */
     protected $table = 'tb_riwayat_status';
 
@@ -56,6 +58,7 @@ class RiwayatStatus extends Model
             'servis_ulang' => 'Servis Ulang',
             self::PERISTIWA_TES_AKHIR => 'Dites Mekanik',
             self::PERISTIWA_BERHENTI => 'Selesai dengan Catatan',
+            self::PERISTIWA_BUKAN_GARANSI => 'Bukan Garansi',
             self::PERISTIWA_PEMBAYARAN_DIBATALKAN => 'Pembayaran Dibatalkan',
             default => $this->status === Pesanan::STATUS_SIAP_DICEK ? 'Siap Dicek' : ucfirst($this->status),
         };

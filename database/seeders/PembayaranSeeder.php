@@ -28,8 +28,9 @@ class PembayaranSeeder extends Seeder
 
         $metodeTunai = MetodeBayar::where('jenis', 'tunai')->first();
         $metodeTransfer = MetodeBayar::where('jenis', 'transfer')->first();
+        $metodeGaransi = MetodeBayar::where('jenis', MetodeBayar::JENIS_GARANSI)->first();
 
-        if ($metodeTunai === null || $metodeTransfer === null) {
+        if ($metodeTunai === null || $metodeTransfer === null || $metodeGaransi === null) {
             return;
         }
 
@@ -38,9 +39,13 @@ class PembayaranSeeder extends Seeder
             ->get();
 
         // Campur tunai + transfer supaya rasio non-tunai tidak selalu 0
-        // dan tidak selalu 100%. Pola berulang: tunai, transfer, tunai, ...
+        // dan tidak selalu 100%. Garansi Rp 0 memakai metode Garansi.
         foreach ($pesananSelesai as $i => $pesanan) {
             $metode = ($i % 3 === 1) ? $metodeTransfer : $metodeTunai;
+
+            if ($pesanan->id_pesanan_asal !== null && (float) $pesanan->total_biaya === 0.0) {
+                $metode = $metodeGaransi;
+            }
 
             // Dibayar setengah jam setelah servis selesai (waktu riwayat
             // "selesai"), supaya laporan pendapatan per tanggal bayar realistis.

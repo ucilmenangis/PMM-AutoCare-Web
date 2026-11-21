@@ -24,6 +24,13 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Mobil belum diambil | Pengingat hari pertama dan kedua; biaya diperbarui setiap jam setelah tiga hari, berhenti saat mobil oke; servis ulang tidak ditagih, putaran baru punya tiga hari dan biaya lama tetap ditambahkan | ditangani (`PesananCrudTest`) |
 | Admin menekan Mulai Kerjakan atau Siap Dicek dua kali | Status diperiksa ulang dalam transaksi; riwayat dan notifikasi hanya dicatat sekali | ditangani (`PesananCrudTest`) |
 | Garansi lewat 14 hari atau pesanan asal tidak berlaku | Ditolak `GARANSI_TIDAK_BERLAKU`; jasa garansi gratis dan sparepart tetap ditagih | ditangani (`PesananBookingTest`) |
+| Garansi diajukan sebelum pesanan lunas | Tombol tidak tampil; server menolak "Garansi berlaku setelah pesanan lunas." | ditangani (`PesananBookingTest`) |
+| Garansi hangus karena pelanggan tidak datang | Tidak mengunci pesanan asal; pelanggan boleh mengajukan lagi selama 14 hari sejak lunas belum habis | ditangani (`PesananBookingTest`) |
+| Pelanggan diblokir mengajukan garansi | Boleh; booking biasa tetap ditolak `BOOKING_DIBLOKIR` | ditangani (`PesananBookingTest`) |
+| Keluhan garansi ternyata beda atau rusak karena pemakaian | Admin menekan Bukan Garansi dengan alasan; jasa kembali menunggu persetujuan dengan harga normal | ditangani (`RevisiGaransiTest`) |
+| Bukan Garansi diklik dua kali atau pada pesanan bukan garansi | Ditolak `BUKAN_GARANSI_SUDAH` atau `BUKAN_PESANAN_GARANSI` | ditangani |
+| Garansi tanpa sparepart selesai | Otomatis lunas Rp 0 dengan metode Garansi; tombol Catat Pembayaran tidak tampil | ditangani (`RevisiGaransiTest`) |
+| Metode Garansi dipilih manual | Tidak muncul di dropdown; server menolak validasi `id_metode` | ditangani (`RevisiGaransiTest`) |
 | Admin menekan Siap Dicek tanpa mengisi tes | Ditolak 422 dan kolom yang kurang disebut; status tetap Dikerjakan | ditangani (`RevisiAkhirServisTest`) |
 | Dua tes pada putaran yang sama | Unik per pesanan+putaran; permintaan kedua mendapat 422 | ditangani |
 | Jasa ditambahkan setelah servis ulang | Otomatis Rp 0, disetujui, tanpa notifikasi persetujuan | ditangani (`RevisiAkhirServisTest`) |

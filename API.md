@@ -123,6 +123,9 @@ Profil mengirim `tidak_datang_30_hari`, `diblokir_sampai`, `jumlah_pesanan`, dan
 Detail pesanan menyertakan `siap_dicek_at`, `servis_ulang`, `tes_akhir`, `selesai_dengan_catatan`, `catatan_selesai`, dan `dapat_berhenti`. Item jasa/sparepart menyertakan `ditanggung_bengkel`, `alasan_ditanggung`, dan `kerusakan_lain`.
 Detail mengirim `batas_ambil_at`, `hari_inap`, dan `denda_inap`; nota mengirim `hari_inap` dan `denda_inap`.
 Ringkasan pesanan mengirim `id_pesanan_asal` dan `mobil` (`merk`, `tipe`, `plat_nomor`). Detail mengirim `pesanan_asal`, `garansi_sampai`, dan `dapat_ajukan_garansi`; nota mengirim `pesanan_asal`.
+Garansi baru mulai setelah pembayaran lunas: `garansi_sampai` = `waktu_bayar` + `garansi_hari`, `null` bila belum lunas. Garansi yang hangus atau dibatalkan tidak mengunci pesanan asal; pelanggan yang diblokir tetap boleh mengajukan garansi.
+Detail, ringkasan, dan nota mengirim `bukan_garansi` dan `alasan_bukan_garansi`. Penandaan Bukan Garansi hanya dari panel web admin; jasa dihitung ulang ke harga master dan kembali menunggu persetujuan pelanggan.
+Pesanan garansi yang selesai dengan total Rp 0 otomatis lunas memakai metode `Garansi` (tidak bisa dipilih manual).
 
 Semua field datetime yang merepresentasikan instant (`waktu`, `waktu_kirim`,
 `waktu_pesan`, `status_terakhir_diubah`, `waktu_mulai`, `waktu_selesai`) memakai

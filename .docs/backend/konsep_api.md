@@ -833,6 +833,8 @@ Pesan `BATAS_BATAL_LEWAT`: "Pembatalan hanya bisa sampai 2 jam sebelum jadwal. H
 
 `BOOKING_DIBLOKIR` menyebut tanggal akhir blokir dalam WIB dan menyertakan `data.diblokir_sampai` dalam UTC. `GARANSI_TIDAK_BERLAKU` menyebut kode pesanan garansi yang sudah diajukan, tanggal akhir garansi dalam WIB jika kedaluwarsa, atau syarat pesanan selesai; `data.garansi_sampai` tetap dalam UTC.
 
+Garansi dihitung dari pembayaran lunas: `garansi_sampai` = `waktu_bayar` + `garansi_hari`, `null` bila belum lunas (pesan "Garansi berlaku setelah pesanan lunas."). Anak garansi berstatus ditolak/dibatalkan (hangus) tidak mengunci pesanan asal. Pelanggan yang diblokir tetap boleh mengajukan garansi. Detail, ringkasan, dan nota mengirim `bukan_garansi` dan `alasan_bukan_garansi`; penandaan Bukan Garansi hanya lewat panel web. Garansi total Rp 0 otomatis tercatat lunas memakai metode `Garansi`.
+
 Error: `NOT_FOUND` (404), `FORBIDDEN` (403).
 
 ---

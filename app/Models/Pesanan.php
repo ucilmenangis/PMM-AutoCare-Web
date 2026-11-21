@@ -21,6 +21,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'tipe',
     'id_slot',
     'id_pesanan_asal',
+    'bukan_garansi',
+    'alasan_bukan_garansi',
     'keluhan',
     'status',
     'kanal_pesan',
@@ -69,6 +71,15 @@ class Pesanan extends Model
         self::STATUS_DITERIMA,
         self::STATUS_DIKERJAKAN,
         self::STATUS_SIAP_DICEK,
+    ];
+
+    /** Status anak garansi yang mengunci pesanan asal; hangus dan dibatalkan tidak. */
+    public const STATUS_GARANSI_MENGUNCI = [
+        self::STATUS_MENUNGGU,
+        self::STATUS_DITERIMA,
+        self::STATUS_DIKERJAKAN,
+        self::STATUS_SIAP_DICEK,
+        self::STATUS_SELESAI,
     ];
 
     /**
@@ -149,6 +160,7 @@ class Pesanan extends Model
             'hari_inap' => 'integer',
             'denda_inap' => 'decimal:2',
             'selesai_dengan_catatan' => 'boolean',
+            'bukan_garansi' => 'boolean',
         ];
     }
 
@@ -190,14 +202,29 @@ class Pesanan extends Model
         return $this->belongsTo(self::class, 'id_pesanan_asal', 'id_pesanan');
     }
 
+    public function pembayaranLunas(): ?Pembayaran
+    {
+        $pembayaran = $this->relationLoaded('pembayaran')
+            ? $this->pembayaran
+            : $this->pembayaran()->first();
+
+        return $pembayaran?->sudahLunas() ? $pembayaran : null;
+    }
+
+    /** Garansi dimulai dari pembayaran lunas, bukan dari status selesai. */
     public function garansiSampai(): ?Carbon
     {
         if ($this->status !== self::STATUS_SELESAI || $this->selesai_dengan_catatan) {
             return null;
         }
-        $selesai = $this->riwayatStatus()->where('status', self::STATUS_SELESAI)->reorder('waktu', 'desc')->first();
 
-        return $selesai?->waktu?->copy()->addDays((int) config('app.garansi_hari'));
+        $pembayaran = $this->pembayaranLunas();
+
+        if ($pembayaran?->waktu_bayar === null) {
+            return null;
+        }
+
+        return $pembayaran->waktu_bayar->copy()->addDays((int) config('app.garansi_hari'));
     }
 
     public function garansiBerlaku(): bool
@@ -206,7 +233,9 @@ class Pesanan extends Model
 
         return ! $this->selesai_dengan_catatan && $this->id_pesanan_asal === null
             && $batas !== null && $batas->greaterThanOrEqualTo(now())
-            && ! self::where('id_pesanan_asal', $this->id_pesanan)->exists();
+            && ! self::where('id_pesanan_asal', $this->id_pesanan)
+                ->whereIn('status', self::STATUS_GARANSI_MENGUNCI)
+                ->exists();
     }
 
     public function dapatAjukanGaransi(): bool
@@ -256,6 +285,15 @@ class Pesanan extends Model
         return $this->status === self::STATUS_SELESAI && $this->selesai_dengan_catatan
             ? 'Selesai dengan Catatan'
             : StatusWarna::label($this->status);
+    }
+
+    public function labelGaransi(): ?string
+    {
+        if ($this->bukan_garansi) {
+            return 'Bukan garansi: '.$this->alasan_bukan_garansi;
+        }
+
+        return $this->pesananAsal ? 'Garansi dari '.$this->pesananAsal->kode_pesanan : null;
     }
 
     /** Di API disebut "penugasan". Urutan: yang masih bertugas, penanggung jawab dulu, lalu urutan dicatat. */

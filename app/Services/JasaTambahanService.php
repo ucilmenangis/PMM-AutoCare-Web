@@ -30,7 +30,7 @@ class JasaTambahanService
             $jenis = $this->persetujuan->jenisUntukStatus($pesanan);
 
             // Jasa servis ulang gratis dan langsung disetujui; kerusakan lain tetap ditagih.
-            $gratis = $pesanan->id_pesanan_asal !== null
+            $gratis = ($pesanan->id_pesanan_asal !== null && ! $pesanan->bukan_garansi)
                 || ($pesanan->servis_ulang > 0 && ! $kerusakanLain);
             $perluPersetujuan = ! ($pesanan->servis_ulang > 0 && ! $kerusakanLain);
             $harga = $gratis ? 0 : $layanan->harga_jasa;

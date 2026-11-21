@@ -66,15 +66,15 @@ dengan nama admin, dan jumlah garansi per periode tampil di halaman Laporan.
 
 ## 5. Tugas web (Alif)
 
-- [ ] `garansiSampai()` dari pembayaran lunas; ubah `dapatAjukanGaransi()` dan pesan error.
-- [ ] Hanya garansi berstatus aktif atau selesai yang mengunci pesanan asal (hangus dan dibatalkan tidak).
-- [ ] `BookingService`: lewati cek blokir untuk pesanan garansi.
-- [ ] Tombol **Bukan Garansi** di detail pesanan garansi (status diterima atau dikerjakan) dengan alasan wajib: jasa
+- [x] `garansiSampai()` dari pembayaran lunas; ubah `dapatAjukanGaransi()` dan pesan error.
+- [x] Hanya garansi berstatus aktif atau selesai yang mengunci pesanan asal (hangus dan dibatalkan tidak).
+- [x] `BookingService`: lewati cek blokir untuk pesanan garansi.
+- [x] Tombol **Bukan Garansi** di detail pesanan garansi (status diterima atau dikerjakan) dengan alasan wajib: jasa
       dihitung ulang ke harga master, item jasa kembali menunggu persetujuan, riwayat dan notifikasi.
-- [ ] Pesanan garansi Selesai dengan total Rp 0 otomatis lunas metode Garansi.
-- [ ] Jumlah garansi dan Bukan Garansi per periode di Laporan.
-- [ ] Field API bagian 4 (termasuk `bukan_garansi` di ringkasan, dashboard, dan nota), `konsep_api.md`, `API.md`.
-- [ ] Test: garansi dihitung dari tanggal bayar; belum lunas ditolak; hari ke-15 setelah bayar ditolak; garansi
+- [x] Pesanan garansi Selesai dengan total Rp 0 otomatis lunas metode Garansi.
+- [x] Jumlah garansi dan Bukan Garansi per periode di Laporan.
+- [x] Field API bagian 4 (termasuk `bukan_garansi` di ringkasan, dashboard, dan nota), `konsep_api.md`, `API.md`.
+- [x] Test: garansi dihitung dari tanggal bayar; belum lunas ditolak; hari ke-15 setelah bayar ditolak; garansi
       hangus boleh diajukan lagi; pelanggan diblokir boleh garansi; Bukan Garansi tanpa alasan ditolak; Bukan Garansi
       membuat jasa menunggu persetujuan dengan harga normal; total Rp 0 otomatis lunas.
 

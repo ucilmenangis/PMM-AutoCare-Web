@@ -32,8 +32,10 @@
             @if ($pesanan->status === 'siap_dicek' && $pesanan->hari_inap > 0)
                 <p class="text-xs text-rose-700">Belum diambil, {{ $pesanan->hari_inap }} hari terlambat</p>
             @endif
-            @if ($pesanan->pesananAsal)
-                <p class="text-xs font-semibold">Garansi dari {{ $pesanan->pesananAsal->kode_pesanan }}</p>
+            @if ($pesanan->labelGaransi())
+                <p class="text-xs font-semibold {{ $pesanan->bukan_garansi ? 'text-rose-700' : '' }}">
+                    {{ $pesanan->labelGaransi() }}
+                </p>
             @endif
             @if ($pesanan->servis_ulang >= 2 && in_array($pesanan->status, \App\Models\Pesanan::STATUS_AKTIF, true))
                 <p class="text-xs font-semibold text-rose-700">
@@ -57,6 +59,14 @@
                 <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                     @if ($pesanan->dapatAjukanGaransi())
                         <a href="{{ route('admin.pesanan.create', ['garansi' => $pesanan->id_pesanan]) }}" class="px-4 py-2 rounded-xl border font-semibold">Buat Garansi</a>
+                    @endif
+                    @if ($pesanan->id_pesanan_asal !== null && ! $pesanan->bukan_garansi
+                        && in_array($pesanan->status, ['diterima', 'dikerjakan'], true))
+                        <button type="button"
+                            class="btn-open-modal-bukan-garansi inline-flex items-center justify-center h-10 px-4 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                            data-kode="{{ $pesanan->kode_pesanan }}">
+                            Bukan Garansi
+                        </button>
                     @endif
                     @if ($pesanan->tidak_datang_at !== null && $pesanan->dimaafkan_at === null)
                         <button type="button" class="btn-maafkan px-4 py-2 rounded-xl border font-semibold"

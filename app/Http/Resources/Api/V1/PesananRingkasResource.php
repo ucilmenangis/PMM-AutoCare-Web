@@ -17,6 +17,8 @@ class PesananRingkasResource extends JsonResource
             'id_pesanan' => $this->id_pesanan,
             'kode_pesanan' => $this->kode_pesanan,
             'id_pesanan_asal' => $this->id_pesanan_asal,
+            'bukan_garansi' => (bool) $this->bukan_garansi,
+            'alasan_bukan_garansi' => $this->alasan_bukan_garansi,
             'mobil' => ($mobil = $this->kendaraan()) ? [
                 'merk' => $mobil->merk,
                 'tipe' => $mobil->tipe,

@@ -34,6 +34,8 @@ class DashboardResource extends JsonResource
             'status' => $pesanan->status,
             'servis_ulang' => $pesanan->servis_ulang,
             'selesai_dengan_catatan' => (bool) $pesanan->selesai_dengan_catatan,
+            'bukan_garansi' => (bool) $pesanan->bukan_garansi,
+            'alasan_bukan_garansi' => $pesanan->alasan_bukan_garansi,
             'dapat_berhenti' => $pesanan->dapatBerhenti(),
             'tes_akhir' => $pesanan->tesAkhir ? [
                 'mekanik' => $pesanan->tesAkhir->mekanik?->nama,
@@ -61,6 +63,8 @@ class DashboardResource extends JsonResource
             'kode_pesanan' => $pesanan->kode_pesanan,
             'status' => $pesanan->status,
             'selesai_dengan_catatan' => (bool) $pesanan->selesai_dengan_catatan,
+            'bukan_garansi' => (bool) $pesanan->bukan_garansi,
+            'alasan_bukan_garansi' => $pesanan->alasan_bukan_garansi,
             'catatan_selesai' => $pesanan->catatan_selesai,
             'mobil' => [
                 'merk' => $pesanan->kendaraan()->merk,

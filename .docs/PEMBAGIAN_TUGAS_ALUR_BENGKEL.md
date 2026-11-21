@@ -37,7 +37,7 @@ Nama di sini mengikat web dan mobile. Semua waktu dikirim ISO 8601 UTC dengan ak
 | `hari_inap` | Hari terlambat yang ditagih (mulai hari ke-4), 0 bila belum |
 | `denda_inap` | Rupiah, sudah ikut `total_biaya` |
 | `pesanan_asal` | `{id_pesanan, kode_pesanan}` untuk pesanan garansi, null bila bukan |
-| `garansi_sampai` | Waktu Selesai + 14 hari, hanya untuk pesanan `selesai`, null bila tidak |
+| `garansi_sampai` | Waktu pembayaran lunas + 14 hari, hanya untuk pesanan `selesai`, null bila belum lunas |
 | `dapat_ajukan_garansi` | true bila `selesai`, bukan pesanan garansi, dan belum lewat `garansi_sampai` |
 
 `GET /api/v1/pesanan` (ringkasan) menambah `id_pesanan_asal` (null bila bukan garansi) dan `mobil` (`{merk, tipe, plat_nomor}` dari salinan kendaraan pesanan, null bila tidak ada). `GET /api/v1/pesanan/{id}/nota` menambah `denda_inap`, `hari_inap`, dan `pesanan_asal`. Riwayat status memakai judul `Siap Dicek`, `Servis Ulang`, `Mobil Datang`, `Tidak Datang`.
@@ -60,7 +60,7 @@ Nama di sini mengikat web dan mobile. Semua waktu dikirim ISO 8601 UTC dengan ak
 | `BATAS_BATAL_LEWAT` | Batal kurang dari 2 jam sebelum slot | `batas_batal_at` |
 | `BOOKING_DIBLOKIR` | Booking saat diblokir (garansi tidak diblokir) | `diblokir_sampai` |
 | `STATUS_TIDAK_SESUAI` | cek-oke atau cek-bermasalah saat bukan `siap_dicek` | `status_saat_ini` |
-| `GARANSI_TIDAK_BERLAKU` | Garansi untuk pesanan yang bukan `selesai`, pesanan garansi, atau lewat 14 hari | `garansi_sampai` |
+| `GARANSI_TIDAK_BERLAKU` | Pesanan belum selesai/lunas, pesanan garansi, atau lewat 14 hari sejak lunas | `garansi_sampai` |
 
 `MOBIL_SEDANG_DIPESAN` dan aturan slot yang sudah ada tetap berlaku untuk garansi.
 
@@ -219,7 +219,7 @@ Fitur saling bergantung, jadi kerjakan berurutan. Mobile bisa mulai setelah API 
 ## 6. Garansi servis 14 hari
 
 **Aturannya.**
-- Dalam **14 hari** setelah Selesai, pelanggan bisa **Ajukan Garansi** untuk **keluhan yang sama**. Admin juga bisa membuatnya dari web.
+- Dalam **14 hari** setelah pembayaran lunas, pelanggan bisa **Ajukan Garansi** untuk **keluhan yang sama**. Admin juga bisa membuatnya dari web.
 - Garansi membuat pesanan baru yang **terhubung ke pesanan asal**. Pelanggan memilih jadwal seperti booking biasa.
 - Di pesanan garansi, **jasa gratis**, tapi **sparepart tetap dibayar** pelanggan.
 - Lewat 14 hari, atau keluhannya berbeda, pelanggan memakai booking biasa.

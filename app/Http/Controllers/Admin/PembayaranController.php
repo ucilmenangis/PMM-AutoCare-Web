@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\MetodeBayar;
 use App\Models\Notifikasi;
 use App\Models\Pembayaran;
 use App\Models\Pesanan;
@@ -31,7 +32,8 @@ class PembayaranController extends Controller
         $request->merge(['catatan' => ValidasiNama::rapikan($request->input('catatan'))]);
         $wajibTinjau = (bool) $pesanan->selesai_dengan_catatan;
         $data = $request->validate([
-            'id_metode' => ['required', 'integer', Rule::exists('tb_metode_bayar', 'id_metode')->where('aktif', true)],
+            'id_metode' => ['required', 'integer', Rule::exists('tb_metode_bayar', 'id_metode')
+                ->where(fn ($query) => $query->where('aktif', true)->where('jenis', '!=', MetodeBayar::JENIS_GARANSI))],
             'catatan' => ['nullable', 'string', 'max:255', 'regex:'.ValidasiNama::POLA],
             'tagihan_ditinjau' => $wajibTinjau ? ['required', 'accepted'] : ['nullable', 'boolean'],
         ], [

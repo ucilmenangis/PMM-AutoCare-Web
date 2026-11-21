@@ -24,6 +24,10 @@
         @if ($pesanan->status === \App\Models\Pesanan::STATUS_SIAP_DICEK)
             @include('pesanan.modal-cek-bermasalah')
         @endif
+        @if ($pesanan->id_pesanan_asal !== null && ! $pesanan->bukan_garansi
+            && in_array($pesanan->status, ['diterima', 'dikerjakan'], true))
+            @include('pesanan.modal-bukan-garansi')
+        @endif
         @if ($pesanan->dapatBerhenti())
             @include('pesanan.modal-berhenti')
         @endif

@@ -50,6 +50,8 @@ class PesananDetailResource extends JsonResource
                 'id_pesanan' => $this->pesananAsal->id_pesanan,
                 'kode_pesanan' => $this->pesananAsal->kode_pesanan,
             ] : null,
+            'bukan_garansi' => (bool) $this->bukan_garansi,
+            'alasan_bukan_garansi' => $this->alasan_bukan_garansi,
             'garansi_sampai' => $this->garansiSampai()?->utc()->toIso8601ZuluString(),
             'dapat_ajukan_garansi' => $this->dapatAjukanGaransi(),
             'batas_batal_at' => $this->dapatDibatalkan()

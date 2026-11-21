@@ -31,17 +31,7 @@ class BookingService
             if ($asal !== null) {
                 $asal = Pesanan::whereKey($asal->id_pesanan)->lockForUpdate()->firstOrFail();
                 if ($asal->id_pelanggan !== $pelanggan->id_pelanggan || ! $asal->garansiBerlaku()) {
-                    $batasGaransi = $asal->garansiSampai();
-                    $garansi = $asal->id_pelanggan === $pelanggan->id_pelanggan && $asal->id_pesanan_asal === null && $asal->status === Pesanan::STATUS_SELESAI
-                        ? Pesanan::where('id_pesanan_asal', $asal->id_pesanan)->first()
-                        : null;
-                    $pesan = match (true) {
-                        $asal->selesai_dengan_catatan => 'Pesanan Selesai dengan Catatan tidak bergaransi karena keluhan belum beres. Silakan pesan servis biasa.',
-                        $garansi !== null => "Garansi untuk pesanan ini sudah diajukan ({$garansi->kode_pesanan}).",
-                        $asal->id_pelanggan === $pelanggan->id_pelanggan && $asal->id_pesanan_asal === null && $asal->status === Pesanan::STATUS_SELESAI && $batasGaransi !== null => 'Masa garansi berakhir '.WaktuBisnis::tampil($batasGaransi)->locale('id')->translatedFormat('j M Y').'. Silakan pesan servis biasa.',
-                        default => 'Garansi hanya untuk pesanan yang sudah selesai.',
-                    };
-                    throw new ApiException($pesan, 'GARANSI_TIDAK_BERLAKU', 422, [
+                    throw new ApiException($this->pesanGaransiTidakBerlaku($asal), 'GARANSI_TIDAK_BERLAKU', 422, [
                         'kode' => 'GARANSI_TIDAK_BERLAKU',
                         'garansi_sampai' => $asal->garansiSampai()?->utc()->toIso8601ZuluString(),
                     ]);
@@ -184,6 +174,15 @@ class BookingService
                 );
             }
 
+            if ($pesanan->bukan_garansi && $pesanan->detailLayanan()->menunggu()->exists()) {
+                throw new ApiException(
+                    'Rincian tidak dapat diubah selama jasa Bukan Garansi masih menunggu persetujuan pelanggan.',
+                    'PESANAN_TIDAK_DAPAT_DIUBAH',
+                    422,
+                    ['kode' => 'PESANAN_TIDAK_DAPAT_DIUBAH'],
+                );
+            }
+
             $mobil = $this->mobilMilikPelanggan(
                 $pesanan->pelanggan,
                 (int) $data['id_mobil'],
@@ -199,7 +198,7 @@ class BookingService
 
             $hargaLama = $pesanan->detailLayanan()->pluck('harga_jasa', 'id_layanan')->all();
             [$rincian] = $this->susunRincianLayanan($data['detail_layanan'] ?? [], $hargaLama);
-            if ($pesanan->id_pesanan_asal !== null) {
+            if ($pesanan->id_pesanan_asal !== null && ! $pesanan->bukan_garansi) {
                 foreach ($rincian as &$item) {
                     $item['harga_jasa'] = 0;
                     $item['subtotal'] = 0;
@@ -415,6 +414,38 @@ class BookingService
         if ($slotLama !== null && $slotLama->terisi > 0) {
             $slotLama->decrement('terisi');
         }
+    }
+
+    /** Pesan penolakan garansi; urutannya penting agar penyebab pertama yang tampil. */
+    private function pesanGaransiTidakBerlaku(Pesanan $asal): string
+    {
+        if ($asal->status !== Pesanan::STATUS_SELESAI) {
+            return 'Garansi hanya untuk pesanan yang sudah selesai.';
+        }
+
+        if ($asal->id_pesanan_asal !== null) {
+            return 'Pesanan garansi tidak dapat digaransi lagi.';
+        }
+
+        if ($asal->selesai_dengan_catatan) {
+            return 'Pesanan selesai dengan catatan tidak mendapat garansi.';
+        }
+
+        $garansi = Pesanan::where('id_pesanan_asal', $asal->id_pesanan)
+            ->whereIn('status', Pesanan::STATUS_GARANSI_MENGUNCI)
+            ->first();
+
+        if ($garansi !== null) {
+            return "Garansi untuk pesanan ini sudah diajukan ({$garansi->kode_pesanan}).";
+        }
+
+        $batas = $asal->garansiSampai();
+
+        if ($batas === null) {
+            return 'Garansi berlaku setelah pesanan lunas.';
+        }
+
+        return 'Garansi berakhir '.WaktuBisnis::tampil($batas)->locale('id')->translatedFormat('j M Y').'.';
     }
 
     /** Catat satu baris riwayat status. */

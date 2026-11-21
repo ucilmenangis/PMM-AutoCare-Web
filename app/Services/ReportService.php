@@ -86,14 +86,22 @@ class ReportService
 
         $barisPesanan = Pesanan::query()
             ->whereBetween('waktu_pesan', [$rentang['start_utc'], $rentang['end_utc']])
-            ->get(['status', 'waktu_pesan', 'selesai_dengan_catatan']);
+            ->get(['status', 'waktu_pesan', 'selesai_dengan_catatan', 'id_pesanan_asal', 'bukan_garansi']);
         $selesaiDenganCatatan = 0;
+        $jumlahGaransi = 0;
+        $jumlahBukanGaransi = 0;
 
         foreach ($barisPesanan as $baris) {
             $status = (string) $baris->status;
             $jumlahStatus[$status]++;
             if ($baris->selesai_dengan_catatan) {
                 $selesaiDenganCatatan++;
+            }
+            if ($baris->id_pesanan_asal !== null) {
+                $jumlahGaransi++;
+            }
+            if ($baris->bukan_garansi) {
+                $jumlahBukanGaransi++;
             }
             $tanggal = $this->tanggalLokal($baris->waktu_pesan, $rentang['timezone']);
 
@@ -127,6 +135,8 @@ class ReportService
                 'pesanan_per_status' => $jumlahStatus,
                 'pesanan_selesai' => $jumlahStatus[Pesanan::STATUS_SELESAI],
                 'pesanan_selesai_dengan_catatan' => $selesaiDenganCatatan,
+                'jumlah_garansi' => $jumlahGaransi,
+                'jumlah_bukan_garansi' => $jumlahBukanGaransi,
                 'pesanan_batal' => $jumlahStatus[Pesanan::STATUS_DIBATALKAN] + $jumlahStatus[Pesanan::STATUS_DITOLAK],
             ],
             'harian' => $this->formatHarian($harian),
@@ -202,8 +212,8 @@ class ReportService
             ->groupBy('tb_metode_bayar.jenis')
             ->get();
 
-        $jumlahJenis = ['tunai' => 0, 'transfer' => 0];
-        $nominalJenis = ['tunai' => 0.0, 'transfer' => 0.0];
+        $jumlahJenis = ['tunai' => 0, 'transfer' => 0, 'garansi' => 0];
+        $nominalJenis = ['tunai' => 0.0, 'transfer' => 0.0, 'garansi' => 0.0];
 
         foreach ($perJenis as $baris) {
             $jenis = (string) $baris->jenis_bayar;
@@ -212,13 +222,15 @@ class ReportService
         }
 
         $totalTransaksi = array_sum($jumlahJenis);
-        $transaksiNonTunai = $totalTransaksi - $jumlahJenis['tunai'];
+        $totalBerbayar = $jumlahJenis['tunai'] + $jumlahJenis['transfer'];
+        $transaksiNonTunai = $jumlahJenis['transfer'];
 
         $harian = $this->kerangkaHarian($rentang['start'], $rentang['end'], fn (): array => [
             'transaksi' => 0,
             'nominal' => 0.0,
             'tunai' => 0,
             'non_tunai' => 0,
+            'garansi' => 0,
             'rasio_non_tunai' => 0.0,
         ]);
 
@@ -238,15 +250,18 @@ class ReportService
 
             if ((string) $baris->jenis_bayar === 'tunai') {
                 $harian[$tanggal]['tunai']++;
+            } elseif ((string) $baris->jenis_bayar === 'garansi') {
+                $harian[$tanggal]['garansi']++;
             } else {
                 $harian[$tanggal]['non_tunai']++;
             }
         }
 
         foreach ($harian as &$baris) {
-            $baris['rasio_non_tunai'] = $baris['transaksi'] === 0
+            $berbayar = $baris['tunai'] + $baris['non_tunai'];
+            $baris['rasio_non_tunai'] = $berbayar === 0
                 ? 0.0
-                : round(($baris['non_tunai'] / $baris['transaksi']) * 100, 2);
+                : round(($baris['non_tunai'] / $berbayar) * 100, 2);
         }
         unset($baris);
 
@@ -257,7 +272,8 @@ class ReportService
                 'total_nominal' => round(array_sum($nominalJenis), 2),
                 'transaksi_tunai' => $jumlahJenis['tunai'],
                 'transaksi_non_tunai' => $transaksiNonTunai,
-                'rasio_non_tunai' => $totalTransaksi === 0 ? 0.0 : round(($transaksiNonTunai / $totalTransaksi) * 100, 2),
+                'transaksi_garansi' => $jumlahJenis['garansi'],
+                'rasio_non_tunai' => $totalBerbayar === 0 ? 0.0 : round(($transaksiNonTunai / $totalBerbayar) * 100, 2),
                 'nominal_per_jenis' => $nominalJenis,
             ],
             'harian' => $this->formatHarian($harian),

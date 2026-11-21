@@ -9,6 +9,7 @@ use App\Models\Pesanan;
 use App\Models\RiwayatStatus;
 use App\Services\BookingService;
 use App\Services\DeadlineService;
+use App\Services\GaransiService;
 use App\Services\PemeriksaanService;
 use App\Services\PenugasanMekanikService;
 use App\Services\PersetujuanTambahanService;
@@ -429,6 +430,27 @@ class PesananStatusController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Pesanan siap dicek.',
+        ]);
+    }
+
+    public function bukanGaransi(Request $request, Pesanan $pesanan, GaransiService $garansi): JsonResponse
+    {
+        $request->merge(['alasan' => ValidasiNama::rapikan($request->input('alasan'))]);
+        $data = $request->validate([
+            'alasan' => ['required', 'string', 'min:10', 'max:255', 'regex:'.ValidasiNama::POLA],
+        ], [
+            'alasan.required' => 'Tulis alasan pesanan ini bukan garansi.',
+            'alasan.min' => 'Alasan minimal :min karakter.',
+            'alasan.max' => 'Alasan maksimal :max karakter.',
+            'alasan.regex' => 'Alasan hanya boleh berisi huruf, angka, spasi, dan tanda baca wajar.',
+        ]);
+
+        $garansi->bukanGaransi($pesanan, $data['alasan'], $request->user()->id_user);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "Pesanan {$pesanan->kode_pesanan} ditandai bukan garansi. "
+                .'Jasa menunggu persetujuan pelanggan dengan harga normal.',
         ]);
     }
 

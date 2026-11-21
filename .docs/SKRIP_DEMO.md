@@ -134,11 +134,14 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | E27 | Mobil masih bermasalah setelah dicek | Agus, pesanan siap dicek: Masih Bermasalah (alasan kosong dulu) | Alasan wajib; status kembali Dikerjakan, servis ulang 1, admin pasang target baru lewat Jadwalkan Ulang |
 | E28 | Mobil tidak diambil | Agus B 1717 AG (siap dicek 5 hari lalu) | Label "Belum diambil, 2 hari terlambat"; aplikasi dan nota menulis biaya inap 2 hari Rp 100.000 |
 | E29 | Keluhan sama setelah servis | Agus B 3939 AG (selesai 3 hari lalu): Ajukan Garansi, pilih jadwal | Pesanan baru "Garansi dari PMM-..."; jasa Rp 0, sparepart tetap dibayar |
-| E30 | Garansi lewat | Pesanan selesai lebih dari 14 hari | Tombol Ajukan Garansi tidak ada; lewat API ditolak `GARANSI_TIDAK_BERLAKU` |
+| E30 | Garansi lewat | Pesanan selesai lebih dari 14 hari sejak pembayaran lunas | Tombol Ajukan Garansi tidak ada; lewat API ditolak `GARANSI_TIDAK_BERLAKU` |
 | E31 | Servis ulang: cari akar masalah | Agus B 2828 AG (dikerjakan, servis ulang 1): Catat Jasa Tambahan tanpa centang "Kerusakan lain", lalu Catat Pemakaian Sparepart dengan centang "Ditanggung bengkel" | Jasa otomatis Rp 0 tanpa persetujuan; sparepart ditanggung bengkel Rp 0 (alasan wajib); di aplikasi tertulis "Ditanggung bengkel" |
 | E32 | Pelanggan berhenti dan ambil mobil | Pesanan yang sama: Siap Dicek dengan form tes, lalu di aplikasi Agus tekan Berhenti dan ambil mobil (alasan kosong dulu) | Alasan wajib; status Selesai dengan Catatan di pelacak, detail, daftar, Beranda, dan nota; tidak ada tombol garansi; admin meninjau tagihan sebelum Catat Pembayaran |
 | E33 | Berhenti sebelum pernah servis ulang | Agus B 1717 AG (siap dicek, belum servis ulang) | Tombol Berhenti tidak ada; lewat API ditolak `BERHENTI_TIDAK_BOLEH` |
 | E34 | Servis ulang berkali-kali | Pesanan siap dicek: Masih Bermasalah dua kali | Detail web dan panel Perlu Tindakan menulis "Sudah 2 kali servis ulang. Pertimbangkan berhenti dan ambil mobil."; panel Perlu Tindakan mendapat baris "Servis ulang 2 kali atau lebih" |
+| E35 | Garansi belum lunas | Pesanan selesai tanpa pembayaran | Tombol garansi tidak tampil; API menolak "Garansi berlaku setelah pesanan lunas." |
+| E36 | Keluhan berbeda saat garansi | Admin menekan Bukan Garansi dengan alasan | Jasa kembali menunggu persetujuan dengan harga normal; label "Bukan garansi: alasan" |
+| E37 | Garansi total Rp 0 | Garansi tanpa sparepart selesai | Otomatis lunas metode Garansi; tombol Catat Pembayaran tidak tampil |
 
 ## 4. Pertanyaan dosen yang mungkin muncul
 

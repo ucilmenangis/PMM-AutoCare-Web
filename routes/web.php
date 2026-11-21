@@ -84,6 +84,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::patch('/pesanan/{pesanan}/kerjakan', [PesananStatusController::class, 'kerjakan'])->name('pesanan.kerjakan');
             Route::patch('/pesanan/{pesanan}/selesai', [PesananStatusController::class, 'selesai'])->name('pesanan.selesai');
             Route::patch('/pesanan/{pesanan}/berhenti', [PesananStatusController::class, 'berhenti'])->name('pesanan.berhenti');
+            Route::post('/pesanan/{pesanan}/bukan-garansi', [PesananStatusController::class, 'bukanGaransi'])->name('pesanan.bukan-garansi');
             Route::post('/pesanan/{pesanan}/cek-oke', [PesananStatusController::class, 'cekOke'])->name('pesanan.cek-oke');
             Route::post('/pesanan/{pesanan}/cek-bermasalah', [PesananStatusController::class, 'cekBermasalah'])->name('pesanan.cek-bermasalah');
             Route::post('/pesanan/{pesanan}/sparepart', [PesananController::class, 'catatSparepart'])->name('pesanan.sparepart.store');

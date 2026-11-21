@@ -137,7 +137,7 @@ di bawah ini adalah angka yang harus ada di layar dan di pengujian.
 | Toleransi telat datang | Sistem | 15 menit sesudah jam slot (`toleransi_telat_menit`) | H-1 dan 1 jam sebelum slot (rencana) | Pesanan **Tidak Datang** otomatis (rencana) | RENCANA |
 | Batalkan sendiri oleh pelanggan | Pelanggan | sampai 2 jam sebelum slot | tidak ada | pesanan tetap berjalan | RENCANA |
 | Coba dan ambil mobil | Pelanggan | 3 hari sejak Siap Dicek | hari ke-1 dan ke-2 | denda inap per hari sejak hari ke-4 (`DENDA_INAP_PER_HARI`, usulan 50000) | RENCANA |
-| Ajukan garansi | Pelanggan | 14 hari sejak Selesai | tidak ada | tombol hilang, pelanggan pakai booking biasa | RENCANA |
+| Ajukan garansi | Pelanggan | 14 hari sejak pembayaran lunas | tidak ada | tombol hilang, pelanggan pakai booking biasa | RENCANA |
 
 ---
 

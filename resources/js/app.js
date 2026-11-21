@@ -1229,6 +1229,41 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // --- Modal Bukan Garansi: jasa kembali ditagih normal ---
+    const modalBukanGaransi = document.getElementById('modal-bukan-garansi');
+    const modalBukanGaransiCard = document.getElementById('modal-bukan-garansi-card');
+    const formBukanGaransi = document.getElementById('form-bukan-garansi');
+
+    document.querySelectorAll('.btn-open-modal-bukan-garansi').forEach(btn => {
+        btn.addEventListener('click', () => {
+            formBukanGaransi?.reset();
+            bukaModal(modalBukanGaransi, modalBukanGaransiCard);
+        });
+    });
+
+    document.querySelectorAll('.btn-cancel-bukan-garansi').forEach(btn => {
+        btn.addEventListener('click', () => tutupModal(modalBukanGaransi, modalBukanGaransiCard));
+    });
+
+    if (modalBukanGaransi) {
+        modalBukanGaransi.addEventListener('click', (e) => {
+            if (e.target === modalBukanGaransi) tutupModal(modalBukanGaransi, modalBukanGaransiCard);
+        });
+    }
+
+    if (formBukanGaransi) {
+        formBukanGaransi.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const berhasil = await kirimForm(formBukanGaransi, 'Pesanan ditandai bukan garansi.', 'Bukan Garansi', () => {
+                tutupModal(modalBukanGaransi, modalBukanGaransiCard);
+                reloadAfter();
+            });
+
+            if (berhasil) formBukanGaransi.reset();
+        });
+    }
+
     // --- Modal tandai item ditanggung bengkel (jasa / sparepart) ---
     const modalTandaiDitanggung = document.getElementById('modal-tandai-ditanggung');
     const modalTandaiDitanggungCard = document.getElementById('modal-tandai-ditanggung-card');

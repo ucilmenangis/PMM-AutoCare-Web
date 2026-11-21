@@ -58,6 +58,8 @@ class NotaController extends Controller
                 'id_pesanan' => $pesanan->pesananAsal->id_pesanan,
                 'kode_pesanan' => $pesanan->pesananAsal->kode_pesanan,
             ] : null,
+            'bukan_garansi' => (bool) $pesanan->bukan_garansi,
+            'alasan_bukan_garansi' => $pesanan->alasan_bukan_garansi,
             'status' => $pesanan->status,
             'selesai_dengan_catatan' => (bool) $pesanan->selesai_dengan_catatan,
             'catatan_selesai' => $pesanan->catatan_selesai,
