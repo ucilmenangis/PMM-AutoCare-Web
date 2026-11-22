@@ -15,6 +15,7 @@ use App\Services\PenugasanMekanikService;
 use App\Services\PersetujuanTambahanService;
 use App\Support\ValidasiNama;
 use App\Support\WaktuBisnis;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +67,7 @@ class PesananStatusController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => $data['durasi_target_menit'] !== null
+            'message' => $data['target_selesai_at'] !== null || $data['durasi_target_menit'] !== null
                 ? 'Pesanan berhasil diterima, mekanik ditugaskan, dan deadline servis ditetapkan.'
                 : 'Pesanan berhasil diterima dan mekanik telah ditugaskan.',
         ]);
@@ -95,7 +96,7 @@ class PesananStatusController extends Controller
      * Isi transaksi penerimaan: ubah status, catat penugasan & riwayat,
      * kirim notifikasi, lalu set deadline bila durasinya diisi.
      *
-     * @param  array{id_mekanik:int, id_mekanik_pembantu:array<int, int>, durasi_target_menit:int|null, red_threshold_minutes:int|null}  $data
+     * @param  array{id_mekanik:int, id_mekanik_pembantu:array<int, int>, target_selesai_at:Carbon|null, durasi_target_menit:int|null, red_threshold_minutes:int|null}  $data
      */
     private function simpanPenerimaan(Request $request, Pesanan $pesanan, array $data): void
     {
@@ -117,12 +118,18 @@ class PesananStatusController extends Controller
             "Pesanan {$pesanan->kode_pesanan} Anda telah diterima dan mekanik telah ditugaskan.",
         );
 
-        // Deadline opsional: diisi DURASI menit. Hitung mundur mulai saat mobil
-        // dijadwalkan datang, supaya pesanan besok tidak lewat target hari ini.
-        if ($data['durasi_target_menit'] !== null) {
-            $sekarang = WaktuBisnis::sekarang();
-            $mulaiSlot = $pesanan->waktuMulaiSlot();
-            $dasar = $mulaiSlot !== null && $mulaiSlot->isAfter($sekarang) ? $mulaiSlot : $sekarang;
+        // Deadline opsional: tanggal (target akhir jam tutup) atau durasi menit
+        // jalur lama. Hitung mundur mulai saat mobil dijadwalkan datang, supaya
+        // pesanan besok tidak lewat target hari ini.
+        if ($data['target_selesai_at'] !== null) {
+            $this->deadlineService->setDeadline(
+                pesanan: $pesanan,
+                target: $data['target_selesai_at']->utc(),
+                threshold: $data['red_threshold_minutes'],
+                idUser: $request->user()->id_user,
+            );
+        } elseif ($data['durasi_target_menit'] !== null) {
+            $dasar = $this->dasarProses($pesanan);
 
             $this->deadlineService->setDeadline(
                 pesanan: $pesanan,
@@ -475,10 +482,12 @@ class PesananStatusController extends Controller
     }
 
     /**
-     * Validasi form terima. Saran estimasi layanan menjadi PLAFON durasi,
-     * dan ambang merah tidak boleh melebihi durasi.
+     * Validasi form terima. Perkiraan selesai dikirim sebagai datetime eksplisit
+     * (`target_selesai_at`, format `Y-m-d\TH:i`, zona bisnis), paling lambat
+     * 4 hari sejak pesanan mulai diproses. Payload durasi menit lama tetap
+     * diterima supaya klien lama tidak patah.
      *
-     * @return array{id_mekanik:int, id_mekanik_pembantu:array<int, int>, durasi_target_menit:int|null, red_threshold_minutes:int|null}
+     * @return array{id_mekanik:int, id_mekanik_pembantu:array<int, int>, target_selesai_at:Carbon|null, durasi_target_menit:int|null, red_threshold_minutes:int|null}
      */
     private function validasiTerima(Request $request, Pesanan $pesanan): array
     {
@@ -487,7 +496,8 @@ class PesananStatusController extends Controller
             'id_mekanik' => ['required', 'integer', $mekanikAktif],
             'id_mekanik_pembantu' => ['nullable', 'array', 'max:'.(Pengerjaan::MEKANIK_PER_MOBIL_MAKS - 1)],
             'id_mekanik_pembantu.*' => ['integer', 'distinct', 'different:id_mekanik', $mekanikAktif],
-            // Deadline opsional; plafon DURASI_MAKS berlaku bila tidak ada saran estimasi.
+            'target_selesai_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
+            // Jalur lama (durasi menit): plafon DURASI_MAKS berlaku bila tidak ada tanggal.
             'durasi_target_menit' => ['nullable', 'integer', 'min:1', 'max:'.DeadlineService::DURASI_MAKS],
             'red_threshold_minutes' => ['nullable', 'integer', 'min:1', 'max:'.DeadlineService::THRESHOLD_MAKS],
         ], [
@@ -497,9 +507,10 @@ class PesananStatusController extends Controller
             'id_mekanik_pembantu.*.distinct' => 'Mekanik pembantu tidak boleh dipilih dua kali.',
             'id_mekanik_pembantu.*.different' => 'Mekanik pembantu tidak boleh sama dengan penanggung jawab.',
             'id_mekanik_pembantu.*.exists' => 'Mekanik pembantu tidak ditemukan atau sudah tidak aktif.',
+            'target_selesai_at.date_format' => 'Perkiraan selesai harus berformat YYYY-MM-DDTHH:MM.',
             'durasi_target_menit.integer' => 'Perkiraan selesai harus berupa angka menit.',
             'durasi_target_menit.min' => 'Perkiraan selesai minimal 1 menit.',
-            'durasi_target_menit.max' => 'Perkiraan selesai maksimal 2 hari ('.DeadlineService::DURASI_MAKS.' menit).',
+            'durasi_target_menit.max' => 'Perkiraan selesai maksimal '.DeadlineService::DURASI_MAKS.' menit.',
             'red_threshold_minutes.integer' => 'Ambang merah harus berupa angka menit.',
             'red_threshold_minutes.min' => 'Ambang merah minimal 1 menit.',
             'red_threshold_minutes.max' => 'Ambang merah maksimal :max menit.',
@@ -507,15 +518,87 @@ class PesananStatusController extends Controller
 
         $durasi = isset($data['durasi_target_menit']) ? (int) $data['durasi_target_menit'] : null;
         $ambang = isset($data['red_threshold_minutes']) ? (int) $data['red_threshold_minutes'] : null;
+        $waktu = $data['target_selesai_at'] ?? null;
 
-        $this->periksaBatasDeadline($pesanan, $durasi, $ambang);
+        $target = null;
+
+        if ($waktu !== null && $waktu !== '') {
+            // datetime-local tanpa offset: ditafsirkan dalam zona bisnis.
+            $target = WaktuBisnis::parseWebDateTime($waktu);
+            $this->periksaTargetTerima($pesanan, $target);
+            $this->periksaAmbangTerhadapTarget($this->dasarProses($pesanan), $target, $ambang);
+        } else {
+            $this->periksaBatasDeadline($pesanan, $durasi, $ambang);
+        }
 
         return [
             'id_mekanik' => (int) $data['id_mekanik'],
             'id_mekanik_pembantu' => array_map('intval', $data['id_mekanik_pembantu'] ?? []),
+            'target_selesai_at' => $target,
             'durasi_target_menit' => $durasi,
             'red_threshold_minutes' => $ambang,
         ];
+    }
+
+    /**
+     * Perkiraan selesai harus setelah mobil datang dan paling lambat 4 hari
+     * sejak pesanan mulai diproses (jam kedatangan slot, atau saat diterima).
+     */
+    private function periksaTargetTerima(Pesanan $pesanan, Carbon $target): void
+    {
+        if ($target->lessThanOrEqualTo(WaktuBisnis::sekarang())) {
+            throw ValidationException::withMessages([
+                'target_selesai_at' => 'Perkiraan selesai harus setelah waktu sekarang.',
+            ]);
+        }
+
+        $dasar = $this->dasarProses($pesanan);
+
+        if ($target->lessThanOrEqualTo($dasar)) {
+            throw ValidationException::withMessages([
+                'target_selesai_at' => 'Perkiraan selesai harus setelah jam kedatangan mobil.',
+            ]);
+        }
+
+        $batas = $dasar->copy()->addDays(DeadlineService::TERIMA_MAKS_HARI);
+
+        if ($target->greaterThan($batas)) {
+            throw ValidationException::withMessages([
+                'target_selesai_at' => 'Perkiraan selesai maksimal '.DeadlineService::TERIMA_MAKS_HARI
+                    .' hari sejak pesanan mulai diproses.',
+            ]);
+        }
+    }
+
+    /**
+     * Titik mulai hitung batas: jam kedatangan slot bila mobil datang nanti,
+     * atau saat ini; satu aturan dengan perhitungan deadline.
+     */
+    private function dasarProses(Pesanan $pesanan): Carbon
+    {
+        $sekarang = WaktuBisnis::sekarang();
+        $mulaiSlot = $pesanan->waktuMulaiSlot();
+
+        return $mulaiSlot !== null && $mulaiSlot->isAfter($sekarang) ? $mulaiSlot : $sekarang;
+    }
+
+    /**
+     * Ambang merah tidak boleh melebihi sisa waktu sampai perkiraan selesai
+     * (kalau tidak, warning menyala sejak awal).
+     */
+    private function periksaAmbangTerhadapTarget(Carbon $dasar, Carbon $target, ?int $ambang): void
+    {
+        if ($ambang === null) {
+            return;
+        }
+
+        $sisa = (int) $dasar->diffInMinutes($target);
+
+        if ($ambang > $sisa) {
+            throw ValidationException::withMessages([
+                'red_threshold_minutes' => "Ambang merah maksimal {$sisa} menit, tidak boleh melebihi perkiraan selesai.",
+            ]);
+        }
     }
 
     /**

@@ -13,10 +13,12 @@ use Illuminate\Testing\TestResponse;
  * Penetapan deadline lewat aksi admin "Terima Pesanan" (keputusan PO no.1).
  *
  * Deadline ditetapkan SAAT pesanan diterima, bukan saat mekanik mulai.
- * Form admin mengirim DURASI dalam menit. Hitung mundur dimulai saat mobil
- * dijadwalkan datang: jam mulai slot bila masih nanti, atau sekarang bila slot
- * sudah mulai atau pesanan tanpa slot. Bila dikosongkan, pesanan tetap diterima
- * dan mobile menerima `deadline: null`.
+ * Form admin mengirim TANGGAL perkiraan selesai (jam tutup bengkel dipakai
+ * sebagai jamnya), paling lambat 4 hari sejak pesanan mulai diproses.
+ * Payload durasi menit jalur lama masih didukung. Hitung mundur dimulai saat
+ * mobil dijadwalkan datang: jam mulai slot bila masih nanti, atau sekarang
+ * bila slot sudah mulai atau pesanan tanpa slot. Bila dikosongkan, pesanan
+ * tetap diterima dan mobile menerima `deadline: null`.
  */
 class DeadlineSaatTerimaTest extends DeadlineTestCase
 {
@@ -215,23 +217,22 @@ class DeadlineSaatTerimaTest extends DeadlineTestCase
         $this->assertNull($this->pesanan->target_selesai_at);
     }
 
-    public function test_durasi_mengabaikan_datetime_lama(): void
+    public function test_datetime_diutamakan_daripada_durasi_menit(): void
     {
-        // Pengaman bila client tua masih mengirim string datetime: yang
-        // dihormati hanya durasi menit, `target_selesai_at` diabaikan.
+        // Form sekarang mengirim datetime eksplisit; bila klien lama ikut
+        // mengirim durasi menit, yang dipakai tetap datetime.
+        // Fixture: slot besok, jadi target harus lewat jam kedatangan.
+        $nilai = $this->targetWeb(36);
+
         $this->actingAs($this->admin)
             ->postJson("/admin/pesanan/{$this->pesanan->id_pesanan}/terima", [
                 'id_mekanik' => $this->mekanik->id_mekanik,
-                'target_selesai_at' => $this->targetWeb(-1),
+                'target_selesai_at' => $nilai,
                 'durasi_target_menit' => 45,
             ])
             ->assertOk();
 
-        $target = $this->pesanan->fresh()->target_selesai_at;
-
-        $this->assertNotNull($target);
-        $this->assertTrue($target->isFuture(), 'Target harus dihitung dari durasi, bukan datetime lama.');
-        $this->assertGreaterThanOrEqual(44 * 60, now()->diffInSeconds($target));
+        $this->assertTargetSama(WaktuBisnis::parseWebDateTime($nilai));
     }
 
     public function test_mekanik_tetap_wajib_diisi(): void
@@ -296,5 +297,129 @@ class DeadlineSaatTerimaTest extends DeadlineTestCase
         $countdown = app(DeadlineService::class)->hitungCountdown($this->pesanan->fresh());
 
         $this->assertSame(DeadlineService::STATE_PENDING, $countdown['state']);
+    }
+
+    /**
+     * Form mengirim datetime eksplisit (tanggal + jam); jam yang dikirim dipakai apa adanya.
+     */
+    public function test_target_datetime_disimpan_dengan_jam_yang_dikirim(): void
+    {
+        $this->travelTo(WaktuBisnis::gabung(today()->toDateString(), '09:00'));
+
+        $nilai = today()->addDays(2)->toDateString().'T14:45';
+
+        $this->actingAs($this->admin)
+            ->postJson("/admin/pesanan/{$this->pesanan->id_pesanan}/terima", [
+                'id_mekanik' => $this->mekanik->id_mekanik,
+                'target_selesai_at' => $nilai,
+            ])
+            ->assertOk();
+
+        $this->assertTargetSama(WaktuBisnis::gabung(today()->addDays(2)->toDateString(), '14:45'));
+    }
+
+    /**
+     * Plafon 4 hari dihitung dari dasar proses (jam kedatangan slot pada
+     * fixture): lewat 4 hari ditolak, tepat di batas masih diterima.
+     */
+    public function test_target_melewati_empat_hari_ditolak(): void
+    {
+        $this->travelTo(WaktuBisnis::gabung(today()->toDateString(), '09:00'));
+
+        $dasar = $this->pesanan->waktuMulaiSlot();
+        $this->assertNotNull($dasar);
+
+        $terlaluJauh = $dasar->copy()->addDays(DeadlineService::TERIMA_MAKS_HARI)->addMinutes(1)
+            ->format('Y-m-d\TH:i');
+
+        $this->actingAs($this->admin)
+            ->postJson("/admin/pesanan/{$this->pesanan->id_pesanan}/terima", [
+                'id_mekanik' => $this->mekanik->id_mekanik,
+                'target_selesai_at' => $terlaluJauh,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('target_selesai_at');
+
+        $this->assertSame(Pesanan::STATUS_MENUNGGU, $this->pesanan->fresh()->status);
+        $this->assertNull($this->pesanan->fresh()->target_selesai_at);
+    }
+
+    public function test_target_tepat_di_batas_empat_hari_diterima(): void
+    {
+        $this->travelTo(WaktuBisnis::gabung(today()->toDateString(), '09:00'));
+
+        $batas = $this->pesanan->waktuMulaiSlot()->copy()->addDays(DeadlineService::TERIMA_MAKS_HARI);
+
+        $this->actingAs($this->admin)
+            ->postJson("/admin/pesanan/{$this->pesanan->id_pesanan}/terima", [
+                'id_mekanik' => $this->mekanik->id_mekanik,
+                'target_selesai_at' => $batas->format('Y-m-d\TH:i'),
+            ])
+            ->assertOk();
+
+        $this->assertNotNull($this->pesanan->fresh()->target_selesai_at);
+    }
+
+    /**
+     * Jam yang sudah lewat ditolak walau tanggalnya hari ini.
+     */
+    public function test_jam_target_lampau_ditolak(): void
+    {
+        $this->travelTo(WaktuBisnis::gabung(today()->toDateString(), '09:00'));
+
+        $this->actingAs($this->admin)
+            ->postJson("/admin/pesanan/{$this->pesanan->id_pesanan}/terima", [
+                'id_mekanik' => $this->mekanik->id_mekanik,
+                'target_selesai_at' => WaktuBisnis::sekarang()->subHour()->format('Y-m-d\TH:i'),
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('target_selesai_at');
+    }
+
+    /**
+     * Ambang merah dibandingkan dengan sisa menit sampai target terpilih.
+     */
+    public function test_ambang_merah_melebihi_sisa_waktu_target_ditolak(): void
+    {
+        $this->travelTo(WaktuBisnis::gabung(today()->toDateString(), '09:00'));
+
+        $this->actingAs($this->admin)
+            ->postJson("/admin/pesanan/{$this->pesanan->id_pesanan}/terima", [
+                'id_mekanik' => $this->mekanik->id_mekanik,
+                'target_selesai_at' => $this->targetWeb(6),
+                'red_threshold_minutes' => 5000,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('red_threshold_minutes');
+    }
+
+    public function test_format_tanggal_salah_ditolak(): void
+    {
+        $this->actingAs($this->admin)
+            ->postJson("/admin/pesanan/{$this->pesanan->id_pesanan}/terima", [
+                'id_mekanik' => $this->mekanik->id_mekanik,
+                'target_selesai_at' => '25-12-2026',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('target_selesai_at');
+    }
+
+    /**
+     * Slot fixture jatuh besok; target hari ini 17:30 sudah lewat sebelum mobil
+     * datang sehingga tidak masuk akal sebagai deadline.
+     */
+    public function test_target_sebelum_kedatangan_ditolak(): void
+    {
+        $this->travelTo(WaktuBisnis::gabung(today()->toDateString(), '09:00'));
+
+        $this->actingAs($this->admin)
+            ->postJson("/admin/pesanan/{$this->pesanan->id_pesanan}/terima", [
+                'id_mekanik' => $this->mekanik->id_mekanik,
+                'target_selesai_at' => today()->toDateString().'T17:30',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('target_selesai_at');
+
+        $this->assertNull($this->pesanan->fresh()->target_selesai_at);
     }
 }

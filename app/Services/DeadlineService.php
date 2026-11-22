@@ -41,6 +41,12 @@ class DeadlineService
     /** Batas target deadline: paling jauh 30 hari ke depan. */
     public const TARGET_MAKS_HARI = 30;
 
+    /**
+     * Batas perkiraan selesai saat pesanan diterima: 4 hari sejak pesanan
+     * pertama kali diproses (jam kedatangan slot, atau saat diterima).
+     */
+    public const TERIMA_MAKS_HARI = 4;
+
     /** Status pesanan yang masih boleh diubah deadline-nya. */
     private const STATUS_BOLEH_DEADLINE = [
         Pesanan::STATUS_DITERIMA,

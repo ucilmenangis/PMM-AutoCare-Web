@@ -96,67 +96,49 @@
                     @endif
                 </div>
 
-                {{-- Deadline diisi DURASI menit, bukan tanggal, karena bengkel tidak menetapkan selesai di hari lain.
-                     Nilai awal = saran total estimasi sekaligus batas maksimal; boleh dikosongkan. --}}
+                {{-- Perkiraan selesai = tanggal + jam (datetime-local) yang dikirim apa adanya ke
+                     server. Batas atas 4 hari sejak pesanan mulai diproses. Boleh dikosongkan. --}}
                 @php
-                    $durasiMaks = \App\Services\DeadlineService::DURASI_MAKS;
+                    $maksHariSelesai = \App\Services\DeadlineService::TERIMA_MAKS_HARI;
                 @endphp
 
-                <div class="bg-[#1F3864]/5 p-4 rounded-xl border border-[#1F3864]/15 space-y-3">
-                    <div class="flex items-center gap-2 text-[#1F3864] font-bold text-xs uppercase tracking-wider">
-                        <svg class="w-4 h-4 text-[#E5A919]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                        <span>Perkiraan Selesai Servis</span>
+                <div class="bg-[#1F3864]/5 p-3.5 rounded-xl border border-[#1F3864]/15 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 text-[#1F3864] font-bold text-xs uppercase tracking-wider">
+                            <svg class="w-4 h-4 text-[#E5A919]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <span>Perkiraan Selesai Servis</span>
+                        </div>
+                        <span class="text-[10px] font-semibold text-slate-500">maks {{ $maksHariSelesai }} hari</span>
                     </div>
 
                     {{-- Satu-satunya sumber plafon ada di wrapper data-* yang dibaca JS. --}}
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="terima-durasi-wrap"
-                        data-durasi-max="{{ $durasiMaks }}"
-                        data-jam-max="{{ intdiv($durasiMaks, 60) }}"
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="terima-durasi-wrap"
+                        data-maks-hari="{{ $maksHariSelesai }}"
                         data-business-timezone="{{ config('app.business_timezone') }}">
                         <div>
-                            <label for="terima-durasi-jam" class="block text-xs text-slate-600 font-medium mb-1">
-                                Perkiraan Selesai (jam : menit)
+                            <label for="terima-target-selesai" class="block text-xs text-slate-600 font-medium mb-1">
+                                Tanggal &amp; jam selesai
                             </label>
-                            {{-- JJ : MM terpisah; hidden `durasi_target_menit` yang dikirim ke server. --}}
-                            <div class="flex items-center gap-1.5">
-                                <input type="number" id="terima-durasi-jam" min="0"
-                                    max="{{ intdiv($durasiMaks, 60) }}" value="0"
-                                    placeholder="JJ" inputmode="numeric"
-                                    class="w-full text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-bold tabular-nums shadow-sm text-center">
-                                <span class="font-bold text-slate-400 shrink-0" aria-hidden="true">:</span>
-                                <input type="number" id="terima-durasi-menit" min="0" max="60"
-                                    value="45" placeholder="MM" inputmode="numeric"
-                                    class="w-full text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-bold tabular-nums shadow-sm text-center">
-                            </div>
-                            <input type="hidden" id="terima-durasi-total" name="durasi_target_menit" value="45">
-                            <p class="text-[11px] text-slate-500 mt-1" id="terima-saran-info">
-                                Saran estimasi layanan muncul di sini.
-                            </p>
-                            <p class="text-[11px] font-semibold text-[#1F3864] mt-1" id="terima-selesai-preview">
-                                Perkiraan selesai: —
-                            </p>
+                            <input type="datetime-local" id="terima-target-selesai" name="target_selesai_at"
+                                step="60" class="w-full text-sm bg-white border border-slate-300 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-semibold shadow-sm">
                         </div>
 
                         <div>
                             <label for="terima-ambang-merah" class="block text-xs text-slate-600 font-medium mb-1">
-                                Ambang Merah (menit)
+                                Ambang merah (menit)
                             </label>
                             <input type="number" id="terima-ambang-merah" name="red_threshold_minutes"
                                 min="1" max="{{ \App\Services\DeadlineService::THRESHOLD_MAKS }}" value="30"
                                 inputmode="numeric"
-                                class="w-full text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-bold tabular-nums shadow-sm text-center">
-                            <p class="text-[11px] text-slate-500 mt-1">
-                                Peringatan muncul saat sisa waktu mencapai angka ini; maksimal sebesar perkiraan selesai.
-                            </p>
+                                class="w-full text-sm bg-white border border-slate-300 rounded-xl p-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-bold tabular-nums shadow-sm text-center">
                         </div>
                     </div>
 
-                    <p class="text-[11px] text-slate-600 leading-relaxed">
-                        Isi jam 0–{{ intdiv($durasiMaks, 60) }} dan menit 0–60.
-                        Boleh <strong>dikosongkan</strong> untuk menerima tanpa deadline.
+                    <p class="text-[11px] text-slate-500" id="terima-saran-info">
+                        Kosongkan bila belum ditentukan.
                     </p>
                 </div>
 
