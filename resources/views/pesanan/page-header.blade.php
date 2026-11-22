@@ -27,9 +27,16 @@
         <ul class="flex flex-wrap items-center gap-1.5 text-xs font-medium">
             <li>
                 <a href="{{ route('admin.pesanan.index', array_filter(['q' => $pencarian])) }}"
-                    class="px-3 py-1.5 rounded-lg transition-colors {{ empty($status) ? 'bg-[#1F3864] text-white font-semibold shadow-sm' : 'text-slate-600 hover:text-[#1F3864] hover:bg-slate-100' }}">
+                    @if (empty($status) && ! $lewatDeadline) aria-current="page" @endif
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1F3864]
+                        {{ empty($status) && ! $lewatDeadline
+                            ? 'bg-[#1F3864] border-[#1F3864] text-white font-semibold shadow-sm'
+                            : 'bg-white border-slate-300 text-slate-600 shadow-sm hover:border-[#1F3864]/40 hover:bg-slate-50 hover:text-[#1F3864]' }}">
                     Semua
-                    <span class="ml-1 font-bold">{{ array_sum($jumlahPerStatus) }}</span>
+                    <span
+                        class="{{ empty($status) && ! $lewatDeadline ? 'bg-[#E5A919] text-[#1F3864]' : 'bg-slate-100 text-slate-600' }} font-bold px-1.5 rounded-full text-[10px]">
+                        {{ array_sum($jumlahPerStatus) }}
+                    </span>
                 </a>
             </li>
             @foreach ([
@@ -43,7 +50,11 @@
     ] as $kunci => $label)
                 <li>
                     <a href="{{ route('admin.pesanan.index', array_filter(['status' => $kunci, 'q' => $pencarian])) }}"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors {{ $status === $kunci ? 'bg-[#1F3864] text-white font-semibold shadow-sm' : 'text-slate-600 hover:text-[#1F3864] hover:bg-slate-100' }}">
+                        @if ($status === $kunci) aria-current="page" @endif
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1F3864]
+                            {{ $status === $kunci
+                                ? 'bg-[#1F3864] border-[#1F3864] text-white font-semibold shadow-sm'
+                                : 'bg-white border-slate-300 text-slate-600 shadow-sm hover:border-[#1F3864]/40 hover:bg-slate-50 hover:text-[#1F3864]' }}">
                         {{ $label }}
                         <span
                             class="{{ $status === $kunci ? 'bg-[#E5A919] text-[#1F3864]' : 'bg-slate-200 text-slate-600' }} font-bold px-1.5 rounded-full text-[10px]">
@@ -56,7 +67,11 @@
             {{-- Filter khusus: pesanan non-terminal yang deadline-nya terlewat (PRD § 4.4) --}}
             <li class="ml-1 pl-1.5 border-l border-slate-200">
                 <a href="{{ route('admin.pesanan.index', array_filter(['overdue' => 1, 'q' => $pencarian])) }}"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors {{ $lewatDeadline ? 'bg-rose-600 text-white font-semibold shadow-sm' : 'text-rose-700 hover:text-white hover:bg-rose-600' }}"
+                    @if ($lewatDeadline) aria-current="page" @endif
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-600
+                        {{ $lewatDeadline
+                            ? 'bg-rose-600 border-rose-600 text-white font-semibold shadow-sm'
+                            : 'bg-rose-50 border-rose-200 text-rose-700 shadow-sm hover:border-rose-600 hover:bg-rose-600 hover:text-white' }}"
                     title="Pesanan aktif yang target selesainya sudah terlewat">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -65,7 +80,7 @@
                     </svg>
                     Lewat Deadline
                     <span
-                        class="{{ $lewatDeadline ? 'bg-white text-rose-700' : 'bg-rose-100 text-rose-700' }} font-bold px-1.5 rounded-full text-[10px]">
+                        class="{{ $lewatDeadline ? 'bg-white text-rose-700' : 'bg-rose-200 text-rose-800' }} font-bold px-1.5 rounded-full text-[10px]">
                         {{ $jumlahOverdue }}
                     </span>
                 </a>
