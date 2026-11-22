@@ -1,6 +1,20 @@
-# Pasang di Server (belum ada hosting)
+# Pasang di Server
 
-Ditulis 30 Oktober 2026. Per tanggal ini PMM AutoCare **belum punya hosting**. Demo masih memakai laptop (lihat `.docs/SKRIP_DEMO.md`). Dokumen ini dipakai saat server sudah ada. Isinya dicek ke kode: `composer.json`, `config/app.php`, `routes/console.php`, dan `.env.example`.
+## 0. Server yang dipakai (22 November 2026)
+
+- Domain: `https://pmmautomotive.my.id` (Cloudflare Tunnel, service `cloudflared-pmmauto`, config
+  `/etc/cloudflared/config-pmmauto.yml`).
+- VPS dari Alif, dipakai bersama project lain (pterodactyl, bot): **hanya sentuh**
+  `/root/workshop/PMM-AutoCare-Web`. Akses lewat SSH key (alias `pmm-semester` di laptop ucil), bukan password.
+- Web berjalan dengan `php artisan serve --host=0.0.0.0 --port=3030`; port 3030 tidak terbuka ke internet.
+- `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://pmmautomotive.my.id` (diperbaiki 22 Nov;
+  cadangan `.env` lama di `/root/workshop/.env.pmm.bak-*`).
+- Cron PMM dipasang 22 Nov (`* * * * * cd /root/workshop/PMM-AutoCare-Web && php artisan schedule:run`); terbukti
+  jalan di syslog. Sebelumnya tidak ada, jadi pesanan hangus, tolak otomatis, dan denda inap tidak jalan.
+- Jangan membuat commit langsung di server. Kerjakan di laptop, push, lalu di server `git pull`.
+- Belum: ganti `artisan serve` ke nginx + php-fpm (cukup untuk demo).
+
+Ditulis 30 Oktober 2026, bagian di bawah dicek ke kode. Isinya dicek ke kode: `composer.json`, `config/app.php`, `routes/console.php`, dan `.env.example`.
 
 ## 1. Kebutuhan server
 

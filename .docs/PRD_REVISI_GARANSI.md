@@ -78,6 +78,19 @@ dengan nama admin, dan jumlah garansi per periode tampil di halaman Laporan.
       hangus boleh diajukan lagi; pelanggan diblokir boleh garansi; Bukan Garansi tanpa alasan ditolak; Bukan Garansi
       membuat jasa menunggu persetujuan dengan harga normal; total Rp 0 otomatis lunas.
 
+**Hasil cek 22 November (commit Alif `239c5ce`).** Migration jalan; `php artisan test --compact` 487 dari 496
+lulus. Yang gagal:
+
+- [ ] Garansi, test lama belum mengikuti aturan "dihitung dari lunas": `PesananBookingTest::`
+      `test_garansi_terhubung_ke_pesanan_asal_dan_berakhir_hari_ke_lima_belas`,
+      `test_pesan_garansi_menjelaskan_status_dan_tanggal_berakhir`,
+      `test_garansi_tidak_tersedia_jika_mobil_memiliki_pesanan_aktif`,
+      `test_admin_membuat_garansi_tercatat_sebagai_pesanan_web`. Fixture perlu pembayaran lunas.
+- [ ] Lima test flow akhir servis yang sama dengan catatan di `PRD_REVISI_FLOW_AKHIR_SERVIS.md` bagian 5 (Siap Dicek
+      tanpa form tes).
+- [ ] Dua commit dibuat langsung di server (22 Nov 06:10, author `root`: filter status seperti tombol, kartu
+      ringkasan slot) belum di-push. Push dulu dari server atau pindahkan ke laptop sebelum deploy berikutnya.
+
 ## 6. Tugas mobile (Ucil)
 
 - [x] Sisa hari garansi dari `garansi_sampai` baru; belum lunas tidak menampilkan tombol (server mengirim `null`).
