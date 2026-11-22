@@ -52,29 +52,30 @@
             </p>
         </div>
 
-        {{-- Dua kelompok aksi agar saat wrap tetap rata kanan: sekunder dulu, lalu aksi pemaju status.
-             Semua tombol tinggi seragam h-10 + whitespace-nowrap. --}}
-        <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+        {{-- Aksi sekunder dulu, lalu pemaju status. Tombol disusun blok 2 kolom yang
+             dibatasi lebarnya dan diratakan ke kanan, jadi tidak berderet panjang
+             selebar kartu; di ponsel tetap satu kolom penuh. --}}
+        <div class="grid w-full grid-cols-1 gap-2 sm:ml-auto sm:w-[26rem] sm:max-w-full sm:grid-cols-2 lg:shrink-0">
             @can('kelola-panel')
-                <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                <div class="contents">
                     @if ($pesanan->dapatAjukanGaransi())
-                        <a href="{{ route('admin.pesanan.create', ['garansi' => $pesanan->id_pesanan]) }}" class="px-4 py-2 rounded-xl border font-semibold">Buat Garansi</a>
+                        <a href="{{ route('admin.pesanan.create', ['garansi' => $pesanan->id_pesanan]) }}" class="inline-flex items-center justify-center h-9 px-3.5 rounded-xl bg-white hover:bg-slate-100 text-[#1F3864] border border-slate-300 font-semibold text-xs whitespace-nowrap transition-all shadow-sm">Buat Garansi</a>
                     @endif
                     @if ($pesanan->id_pesanan_asal !== null && ! $pesanan->bukan_garansi
                         && in_array($pesanan->status, ['diterima', 'dikerjakan'], true))
                         <button type="button"
-                            class="btn-open-modal-bukan-garansi inline-flex items-center justify-center h-10 px-4 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                            class="btn-open-modal-bukan-garansi inline-flex items-center justify-center h-9 px-3.5 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
                             data-kode="{{ $pesanan->kode_pesanan }}">
                             Bukan Garansi
                         </button>
                     @endif
                     @if ($pesanan->tidak_datang_at !== null && $pesanan->dimaafkan_at === null)
-                        <button type="button" class="btn-maafkan px-4 py-2 rounded-xl border font-semibold"
+                        <button type="button" class="btn-maafkan inline-flex items-center justify-center h-9 px-3.5 rounded-xl bg-white hover:bg-slate-100 text-[#1F3864] border border-slate-300 font-semibold text-xs whitespace-nowrap transition-all shadow-sm"
                             data-url="{{ route('admin.pesanan.maafkan', $pesanan) }}" data-kode="{{ $pesanan->kode_pesanan }}">Maafkan</button>
                     @endif
                     @if ($pesanan->dapatDiubah())
                         <a href="{{ route('admin.pesanan.edit', $pesanan) }}"
-                            class="inline-flex items-center justify-center gap-2 h-10 px-4 bg-white hover:bg-slate-100 text-[#1F3864] border border-slate-300 font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm">
+                            class="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 bg-white hover:bg-slate-100 text-[#1F3864] border border-slate-300 font-semibold text-xs rounded-xl whitespace-nowrap transition-all shadow-sm">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z">
@@ -86,7 +87,7 @@
 
                     @if ($pesanan->dapatDihapus())
                         <button type="button"
-                            class="btn-hapus-pesanan inline-flex items-center justify-center gap-2 h-10 px-4 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                            class="btn-hapus-pesanan inline-flex items-center justify-center gap-1.5 h-9 px-3.5 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
                             data-url="{{ route('admin.pesanan.destroy', $pesanan) }}"
                             data-kode="{{ $pesanan->kode_pesanan }}">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -101,7 +102,7 @@
                     {{-- Pesanan tanpa slot (misalnya pesan lewat telepon) bisa batal datang kapan saja --}}
                     @if ($pesanan->status === 'diterima' && $pesanan->id_slot === null)
                         <button type="button"
-                            class="btn-tidak-datang inline-flex items-center justify-center gap-2 h-10 px-4 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                            class="btn-tidak-datang inline-flex items-center justify-center gap-1.5 h-9 px-3.5 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
                             data-url="{{ route('admin.pesanan.tidak-datang', $pesanan) }}"
                             data-kode="{{ $pesanan->kode_pesanan }}">
                             <span>Tidak Datang</span>
@@ -109,10 +110,10 @@
                     @endif
                 </div>
 
-                <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                <div class="contents">
                     @if ($pesanan->status === 'menunggu')
                         <button type="button"
-                            class="btn-open-modal inline-flex items-center justify-center gap-2 h-10 px-4 bg-[#1F3864] hover:bg-[#152747] text-white font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                            class="btn-open-modal inline-flex items-center justify-center gap-1.5 h-9 px-3.5 bg-[#1F3864] hover:bg-[#152747] text-white font-semibold text-xs rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
                             data-id="{{ $pesanan->id_pesanan }}"
                             data-kode="{{ $pesanan->kode_pesanan }}"
                             data-pelanggan="{{ $pesanan->pelanggan?->nama }}"
@@ -134,14 +135,19 @@
 
                     {{-- Diterima → Mulai Kerjakan (mekanik mulai) --}}
                     @if ($pesanan->status === 'diterima' && $pesanan->datang_at === null)
-                        <button type="button" class="btn-mobil-datang px-4 py-2 rounded-xl bg-white border font-semibold"
+                        <button type="button"
+                            class="btn-mobil-datang inline-flex items-center justify-center gap-1.5 h-9 px-3.5 bg-[#1F3864] hover:bg-[#16294a] text-white font-semibold text-xs rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
                             data-url="{{ route('admin.pesanan.datang', $pesanan) }}" data-kode="{{ $pesanan->kode_pesanan }}">
-                            Mobil Datang
+                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path
+                                    d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z" />
+                            </svg>
+                            <span>Mobil Datang</span>
                         </button>
                     @endif
                     @if ($pesanan->status === 'diterima')
                         <button type="button"
-                            class="btn-kerjakan-pesanan inline-flex items-center justify-center gap-2 h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                            class="btn-kerjakan-pesanan inline-flex items-center justify-center gap-1.5 h-9 px-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
                             data-url="{{ route('admin.pesanan.kerjakan', $pesanan) }}"
                             data-kode="{{ $pesanan->kode_pesanan }}">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -158,7 +164,7 @@
                     {{-- Dikerjakan → buka form tes akhir, bukan kirim langsung --}}
                     @if ($pesanan->status === 'dikerjakan')
                         <button type="button"
-                            class="btn-open-modal-siap-dicek inline-flex items-center justify-center gap-2 h-10 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                            class="btn-open-modal-siap-dicek inline-flex items-center justify-center gap-1.5 h-9 px-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
                             data-kode="{{ $pesanan->kode_pesanan }}">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -170,12 +176,12 @@
 
                     @if ($pesanan->status === 'siap_dicek')
                         <button type="button"
-                            class="btn-cek-oke inline-flex items-center justify-center gap-2 h-10 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                            class="btn-cek-oke inline-flex items-center justify-center gap-1.5 h-9 px-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
                             data-url="{{ route('admin.pesanan.cek-oke', $pesanan) }}" data-kode="{{ $pesanan->kode_pesanan }}">
                             <span>Mobil Sudah Oke</span>
                         </button>
                         <button type="button"
-                            class="btn-open-modal-cek-bermasalah inline-flex items-center justify-center gap-2 h-10 px-4 bg-amber-500 hover:bg-amber-600 text-[#1F3864] font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                            class="btn-open-modal-cek-bermasalah inline-flex items-center justify-center gap-1.5 h-9 px-3.5 bg-amber-500 hover:bg-amber-600 text-[#1F3864] font-semibold text-xs rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
                             data-kode="{{ $pesanan->kode_pesanan }}">
                             <span>Masih Bermasalah</span>
                         </button>
@@ -184,7 +190,7 @@
                     {{-- Pelanggan memilih berhenti setelah servis ulang --}}
                     @if ($pesanan->dapatBerhenti())
                         <button type="button"
-                            class="btn-open-modal-berhenti inline-flex items-center justify-center gap-2 h-10 px-4 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                            class="btn-open-modal-berhenti inline-flex items-center justify-center gap-1.5 h-9 px-3.5 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
                             data-kode="{{ $pesanan->kode_pesanan }}">
                             <span>Berhenti dan Ambil Mobil</span>
                         </button>
@@ -193,7 +199,7 @@
                     {{-- Jadwalkan ulang deadline, hanya pesanan aktif yang sudah punya deadline (PRD § 7.4). --}}
                     @if (in_array($pesanan->status, ['diterima', 'dikerjakan']) && $pesanan->target_selesai_at)
                         <button type="button"
-                            class="btn-open-modal-reschedule inline-flex items-center justify-center gap-2 h-10 px-4 bg-amber-500 hover:bg-amber-600 text-[#1F3864] font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                            class="btn-open-modal-reschedule inline-flex items-center justify-center gap-1.5 h-9 px-3.5 bg-amber-500 hover:bg-amber-600 text-[#1F3864] font-semibold text-xs rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
                             data-id="{{ $pesanan->id_pesanan }}"
                             data-kode="{{ $pesanan->kode_pesanan }}"
                             data-versi="{{ $pesanan->deadline_version }}"
@@ -262,12 +268,12 @@
                 </div>
                 <div class="flex flex-wrap gap-2 shrink-0">
                     <button type="button"
-                        class="btn-jadikan-walk-in px-4 py-2.5 rounded-xl bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-semibold text-xs sm:text-sm transition-all shadow-sm cursor-pointer"
+                        class="btn-jadikan-walk-in inline-flex items-center justify-center h-9 px-3.5 rounded-xl bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-semibold text-xs whitespace-nowrap transition-all shadow-sm cursor-pointer"
                         data-url="{{ route('admin.pesanan.walk-in', $pesanan) }}" data-kode="{{ $pesanan->kode_pesanan }}">
                         Datang Terlambat: Jadikan Walk-in
                     </button>
                     <button type="button"
-                        class="btn-tidak-datang px-4 py-2.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs sm:text-sm transition-all shadow-sm cursor-pointer"
+                        class="btn-tidak-datang inline-flex items-center justify-center h-9 px-3.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-semibold text-xs whitespace-nowrap transition-all shadow-sm cursor-pointer"
                         data-url="{{ route('admin.pesanan.tidak-datang', $pesanan) }}" data-kode="{{ $pesanan->kode_pesanan }}">
                         Tidak Datang
                     </button>
