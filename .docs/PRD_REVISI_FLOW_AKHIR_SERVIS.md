@@ -65,7 +65,6 @@ Tidak ada status baru. Pelacak tetap 6 langkah (Dipesan, Diterima, Dikerjakan, S
   "Servis ulang ke-2. Tawarkan pelanggan berhenti dan ambil mobil.", dan panel Perlu Tindakan dashboard mendapat
   baris "Servis ulang 2 kali atau lebih".
 - Tidak ada batas otomatis; pelanggan tetap boleh minta perbaikan lagi.
-
 ### 3.4 Berhenti dan ambil mobil (Selesai dengan Catatan)
 - Boleh saat status **Siap Dicek** dan `servis_ulang >= 1`.
 - Bisa ditekan **pelanggan di aplikasi** atau **admin di web** (kalau admin lupa, pelanggan tetap bisa). Alasan wajib,

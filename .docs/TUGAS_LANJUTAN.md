@@ -87,3 +87,7 @@ Tes mekanik sebelum Siap Dicek, biaya servis ulang, dan Selesai dengan Catatan: 
 ### Revisi garansi 19 November 2026 (belum dikerjakan; web Alif, mobile Ucil)
 
 Garansi dihitung dari lunas, Bukan Garansi, garansi hangus boleh diajukan ulang, tetap boleh saat diblokir, Rp 0 lunas otomatis: `.docs/PRD_REVISI_GARANSI.md`.
+
+### Usulan 21 November 2026: verifikasi OTP lewat email (menunggu ACC ucil; web Alif, mobile Ucil)
+
+Lupa password, verifikasi daftar, dan ganti email memakai kode OTP lewat SMTP Gmail. Jalur admin isi password baru tetap ada sebagai cadangan: `.docs/PRD_VERIFIKASI_OTP_EMAIL.md`.
