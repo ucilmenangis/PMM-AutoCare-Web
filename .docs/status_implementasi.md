@@ -267,7 +267,7 @@ Milestone deadline servis (§ 14.1) sudah tuntas seluruhnya. Yang tersisa dari P
 
 | Item | Alasan |
 |---|---|
-| **Unggah bukti transfer oleh pelanggan** | Diputuskan tidak dibangun (2026-10-29); pembayaran dicatat admin di panel web |
+| **Unggah bukti transfer oleh pelanggan** | Diputuskan tidak dibangun (2026-10-29), lalu dibatalkan 24 November 2026: dibangun sesuai `.docs/PRD_PEMBAYARAN_TRANSFER.md` (belum dikerjakan) |
 | **Push notification (FCM/WebSocket)** | Fase ini hanya menyediakan data notifikasi lewat polling (PRD § 4.3 juga menyebut polling sebagai baseline) |
 
 ---
