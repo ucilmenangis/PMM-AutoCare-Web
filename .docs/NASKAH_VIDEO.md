@@ -28,9 +28,19 @@ Ditulis 24 November 2026, dari `SKRIP_DEMO.md` (gladi bersih 24 November lulus).
 | 6 | 5:00–6:00 | Web, lalu aplikasi | Mulai Kerjakan, catat sparepart tambahan filter udara dengan alasan. Di aplikasi Setuju | "Kalau di tengah pengerjaan ditemukan kerusakan lain, tambahannya juga harus disetujui pelanggan. Kalau tidak dijawab sampai batas waktu, sistem menolaknya otomatis." |
 | 7 | 6:00–7:00 | Web, lalu aplikasi | Siap Dicek: kirim form tes kosong (ditolak), isi lengkap. Di aplikasi: Mobil sudah oke | "Sebelum diserahkan, mekanik wajib mencatat uji akhir. Pelanggan datang mencoba mobilnya. Kalau masih bermasalah, mobil kembali dikerjakan; kalau sudah oke, pesanan selesai." |
 | 8 | 7:00–8:00 | Web, lalu aplikasi | Catat Pembayaran Tunai. Di aplikasi: pelacak Lunas, kartu garansi, Lihat Nota, Unduh PDF | "Pembayaran diselesaikan di kasir, tunai atau transfer yang dicek dari mutasi. Setelah lunas, nota digital bisa diunduh dan garansi servis 14 hari dimulai." |
-| 9 | 8:00–9:00 | Aplikasi (akun Agus), web | Pilih satu: Ajukan Garansi (E29) atau banner blokir Budi (E26) atau biaya inap (E28) | Garansi: "Kalau keluhan yang sama muncul lagi dalam 14 hari, pelanggan mengajukan garansi: jasanya gratis." Blokir: "Pelanggan yang tiga kali tidak datang dalam 30 hari diblokir booking selama 30 hari, admin bisa memaafkan." |
+| 9 | 8:00–9:00 | Aplikasi akun Agus | Pesanan Agus B 3939 AG (selesai, lunas): kartu Garansi servis, Ajukan Garansi, pilih jadwal, konfirmasi. Tunjukkan label "Garansi dari PMM-..." | "Kalau keluhan yang sama muncul lagi dalam empat belas hari setelah lunas, pelanggan cukup menekan Ajukan Garansi dan memilih jadwal. Pesanan garansi terhubung ke pesanan asal; jasanya gratis, sparepart baru tetap dibayar." |
 | 10 | 9:00–9:45 | Web pemilik, lalu aplikasi | Login pemilik: laporan dengan grafik, tanpa tombol ubah. Coba login pemilik di aplikasi | "Pemilik melihat laporan pendapatan dan produktivitas, tetapi tidak bisa mengubah data. Aplikasi hanya untuk pelanggan." |
 | 11 | 9:45–10:00 | Beranda aplikasi | Penutup | "Itulah PMM AutoCare: booking, persetujuan biaya, pemeriksaan akhir, pembayaran, dan garansi dalam satu alur. Terima kasih." |
+
+## Suara narasi (AI)
+
+File di `~/dev/pmmauto/video/narasi/`, satu MP3 per adegan (`01.mp3` sampai `11.mp3`), dibuat
+dengan suara Microsoft Neural lewat `edge-tts`: `gadis/` (perempuan, total sekitar 3 menit) dan
+`ardi/` (laki-laki, sekitar 2 menit 20 detik). Narasi lebih pendek dari adegan: sisa waktu diisi
+klik tanpa suara atau dipercepat saat menyunting.
+
+Cara pakai: rekam layar per adegan tanpa suara, lalu di penyunting video tempel MP3 adegan yang
+sama di awal klipnya.
 
 ## Hal yang perlu diperhatikan saat rekam
 
