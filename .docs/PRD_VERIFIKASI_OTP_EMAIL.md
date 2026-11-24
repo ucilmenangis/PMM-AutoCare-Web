@@ -54,8 +54,10 @@ muncul di tiga kejadian di atas (keputusan 21 November 2026).
 - Sekali pakai: setelah berhasil dipakai, `terpakai_at` diisi dan kode tidak bisa dipakai lagi.
 - Satu email + satu keperluan hanya punya **satu kode aktif**; minta kode baru menghanguskan
   kode lama.
-- Jeda **60 detik** antar permintaan kode untuk email yang sama; maksimal **5 kode per jam** per
-  email dan per IP.
+- Jeda **60 detik** antar permintaan kode untuk email yang sama; maksimal **5 permintaan kirim
+  per jam per email** dan **3 per jam per IP** (lihat §3.6 untuk batas anti-serangan). Kirim
+  ulang tetap dihitung sebagai satu permintaan, jadi 5 permintaan mencakup kode pertama plus
+  kirim ulang.
 
 ### 3.2 Verifikasi saat daftar
 
@@ -63,9 +65,15 @@ muncul di tiga kejadian di atas (keputusan 21 November 2026).
   `email_verified_at = null`, lalu kode dikirim.
 - Respons 201 berisi `status: "menunggu_verifikasi"`, `email`, dan `kedaluwarsa_at`.
 - Login ditolak `EMAIL_BELUM_VERIFIKASI` (403) dengan pesan "Verifikasi email dulu. Kode sudah
-  dikirim ke email Anda."
+  dikirim ke email Anda." Urutan cek login: (1) kredensial salah → 401 `UNAUTHENTICATED`;
+  (2) bukan pelanggan → 403 `FORBIDDEN`; (3) email belum terverifikasi → 403
+  `EMAIL_BELUM_VERIFIKASI`; (4) profil pelanggan tidak ada → 403 `FORBIDDEN`.
 - Setelah OTP benar, `email_verified_at` diisi, token diterbitkan, dan pelanggan langsung masuk.
 - Akun lama (seeder, admin, pemilik) sudah punya `email_verified_at`, jadi tidak terdampak.
+- Semua alamat email dinormalisasi ke huruf kecil (`mb_strtolower(trim(...))`) di titik masuk:
+  register, lupa password, kirim ulang, verifikasi OTP, dan ganti email. `login` memakai lookup
+  case-insensitive (`whereRaw('LOWER(email) = ?', [...])`) supaya akun lama dengan huruf besar
+  tetap bisa masuk.
 
 ### 3.3 Lupa password
 
@@ -73,9 +81,12 @@ muncul di tiga kejadian di atas (keputusan 21 November 2026).
 - Respons selalu **sama** baik email terdaftar maupun tidak ("Kode dikirim bila email terdaftar"),
   supaya tidak bisa dipakai menebak email siapa yang ada.
 - Setelah OTP benar, pelanggan memasukkan password baru (minimal 8 karakter, sama dengan aturan
-  daftar). Semua token Sanctum lama dicabut, lalu aplikasi meminta login ulang.
+  daftar). Semua token Sanctum pelanggan itu dicabut (`$user->tokens()->delete()`), lalu aplikasi
+  meminta login ulang. Ini yang dimaksud "token lama dicabut" di endpoint `reset-password`.
 - Kalau email pelanggan sudah tidak bisa diakses, admin **tetap** dapat mengisi password baru
-  dari form Ubah Pelanggan di web seperti sekarang.
+  dari form Ubah Pelanggan di web seperti sekarang. Jalur admin ini **tidak** memakai OTP (admin
+  sudah login dan mengelola akun); saat password diubah, semua token Sanctum pelanggan dicabut.
+  Ini satu-satunya bypass verifikasi, dipakai hanya untuk akun yang emailnya tidak bisa diakses.
 
 ### 3.4 Ganti email
 
@@ -83,7 +94,18 @@ muncul di tiga kejadian di atas (keputusan 21 November 2026).
 - Pelanggan wajib memasukkan password saat ini, lalu OTP dikirim ke email baru.
 - Selama belum diverifikasi, email lama tetap dipakai dan aplikasi menampilkan
   "Menunggu verifikasi email baru".
-- Email baru ditolak `EMAIL_SUDAH_DIPAKAI` bila sudah dipakai akun lain.
+- Email baru ditolak `EMAIL_SUDAH_DIPAKAI` bila sudah dipakai akun lain. Cek dilakukan terhadap
+  `tb_user.email` **dan** `tb_user.email_baru` (case-insensitive), supaya dua pelanggan tidak
+  bisa mengajukan alamat yang sama dan kode yang diverifikasi belakangan kena error teknis DB.
+  Alamat yang sama dengan email lama diterima (tidak ada perubahan) dan **tidak** memicu OTP.
+- Saat email baru diverifikasi: `tb_user.email` diisi alamat baru, `email_baru` dikosongkan,
+  `email_verified_at` diisi, token yang sedang dipakai **tidak** dicabut (pelanggan tetap login).
+- Email lama menerima pemberitahuan singkat "Email akun Anda diganti menjadi ..." supaya pemilik
+  lama tahu kalau akunnya dibajak. Tidak ada tautan dan tidak ada kode di pemberitahuan itu.
+- Saat `email_baru` masih terisi (menunggu verifikasi), `PUT /profil` berikutnya yang membawa
+  alamat baru lain menggantikan `email_baru` lama dan OTP dikirim ulang ke alamat terbaru.
+- Jalur admin `Admin\PelangganController::update` **tidak** terikat aturan ini: admin boleh
+  mengganti email pelanggan langsung tanpa OTP. Ini jalur bantuan terpisah (lihat §3.3).
 
 ### 3.5 Pengiriman email
 
@@ -98,6 +120,35 @@ muncul di tiga kejadian di atas (keputusan 21 November 2026).
   dan tidak ditulis di dokumen ini.
 - Isi email: judul "Kode Verifikasi PMM AutoCare", kode 6 angka ditulis besar, keterangan
   keperluan, masa berlaku 10 menit, dan peringatan "jangan bagikan kode ini".
+
+### 3.6 Batas kirim saat diserang (spam registrasi)
+
+Ancaman: attacker memanggil `auth/register` berulang dengan email acak `@gmail.com`; setiap
+panggilan mengirim satu email sungguhan dan membuat satu akun `menunggu_verifikasi`. Tanpa
+pengaman tambahan, batas 5 per jam per email tidak berlaku (email selalu baru) dan `throttle:auth`
+10 per menit per IP hanya menahan ~600 kirim per jam dari satu IP — cukup untuk menghabiskan kuota
+Gmail (~500 per hari) dalam satu jam, apalagi dari banyak IP.
+
+- Batas tambahan dihitung dari baris `tb_otp_email` yang dibuat hari itu:
+  - **Kuota harian global 400 email** (`otp_batas_kirim_harian`) ≈ 80% kuota Gmail. Tercapai →
+    429 `OTP_KUOTA_HABIS` untuk semua keperluan dan semua alamat, sampai tengah malam berikutnya.
+  - **3 pengiriman per jam per IP** (`otp_maks_per_jam_per_ip`, turun dari 10) dan **3 penggantian
+    email per hari per akun** (`otp_maks_per_hari_per_user`); pelanggaran → 429 `OTP_BATAS_KIRIM`.
+  - **Cooldown daftar per IP 10 menit** (`otp_jeda_daftar_per_ip_menit`): setelah satu pengiriman
+    OTP daftar **sukses** dari sebuah IP, IP itu tidak boleh mendaftarkan akun baru lagi selama
+    10 menit. Dihitung dari baris `tb_otp_email` terbaru dengan `diminta_ip` dan
+    `keperluan = 'daftar'` — hanya pengiriman sukses yang dihitung, percobaan gagal tidak.
+    Pelanggaran → 429 `OTP_BATAS_KIRIM` dengan `data.tunggu_detik`; akun tidak dibuat.
+    Maksimal 6 daftar per jam per IP dari cooldown ini, dipotong 3 per jam oleh `otp:ip`, dan
+    tidak pernah bisa 3× beruntun (selalu jeda 10 menit antar daftar).
+- Semua batas ini diperiksa **sebelum** membuat akun (register) atau menyimpan perubahan, sehingga
+  register yang ditolak **tidak** membuat akun sampah dan tidak mengirim email.
+- `lupa-password` dan `kirim-ulang-otp` **hanya mengirim bila ada akun (atau kode aktif) untuk
+  email itu**; tanpa itu respons tetap 200 dengan pesan netral ("Kode dikirim bila email terdaftar"),
+  tanpa email keluar. Dengan ini alamat acak yang tidak terdaftar tidak bisa dipakai menembak SMTP.
+- Kuota harian dicatat di log; admin tetap bisa menolong lewat jalur admin (tanpa OTP).
+- Captcha (mis. Turnstile) di layar daftar adalah solusi paling kuat untuk serangan ini; tidak
+  dikerjakan di skala skripsi, dicatat sebagai perbaikan mendatang (§9).
 
 ## 4. Kontrak API dan data
 
@@ -118,7 +169,9 @@ Tabel `tb_otp_email`:
 | `diminta_ip` | string 45 | untuk pembatasan per IP |
 | `created_at`, `updated_at` | timestamp | |
 
-`tb_user.email_baru` string 150 nullable: menampung email yang menunggu diverifikasi.
+`tb_user.email_baru` string 150 nullable: menampung email yang menunggu diverifikasi. Nilainya
+**bukan** target pencarian akun; cek bentrok `EMAIL_SUDAH_DIPAKAI` membaca `tb_user.email` dan
+`tb_user.email_baru`, sehingga dua pelanggan tidak bisa mengajukan alamat yang sama.
 
 Config baru di `config/app.php`:
 
@@ -127,24 +180,32 @@ otp_panjang = 6
 otp_kedaluwarsa_menit = 10
 otp_maks_percobaan = 5
 otp_jeda_detik = 60
-otp_maks_per_jam = 5
+otp_maks_per_jam = 5          # per email
+otp_maks_per_jam_per_ip = 3   # per IP (serangan: spam registrasi)
+otp_jeda_daftar_per_ip_menit = 10  # cooldown daftar ulang per IP setelah kirim sukses
+otp_batas_kirim_harian = 400  # kuota harian global ≈ 80% kuota Gmail
+otp_maks_per_hari_per_user = 3  # ganti email per akun per hari
 ```
 
 ### Endpoint
 
 | Method | Endpoint | Body | Keterangan |
 |---|---|---|---|
-| POST | `/api/v1/auth/register` | sama seperti sekarang | 201 `status: menunggu_verifikasi`, kirim OTP |
+| POST | `/api/v1/auth/register` | sama seperti sekarang | 201 `status: menunggu_verifikasi`, kirim OTP; semua batas §3.6 dicek **sebelum** akun dibuat (register ditolak tidak membuat akun sampah); cooldown daftar per IP 10 menit → 429 `OTP_BATAS_KIRIM` |
 | POST | `/api/v1/auth/verifikasi-otp` | `email`, `kode` | 200 token + data pelanggan |
-| POST | `/api/v1/auth/kirim-ulang-otp` | `email`, `keperluan` | 200, tunduk jeda 60 detik |
-| POST | `/api/v1/auth/lupa-password` | `email` | 200 selalu sama |
+| POST | `/api/v1/auth/kirim-ulang-otp` | `email`, `keperluan` | 200, tunduk jeda 60 detik; hanya mengirim bila ada kode aktif untuk email itu |
+| POST | `/api/v1/auth/lupa-password` | `email` | 200 selalu sama; email dikirim **hanya** bila email terdaftar |
 | POST | `/api/v1/auth/reset-password` | `email`, `kode`, `password`, `password_confirmation` | 200, token lama dicabut |
-| PUT | `/api/v1/profil` | seperti sekarang, `email` masuk `email_baru` | 200 `email_baru`, kirim OTP |
-| POST | `/api/v1/profil/verifikasi-email` | `kode` | 200 email berganti |
+| PUT | `/api/v1/profil` | `nama`, `no_hp`, `alamat`, `email` (alamat baru), `password_saat_ini` (wajib saat email berubah) | 200; bila `email` ≠ email lama → simpan ke `email_baru` + kirim OTP ke alamat baru, `tb_user.email` tidak berubah; bila `email` = email lama → langsung disimpan, tanpa OTP |
+| POST | `/api/v1/profil/verifikasi-email` | `kode` | 200 `email` berganti jadi `email_baru`, `email_baru` dikosongkan, token tetap aktif |
 | POST | `/api/v1/profil/batalkan-email-baru` | — | 200 `email_baru` dikosongkan |
 
-Endpoint `verifikasi-otp`, `kirim-ulang-otp`, `lupa-password`, dan `reset-password` memakai
-middleware `throttle:auth` (10 per menit per IP) plus pembatasan OTP di atas.
+Endpoint yang **mengirim** kode — `auth/register`, `auth/kirim-ulang-otp`, `auth/lupa-password`,
+dan `PUT profil` (saat email berubah) — memakai `throttle:auth` (10 per menit per IP) plus dua
+limiter OTP: `otp:email` (5 per jam per email) dan `otp:ip` (3 per jam per IP). Endpoint
+verifikasi (`verifikasi-otp`, `reset-password`, `profil/verifikasi-email`) cukup dibatasi
+`throttle:auth`; percobaan kode salah dibatasi `percobaan` (§3.1). `batalkan-email-baru` juga
+`throttle:auth` biasa.
 
 ### Kode error baru
 
@@ -156,7 +217,8 @@ middleware `throttle:auth` (10 per menit per IP) plus pembatasan OTP di atas.
 | `OTP_TERPAKAI` | 422 | kode sudah dipakai |
 | `OTP_BATAS_PERCOBAAN` | 422 | 5 kali salah, minta kirim ulang |
 | `OTP_TUNGGU` | 429 | belum 60 detik, `data.tunggu_detik` |
-| `OTP_BATAS_KIRIM` | 429 | lebih dari 5 permintaan per jam |
+| `OTP_BATAS_KIRIM` | 429 | lebih dari 3 kirim per jam per IP, 5 per jam per email, atau 3 ganti email per hari per akun |
+| `OTP_KUOTA_HABIS` | 429 | kuota harian global (400) tercapai, semua keperluan ditolak sampai tengah malam |
 | `EMAIL_SUDAH_DIPAKAI` | 422 | email baru milik akun lain |
 
 ## 5. Tugas web (Alif)
@@ -164,24 +226,42 @@ middleware `throttle:auth` (10 per menit per IP) plus pembatasan OTP di atas.
 - [ ] Migration `tb_otp_email` + kolom `tb_user.email_baru`; model `OtpEmail` dengan helper
       `aktif()`, `hanguskan()`, dan scope `untukEmail()`. Kode disimpan `Hash::make`.
 - [ ] `OtpService` (nama domain: `KodeVerifikasiService`) berisi `kirim(email, keperluan, ?user)`,
-      `periksa(email, keperluan, kode)`, dan `bersihkanKedaluwarsa()`. Semua aturan di §3.1 ada di
-      sini, bukan di controller.
+      `periksa(email, keperluan, kode)`, `tersisaHariIni()`, `hitungKuotaHariIni()`, dan
+      `bersihkanKedaluwarsa()`. Semua aturan di §3.1 dan §3.6 ada di sini, bukan di controller.
+      Semua batas (jeda, per jam, cooldown daftar per IP, kuota harian, per hari per akun) dicek
+      **sebelum** membuat akun atau mengirim email.
 - [ ] Mailable `KodeVerifikasiMail` + view email (teks dan HTML sederhana, tanpa gambar eksternal).
+      Mailable `EmailBergantiMail`: pemberitahuan singkat ke alamat lama saat email akun berhasil
+      diganti (tidak ada kode/tautan di dalamnya).
 - [ ] Command `otp:bersihkan` (hapus kode kedaluwarsa dan terpakai lebih dari sehari), dijadwalkan
       harian di `routes/console.php`.
 - [ ] `AuthController`: `register` berhenti mengirim token, tambah `verifikasiOtp`, `kirimUlangOtp`,
-      `lupaPassword`, `resetPassword`. `login` menolak `EMAIL_BELUM_VERIFIKASI`.
-- [ ] `ProfilController`: `update` memindahkan email baru ke `email_baru` dan mengirim OTP ke alamat
-      itu, tanpa mengubah `tb_user.email`; tambah `verifikasiEmail` dan `batalkanEmailBaru`.
-- [ ] `UpdateProfilRequest` menolak email yang sudah dipakai; `email` tidak lagi langsung disimpan.
-- [ ] `config/app.php` nilai OTP, `config/mail.php` tetap, `.env.example` diberi contoh SMTP Gmail
-      dengan komentar (tanpa kredensial asli).
-- [ ] Rate limiter `otp` di `AppServiceProvider` (per email + per IP).
-- [ ] Cabut semua token saat reset password dan saat email berganti; catat riwayat bila email
-      pelanggan berubah dari panel admin.
-- [ ] Test: lengkap di §7. Semua memakai `Mail::fake()` dan `Notification::fake()`.
-- [ ] `konsep_api.md`, `API.md`, `EXCEPTION_FLOW_DAN_UI.md`, `SKRIP_DEMO.md`, dan
-      `PRD_FITUR_TERTUNDA.md` (butir "reset password tanpa email" sudah tidak berlaku) diperbarui.
+      `lupaPassword`, `resetPassword`. `login` menolak `EMAIL_BELUM_VERIFIKASI` sesuai urutan cek
+      di §3.2 dan memakai lookup email case-insensitive.
+- [ ] `ProfilController`: `update` memindahkan email baru ke `email_baru` (tanpa mengubah
+      `tb_user.email`), mengirim OTP ke alamat baru hanya bila alamatnya beda dengan email lama,
+      dan memvalidasi `password_saat_ini` saat email berubah; tambah `verifikasiEmail` dan
+      `batalkanEmailBaru`. Saat `verifikasiEmail` berhasil, kirim `EmailBergantiMail` ke alamat
+      lama; token tetap aktif.
+- [ ] `UpdateProfilRequest` menolak email yang sudah dipakai akun lain (`tb_user.email` dan
+      `tb_user.email_baru`, case-insensitive); `email` tidak lagi langsung disimpan; `password_saat_ini`
+      wajib saat email berubah. Normalisasi email ke lowercase di semua titik masuk (§3.2).
+- [ ] `config/app.php` nilai OTP (termasuk `otp_maks_per_jam_per_ip`), `config/mail.php` tetap,
+      `.env.example` diberi contoh SMTP Gmail dengan komentar (tanpa kredensial asli) dan tetap
+      `MAIL_MAILER=log` untuk development.
+- [ ] Rate limiter `otp:email` (5 per jam per email) dan `otp:ip` (3 per jam per IP) di
+      `AppServiceProvider`, dipakai endpoint pengirim kode: `register`, `kirim-ulang-otp`,
+      `lupa-password`, dan `PUT profil` saat email berubah (lihat §4). Kuota harian global dan
+      batas per-hari-per-akun dihitung di `OtpService` dari baris `tb_otp_email`.
+- [ ] Cabut semua token hanya saat reset password dan saat admin mengganti password; ganti email
+      via OTP tidak mencabut token. Catat riwayat bila email pelanggan berubah dari panel admin.
+- [ ] Test: setiap baris §7 yang berstatus rancangan punya test (kode salah/kedaluwarsa/terpakai,
+      batas percobaan, jeda 60 detik, batas kirim, kuota harian, email tidak terdaftar, ganti
+      email bentrok, email lama sama dengan email baru, register berulang dengan email acak tidak
+      membuat akun saat kuota habis). Semua memakai `Mail::fake()` dan `Notification::fake()`.
+- [ ] `.docs/backend/konsep_api.md`, `.docs/Autentikasi_Api.md`, `.docs/EXCEPTION_FLOW_DAN_UI.md`,
+      `.docs/SKRIP_DEMO.md`, dan `.docs/PRD_FITUR_TERTUNDA.md` (butir "reset password tanpa email"
+      sudah tidak berlaku) diperbarui.
 
 ## 6. Tugas mobile (Ucil)
 
@@ -211,7 +291,14 @@ middleware `throttle:auth` (10 per menit per IP) plus pembatasan OTP di atas.
 | Dua perangkat memakai kode yang sama | Kode dikunci saat diperiksa; yang kedua `OTP_TERPAKAI` | rencana |
 | SMTP Gmail gagal (kuota/ jaringan) | Kode dibatalkan dan pelanggan diminta coba lagi; admin melihat pesan gagal di log, bukan stack trace | rencana |
 | Kode kedaluwarsa menumpuk | Command `otp:bersihkan` harian | rencana |
-| Pelanggan ganti email ke alamat milik akun lain | 422 `EMAIL_SUDAH_DIPAKAI`; `tb_user.email` tidak berubah | rencana |
+| Pelanggan ganti email ke alamat milik akun lain | 422 `EMAIL_SUDAH_DIPAKAI`; `tb_user.email` dan `email_baru` tidak berubah | rencana |
+| Dua pelanggan mengajukan alamat email yang sama | Yang kedua ditolak `EMAIL_SUDAH_DIPAKAI` (cek mencakup `email_baru`) | rencana |
+| Email baru sama dengan email lama | Disimpan langsung tanpa OTP, token tetap aktif | rencana |
+| Email lama menerima pemberitahuan saat akun diganti | `EmailBergantiMail` tanpa kode/tautan | rencana |
+| Attacker spam register dengan email acak (satu IP) | Batas 3 kirim/jam/IP dan cooldown 10 menit/IP → 429 `OTP_BATAS_KIRIM`; tidak ada akun/email dibuat setelah batas | rencana |
+| Attacker spam register dari banyak IP | Kuota harian 400 → 429 `OTP_KUOTA_HABIS` semua keperluan; terdeteksi di log; jalur admin tetap jalan | rencana |
+| Lupa password untuk email tidak terdaftar | Respons 200 netral, tanpa email keluar | rencana |
+| Akun disusupi mencoba ganti email berulang | Maks 3 ganti email/hari → 429 `OTP_BATAS_KIRIM` | rencana |
 | Aplikasi ditutup sebelum verifikasi | Akun tetap `menunggu_verifikasi`; login berikutnya menawarkan kirim ulang | rencana |
 | Pelanggan membuka aplikasi berhari-hari kemudian | Login biasa tanpa OTP karena email sudah terverifikasi | rencana |
 
@@ -222,7 +309,8 @@ middleware `throttle:auth` (10 per menit per IP) plus pembatasan OTP di atas.
 | Kolom kode OTP | 6 angka | Kotak angka terpisah, fokus otomatis | Enam kotak mencegah salah ketik dan mudah dibaca |
 | Hitungan jeda kirim ulang | 1 tombol | Tombol mati dengan hitungan 60 detik | Mencegah spam dan menjelaskan kenapa tidak bisa ditekan |
 | Daftar kode aktif | 1 per email+keperluan | Tidak ditampilkan ke pengguna | Hanya sistem yang perlu tahu |
-| Riwayat kirim OTP (admin) | 5-20 per hari | Tidak dibuat di fase ini | Belum dibutuhkan; log sudah cukup |
+| Riwayat kirim OTP (admin) | 5-20 per hari; saat serangan bisa 400+ | Tidak dibuat di fase ini; kuota harian dicatat di log | Belum dibutuhkan; log sudah cukup |
+| Kuota harian hampir habis | 400 email/hari | Alert internal (log), tidak ada layar baru | Pelanggan tidak perlu tahu; admin membaca log |
 
 ## 9. Risiko dan hal yang perlu diputuskan
 1. **Kuota Gmail.** Akun Gmail gratis dibatasi sekitar 500 email per hari. Untuk demo dan skripsi
@@ -233,11 +321,17 @@ middleware `throttle:auth` (10 per menit per IP) plus pembatasan OTP di atas.
 3. **Android tanpa aplikasi email.** Kalau pelanggan tidak punya aplikasi email di ponselnya,
    OTP tidak terbaca. Jalur admin tetap menjadi cadangan.
 4. **Rate limit vs demo.** Saat demo, 5 permintaan per jam bisa cepat habis karena demonstrasi
-   berulang. Perlu keputusan: nilai lebih longgar untuk `APP_ENV=demo`.
+   berulang. Diputuskan: nilai tetap (5/jam/email, 3/jam/IP) di semua lingkungan — konsisten dan
+   sederhana; demo memakai email yang benar-benar bisa dibaca, dan batas 5 kode cukup untuk
+   menceritakan alur.
 5. **`email_verified_at` akun lama.** Semua akun lama dianggap terverifikasi tanpa pernah dicek.
    Ini disengaja agar tidak memblokir akun yang sudah jalan.
-6. **Email lama tidak dikabari saat email akun berganti.** Belum diputuskan apakah alamat lama
-   perlu menerima pemberitahuan; usulan: kirim email pemberitahuan setelah perubahan berhasil.
+6. **Email lama tidak dikabari saat email akun berganti.** Diputuskan: kirim `EmailBergantiMail`
+   singkat ke alamat lama setelah perubahan berhasil (tanpa kode/tautan).
+7. **Spam registrasi (email acak) bisa membakar kuota Gmail.** Dibatasi di §3.6 dengan kuota
+   harian global, batas per jam per IP, dan "kirim hanya bila akun/kode aktif" untuk
+   lupa-password dan kirim-ulang. **Captcha (Turnstile) di layar daftar** adalah solusi paling
+   kuat dan dicatat sebagai perbaikan mendatang — tidak dikerjakan di skala skripsi.
 
 ## 10. Selesai bila
 
@@ -246,7 +340,12 @@ middleware `throttle:auth` (10 per menit per IP) plus pembatasan OTP di atas.
 - Pelanggan lupa password menyelesaikannya sendiri dari aplikasi tanpa menghubungi admin.
 - Pelanggan berganti email, dan email baru baru aktif setelah kode benar.
 - Kode salah, kedaluwarsa, terpakai, dan spam kirim semuanya ditolak dengan pesan Indonesia yang
-  jelas dan tidak membocorkan data akun.
+  jelas dan tidak membocorkan data akun. Serangan register dengan email acak dibatasi kuota harian
+  dan batas per IP; tidak ada akun sampah atau email keluar setelah batas tercapai.
 - Admin masih bisa menolong pelanggan yang emailnya tidak bisa diakses.
-- Test web dan mobile lulus, `EXCEPTION_FLOW_DAN_UI.md` dan `SKRIP_DEMO.md` diperbarui, dan tidak
-  ada kredensial Gmail yang tertulis di repo.
+- Test web dan mobile lulus, `EXCEPTION_FLOW_DAN_UI.md`, `SKRIP_DEMO.md`, `Autentikasi_Api.md`,
+  `backend/konsep_api.md`, `status_implementasi.md`, dan `PRD_FITUR_TERTUNDA.md` diperbarui, dan
+  tidak ada kredensial Gmail yang tertulis di repo.
+- Test yang sudah ada disesuaikan: `AuthTest::test_pelanggan_dapat_mendaftar_dan_menerima_token`
+  (register tidak lagi mengembalikan token) dan `ProfilTest::test_pelanggan_dapat_memperbarui_profil_tanpa_mengubah_password`
+  (email berubah → `email_baru`, bukan `tb_user.email`), plus test Flutter login/lupa password.
