@@ -98,12 +98,16 @@ pelanggan yang sedang login (`currentAccessToken()->delete()`).
 
 Dari 21 endpoint yang terdaftar, **14 perlu token** dan **7 publik**.
 
-### Publik (tanpa token) — 7 endpoint
+### Publik (tanpa token) — 11 endpoint
 
 | Method | Endpoint | Alasan dibiarkan publik |
 |---|---|---|
 | `POST` | `/api/v1/auth/register` | Untuk membuat akun |
 | `POST` | `/api/v1/auth/login` | Untuk memperoleh token |
+| `POST` | `/api/v1/auth/verifikasi-otp` | Kode dikirim ke email sebelum akun punya token (hanya saat `OTP_AKTIF`) |
+| `POST` | `/api/v1/auth/kirim-ulang-otp` | Kirim ulang kode (hanya saat `OTP_AKTIF`) |
+| `POST` | `/api/v1/auth/lupa-password` | Meminta kode reset tanpa login (hanya saat `OTP_AKTIF`) |
+| `POST` | `/api/v1/auth/reset-password` | Menukar kode dengan password baru (hanya saat `OTP_AKTIF`) |
 | `GET` | `/api/v1/layanan` | Daftar tarif, dilihat sebelum mendaftar |
 | `GET` | `/api/v1/layanan/{id}` | Detail tarif |
 | `GET` | `/api/v1/slot` | Ketersediaan jadwal |
@@ -113,11 +117,33 @@ Dari 21 endpoint yang terdaftar, **14 perlu token** dan **7 publik**.
 Ini sesuai `konsep_api.md` § 1.3: *"Semua endpoint kecuali `auth/login`,
 `auth/register`, `layanan`, dan `slot` (mode baca) **wajib** menyertakan token."*
 
-### Perlu token — 14 endpoint
+### Perlu token — 16 endpoint
 
-`auth/logout` · `profil` (GET, PUT) · `mobil` (GET, POST, PUT) ·
-`pesanan` (POST, GET, GET detail, riwayat-status, batal, nota) ·
+`auth/logout` · `profil` (GET, PUT) · `profil/verifikasi-email` · `profil/batalkan-email-baru` ·
+`mobil` (GET, POST, PUT) · `pesanan` (POST, GET, GET detail, riwayat-status, batal, nota) ·
 `notifikasi` (GET, PATCH baca)
+
+### Verifikasi OTP email (flag `OTP_AKTIF`)
+
+Semua endpoint OTP ada di kode dan hanya aktif saat `OTP_AKTIF=true`. Saat `false`
+(default, dipakai sampai aplikasi versi baru siap), register/login/profil berperilaku
+seperti sebelumnya dan endpoint OTP membalas 404 `FITUR_NONAKTIF`.
+
+| Endpoint | Body | Respons |
+|---|---|---|
+| `POST /api/v1/auth/register` | sama seperti sekarang | 201 `status: menunggu_verifikasi`, `email`, `kedaluwarsa_at`; **tanpa token**, kode dikirim ke email |
+| `POST /api/v1/auth/verifikasi-otp` | `email`, `kode` | 200 token + `user` + `pelanggan` (sama seperti login) |
+| `POST /api/v1/auth/kirim-ulang-otp` | `email`, `keperluan` (`daftar`/`reset_password`/`ganti_email`) | 200, tunduk jeda 60 detik |
+| `POST /api/v1/auth/lupa-password` | `email` | 200 selalu sama; email hanya dikirim bila alamat terdaftar |
+| `POST /api/v1/auth/reset-password` | `email`, `kode`, `password`, `password_confirmation` | 200, semua token lama dicabut |
+| `PUT /api/v1/profil` | `nama`, `no_hp`, `alamat`, `email` (alamat baru), `password_saat_ini` | 200; email beda → ditahan di `email_baru` + kode dikirim ke alamat baru |
+| `POST /api/v1/profil/verifikasi-email` | `kode` | 200 email berganti, token tetap aktif |
+| `POST /api/v1/profil/batalkan-email-baru` | — | 200 `email_baru` dikosongkan |
+
+Kode error baru: `EMAIL_BELUM_VERIFIKASI` (403), `OTP_SALAH`, `OTP_KEDALUWARSA`,
+`OTP_TERPAKAI`, `OTP_BATAS_PERCOBAAN`, `PASSWORD_SAAT_INI_SALAH`, `EMAIL_SUDAH_DIPAKAI`
+(422), `OTP_TUNGGU`, `OTP_BATAS_KIRIM`, `OTP_KUOTA_HABIS` (429), `OTP_GAGAL_KIRIM` (503).
+Rincian aturan dan batas: `.docs/PRD_VERIFIKASI_OTP_EMAIL.md` § 3.
 
 Semuanya dijaga oleh middleware `auth:sanctum` di `routes/api.php` baris 46.
 

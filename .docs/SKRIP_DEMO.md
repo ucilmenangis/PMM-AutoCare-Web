@@ -172,7 +172,7 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | Admin bisa mengelola data pelanggan? | Menu Pelanggan: cari dan 15 per halaman, ubah nama, email, HP, alamat; hapus hanya akun tanpa riwayat pesanan. Akun dibuat pelanggan sendiri dari aplikasi | E20 |
 | Masih bermasalah, siapa yang bayar part baru? | Mekanik mencari akar masalah dulu. Jasa servis ulang gratis; part baru dibayar setelah disetujui pelanggan; kalau kesalahan bengkel atau part cacat, ditanggung bengkel. Kerusakan lain yang tidak berhubungan ditagih normal | E31 |
 | Sudah diperbaiki ulang tapi pelanggan menyerah? | Berhenti dan ambil mobil: status Selesai dengan Catatan, part terpasang tetap dibayar, jasa untuk keluhan yang belum beres tidak ditagih, tanpa garansi | E32, E33 |
-| Pelanggan lupa password? | Pelanggan menghubungi admin; admin mengisi password baru di form Ubah Pelanggan dan sesi lama dicabut. Tidak memakai email karena butuh layanan pengirim dan hosting belum ditentukan | E20 |
+| Pelanggan lupa password? | Default: pelanggan menghubungi admin; admin mengisi password baru di form Ubah Pelanggan dan sesi lama dicabut. Bila `OTP_AKTIF=true`, pelanggan memakai kode OTP lewat email (SMTP Gmail) dan token lama dicabut otomatis; jalur admin tetap cadangan | E20 |
 | Mobil dijual ke orang lain? | Belum ada alur pindah pemilik; plat yang sudah terdaftar di akun lain ditolak dengan pesan untuk memeriksa plat | E19 |
 
 ## 5. Kalau ada yang macet saat demo

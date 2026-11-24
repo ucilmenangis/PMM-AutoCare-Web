@@ -19,11 +19,13 @@ class UpdateProfilRequest extends FormRequest
     {
         $idUser = $this->user()->id_user;
 
-        return [
+        $aturan = [
             'nama' => ['required', 'string', 'max:100', 'regex:'.ValidasiNama::POLA],
             'email' => [
                 'required', 'string', 'email', 'max:150',
-                Rule::unique('tb_user', 'email')->ignore($idUser, 'id_user'),
+                // Saat OTP aktif, bentrok dicek di controller terhadap tb_user.email
+                // DAN tb_user.email_baru, supaya kodenya tunggal: EMAIL_SUDAH_DIPAKAI.
+                ...(config('app.otp_aktif') ? [] : [Rule::unique('tb_user', 'email')->ignore($idUser, 'id_user')]),
             ],
             'no_hp' => ['required', ValidasiNama::ATURAN_NO_HP],
             'alamat' => [
@@ -32,6 +34,14 @@ class UpdateProfilRequest extends FormRequest
             ],
             'password' => ['nullable', 'string', Password::min(8), new MaxPasswordBytes],
         ];
+
+        if (config('app.otp_aktif')) {
+            // Konfirmasi password saat ini untuk mengubah email; kewajibannya
+            // bergantung pada apakah email benar-benar berubah (dicek controller).
+            $aturan['password_saat_ini'] = ['nullable', 'string'];
+        }
+
+        return $aturan;
     }
 
     /**
@@ -48,6 +58,11 @@ class UpdateProfilRequest extends FormRequest
 
         if ($this->has('alamat')) {
             $data['alamat'] = ValidasiNama::rapikan($this->input('alamat'));
+        }
+
+        // Email selalu dibandingkan dalam huruf kecil saat OTP aktif.
+        if (config('app.otp_aktif') && is_string($this->email)) {
+            $data['email'] = mb_strtolower(trim($this->email));
         }
 
         $this->merge($data);

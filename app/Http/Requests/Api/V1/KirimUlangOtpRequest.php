@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Http\Requests\Api\V1;
+
+use App\Models\OtpEmail;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class KirimUlangOtpRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'email' => ['required', 'string', 'email', 'max:150'],
+            'keperluan' => ['required', 'string', Rule::in(OtpEmail::KEPERLUAN)],
+        ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->email)) {
+            $this->merge(['email' => mb_strtolower(trim($this->email))]);
+        }
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'keperluan.in' => 'Keperluan kode tidak dikenal.',
+        ];
+    }
+}

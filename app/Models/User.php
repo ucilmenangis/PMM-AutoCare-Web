@@ -11,7 +11,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'password', 'role', 'no_hp'])]
+#[Fillable(['name', 'email', 'email_baru', 'email_verified_at', 'password', 'role', 'no_hp'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -49,5 +49,15 @@ class User extends Authenticatable
     public function isPelanggan(): bool
     {
         return $this->role === self::ROLE_PELANGGAN;
+    }
+
+    /**
+     * Email dianggap terverifikasi bila `email_verified_at` sudah terisi.
+     * Akun lama (seeder, admin, pemilik) sudah terisi; hanya akun baru lewat
+     * alur OTP yang bisa null.
+     */
+    public function emailTerverifikasi(): bool
+    {
+        return $this->email_verified_at !== null;
     }
 }

@@ -28,6 +28,11 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
     Route::middleware('throttle:auth')->group(function () {
         Route::post('auth/register', [AuthController::class, 'register']);
         Route::post('auth/login', [AuthController::class, 'login']);
+        // Verifikasi email (aktif saat OTP_AKTIF=true); 404 FITUR_NONAKTIF bila mati.
+        Route::post('auth/verifikasi-otp', [AuthController::class, 'verifikasiOtp']);
+        Route::post('auth/kirim-ulang-otp', [AuthController::class, 'kirimUlangOtp']);
+        Route::post('auth/lupa-password', [AuthController::class, 'lupaPassword']);
+        Route::post('auth/reset-password', [AuthController::class, 'resetPassword']);
     });
 
     Route::get('aturan', fn () => ApiResponse::success([
@@ -56,6 +61,8 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
 
             Route::get('profil', [ProfilController::class, 'show']);
             Route::put('profil', [ProfilController::class, 'update']);
+            Route::post('profil/verifikasi-email', [ProfilController::class, 'verifikasiEmail']);
+            Route::post('profil/batalkan-email-baru', [ProfilController::class, 'batalkanEmailBaru']);
 
             Route::get('mobil', [MobilController::class, 'index']);
             Route::post('mobil', [MobilController::class, 'store']);

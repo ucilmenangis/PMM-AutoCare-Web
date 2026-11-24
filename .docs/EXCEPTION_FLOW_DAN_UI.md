@@ -47,7 +47,7 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Plat sudah terdaftar di akun pelanggan lain (salah ketik, atau mobil berganti pemilik) | Aplikasi menolak dengan "Plat ... sudah terdaftar di akun pelanggan lain. Periksa kembali plat nomornya." Plat milik akun sendiri ditolak dengan "sudah ada di Mobil Saya." | ditangani untuk salah ketik (`PelangganTest`, dilihat di emulator 4 Nov); mobil berganti pemilik `ditunda`: fitur pindah pemilik dihapus 4 Nov atas keputusan ucil, halaman Pelanggan hanya mengelola data akun |
 | Booking di hari Minggu | Slot dibuat setiap hari termasuk Minggu (`slot:buat-otomatis`), karena PMM buka setiap hari (dikonfirmasi ucil 31 Okt) | sengaja |
 | Pelanggan menekan kembali di form Pesan Servis | Bila jadwal atau keluhan sudah diisi, muncul "Keluar dari Pesan Servis?" ("Jadwal dan keluhan yang sudah diisi belum dikirim dan akan hilang.") dengan tombol "Lanjut mengisi" dan "Keluar", untuk tombol kembali di layar maupun tombol sistem. Tanpa isian langsung keluar. Tombol menyebut tindakan, bukan Ya atau Tidak, mengikuti Material Design | ditangani (`pesanan_form_bagian_test.dart`, dilihat di emulator 31 Okt) |
-| Pelanggan lupa password | Aplikasi: "Lupa password?" mengarahkan ke admin bengkel. Admin mencocokkan nama dan no HP, lalu mengisi Password Baru di form Ubah Pelanggan (kosong berarti tidak diganti, minimal 8 karakter); semua sesi aplikasi lama dicabut. Tidak ada email sama sekali | ditangani (`PelangganTest`, `login_screen_test.dart`, dilihat di browser dan emulator 4 Nov) |
+| Pelanggan lupa password | Default (`OTP_AKTIF=false`): "Lupa password?" mengarahkan ke admin bengkel. Admin mencocokkan nama dan no HP, lalu mengisi Password Baru di form Ubah Pelanggan (kosong berarti tidak diganti, minimal 8 karakter); semua sesi aplikasi lama dicabut. Saat `OTP_AKTIF=true`, pelanggan menyelesaikannya sendiri lewat kode email — lihat bagian Verifikasi OTP email | ditangani (`PelangganTest`, `login_screen_test.dart`, dilihat di browser dan emulator 4 Nov; jalur OTP: `VerifikasiOtpTest`, `GantiEmailOtpTest`) |
 | Admin mengubah email pelanggan menjadi email akun lain, no HP berhuruf, atau nama bersimbol | Ditolak per kolom ("Email ini sudah dipakai akun lain."), data tidak berubah | ditangani (`PelangganTest`, dilihat di browser 4 Nov) |
 | Admin menghapus akun pelanggan yang punya riwayat pesanan | Tombol Hapus nonaktif dengan keterangan jumlah riwayat; bila dikirim langsung, server menolak karena riwayat servis dan nota harus tetap ada | ditangani (`PelangganTest`, dilihat di browser 4 Nov) |
 | Admin menghapus akun pelanggan tanpa pesanan | Konfirmasi dulu; akun, mobilnya, dan semua sesi aplikasi ikut terhapus; pelanggan harus mendaftar ulang | ditangani (`PelangganTest`, dilihat di browser 4 Nov) |
@@ -139,6 +139,24 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Lanjutkan ke Konfirmasi ditekan sebelum memilih jam | Snackbar "Pilih jam kedatangan dulu." (sebelumnya tombol diam saja) | ditangani (dilihat di emulator 13 Nov) |
 | Admin menandai Selesai tanpa jasa maupun sparepart yang disetujui | Ditolak "tagihannya kosong"; sparepart saja (misalnya ganti aki) cukup | ditangani (`PesananCrudTest`, dilihat di browser 13 Nov) |
 
+### Verifikasi OTP email (`OTP_AKTIF`, default mati)
+
+| Skenario | Perilaku sistem | Status |
+|---|---|---|
+| Daftar akun baru | 201 `status: menunggu_verifikasi` tanpa token; kode 6 angka dikirim ke email, berlaku 10 menit | ditangani (`VerifikasiOtpTest`) |
+| Login sebelum verifikasi | 403 `EMAIL_BELUM_VERIFIKASI` + email akun, tanpa token | ditangani (`VerifikasiOtpTest`) |
+| Kode salah | 422 `OTP_SALAH` + `sisa_percobaan`; kode hangus pada percobaan ke-5 | ditangani (`VerifikasiOtpTest`) |
+| Kode kedaluwarsa / terpakai | 422 `OTP_KEDALUWARSA` / `OTP_TERPAKAI`; minta kirim ulang | ditangani (`VerifikasiOtpTest`) |
+| Minta kode sebelum 60 detik | 429 `OTP_TUNGGU` + `tunggu_detik` | ditangani (`VerifikasiOtpTest`) |
+| Lupa password email tak terdaftar | 200 netral, tidak ada email keluar | ditangani (`VerifikasiOtpTest`) |
+| Reset password berhasil | Semua token Sanctum akun dicabut; login ulang dengan password baru | ditangani (`VerifikasiOtpTest`) |
+| Ganti email di Profil | Email lama tetap dipakai; alamat baru ditahan di `email_baru`; wajib `password_saat_ini` | ditangani (`GantiEmailOtpTest`) |
+| Email baru milik akun lain (termasuk yang sedang menunggu) | 422 `EMAIL_SUDAH_DIPAKAI`, data tidak berubah | ditangani (`GantiEmailOtpTest`) |
+| Verifikasi email baru berhasil | `tb_user.email` berganti, `email_baru` kosong, token tetap aktif, alamat lama menerima pemberitahuan | ditangani (`GantiEmailOtpTest`) |
+| Spam register dengan email acak | Batas 3 kirim/jam/IP, cooldown daftar 10 menit/IP, kuota harian 400 → 429; register ditolak tidak membuat akun | ditangani (`VerifikasiOtpTest`) |
+| SMTP gagal | Kode dibatalkan, 503 `OTP_GAGAL_KIRIM`, kegagalan dicatat di log | ditangani (`KodeVerifikasiService`) |
+| Flag mati | Perilaku lama; endpoint OTP membalas 404 `FITUR_NONAKTIF` | ditangani (`VerifikasiOtpTest`) |
+
 ## 2. Skala UI
 
 | Komponen | Jumlah data realistis | Pilihan UI | Alasan untuk dosen |
@@ -165,6 +183,10 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Grafik laporan (web) | Sampai 366 hari, sparepart bertambah | Lebih dari 62 hari dikelompokkan per 7 hari; maksimal 5 sparepart | Batang tetap terbaca |
 | Notifikasi (aplikasi) | Terus bertambah | 15 per halaman | Sama |
 | Mobil saya (aplikasi) | 1 sampai 3 | Daftar biasa | Milik satu pelanggan |
+| Kolom kode OTP (aplikasi) | 6 angka | Kotak angka terpisah, fokus otomatis | Enam kotak mencegah salah ketik |
+| Kirim ulang kode | 1 tombol | Nonaktif dengan hitungan 60 detik | Mencegah spam dan menjelaskan jeda |
+| Status email baru (Profil) | 1 alamat menunggu | Label "Menunggu verifikasi email baru" + tombol Masukkan kode / Batalkan | Satu alamat per akun, aksi jelas |
+| Riwayat kirim OTP (web admin) | 5-20/hari normal, 400+ saat serangan | Tidak dibuat layar baru; kuota tercatat di log | Belum dibutuhkan, log cukup |
 
 Setiap daftar di atas punya keadaan kosong, gagal muat, dan sedang memuat.
 

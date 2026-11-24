@@ -1,11 +1,21 @@
 # Status Implementasi — REST API Mobile PMM AutoCare
 
-**Tanggal:** 2026-09-16 · **Diperbarui:** 2026-09-24 (deadline, dashboard, report API, timezone, security)
+**Tanggal:** 2026-09-16 · **Diperbarui:** 2026-11-24 (verifikasi OTP email di balik flag `OTP_AKTIF`)
 **Fase:** API Mobile v1 (role **Pelanggan**) + **Fitur Deadline Servis** + **Owner Report API** — **TERINTEGRASI**
 **Kontrak acuan:** `backend/konsep_api.md` · **Skema acuan:** `../konsep_rancanganBasisData.md`
 **PRD tambahan:** `PRD_FITUR_TERTUNDA.md` (deadline tuntas; report/dashboard API tuntas)
 
 ---
+
+## 0. Verifikasi OTP email (24 Nov 2026)
+
+Endpoint `auth/verifikasi-otp`, `auth/kirim-ulang-otp`, `auth/lupa-password`,
+`auth/reset-password`, `profil/verifikasi-email`, dan `profil/batalkan-email-baru` sudah ada.
+Semuanya dibalik konfigurasi `app.otp_aktif` (env `OTP_AKTIF`, default `false`): saat false,
+register/login/profil berperilaku seperti sebelumnya dan endpoint OTP membalas 404
+`FITUR_NONAKTIF`. Tabel `tb_otp_email` + kolom `tb_user.email_baru`, service
+`KodeVerifikasiService`, command `otp:bersihkan` (harian), dan test
+`VerifikasiOtpTest`/`GantiEmailOtpTest` sudah ada.
 
 ## 1. Ringkasan
 

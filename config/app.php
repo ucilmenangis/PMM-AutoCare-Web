@@ -104,6 +104,26 @@ return [
     'garansi_hari' => 14,
 
     /*
+     | Verifikasi OTP lewat email (lihat .docs/PRD_VERIFIKASI_OTP_EMAIL.md).
+     |
+     | Fitur dibalik flag OTP_AKTIF supaya aplikasi mobile lama tetap berjalan
+     | (register masih mengembalikan token, email profil langsung disimpan)
+     | sampai versi aplikasi baru siap. Batas kirim dihitung dari baris
+     | tb_otp_email, jadi hanya pengiriman yang benar-benar terjadi yang
+     | dihitung; percobaan gagal tidak memblokir pelanggan.
+     */
+    'otp_aktif' => (bool) env('OTP_AKTIF', false),
+    'otp_panjang' => 6,
+    'otp_kedaluwarsa_menit' => 10,
+    'otp_maks_percobaan' => 5,
+    'otp_jeda_detik' => 60,
+    'otp_maks_per_jam' => 5,
+    'otp_maks_per_jam_per_ip' => 3,
+    'otp_jeda_daftar_per_ip_menit' => 10,
+    'otp_batas_kirim_harian' => 400,
+    'otp_maks_per_hari_per_user' => 3,
+
+    /*
      | Template slot harian untuk jadwal otomatis (command slot:buat-otomatis).
      |
      | Jam tiap slot TIDAK lagi ditulis manual: sistem membagi rentang

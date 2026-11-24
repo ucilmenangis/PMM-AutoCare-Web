@@ -609,6 +609,9 @@ Sisa security production yang belum selesai:
 1. Provisioning owner yang aman, tanpa public registration/default credential.
 2. Reset password staf (admin/pemilik). Pelanggan yang lupa password ditangani admin
    lewat form Ubah Pelanggan; semua token lama dicabut, tanpa email (4 Nov 2026).
+   **Diperbarui 24 Nov 2026:** reset password pelanggan lewat OTP email sudah dibangun
+   di balik flag `OTP_AKTIF` (default mati); jalur admin tetap sebagai cadangan.
+   Lihat `.docs/PRD_VERIFIKASI_OTP_EMAIL.md`.
 3. Revoke token per device. Token aplikasi kedaluwarsa 30 hari dan dihapus harian
    (`sanctum:prune-expired`); logout dan password baru dari admin mencabut token.
 4. Offboarding owner/role.

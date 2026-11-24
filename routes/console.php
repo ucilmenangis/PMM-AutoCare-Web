@@ -41,3 +41,9 @@ Schedule::command('slot:buat-otomatis')
  * Token aplikasi yang sudah lewat 30 hari dihapus dari database tiap hari.
  */
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
+
+/*
+ * Kode verifikasi email yang kedaluwarsa/terpakai lebih dari sehari dibuang
+ * agar tb_otp_email tidak menumpuk (PRD_VERIFIKASI_OTP_EMAIL.md § 5).
+ */
+Schedule::command('otp:bersihkan')->daily();
