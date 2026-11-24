@@ -267,7 +267,7 @@ Milestone deadline servis (§ 14.1) sudah tuntas seluruhnya. Yang tersisa dari P
 
 | Item | Alasan |
 |---|---|
-| **Unggah bukti transfer oleh pelanggan** | Diputuskan tidak dibangun (2026-10-29), lalu dibatalkan 24 November 2026: dibangun sesuai `.docs/PRD_PEMBAYARAN_TRANSFER.md` (belum dikerjakan) |
+| **Unggah bukti transfer oleh pelanggan** | Diputuskan tidak dibangun (2026-10-29), ditegaskan ucil 24 November 2026: pelanggan wajib datang saat Siap Dicek, jadi pembayaran tunai dan transfer diselesaikan di kasir dan diverifikasi admin dari mutasi. Kalimat laporan dan flowchart: `.docs/LAPORAN_ALUR_PEMBAYARAN.md` |
 | **Push notification (FCM/WebSocket)** | Fase ini hanya menyediakan data notifikasi lewat polling (PRD § 4.3 juga menyebut polling sebagai baseline) |
 
 ---

@@ -159,6 +159,7 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | Keluhan muncul lagi setelah servis? | Garansi 14 hari untuk keluhan yang sama: jasa gratis, sparepart tetap dibayar, pesanan baru terhubung ke pesanan asal | E29, E30 |
 | Kenapa tidak ada payment gateway? | Pembayaran di bengkel; admin mencatat lunas dan metodenya, nota menampilkan statusnya | Langkah 12 |
 | Kalau admin salah catat pembayaran? | Dibatalkan dengan alasan, data lama tersimpan di riwayat, lalu dicatat ulang (praktik void di POS) | E6 |
+| Kenapa transfer tidak upload bukti di aplikasi? | Pelanggan wajib datang saat Siap Dicek, jadi bayar di kasir saat serah terima; transfer dicek admin dari mutasi, sehingga bukti palsu tidak bisa lolos | Langkah 11 dan 12 |
 | Satu mekanik bisa memegang banyak mobil? | Tidak di slot yang sama dan tidak saat sedang mengerjakan mobil lain; satu mobil 1 sampai 3 mekanik | E7, E8 |
 | Kenapa mekanik tidak punya akun? | Mekanik bekerja di lantai bengkel; penugasan dan progres dicatat admin atas nama mekanik | Penugasan Mekanik |
 | Kalau datanya ribuan? | Daftar memakai pencarian dan halaman; pilihan pelanggan dan sparepart memakai dropdown yang bisa dicari | E17, `.docs/EXCEPTION_FLOW_DAN_UI.md` bagian 2 |

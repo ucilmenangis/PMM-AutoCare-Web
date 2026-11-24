@@ -91,7 +91,3 @@ Garansi dihitung dari lunas, Bukan Garansi, garansi hangus boleh diajukan ulang,
 ### Usulan 21 November 2026: verifikasi OTP lewat email (menunggu ACC ucil; web Alif, mobile Ucil)
 
 Lupa password, verifikasi daftar, dan ganti email memakai kode OTP lewat SMTP Gmail. Jalur admin isi password baru tetap ada sebagai cadangan: `.docs/PRD_VERIFIKASI_OTP_EMAIL.md`.
-
-### Pembayaran transfer dengan bukti (24 November 2026, belum dikerjakan; web Alif, mobile Ucil)
-
-Alur dari proposal awal dibangun setelah OTP: pelanggan pilih Tunai atau Transfer, upload bukti, admin terima atau tolak. Rincian: `.docs/PRD_PEMBAYARAN_TRANSFER.md`.
