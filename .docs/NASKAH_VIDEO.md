@@ -3,6 +3,20 @@
 Ditulis 24 November 2026, dari `SKRIP_DEMO.md` (gladi bersih 24 November lulus). Target sekitar
 10 menit. Narasi ditulis untuk dibaca santai; boleh diubah dengan kata sendiri.
 
+## Video jadi (Remotion, 24 November 2026)
+
+Video dibuat otomatis tanpa rekam layar: `~/dev/pmmauto/video/out/pmm-autocare-demo.mp4`
+(1920 × 1080, 2 menit 28 detik, narasi suara AI `id-ID-GadisNeural`, teks bawah per kalimat).
+Proyek di `~/dev/pmmauto/video/` (di luar repo):
+
+- `naskah.json`: 12 adegan (masalah, solusi, 8 langkah alur, laporan pemilik, penutup) beserta narasi dan gambar.
+- `public/shots/`: tangkapan layar asli aplikasi (emulator, APK rilis) dan panel web dari gladi 24 November.
+- `node buat-narasi.mjs`: buat ulang MP3 narasi dan `src/durasi.json` setelah naskah diubah.
+- `node still-adegan.mjs [id]`: render gambar diam tiap adegan ke `out/` untuk dicek.
+- `npm run render`: render MP4. `npm run studio`: pratinjau di browser.
+
+Tabel adegan di bawah adalah versi rekam manual dan tetap berlaku bila video perlu direkam ulang.
+
 ## Persiapan rekaman
 
 1. Ikuti `SKRIP_DEMO.md` bagian 1 (30 menit sebelum demo): seed ulang database demo, server port
