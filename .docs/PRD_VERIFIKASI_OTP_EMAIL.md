@@ -271,16 +271,26 @@ Endpoint verifikasi (`verifikasi-otp`, `reset-password`, `profil/verifikasi-emai
 
 ## 6. Tugas mobile (Ucil)
 
-- [ ] Layar daftar: setelah kirim, langsung ke layar **Masukkan Kode** (6 kotak angka). Salah
+- [x] Layar daftar: setelah kirim, langsung ke layar **Masukkan Kode** (6 kotak angka). Salah
       menampilkan sisa percobaan; tombol "Kirim ulang" aktif setelah 60 detik dengan hitungan mundur.
-- [ ] Layar login: bila `EMAIL_BELUM_VERIFIKASI`, arahkan ke layar kode tanpa mengosongkan isian.
+- [x] Layar login: bila `EMAIL_BELUM_VERIFIKASI`, arahkan ke layar kode tanpa mengosongkan isian.
       Login biasa (email dan password) tidak pernah meminta kode.
-- [ ] Layar "Lupa password?" menggantikan dialog "Hubungi admin": form email, lalu layar kode,
+- [x] Layar "Lupa password?" menggantikan dialog "Hubungi admin": form email, lalu layar kode,
       lalu form password baru dan konfirmasi.
-- [ ] Profil: setelah menyimpan email baru, tampil status "Menunggu verifikasi email baru" dan
+- [x] Profil: setelah menyimpan email baru, tampil status "Menunggu verifikasi email baru" dan
       tombol "Masukkan kode" serta "Batalkan".
-- [ ] Semua pesan error baru (§4) ditampilkan dengan kalimat Indonesia yang jelas; kode OTP tidak
+- [x] Semua pesan error baru (§4) ditampilkan dengan kalimat Indonesia yang jelas; kode OTP tidak
       pernah ditulis ke log aplikasi.
+
+**Hasil 26 November 2026 (mobile).** Dicek di emulator dengan APK rilis ke server demo
+`OTP_AKTIF=true`, `MAIL_MAILER=log`: daftar lalu kode (salah: "Kode salah. Sisa percobaan 4."),
+login akun belum terverifikasi membuka layar kode dengan Kirim ulang langsung aktif, kirim ulang
+mengganti kode, ganti email di Profil (kolom "Password saat ini" muncul, kartu "Menunggu
+verifikasi email baru", kode benar mengganti email), dan lupa password tiga langkah lalu masuk
+dengan password baru. Aplikasi tetap jalan dengan server `OTP_AKTIF=false`: daftar langsung masuk
+dan "Lupa password?" kembali ke pesan hubungi admin (`FITUR_NONAKTIF`). Catatan uji: batas
+3 kirim per jam per IP cepat habis saat mencoba ulang alur; lupa password yang dibatasi tetap
+membalas netral, jadi kode tidak datang tanpa pesan error (sesuai §3.6).
 
 ## 7. Exception flow
 
