@@ -158,6 +158,21 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | SMTP gagal | Kode dibatalkan, 503 `OTP_GAGAL_KIRIM`, kegagalan dicatat di log | ditangani (`KodeVerifikasiService`) |
 | Flag mati | Perilaku lama; endpoint OTP membalas 404 `FITUR_NONAKTIF` | ditangani (`VerifikasiOtpTest`) |
 
+### Titik tunggu: kalau semua orang diam, siapa yang tahu?
+
+Ditambah 28 November setelah tombol persetujuan "hilang" dan dua keadaan ditemukan tanpa pengingat. Setiap status yang menunggu seseorang wajib punya satu baris di sini; fitur baru yang menambah status atau penantian menambah barisnya dalam commit yang sama.
+
+| Status, menunggu | Yang harus bertindak | Batas otomatis | Kalau semua diam |
+|---|---|---|---|
+| Menunggu, admin belum memproses | Admin | Slot lewat: ditolak sistem | Kuota kembali, pelanggan diberi tahu |
+| Diterima, mobil belum datang | Pelanggan | Bengkel tutup di hari slot: hangus | Pengingat H-1 dan 1 jam; panel "Mobil belum ditandai datang" |
+| Diterima, mobil datang, estimasi belum dicatat | Admin | Tidak ada | Panel "Mobil sudah datang, estimasi belum dicatat" setelah 1 jam |
+| Diterima, estimasi belum dijawab | Pelanggan | 1 hari: dibatalkan sistem | Pengingat sisa 3 jam; panel "Estimasi belum dijawab"; admin bisa catat jawaban telepon |
+| Dikerjakan, tambahan belum dijawab | Pelanggan, atau admin lewat telepon | Tidak ada | Pengingat 1 jam; panel "Tambahan belum dijawab pelanggan" setelah 1 jam |
+| Dikerjakan, lewat target | Admin | Tidak ada | Panel "Lewat target selesai" |
+| Siap Dicek, belum diambil | Pelanggan | 3 hari, lalu biaya penitipan per hari | Pengingat hari 1 dan 2; panel "Mobil siap dicek belum diambil" |
+| Selesai, belum dibayar | Pelanggan dan admin | Tidak ada | Panel "Selesai belum dibayar" |
+
 ## 2. Skala UI
 
 | Komponen | Jumlah data realistis | Pilihan UI | Alasan untuk dosen |

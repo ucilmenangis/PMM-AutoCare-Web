@@ -84,6 +84,7 @@ Diperbarui 14 November 2026. Dicek langsung ke kode.
 - Pelanggan boleh batal kapan saja sebelum mobil datang: `Pesanan::dapatDibatalkan()` hanya memeriksa status dan `datang_at`. `batasBatal()`, config `batas_batal_menit`, `batas_batal_at`, dan `BATAS_BATAL_LEWAT` dihapus.
 - `pesanan:kedatangan` menghanguskan pesanan saat bengkel tutup di hari slot (`Pesanan::bengkelSudahTutupHariSlot()`, `jam_tutup`), bukan saat slot berakhir.
 - Teks "biaya inap" dan "denda inap" diganti "biaya penitipan"; nama kolom dan field API tidak berubah.
+- Panel Perlu Tindakan menambah tiga baris (`DashboardController::perluTindakan`): mobil datang tanpa estimasi lebih dari 1 jam, tambahan belum dijawab lebih dari `persetujuan_pengingat_menit`, dan selesai belum lunas. Tabel "Titik tunggu" di `.docs/EXCEPTION_FLOW_DAN_UI.md` wajib diisi untuk setiap status atau penantian baru.
 
 ## Perubahan 27 November 2026
 

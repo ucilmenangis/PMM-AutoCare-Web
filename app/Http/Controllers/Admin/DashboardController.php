@@ -106,6 +106,22 @@ class DashboardController extends Controller
                 'url' => route('admin.pesanan.index', ['status' => Pesanan::STATUS_DITERIMA]),
             ],
             [
+                'kunci' => 'belum-diperiksa',
+                'label' => 'Mobil sudah datang, estimasi belum dicatat',
+                'jumlah' => $this->belumDiperiksa(),
+                'batas' => 'Muncul 1 jam setelah Mobil Datang',
+                'bawaan' => 'Tanpa batas otomatis; catat estimasi jasa dan sparepart',
+                'url' => route('admin.pesanan.index', ['status' => Pesanan::STATUS_DITERIMA]),
+            ],
+            [
+                'kunci' => 'tambahan',
+                'label' => 'Tambahan belum dijawab pelanggan',
+                'jumlah' => $this->tambahanMenunggu(),
+                'batas' => 'Muncul 1 jam setelah dikirim, bersamaan dengan pengingat ke pelanggan',
+                'bawaan' => 'Tanpa batas otomatis; telepon pelanggan lalu catat jawabannya',
+                'url' => route('admin.pesanan.index', ['status' => Pesanan::STATUS_DIKERJAKAN]),
+            ],
+            [
                 'kunci' => 'belum-datang',
                 'label' => 'Mobil belum ditandai datang padahal slotnya lewat',
                 'jumlah' => $this->belumDatang(),
@@ -146,6 +162,14 @@ class DashboardController extends Controller
                 'batas' => 'Target per pesanan di kolom target_selesai_at',
                 'bawaan' => 'Jadwalkan ulang deadline dari detail pesanan',
                 'url' => route('admin.pesanan.index', ['overdue' => 1]),
+            ],
+            [
+                'kunci' => 'belum-dibayar',
+                'label' => 'Selesai belum dibayar',
+                'jumlah' => $this->belumDibayar(),
+                'batas' => 'Garansi 14 hari baru mulai setelah lunas',
+                'bawaan' => 'Tanpa batas otomatis; catat pembayaran saat pelanggan membayar',
+                'url' => route('admin.pesanan.index', ['status' => Pesanan::STATUS_SELESAI]),
             ],
         ];
 
@@ -293,6 +317,37 @@ class DashboardController extends Controller
             ->where(fn ($q) => $q
                 ->whereHas('detailLayanan', fn ($d) => $d->estimasi()->menunggu())
                 ->orWhereHas('detailSparepart', fn ($d) => $d->estimasi()->menunggu()))
+            ->count();
+    }
+
+    /** Mobil sudah datang lebih dari 1 jam tetapi belum punya satu pun jasa atau sparepart. */
+    private function belumDiperiksa(): int
+    {
+        return Pesanan::query()
+            ->where('status', Pesanan::STATUS_DITERIMA)
+            ->where('datang_at', '<=', now()->subHour())
+            ->whereDoesntHave('detailLayanan')
+            ->whereDoesntHave('detailSparepart')
+            ->count();
+    }
+
+    /** Pesanan dikerjakan dengan tambahan yang belum dijawab lebih dari 1 jam. */
+    private function tambahanMenunggu(): int
+    {
+        $lama = fn ($d) => $d->menunggu()->where('created_at', '<=', now()->subMinutes((int) config('app.persetujuan_pengingat_menit')));
+
+        return Pesanan::query()
+            ->where('status', Pesanan::STATUS_DIKERJAKAN)
+            ->where(fn ($q) => $q->whereHas('detailLayanan', $lama)->orWhereHas('detailSparepart', $lama))
+            ->count();
+    }
+
+    /** Pesanan selesai yang belum dicatat lunas. */
+    private function belumDibayar(): int
+    {
+        return Pesanan::query()
+            ->where('status', Pesanan::STATUS_SELESAI)
+            ->whereDoesntHave('pembayaran', fn ($p) => $p->where('status_bayar', Pembayaran::STATUS_LUNAS))
             ->count();
     }
 
