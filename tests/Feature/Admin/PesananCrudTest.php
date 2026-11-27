@@ -238,15 +238,15 @@ class PesananCrudTest extends TestCase
         $this->artisan('pesanan:biaya-inap')->assertSuccessful();
         $this->artisan('pesanan:biaya-inap')->assertSuccessful();
         $this->assertSame(1, $pesanan->notifikasi()->where('judul', 'Pengingat Ambil Mobil')->count());
-        $this->assertSame('Mobil N 4040 ZZ belum diambil 1 hari, biaya inap Rp 0.', $pesanan->notifikasi()->where('judul', 'Pengingat Ambil Mobil')->value('pesan'));
+        $this->assertSame('Mobil N 4040 ZZ belum diambil 1 hari, biaya penitipan Rp 0.', $pesanan->notifikasi()->where('judul', 'Pengingat Ambil Mobil')->value('pesan'));
         $this->travel(1)->days();
         $this->artisan('pesanan:biaya-inap')->assertSuccessful();
         $this->assertSame(2, $pesanan->notifikasi()->where('judul', 'Pengingat Ambil Mobil')->count());
         $this->travel(3)->days();
         $this->actingAs($pelanggan->user)->postJson("/api/v1/pesanan/{$pesanan->id_pesanan}/cek-oke")->assertOk();
         $this->assertSame(2, $pesanan->fresh()->hari_inap);
-        $this->assertSame(1, $pesanan->notifikasi()->where('judul', 'Biaya Inap Berjalan')->count());
-        $this->assertSame('Mobil N 4040 ZZ belum diambil 5 hari, biaya inap Rp 100.000.', $pesanan->notifikasi()->where('judul', 'Biaya Inap Berjalan')->value('pesan'));
+        $this->assertSame(1, $pesanan->notifikasi()->where('judul', 'Biaya Penitipan Berjalan')->count());
+        $this->assertSame('Mobil N 4040 ZZ belum diambil 5 hari, biaya penitipan Rp 100.000.', $pesanan->notifikasi()->where('judul', 'Biaya Penitipan Berjalan')->value('pesan'));
         $this->travel(3)->days();
         $this->artisan('pesanan:biaya-inap')->assertSuccessful();
         $this->assertSame(2, $pesanan->fresh()->hari_inap);

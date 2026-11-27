@@ -58,13 +58,20 @@ class PesananKedaluwarsaTest extends TestCase
         $this->assertSame(Pesanan::STATUS_MENUNGGU, $walkIn->fresh()->status);
     }
 
-    public function test_pesanan_tanpa_kedatangan_hangus_setelah_slot_berakhir(): void
+    /** Telat tidak langsung hangus: masih bisa dilayani sebagai walk-in sampai bengkel tutup. */
+    public function test_pesanan_tanpa_kedatangan_hangus_saat_bengkel_tutup_bukan_saat_slot_berakhir(): void
     {
         $slot = $this->slot('08:30', '10:30', terisi: 2);
         $hangus = $this->pesanan($slot->id_slot, Pesanan::STATUS_DITERIMA);
         $datang = $this->pesanan($slot->id_slot, Pesanan::STATUS_DITERIMA);
         $datang->forceFill(['datang_at' => now()])->save();
 
+        // 12:00 WIB: slot sudah lewat, bengkel masih buka.
+        $this->artisan('pesanan:kedatangan')->assertSuccessful();
+        $this->assertSame(Pesanan::STATUS_DITERIMA, $hangus->fresh()->status);
+
+        // 17:31 WIB: bengkel sudah tutup.
+        $this->travelTo(Carbon::parse('2026-09-22 10:31:00', 'UTC'));
         $this->artisan('pesanan:kedatangan')->assertSuccessful();
         $this->artisan('pesanan:kedatangan')->assertSuccessful();
 

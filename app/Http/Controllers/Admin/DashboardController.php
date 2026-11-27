@@ -110,7 +110,7 @@ class DashboardController extends Controller
                 'label' => 'Mobil belum ditandai datang padahal slotnya lewat',
                 'jumlah' => $this->belumDatang(),
                 'batas' => 'Toleransi keterlambatan '.(int) config('app.toleransi_telat_menit').' menit setelah jam slot',
-                'bawaan' => 'Otomatis hangus saat slot berakhir tanpa Mobil Datang',
+                'bawaan' => 'Otomatis hangus saat bengkel tutup tanpa Mobil Datang; sebelum itu bisa Walk-in',
                 'url' => route('admin.pesanan.index', ['status' => Pesanan::STATUS_DITERIMA]),
             ],
             [
@@ -126,7 +126,7 @@ class DashboardController extends Controller
                 'label' => 'Mobil siap dicek belum diambil lewat 3 hari',
                 'jumlah' => Pesanan::where('status', Pesanan::STATUS_SIAP_DICEK)->where('hari_inap', '>', 0)->count(),
                 'batas' => 'Batas ambil '.(int) config('app.batas_ambil_hari', 3).' hari sejak Siap Dicek',
-                'bawaan' => 'Biaya inap per hari masuk tagihan',
+                'bawaan' => 'Biaya penitipan per hari masuk tagihan',
                 'url' => route('admin.pesanan.index', ['status' => Pesanan::STATUS_SIAP_DICEK]),
             ],
             [

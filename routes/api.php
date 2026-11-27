@@ -36,7 +36,6 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
     });
 
     Route::get('aturan', fn () => ApiResponse::success([
-        'batas_batal_menit' => config('app.batas_batal_menit'),
         'batas_ambil_hari' => config('app.batas_ambil_hari'),
         'denda_inap_per_hari' => config('app.denda_inap_per_hari'),
         'garansi_hari' => config('app.garansi_hari'),

@@ -29,8 +29,8 @@ Nama di sini mengikat web dan mobile. Semua waktu dikirim ISO 8601 UTC dengan ak
 |---|---|
 | `datang_at` | Waktu mobil datang (Mobil Datang, Mulai Kerjakan, atau Walk-in), null bila belum |
 | `tidak_datang_at` | Waktu pesanan hangus karena tidak datang, null bila tidak |
-| `batas_batal_at` | Batas pelanggan boleh membatalkan: jam mulai slot dikurangi 2 jam. Null bila pesanan tidak bisa dibatalkan dari aplikasi |
-| `dapat_dibatalkan` | Sudah ada; sekarang juga true untuk `diterima` sebelum `batas_batal_at` |
+| `batas_batal_at` | Dihapus 28 November: pelanggan boleh batal kapan saja sebelum mobil datang |
+| `dapat_dibatalkan` | True untuk `menunggu` dan `diterima` selama mobil belum datang |
 | `siap_dicek_at` | Waktu masuk Siap Dicek terakhir, null bila belum |
 | `servis_ulang` | Angka, berapa kali pelanggan menekan Masih Bermasalah |
 | `batas_ambil_at` | `siap_dicek_at` + 3 hari, null bila belum Siap Dicek |
@@ -46,7 +46,7 @@ Nama di sini mengikat web dan mobile. Semua waktu dikirim ISO 8601 UTC dengan ak
 
 | Method | Path | Isi |
 |---|---|---|
-| GET | `/api/v1/aturan` (publik) | `{batas_batal_menit: 120, batas_ambil_hari: 3, denda_inap_per_hari: 50000, garansi_hari: 14}` dari config |
+| GET | `/api/v1/aturan` (publik) | `{batas_ambil_hari: 3, denda_inap_per_hari: 50000, garansi_hari: 14}` dari config (`batas_batal_menit` dihapus 28 November) |
 | POST | `/api/v1/pesanan/{id}/cek-oke` | Siap Dicek ke Selesai. Balasan: detail pesanan |
 | POST | `/api/v1/pesanan/{id}/cek-bermasalah` | Body `alasan` (wajib, 10 sampai 255 karakter, aturan karakter keluhan). Siap Dicek ke Dikerjakan, `servis_ulang` + 1. Balasan: detail pesanan |
 | POST | `/api/v1/pesanan/{id}/garansi` | Body `keluhan`, `id_slot`. 201, bentuk sama dengan `POST /api/v1/pesanan` |
@@ -57,7 +57,7 @@ Nama di sini mengikat web dan mobile. Semua waktu dikirim ISO 8601 UTC dengan ak
 
 | Kode | Kapan | Data tambahan |
 |---|---|---|
-| `BATAS_BATAL_LEWAT` | Batal kurang dari 2 jam sebelum slot | `batas_batal_at` |
+| `BATAS_BATAL_LEWAT` | Dihapus 28 November | - |
 | `BOOKING_DIBLOKIR` | Booking saat diblokir (garansi tidak diblokir) | `diblokir_sampai` |
 | `STATUS_TIDAK_SESUAI` | cek-oke atau cek-bermasalah saat bukan `siap_dicek` | `status_saat_ini` |
 | `GARANSI_TIDAK_BERLAKU` | Pesanan belum selesai/lunas, pesanan garansi, atau lewat 14 hari sejak lunas | `garansi_sampai` |

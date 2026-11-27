@@ -91,7 +91,7 @@ flowchart TD
 flowchart LR
     P["pesanan Menunggu"] --> Q["Mobil Datang<br/>RENCANA fitur 2"]
     Q --> R["datang_at terisi"]
-    S["slot habis dan datang_at kosong"] --> T["scheduler 15 menit<br/>tandaiTidakDatang"]
+    S["bengkel tutup dan datang_at kosong"] --> T["scheduler 15 menit<br/>tandaiTidakDatang"]
     T --> U["Dibatalkan, kuota slot kembali, mekanik dilepas"]
     U --> V["tidak_datang_at dicatat"]
     V --> W{"3 kali dalam 30 hari?"}
@@ -135,8 +135,8 @@ di bawah ini adalah angka yang harus ada di layar dan di pengujian.
 | Jawab estimasi awal | Pelanggan | 24 jam (`persetujuan_estimasi_menit` 1440) | 1x saat sisa 3 jam (1260) | Pesanan **Dibatalkan**, tanpa biaya pemeriksaan | JALAN |
 | Jawab item tambahan saat Dikerjakan | Pelanggan, atau admin mencatat jawaban telepon | tidak ada batas (sejak 27 Nov) | 1x setelah 1 jam (60) | Item tetap menunggu; Selesai ditolak sampai dijawab | JALAN |
 | Toleransi telat datang | Sistem | 15 menit sesudah jam slot (`toleransi_telat_menit`) | H-1 dan 1 jam sebelum slot (rencana) | Pesanan **Tidak Datang** otomatis (rencana) | RENCANA |
-| Batalkan sendiri oleh pelanggan | Pelanggan | sampai 2 jam sebelum slot | tidak ada | pesanan tetap berjalan | RENCANA |
-| Coba dan ambil mobil | Pelanggan | 3 hari sejak Siap Dicek | hari ke-1 dan ke-2 | denda inap per hari sejak hari ke-4 (`DENDA_INAP_PER_HARI`, usulan 50000) | RENCANA |
+| Batalkan sendiri oleh pelanggan | Pelanggan | kapan saja sebelum mobil datang (sejak 28 Nov) | tidak ada | pesanan tetap berjalan | JALAN |
+| Coba dan ambil mobil | Pelanggan | 3 hari sejak Siap Dicek | hari ke-1 dan ke-2 | biaya penitipan per hari sejak hari ke-4 (`DENDA_INAP_PER_HARI`, contoh 50000) | JALAN |
 | Ajukan garansi | Pelanggan | 14 hari sejak pembayaran lunas | tidak ada | tombol hilang, pelanggan pakai booking biasa | RENCANA |
 
 ---

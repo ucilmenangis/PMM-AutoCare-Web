@@ -79,6 +79,12 @@ Diperbarui 14 November 2026. Dicek langsung ke kode.
 - Dihapus: API `/api/v1/admin/*` (deadline, overdue, reschedule) dan `/api/v1/reports/*`, beserta `Api\V1\Admin\DeadlineController`, `Api\V1\ReportController`, request-nya, `PesananDeadlinePolicy`, middleware `EnsureUserCanViewReports`, dan `DeadlineService::saranTargetSelesai`. Aturan reschedule dan laporan yang dulu dites lewat API sekarang dites lewat panel web (`RescheduleWebTest`, `LaporanTest`).
 - Kunci idempotensi deadline dihapus (migration `2026_11_14_065527`); panel web cukup memakai versi deadline.
 
+## Perubahan 28 November 2026
+
+- Pelanggan boleh batal kapan saja sebelum mobil datang: `Pesanan::dapatDibatalkan()` hanya memeriksa status dan `datang_at`. `batasBatal()`, config `batas_batal_menit`, `batas_batal_at`, dan `BATAS_BATAL_LEWAT` dihapus.
+- `pesanan:kedatangan` menghanguskan pesanan saat bengkel tutup di hari slot (`Pesanan::bengkelSudahTutupHariSlot()`, `jam_tutup`), bukan saat slot berakhir.
+- Teks "biaya inap" dan "denda inap" diganti "biaya penitipan"; nama kolom dan field API tidak berubah.
+
 ## Perubahan 27 November 2026
 
 - Tambahan saat dikerjakan tanpa batas jawab: `batasJawabBaru()` null untuk tambahan, `lewatBatasJawab()` hanya untuk estimasi awal. Config `persetujuan_batas_menit` dan baris `PERSETUJUAN_BATAS_MENIT` di `.env.demo` dihapus.

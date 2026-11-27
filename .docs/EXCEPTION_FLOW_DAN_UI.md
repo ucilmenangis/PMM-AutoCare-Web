@@ -14,8 +14,8 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Dua pelanggan merebut kuota terakhir bersamaan | Baris slot dikunci (`lockForUpdate`), hanya satu yang masuk. Kunci baris tidak berefek di SQLite, uji bersamaan dilakukan di MySQL | ditangani |
 | Mobil yang sama dipesan lagi saat pesanan lama masih aktif | Ditolak `MOBIL_SEDANG_DIPESAN`, aplikasi memberi tombol ke pesanan aktif | ditangani |
 | Admin tidak memproses pesanan `menunggu` sampai slotnya habis | `pesanan:kedaluwarsa` tiap 15 menit menolak otomatis dan mengembalikan kuota; tombol Terima juga menolak slot yang sudah lewat | ditangani |
-| Pelanggan batal | Pesanan menunggu atau diterima hingga dua jam sebelum slot dapat dibatalkan; kuota dan penugasan yang belum dimulai dilepas | ditangani (`PesananBatalTest`) |
-| Pelanggan tidak datang sampai slot berakhir | `pesanan:kedatangan` membatalkan otomatis, mengembalikan kuota dan mengirim Pesanan Hangus; admin tetap dapat menandai manual setelah toleransi | ditangani (`PesananKedaluwarsaTest`) |
+| Pelanggan batal | Sejak 28 Nov boleh kapan saja sebelum mobil datang, seperti dealer resmi; kuota dan penugasan yang belum dimulai dilepas. Setelah datang ditolak `PESANAN_TIDAK_DAPAT_DIBATALKAN` | ditangani (`PesananBatalTest`) |
+| Pelanggan tidak datang | Lewat toleransi 15 menit admin bisa Walk-in atau Tidak Datang. Bila tidak ada tindakan, `pesanan:kedatangan` membatalkan saat bengkel tutup (17.30) di hari slot, bukan saat slot berakhir, lalu mengirim Pesanan Hangus | ditangani (`PesananKedaluwarsaTest`) |
 | Pelanggan datang terlambat | Jadikan Walk-in melepas slot, mengembalikan kuota dan mencatat kedatangan | ditangani (`KedatanganPelangganTest`) |
 | Admin menandai tidak datang sebelum toleransi habis | Ditolak dengan jam batas toleransi | ditangani |
 | Pelanggan belum tiba | Pengingat H-1 dan satu jam sebelumnya masing-masing sekali; bila baru diterima kurang dari satu jam sebelum slot, hanya pengingat satu jam | ditangani (`PesananKedaluwarsaTest`) |

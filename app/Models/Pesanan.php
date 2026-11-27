@@ -433,6 +433,22 @@ class Pesanan extends Model
             ->lessThanOrEqualTo(WaktuBisnis::sekarang());
     }
 
+    /**
+     * Bengkel sudah tutup di hari slot (config app.jam_tutup, WIB). Pesanan yang belum
+     * datang baru hangus di sini, supaya pelanggan yang telat masih bisa dilayani walk-in.
+     */
+    public function bengkelSudahTutupHariSlot(): bool
+    {
+        $slot = $this->slot;
+
+        if ($slot === null) {
+            return false;
+        }
+
+        return WaktuBisnis::gabung($slot->tanggal, config('app.jam_tutup'))
+            ->lessThanOrEqualTo(WaktuBisnis::sekarang());
+    }
+
     /** Jam mobil dijadwalkan datang (mulai slot, waktu bisnis); null bila tanpa slot. */
     public function waktuMulaiSlot(): ?Carbon
     {
@@ -476,21 +492,10 @@ class Pesanan extends Model
         return $this->status === self::STATUS_MENUNGGU && $this->kanal_pesan === self::KANAL_WEB;
     }
 
-    public function batasBatal(): ?Carbon
-    {
-        return $this->waktuMulaiSlot()?->subMinutes((int) config('app.batas_batal_menit', 120));
-    }
-
+    /** Pelanggan boleh membatalkan kapan saja sebelum mobil datang, seperti dealer resmi. */
     public function dapatDibatalkan(): bool
     {
-        if ($this->status === self::STATUS_MENUNGGU && $this->id_slot === null) {
-            return true;
-        }
-
-        $batas = $this->batasBatal();
-
-        return in_array($this->status, [self::STATUS_MENUNGGU, self::STATUS_DITERIMA], true) && $this->datang_at === null
-            && $batas !== null && WaktuBisnis::sekarang()->lessThanOrEqualTo($batas);
+        return in_array($this->status, [self::STATUS_MENUNGGU, self::STATUS_DITERIMA], true) && $this->datang_at === null;
     }
 
     /**

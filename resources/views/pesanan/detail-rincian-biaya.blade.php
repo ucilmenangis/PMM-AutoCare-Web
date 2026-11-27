@@ -203,7 +203,7 @@
     </div>
 
     @if ($pesanan->hari_inap > 0)
-        <div class="px-5 py-3 flex justify-between"><span>Biaya inap {{ $pesanan->hari_inap }} hari</span><strong>Rp {{ number_format((float) $pesanan->denda_inap, 0, ',', '.') }}</strong></div>
+        <div class="px-5 py-3 flex justify-between"><span>Biaya penitipan {{ $pesanan->hari_inap }} hari</span><strong>Rp {{ number_format((float) $pesanan->denda_inap, 0, ',', '.') }}</strong></div>
     @endif
 
     {{-- Total akhir, dibaca dari kolom pesanan, tidak dihitung ulang --}}

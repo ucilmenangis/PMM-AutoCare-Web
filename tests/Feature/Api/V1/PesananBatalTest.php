@@ -139,29 +139,36 @@ class PesananBatalTest extends TestCase
         $this->assertSame(0, $this->slot->fresh()->terisi);
     }
 
-    public function test_pesanan_diterima_tidak_dapat_dibatalkan_setelah_batas(): void
+    /** Seperti dealer resmi: pelanggan boleh batal kapan saja sebelum mobil datang. */
+    public function test_pesanan_diterima_dapat_dibatalkan_mepet_jadwal_dan_setelah_jam_slot(): void
+    {
+        $mepet = $this->buatPesanan();
+        $mepet->update(['status' => Pesanan::STATUS_DITERIMA]);
+        $this->travelTo($mepet->waktuMulaiSlot()->subMinutes(30));
+
+        $this->actingAs($this->user)->getJson("/api/v1/pesanan/{$mepet->id_pesanan}")
+            ->assertOk()->assertJsonPath('data.dapat_dibatalkan', true)->assertJsonMissingPath('data.batas_batal_at');
+        $this->actingAs($this->user)->patchJson("/api/v1/pesanan/{$mepet->id_pesanan}/batal")
+            ->assertOk()->assertJsonPath('data.status', Pesanan::STATUS_DIBATALKAN);
+
+        $telat = $this->buatPesanan();
+        $telat->update(['status' => Pesanan::STATUS_DITERIMA]);
+        $this->travelTo($telat->waktuMulaiSlot()->addHour());
+        $this->actingAs($this->user)->patchJson("/api/v1/pesanan/{$telat->id_pesanan}/batal")
+            ->assertOk()->assertJsonPath('data.status', Pesanan::STATUS_DIBATALKAN);
+    }
+
+    public function test_pesanan_tidak_dapat_dibatalkan_setelah_mobil_datang(): void
     {
         $pesanan = $this->buatPesanan();
         $pesanan->update(['status' => Pesanan::STATUS_DITERIMA]);
-        $this->travelTo($pesanan->waktuMulaiSlot()->subHour());
+        $pesanan->forceFill(['datang_at' => now()])->save();
 
-        $this->actingAs($this->user)
-            ->patchJson("/api/v1/pesanan/{$pesanan->id_pesanan}/batal")
-            ->assertUnprocessable()
-            ->assertJsonPath('data.kode', 'BATAS_BATAL_LEWAT')
-            ->assertJsonPath('message', 'Pembatalan hanya bisa sampai 2 jam sebelum jadwal. Hubungi bengkel.');
-        $this->actingAs($this->user)->getJson("/api/v1/pesanan/{$pesanan->id_pesanan}")
-            ->assertOk()->assertJsonPath('data.dapat_dibatalkan', false)->assertJsonPath('data.batas_batal_at', null);
-    }
-
-    public function test_pesanan_menunggu_tidak_dapat_dibatalkan_setelah_batas_slot(): void
-    {
-        $pesanan = $this->buatPesanan();
-        $this->travelTo($pesanan->waktuMulaiSlot()->subHour());
         $this->actingAs($this->user)->patchJson("/api/v1/pesanan/{$pesanan->id_pesanan}/batal")
-            ->assertUnprocessable()->assertJsonPath('data.kode', 'BATAS_BATAL_LEWAT');
+            ->assertUnprocessable()->assertJsonPath('data.kode', 'PESANAN_TIDAK_DAPAT_DIBATALKAN');
         $this->actingAs($this->user)->getJson("/api/v1/pesanan/{$pesanan->id_pesanan}")
             ->assertOk()->assertJsonPath('data.dapat_dibatalkan', false);
+        $this->assertSame(Pesanan::STATUS_DITERIMA, $pesanan->fresh()->status);
     }
 
     public function test_pelanggan_tidak_dapat_membatalkan_pesanan_orang_lain(): void

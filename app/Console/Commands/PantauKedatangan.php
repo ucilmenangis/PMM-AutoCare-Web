@@ -22,7 +22,7 @@ class PantauKedatangan extends Command
             ->whereHas('slot', fn ($query) => $query->whereDate('tanggal', '<=', WaktuBisnis::hariIni()->addDay()->toDateString()))
             ->chunkById(200, function ($daftar) use ($service): void {
                 foreach ($daftar as $pesanan) {
-                    if ($pesanan->slotSudahBerakhir()) {
+                    if ($pesanan->bengkelSudahTutupHariSlot()) {
                         $service->tandaiTidakDatang($pesanan, null);
 
                         continue;

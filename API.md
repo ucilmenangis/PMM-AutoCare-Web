@@ -46,7 +46,6 @@ Error menyertakan kode stabil pada `data.kode`:
 | `SLOT_TIDAK_TERSEDIA` | 422 (+ `data.alasan`: `slot_ditutup` \| `tanggal_lewat` \| `kuota_penuh`) |
 | `MOBIL_TIDAK_TERSEDIA` | 422 |
 | `PESANAN_TIDAK_DAPAT_DIBATALKAN` | 422 |
-| `BATAS_BATAL_LEWAT` | 422 |
 | `BOOKING_DIBLOKIR` | 422 (+ `data.diblokir_sampai`) |
 | `STATUS_TIDAK_SESUAI` | 422 (+ `data.status_saat_ini`) |
 | `GARANSI_TIDAK_BERLAKU` | 422 (+ `data.garansi_sampai`) |
@@ -105,7 +104,7 @@ Aplikasi mobile hanya untuk pelanggan. Token pelanggan berlaku 30 hari.
 | GET | `/api/v1/pesanan` | Riwayat pesanan (`?status=&page=&per_page=`, `status` boleh beberapa dipisah koma) |
 | GET | `/api/v1/pesanan/{id}` | Detail pesanan |
 | GET | `/api/v1/pesanan/{id}/riwayat-status` | Pelacakan status |
-| PATCH | `/api/v1/pesanan/{id}/batal` | Batalkan saat menunggu atau diterima sampai dua jam sebelum slot (idempoten) |
+| PATCH | `/api/v1/pesanan/{id}/batal` | Batalkan saat menunggu atau diterima, kapan saja sebelum mobil datang (idempoten) |
 | POST | `/api/v1/pesanan/{id}/cek-oke` | Mobil sudah oke, pesanan selesai |
 | POST | `/api/v1/pesanan/{id}/cek-bermasalah` | Servis ulang, body `alasan` 10–255 karakter |
 | POST | `/api/v1/pesanan/{id}/berhenti` | Selesai dengan Catatan setelah servis ulang, body `alasan` 10–255 karakter |
@@ -118,7 +117,7 @@ Aplikasi mobile hanya untuk pelanggan. Token pelanggan berlaku 30 hari.
 | GET | `/api/v1/notifikasi` | Notifikasi (`?belum_baca=1`) |
 | PATCH | `/api/v1/notifikasi/{id}/baca` | Tandai dibaca (idempoten) |
 
-Detail pesanan menyertakan `datang_at`, `tidak_datang_at`, dan `batas_batal_at` dalam UTC. Pembatalan setelah batas mengirim `BATAS_BATAL_LEWAT` dan `batas_batal_at`.
+Detail pesanan menyertakan `datang_at` dan `tidak_datang_at` dalam UTC. Pesanan yang mobilnya sudah datang dibalas `PESANAN_TIDAK_DAPAT_DIBATALKAN`.
 Profil mengirim `tidak_datang_30_hari`, `diblokir_sampai`, `jumlah_pesanan`, dan `jumlah_selesai`.
 Detail pesanan menyertakan `siap_dicek_at`, `servis_ulang`, `tes_akhir`, `selesai_dengan_catatan`, `catatan_selesai`, dan `dapat_berhenti`. Item jasa/sparepart menyertakan `ditanggung_bengkel`, `alasan_ditanggung`, dan `kerusakan_lain`.
 Detail mengirim `batas_ambil_at`, `hari_inap`, dan `denda_inap`; nota mengirim `hari_inap` dan `denda_inap`.

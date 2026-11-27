@@ -31,7 +31,7 @@ class BiayaInapService
                 }
             }
             if ($hari > $segar->hari_inap_awal_putaran && $segar->pengingat_biaya_inap_at === null) {
-                $this->ingatkan($segar, 'pengingat_biaya_inap_at', 'Biaya Inap Berjalan');
+                $this->ingatkan($segar, 'pengingat_biaya_inap_at', 'Biaya Penitipan Berjalan');
             }
         });
     }
@@ -43,7 +43,7 @@ class BiayaInapService
             'judul' => $judul,
             'pesan' => 'Mobil '.($pesanan->kendaraan()?->plat_nomor ?? $pesanan->kode_pesanan)
                 .' belum diambil '.max(0, (int) floor($pesanan->siap_dicek_at->diffInSeconds(now(), false) / 86400))
-                .' hari, biaya inap Rp '.number_format((float) $pesanan->denda_inap, 0, ',', '.').'.',
+                .' hari, biaya penitipan Rp '.number_format((float) $pesanan->denda_inap, 0, ',', '.').'.',
             'waktu_kirim' => now(),
             'dibaca' => false,
         ]);
