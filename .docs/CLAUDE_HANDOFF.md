@@ -32,7 +32,7 @@ Diperbarui 14 November 2026. Dicek langsung ke kode.
 
 ## Perubahan 30 Oktober 2026
 
-- Persetujuan sparepart punya batas waktu: kolom `batas_jawab_at`, `diingatkan_at`, `ditolak_otomatis` di `tb_detail_sparepart`. Command `sparepart:kedaluwarsa` (tiap 5 menit) mengirim satu pengingat setelah `persetujuan_pengingat_menit` (60) lalu menolak otomatis setelah `persetujuan_batas_menit` (120). Jawaban yang terlambat langsung ditolak otomatis dengan `PERSETUJUAN_KEDALUWARSA`.
+- Persetujuan: kolom `batas_jawab_at`, `diingatkan_at`, `ditolak_otomatis`, `dicatat_admin` di `tb_detail_layanan` dan `tb_detail_sparepart`. Command `persetujuan:kedaluwarsa` (tiap 5 menit) mengirim satu pengingat; hanya estimasi awal yang ditolak otomatis setelah batas. Tambahan saat dikerjakan tidak punya batas sejak 27 November.
 - Ganti penanggung jawab (#14 alih tugas): `PUT /admin/pesanan/{id}/mekanik/penanggung-jawab`. Penanggung jawab baru wajib bebas bentrok; yang lama dihapus bila belum mulai, atau ditandai dilepas bila sudah mulai. `Pesanan::pengerjaan()` mengurutkan tim aktif dan penanggung jawab lebih dulu.
 - Skala UI: pilih sparepart di detail pesanan memakai dropdown dengan kotak cari (`pasangPilihCari` di `app.js`, dipakai juga untuk pilih pelanggan); master sparepart punya cari dan 15 per halaman; komponen `<x-navigasi-halaman>` dipakai daftar pesanan dan sparepart; pilih slot dikelompokkan per tanggal.
 - Kedatangan pelanggan (`PesananKedatanganController`, logika di `PesananService`): setelah jam mulai slot + `toleransi_telat_menit` (15), admin menandai Tidak Datang (dibatalkan, kuota kembali, mekanik belum mulai dihapus) atau Jadikan Walk-in (slot dilepas, tim tetap). Pesanan tanpa slot bisa ditandai Tidak Datang kapan saja.
@@ -78,6 +78,12 @@ Diperbarui 14 November 2026. Dicek langsung ke kode.
 - Aplikasi mobile hanya untuk pelanggan; web untuk admin dan pemilik. Login API menolak admin dan pemilik (`403`, "Akun ini hanya untuk panel web.").
 - Dihapus: API `/api/v1/admin/*` (deadline, overdue, reschedule) dan `/api/v1/reports/*`, beserta `Api\V1\Admin\DeadlineController`, `Api\V1\ReportController`, request-nya, `PesananDeadlinePolicy`, middleware `EnsureUserCanViewReports`, dan `DeadlineService::saranTargetSelesai`. Aturan reschedule dan laporan yang dulu dites lewat API sekarang dites lewat panel web (`RescheduleWebTest`, `LaporanTest`).
 - Kunci idempotensi deadline dihapus (migration `2026_11_14_065527`); panel web cukup memakai versi deadline.
+
+## Perubahan 27 November 2026
+
+- Tambahan saat dikerjakan tanpa batas jawab: `batasJawabBaru()` null untuk tambahan, `lewatBatasJawab()` hanya untuk estimasi awal. Config `persetujuan_batas_menit` dan baris `PERSETUJUAN_BATAS_MENIT` di `.env.demo` dihapus.
+- Admin mencatat jawaban telepon: `JawabanPersetujuanController`, rute `admin.pesanan.layanan.jawaban` dan `admin.pesanan.sparepart.jawaban`, form di `pesanan/label-persetujuan.blade.php`.
+- Migration `2026_11_27_152718_add_dicatat_admin_to_detail_tables` menambah kolom `dicatat_admin` (additive).
 
 ## Perubahan 16 November 2026
 

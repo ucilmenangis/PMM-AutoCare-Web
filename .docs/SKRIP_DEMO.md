@@ -17,16 +17,16 @@ cd ../pmmauto_mobile && git pull && flutter pub get
 ### 30 menit sebelum demo
 
 1. Nyalakan MySQL (DBngin).
-2. Sekali saja, buat database demo dan file `.env.demo` (tidak ikut git karena berisi password). Demo memakai database terpisah supaya data lokal tidak terhapus, dan batas persetujuan sparepart dipendekkan menjadi 1 dan 2 menit (asli 60 dan 120) supaya penolakan otomatis bisa ditonton langsung:
+2. Sekali saja, buat database demo dan file `.env.demo` (tidak ikut git karena berisi password). Demo memakai database terpisah supaya data lokal tidak terhapus:
 
 ```bash
 cd ~/dev/pmmauto/pmmauto-web
 /Users/Shared/DBngin/mariadb/10.11.6_arm/bin/mysql -h127.0.0.1 -uroot -e "CREATE DATABASE IF NOT EXISTS PMM_AUTOCARE_DEMO"
-grep -vE "^(APP_ENV|DB_DATABASE|PERSETUJUAN_PENGINGAT_MENIT|PERSETUJUAN_BATAS_MENIT)=" .env > .env.demo
-printf '\nAPP_ENV=demo\nDB_DATABASE=PMM_AUTOCARE_DEMO\nPERSETUJUAN_PENGINGAT_MENIT=1\nPERSETUJUAN_BATAS_MENIT=2\n' >> .env.demo
+grep -vE "^(APP_ENV|DB_DATABASE)=" .env > .env.demo
+printf '\nAPP_ENV=demo\nDB_DATABASE=PMM_AUTOCARE_DEMO\n' >> .env.demo
 ```
 
-3. Isi ulang database demo. Seed sengaja tidak memakai `.env.demo`, supaya sparepart contoh milik Siti tetap memakai batas 120 menit dan tidak sudah ditolak sebelum demo:
+3. Isi ulang database demo:
 
 ```bash
 DB_DATABASE=PMM_AUTOCARE_DEMO php artisan migrate:fresh --seed --force
@@ -93,7 +93,7 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | 5 | Pelanggan, aplikasi | Buka detail pesanan | Pelacak 6 langkah di langkah 2 "Datang sesuai jadwal"; tombol Batalkan dengan batas 2 jam sebelum slot; nama tim mekanik |
 | 6 | Admin, web | Mobil Datang, lalu Catat Estimasi Jasa: Tune Up Mesin dengan alasan, dan Catat Estimasi Sparepart: "busi" dengan alasan | Kedua item "Menunggu persetujuan" dengan batas jawab besok; Mulai Kerjakan ditolak selama masih menunggu |
 | 7 | Pelanggan, aplikasi | Kartu "Perlu persetujuan Anda", Lihat dan putuskan: Tolak busi dengan alasan, Setuju tune up | Layar Estimasi dari Bengkel; setelah Setuju total bertambah; busi tercatat ditolak beserta alasannya |
-| 8 | Admin, web | Mulai Kerjakan, lalu Catat Pemakaian Sparepart "filter udara" dengan alasan (tambahan saat dikerjakan, batas jawab demo 2 menit) | Status Dikerjakan; baris tambahan "Menunggu persetujuan" |
+| 8 | Admin, web | Mulai Kerjakan, lalu Catat Pemakaian Sparepart "filter udara" dengan alasan (tambahan saat dikerjakan, tanpa batas jawab) | Status Dikerjakan; baris tambahan "Menunggu persetujuan" |
 | 9 | Pelanggan, aplikasi | Persetujuan Tambahan, Setuju | Total dan stok berubah |
 | 10 | Admin, web | Siap Dicek: form tes mekanik muncul. Kirim kosong dulu, lalu pilih Hendra, centang keluhan teratasi, uji jalan, dan cek keselamatan, tulis catatan (contoh "Mesin halus setelah uji jalan 10 menit.") | Kosong ditolak per kolom. Setelah lengkap: pelanggan dapat notifikasi; di aplikasi kartu Siap Dicek menulis "Dites Hendra Gunawan, jam: catatan"; pelacak langkah 4 dengan batas ambil 3 hari |
 | 11 | Pelanggan, aplikasi | Kartu "Mobil siap dicek": Mobil Sudah Oke | Status Selesai, pelacak "Silakan bayar di kasir bengkel."; garansi belum tampil karena berlaku setelah lunas |
@@ -105,8 +105,8 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 
 | # | Skenario | Cara demo | Yang harus terlihat |
 |---|---|---|---|
-| E1 | Pelanggan tidak menjawab persetujuan sparepart | Admin catat sparepart baru (dengan alasan) di pesanan Siti, jangan dijawab. Command berjalan tiap 5 menit, jadi setelah 2 menit jalankan di terminal 3: `APP_ENV=demo php artisan sparepart:kedaluwarsa`. Sparepart hasil seed memakai batas asli 120 menit | Terminal: "Ditolak otomatis: 1" (bisa juga "Pengingat dikirim: 2" untuk dua sparepart hasil seed); admin: "Ditolak otomatis (tidak dijawab)"; total tidak berubah |
-| E2 | Pelanggan menjawab terlambat | Buka layar persetujuan, tekan Setuju setelah batas | Pesan "Batas waktu persetujuan sudah lewat", sparepart tercatat ditolak otomatis |
+| E1 | Pelanggan tidak menjawab persetujuan tambahan | Admin catat sparepart baru (dengan alasan) di pesanan Siti, jangan dijawab | Item tetap "Menunggu persetujuan", pengingat sekali setelah 60 menit; tombol di aplikasi tetap ada |
+| E2 | Pelanggan menjawab lewat telepon | Admin buka "Catat jawaban dari telepon", pilih Disetujui atau Ditolak dengan alasan | Label "Disetujui lewat telepon" atau "Ditolak lewat telepon"; pelanggan mendapat notifikasi "Persetujuan Dicatat Bengkel" |
 | E3 | Admin menyelesaikan saat masih ada sparepart menunggu | Tandai Selesai pada pesanan Siti sebelum dijawab | Ditolak dengan pesan jumlah sparepart yang menunggu |
 | E4 | Pelanggan tidak datang | Pesanan Rian Xpander: panel "Pelanggan belum datang?", Tidak Datang | Dibatalkan, kuota slot kembali, mekanik yang belum mulai dibebaskan, notifikasi di aplikasi Rian |
 | E5 | Pelanggan datang terlambat | Pesanan Rian Ertiga: panel "Pelanggan belum datang?", Jadikan Walk-in | Jadwal jadi "Antrean langsung", kuota slot kembali, riwayat "Pesanan Diubah" |
@@ -147,7 +147,7 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 
 | Pertanyaan | Jawaban singkat | Bukti |
 |---|---|---|
-| Kalau pelanggan tidak merespons persetujuan? | Estimasi awal: batas 1 hari, lalu pesanan dibatalkan sistem tanpa biaya. Tambahan saat dikerjakan: diingatkan setelah 60 menit, ditolak otomatis setelah 120 menit; stok dan total tidak berubah | `persetujuan:kedaluwarsa`, E1 |
+| Kalau pelanggan tidak merespons persetujuan? | Estimasi awal: batas 1 hari, lalu pesanan dibatalkan sistem tanpa biaya. Tambahan saat dikerjakan: tidak ada batas, diingatkan setelah 60 menit; bengkel menelepon dan mencatat jawabannya, seperti aturan bengkel di AS yang mewajibkan izin dan mencatat izin lisan | `persetujuan:kedaluwarsa`, E1, E2 |
 | Kalau admin tidak memproses pesanan? | Pesanan menunggu yang slotnya sudah berakhir ditolak otomatis tiap 15 menit, kuota dikembalikan | `pesanan:kedaluwarsa` |
 | Kalau pelanggan tidak datang atau terlambat? | Lewat toleransi 15 menit: admin Tidak Datang atau Walk-in. Kalau admin lupa, slot yang habis tanpa Mobil Datang otomatis hangus. 3 kali tidak datang dalam 30 hari diblokir 30 hari, admin bisa Maafkan | E4, E5, E24, E26 |
 | Dua pelanggan memesan kuota terakhir bersamaan? | Baris slot dikunci (`lockForUpdate`) dalam transaksi; hanya satu yang masuk | `BookingService` |
@@ -168,7 +168,7 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 | Notifikasinya real time? | Notifikasi dibaca saat aplikasi dibuka (polling); push notification di luar lingkup, karena itu setiap alur yang menunggu manusia punya batas waktu | `.docs/EXCEPTION_FLOW_DAN_UI.md` |
 | Pemilik bisa apa? | Melihat semua data dan laporan dengan grafik di panel web, tidak bisa mengubah. Aplikasi hanya untuk pelanggan | Langkah 14 |
 | Kenapa admin bisa kelola layanan dan harga? Pesanan lama berubah? | Menu Layanan: tambah, ubah, cari, nonaktifkan; hapus hanya yang belum pernah dipesan. Harga disalin ke rincian saat dipesan, jadi pesanan lama tidak berubah | E23 |
-| Mekanik menemukan kerusakan lain, langsung dikerjakan? | Tidak. Jasa atau sparepart tambahan menunggu persetujuan pelanggan maksimal 2 jam, lalu otomatis ditolak | E22, E1 |
+| Mekanik menemukan kerusakan lain, langsung dikerjakan? | Tidak. Jasa atau sparepart tambahan menunggu persetujuan pelanggan, lewat aplikasi atau telepon yang dicatat admin | E22, E1, E2 |
 | Admin bisa mengelola data pelanggan? | Menu Pelanggan: cari dan 15 per halaman, ubah nama, email, HP, alamat; hapus hanya akun tanpa riwayat pesanan. Akun dibuat pelanggan sendiri dari aplikasi | E20 |
 | Masih bermasalah, siapa yang bayar part baru? | Mekanik mencari akar masalah dulu. Jasa servis ulang gratis; part baru dibayar setelah disetujui pelanggan; kalau kesalahan bengkel atau part cacat, ditanggung bengkel. Kerusakan lain yang tidak berhubungan ditagih normal | E31 |
 | Sudah diperbaiki ulang tapi pelanggan menyerah? | Berhenti dan ambil mobil: status Selesai dengan Catatan, part terpasang tetap dibayar, jasa untuk keluhan yang belum beres tidak ditagih, tanpa garansi | E32, E33 |

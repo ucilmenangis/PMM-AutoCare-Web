@@ -22,6 +22,7 @@ class DetailSparepartResource extends JsonResource
             'jenis_persetujuan' => $this->jenis_persetujuan,
             'batas_jawab_at' => $this->batas_jawab_at?->copy()->utc()->toIso8601ZuluString(),
             'ditolak_otomatis' => (bool) $this->ditolak_otomatis,
+            'dicatat_admin' => (bool) $this->dicatat_admin,
             'alasan_pelanggan' => $this->alasan_pelanggan,
             'ditanggung_bengkel' => (bool) $this->ditanggung_bengkel,
             'alasan_ditanggung' => $this->alasan_ditanggung,

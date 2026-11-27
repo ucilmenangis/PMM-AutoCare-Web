@@ -77,7 +77,7 @@ class PelacakPesananTest extends TestCase
 
         $this->assertSame(['selesai', 'selesai', 'sekarang', 'belum', 'belum', 'belum'], array_column($pelacak['langkah'], 'keadaan'));
         $this->assertSame('12 Nov, 13:30', $pelacak['langkah'][1]['waktu']);
-        $this->assertSame('Menunggu persetujuan pelanggan: Balancing & Spooring, batas jawab 10:30 WIB.', $pelacak['keterangan']);
+        $this->assertSame('Menunggu persetujuan pelanggan: Balancing & Spooring.', $pelacak['keterangan']);
         $this->assertSame('menunggu', $pelacak['nada']);
     }
 

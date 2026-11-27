@@ -69,7 +69,7 @@ Untuk pemilik, ganti `ROLE_ADMIN` menjadi `ROLE_PEMILIK`. Mekanik dan sparepart 
 | `BENGKEL_JAM_BUKA`, `BENGKEL_JAM_TUTUP` | `08:30:00`, `17:30:00` | Jam resmi PMM |
 | `TEMPLATE_JADWAL_HARIAN`, `TEMPLATE_DURASI_MENIT` | `5`, `120` | Slot harian otomatis |
 | `TOLERANSI_TELAT_MENIT` | `15` | Batas sebelum Tidak Datang atau Walk-in |
-| `PERSETUJUAN_PENGINGAT_MENIT`, `PERSETUJUAN_BATAS_MENIT` | `60`, `120` | Persetujuan sparepart tambahan |
+| `PERSETUJUAN_PENGINGAT_MENIT` | `60` | Pengingat persetujuan tambahan (tambahan tidak punya batas jawab sejak 27 Nov) |
 | `LOG_LEVEL` | `warning` | |
 
 ## 4. Cron (wajib)

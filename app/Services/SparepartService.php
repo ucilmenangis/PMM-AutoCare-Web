@@ -93,7 +93,7 @@ class SparepartService
      *
      * @throws ApiException bila baris tidak ada, sudah diputuskan, atau stok tidak cukup
      */
-    public function putuskanPersetujuan(Pesanan $pesanan, int $idDetail, bool $setuju, ?string $alasanPelanggan = null): DetailSparepart
+    public function putuskanPersetujuan(Pesanan $pesanan, int $idDetail, bool $setuju, ?string $alasanPelanggan = null, bool $dicatatAdmin = false): DetailSparepart
     {
         $detail = $this->persetujuan->putuskan(
             $pesanan,
@@ -107,6 +107,7 @@ class SparepartService
                 $this->pastikanStokCukup($sparepart, $detail->jumlah);
                 $sparepart->decrement('stok', $detail->jumlah);
             },
+            dicatatAdmin: $dicatatAdmin,
         );
 
         return $detail->load('sparepart');

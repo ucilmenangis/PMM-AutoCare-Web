@@ -118,10 +118,8 @@ class PelacakPesanan
                 return ['Sedang dikerjakan.', 'proses'];
             }
 
-            $batas = WaktuBisnis::tampil($menunggu->min('batas_jawab_at'))->format('H:i');
-
             return [
-                'Menunggu persetujuan pelanggan: '.$menunggu->map->namaItem()->join(', ').", batas jawab {$batas} WIB.",
+                'Menunggu persetujuan pelanggan: '.$menunggu->map->namaItem()->join(', ').'.',
                 'menunggu',
             ];
         }

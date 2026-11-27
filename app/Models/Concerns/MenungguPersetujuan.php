@@ -28,6 +28,7 @@ trait MenungguPersetujuan
             'diingatkan_at' => 'datetime',
             'diputuskan_at' => 'datetime',
             'ditolak_otomatis' => 'boolean',
+            'dicatat_admin' => 'boolean',
         ]);
     }
 
@@ -72,10 +73,13 @@ trait MenungguPersetujuan
             && $this->created_at->copy()->addMinutes($this->menitPengingat())->isPast();
     }
 
-    /** Sudah melewati batas jawab pelanggan. */
+    /**
+     * Sudah melewati batas jawab. Hanya estimasi awal yang punya batas; tambahan
+     * saat dikerjakan ditahan sampai pelanggan atau admin menjawab.
+     */
     public function lewatBatasJawab(): bool
     {
-        return $this->batas_jawab_at !== null && $this->batas_jawab_at->isPast();
+        return $this->estimasiAwal() && $this->batas_jawab_at !== null && $this->batas_jawab_at->isPast();
     }
 
     /** Nama yang ditampilkan ke pelanggan, misalnya "Busi Iridium" atau "Servis Rem". */

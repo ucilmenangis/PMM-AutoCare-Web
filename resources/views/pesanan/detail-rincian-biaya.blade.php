@@ -50,7 +50,7 @@
                             <tr class="hover:bg-slate-50/60 transition-colors">
                                 <td class="py-3 px-4 font-semibold text-[#1F3864]">
                                     {{ $detail->layanan?->nama_layanan ?? '—' }}
-                                    @include('pesanan.label-persetujuan', ['detail' => $detail])
+                                    @include('pesanan.label-persetujuan', ['detail' => $detail, 'formJawaban' => true])
                                 </td>
                                 <td class="py-3 px-4 text-center text-slate-700">{{ $detail->jumlah }}×</td>
                                 <td class="py-3 px-4 text-right text-slate-700 whitespace-nowrap">
@@ -154,7 +154,7 @@
                             <tr class="hover:bg-slate-50/60 transition-colors">
                                 <td class="py-3 px-4 font-semibold text-[#1F3864]">
                                     {{ $detail->sparepart?->nama ?? '—' }}
-                                    @include('pesanan.label-persetujuan', ['detail' => $detail])
+                                    @include('pesanan.label-persetujuan', ['detail' => $detail, 'formJawaban' => true])
                                 </td>
                                 <td class="py-3 px-4 text-slate-600 text-xs">{{ $detail->sparepart?->satuan }}</td>
                                 <td class="py-3 px-4 text-center text-slate-700">{{ $detail->jumlah }}</td>

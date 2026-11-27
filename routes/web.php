@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\JasaTambahanController;
+use App\Http\Controllers\Admin\JawabanPersetujuanController;
 use App\Http\Controllers\Admin\LaporanController;
 use App\Http\Controllers\Admin\LayananController;
 use App\Http\Controllers\Admin\MekanikController;
@@ -89,6 +90,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('/pesanan/{pesanan}/cek-bermasalah', [PesananStatusController::class, 'cekBermasalah'])->name('pesanan.cek-bermasalah');
             Route::post('/pesanan/{pesanan}/sparepart', [PesananController::class, 'catatSparepart'])->name('pesanan.sparepart.store');
             Route::delete('/pesanan/{pesanan}/sparepart/{detail}', [PesananController::class, 'hapusSparepart'])->name('pesanan.sparepart.destroy');
+            Route::post('/pesanan/{pesanan}/sparepart/{detail}/jawaban', [JawabanPersetujuanController::class, 'sparepart'])
+                ->whereNumber('detail')
+                ->name('pesanan.sparepart.jawaban');
+            Route::post('/pesanan/{pesanan}/layanan/{detail}/jawaban', [JawabanPersetujuanController::class, 'layanan'])
+                ->whereNumber('detail')
+                ->name('pesanan.layanan.jawaban');
             Route::post('/pesanan/{pesanan}/layanan', [JasaTambahanController::class, 'store'])->name('pesanan.layanan.store');
             Route::delete('/pesanan/{pesanan}/layanan/{detail}', [JasaTambahanController::class, 'destroy'])
                 ->whereNumber('detail')

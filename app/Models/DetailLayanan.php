@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['id_pesanan', 'id_layanan', 'jumlah', 'harga_jasa', 'subtotal', 'alasan', 'status_persetujuan', 'jenis_persetujuan', 'batas_jawab_at', 'diingatkan_at', 'diputuskan_at', 'ditolak_otomatis', 'alasan_pelanggan', 'ditanggung_bengkel', 'alasan_ditanggung', 'kerusakan_lain'])]
+#[Fillable(['id_pesanan', 'id_layanan', 'jumlah', 'harga_jasa', 'subtotal', 'alasan', 'status_persetujuan', 'jenis_persetujuan', 'batas_jawab_at', 'diingatkan_at', 'diputuskan_at', 'ditolak_otomatis', 'dicatat_admin', 'alasan_pelanggan', 'ditanggung_bengkel', 'alasan_ditanggung', 'kerusakan_lain'])]
 class DetailLayanan extends Model
 {
     use MenungguPersetujuan;

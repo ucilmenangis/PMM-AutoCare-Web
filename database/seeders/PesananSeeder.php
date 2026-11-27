@@ -133,8 +133,7 @@ class PesananSeeder extends Seeder
         );
         $this->tambahSparepart($dikerjakan, 'Kampas Rem Depan', 1, 'Kampas rem depan tinggal 2 mm.');
         $kampas = $dikerjakan->detailSparepart()->latest('id_detail')->first();
-        $kampas->update(['batas_jawab_at' => now()->subMinute()]);
-        $this->persetujuanService->tolakOtomatis($kampas);
+        app(SparepartService::class)->putuskanPersetujuan($dikerjakan, $kampas->id_detail, false, 'Ganti di servis berikutnya saja.', true);
 
         // Deadline dipasang saat mulai kerja; targetnya kini lewat 20 menit (Lewat Deadline).
         $sekarang = now();

@@ -9,6 +9,7 @@ use App\Models\Notifikasi;
 use App\Models\Pesanan;
 use App\Models\Sparepart;
 use App\Models\User;
+use App\Services\PersetujuanTambahanService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -242,18 +243,18 @@ class PersetujuanSparepartTest extends TestCase
             ->assertJsonPath('data.subtotal_sparepart', 0);
     }
 
-    public function test_sparepart_menunggu_punya_batas_jawab_dua_jam_di_api(): void
+    /** Tambahan saat dikerjakan tidak punya batas jawab; bengkel menahan item sampai pelanggan menjawab. */
+    public function test_sparepart_tambahan_tidak_punya_batas_jawab(): void
     {
-        $this->travelTo(now()->startOfMinute());
         $this->catat();
 
-        $this->assertTrue($this->detail()->batas_jawab_at->equalTo(now()->addMinutes(120)));
+        $this->assertNull($this->detail()->batas_jawab_at);
         $this->actingAs($this->pelanggan)
             ->getJson("/api/v1/pesanan/{$this->pesanan->id_pesanan}")
-            ->assertJsonPath('data.detail_sparepart.0.batas_jawab_at', now()->addMinutes(120)->utc()->toIso8601ZuluString());
+            ->assertJsonPath('data.detail_sparepart.0.batas_jawab_at', null);
     }
 
-    public function test_pengingat_dikirim_sekali_setelah_satu_jam(): void
+    public function test_pengingat_dikirim_sekali_setelah_satu_jam_tanpa_ancaman_ditolak(): void
     {
         $this->catat();
 
@@ -265,38 +266,65 @@ class PersetujuanSparepartTest extends TestCase
         $this->artisan('persetujuan:kedaluwarsa')->assertSuccessful();
 
         $this->assertSame(1, $this->jumlahNotifikasi('Pengingat Persetujuan Sparepart'));
+        $pesan = Notifikasi::where('judul', 'Pengingat Persetujuan Sparepart')->value('pesan');
+        $this->assertStringNotContainsString('ditolak', $pesan);
         $this->assertTrue($this->detail()->menungguPersetujuan());
     }
 
-    public function test_tidak_dijawab_dua_jam_otomatis_ditolak_tanpa_mengubah_stok_dan_total(): void
+    public function test_tidak_dijawab_berhari_hari_tetap_menunggu_lalu_masih_bisa_disetujui(): void
     {
         $this->catat();
-        $this->travel(121)->minutes();
+        $this->travel(3)->days();
 
         $this->artisan('persetujuan:kedaluwarsa')->assertSuccessful();
 
-        $detail = $this->detail();
-        $this->assertSame(DetailSparepart::PERSETUJUAN_DITOLAK, $detail->status_persetujuan);
-        $this->assertTrue($detail->ditolak_otomatis);
-        $this->assertSame(10, $this->oli->fresh()->stok);
-        $this->assertEquals(150000, $this->pesanan->fresh()->total_biaya);
-        $this->assertSame(1, $this->jumlahNotifikasi('Sparepart Tambahan Ditolak Otomatis'));
+        $this->assertTrue($this->detail()->menungguPersetujuan());
+        $this->assertSame(0, $this->jumlahNotifikasi('Sparepart Tambahan Ditolak Otomatis'));
 
-        $this->actingAs($this->admin)->patchJson(route('admin.pesanan.selesai', $this->pesanan))->assertOk();
+        $this->putuskan($this->detail(), 'setujui')->assertOk();
+        $this->assertSame(8, $this->oli->fresh()->stok);
+        $this->assertEquals(320000, $this->pesanan->fresh()->total_biaya);
     }
 
-    public function test_jawaban_setelah_batas_waktu_ditolak(): void
+    public function test_admin_mencatat_persetujuan_pelanggan_lewat_telepon(): void
     {
         $this->catat();
-        $this->travel(121)->minutes();
 
-        $this->putuskan($this->detail(), 'setujui')
-            ->assertStatus(422)
-            ->assertJsonPath('data.kode', 'PERSETUJUAN_KEDALUWARSA');
+        $this->catatJawaban(true)->assertOk();
 
+        $detail = $this->detail();
+        $this->assertSame(DetailSparepart::PERSETUJUAN_DISETUJUI, $detail->status_persetujuan);
+        $this->assertTrue($detail->dicatat_admin);
+        $this->assertSame(8, $this->oli->fresh()->stok);
+        $this->assertEquals(320000, $this->pesanan->fresh()->total_biaya);
+        $this->assertSame(1, $this->jumlahNotifikasi('Persetujuan Dicatat Bengkel'));
+        $this->actingAs($this->pelanggan)
+            ->getJson("/api/v1/pesanan/{$this->pesanan->id_pesanan}")
+            ->assertJsonPath('data.detail_sparepart.0.dicatat_admin', true);
+    }
+
+    public function test_admin_mencatat_penolakan_lewat_telepon_dengan_alasan(): void
+    {
+        $this->catat();
+
+        $this->catatJawaban(false, '')->assertStatus(422)->assertJsonValidationErrors('alasan');
+        $this->catatJawaban(false, 'Pelanggan tidak bisa dihubungi sampai servis selesai.')->assertOk();
+
+        $detail = $this->detail();
+        $this->assertSame(DetailSparepart::PERSETUJUAN_DITOLAK, $detail->status_persetujuan);
+        $this->assertSame('Pelanggan tidak bisa dihubungi sampai servis selesai.', $detail->alasan_pelanggan);
         $this->assertSame(10, $this->oli->fresh()->stok);
+        $this->assertSame(0, app(PersetujuanTambahanService::class)->jumlahMenunggu($this->pesanan));
+    }
+
+    public function test_catat_jawaban_tidak_untuk_item_yang_sudah_diputuskan_atau_pemilik(): void
+    {
+        $this->catat();
+        $this->catatJawaban(true, null, User::factory()->pemilik()->create())->assertForbidden();
+
+        $this->putuskan($this->detail(), 'tolak')->assertOk();
+        $this->catatJawaban(true)->assertStatus(422);
         $this->assertSame(DetailSparepart::PERSETUJUAN_DITOLAK, $this->detail()->status_persetujuan);
-        $this->assertTrue($this->detail()->ditolak_otomatis);
     }
 
     public function test_sparepart_yang_sudah_dijawab_tidak_diproses_scheduler(): void
@@ -309,6 +337,14 @@ class PersetujuanSparepartTest extends TestCase
 
         $this->assertSame(DetailSparepart::PERSETUJUAN_DISETUJUI, $this->detail()->status_persetujuan);
         $this->assertSame(8, $this->oli->fresh()->stok);
+    }
+
+    private function catatJawaban(bool $setuju, ?string $alasan = null, ?User $sebagai = null): TestResponse
+    {
+        return $this->actingAs($sebagai ?? $this->admin)->postJson(
+            "/admin/pesanan/{$this->pesanan->id_pesanan}/sparepart/{$this->detail()->id_detail}/jawaban",
+            array_filter(['setuju' => $setuju, 'alasan' => $alasan], fn ($v) => $v !== null),
+        );
     }
 
     private function jumlahNotifikasi(string $judul): int

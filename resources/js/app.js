@@ -1025,6 +1025,14 @@ document.addEventListener('DOMContentLoaded', () => {
         await kirimForm(formGantiPj, 'Penanggung jawab diganti.', 'Tim Diperbarui', reloadAfter);
     });
 
+    // Jawaban persetujuan yang disampaikan pelanggan lewat telepon, dicatat admin.
+    document.querySelectorAll('.form-jawaban-persetujuan').forEach(form => {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await kirimForm(form, 'Jawaban pelanggan dicatat.', 'Persetujuan Dicatat', reloadAfter);
+        });
+    });
+
     document.querySelectorAll('.btn-lepas-mekanik').forEach(btn => {
         btn.addEventListener('click', function () {
             const nama = this.dataset.nama || 'mekanik ini';

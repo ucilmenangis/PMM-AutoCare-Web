@@ -227,33 +227,37 @@ class PersetujuanJasaTest extends TestCase
         $this->putuskan($this->tambahan(), 'setujui', User::factory()->pelanggan()->create())->assertForbidden();
     }
 
-    public function test_jawaban_terlambat_ditolak_otomatis(): void
+    public function test_jasa_tambahan_tanpa_batas_tetap_menunggu_lalu_masih_bisa_dijawab(): void
     {
         $this->tambah()->assertOk();
-        $this->travel(121)->minutes();
-
-        $this->putuskan($this->tambahan(), 'setujui')
-            ->assertStatus(422)
-            ->assertJsonPath('data.kode', 'PERSETUJUAN_KEDALUWARSA');
-
-        $detail = $this->tambahan();
-        $this->assertSame(DetailSparepart::PERSETUJUAN_DITOLAK, $detail->status_persetujuan);
-        $this->assertTrue($detail->ditolak_otomatis);
-        $this->assertEquals(150000, $this->pesanan->fresh()->total_biaya);
-    }
-
-    public function test_scheduler_mengingatkan_lalu_menolak_jasa_yang_tidak_dijawab(): void
-    {
-        $this->tambah()->assertOk();
+        $this->assertNull($this->tambahan()->batas_jawab_at);
 
         $this->travel(61)->minutes();
         $this->artisan('persetujuan:kedaluwarsa')->assertSuccessful();
         $this->assertNotNull($this->tambahan()->diingatkan_at);
-        $this->assertSame(DetailSparepart::PERSETUJUAN_MENUNGGU, $this->tambahan()->status_persetujuan);
 
-        $this->travel(60)->minutes();
+        $this->travel(2)->days();
         $this->artisan('persetujuan:kedaluwarsa')->assertSuccessful();
-        $this->assertTrue($this->tambahan()->ditolak_otomatis);
+        $this->assertSame(DetailSparepart::PERSETUJUAN_MENUNGGU, $this->tambahan()->status_persetujuan);
+        $this->assertFalse($this->tambahan()->ditolak_otomatis);
+
+        $this->putuskan($this->tambahan(), 'setujui')->assertOk();
+        $this->assertEquals(270000, $this->pesanan->fresh()->total_biaya);
+    }
+
+    public function test_admin_mencatat_jawaban_jasa_lewat_telepon(): void
+    {
+        $this->tambah()->assertOk();
+
+        $this->actingAs($this->admin)
+            ->postJson("/admin/pesanan/{$this->pesanan->id_pesanan}/layanan/{$this->tambahan()->id_detail}/jawaban", [
+                'setuju' => false,
+                'alasan' => 'Pelanggan menolak lewat telepon, ganti bulan depan.',
+            ])->assertOk();
+
+        $detail = $this->tambahan();
+        $this->assertSame(DetailSparepart::PERSETUJUAN_DITOLAK, $detail->status_persetujuan);
+        $this->assertTrue($detail->dicatat_admin);
         $this->assertEquals(150000, $this->pesanan->fresh()->total_biaya);
     }
 

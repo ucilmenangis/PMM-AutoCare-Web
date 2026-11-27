@@ -100,7 +100,7 @@ Fitur saling bergantung, jadi kerjakan berurutan. Mobile bisa mulai setelah API 
 - Mulai Kerjakan hanya bisa ditekan kalau tidak ada item yang masih menunggu dan minimal 1 item disetujui. Mekanik mengerjakan **hanya item yang disetujui**.
 - Kalau **semua item ditolak**, atau **tidak dijawab sampai batas**, pesanan otomatis **Dibatalkan** (bukan Selesai). Keterangannya: "Estimasi tidak dijawab sampai [jam], dibatalkan sistem. Mobil Anda bisa diambil di bengkel." **Tidak ada biaya pemeriksaan.**
 - Item yang ditolak tetap tersimpan di pesanan, jadi admin bisa menawarkannya lagi nanti.
-- Tambahan saat Dikerjakan tetap memakai aturan lama: batas 2 jam.
+- Tambahan saat Dikerjakan tidak punya batas jawab (keputusan ucil 27 November). Bila pelanggan belum menjawab, admin menelepon lalu mencatat jawabannya di web.
 
 **Tugas web (Alif)**
 - [x] Item yang dicatat saat pesanan **Diterima** juga berstatus `menunggu`. Batasnya diambil dari config baru `persetujuan_estimasi_menit` (1440). Pakai `PersetujuanTambahanService` yang sudah ada.

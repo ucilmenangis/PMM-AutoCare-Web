@@ -141,12 +141,10 @@ return [
     'template_slot_durasi' => (int) env('TEMPLATE_DURASI_MENIT', 120),
 
     /*
-     | Persetujuan pelanggan untuk item tambahan: pengingat lalu batas jawab.
-     | Saat dikerjakan `persetujuan_batas_menit`, estimasi awal `persetujuan_estimasi_menit`.
-     | Bawaan ditolak supaya pelanggan tidak pernah ditagih tanpa izin.
+     | Persetujuan pelanggan. Tambahan saat dikerjakan tidak punya batas jawab,
+     | hanya diingatkan sekali; bila pelanggan menjawab lewat telepon, admin
+     | mencatatnya di panel. Estimasi awal punya batas `persetujuan_estimasi_menit`.
      */
-    'persetujuan_batas_menit' => (int) env('PERSETUJUAN_BATAS_MENIT', 120),
-
     'persetujuan_pengingat_menit' => (int) env('PERSETUJUAN_PENGINGAT_MENIT', 60),
 
     'persetujuan_estimasi_menit' => (int) env('PERSETUJUAN_ESTIMASI_MENIT', 1440),

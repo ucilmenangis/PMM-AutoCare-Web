@@ -133,7 +133,7 @@ di bawah ini adalah angka yang harus ada di layar dan di pengujian.
 | Titik tunggu | Siapa | Batas | Pengingat | Aksi bawaan | Status |
 |---|---|---|---|---|---|
 | Jawab estimasi awal | Pelanggan | 24 jam (`persetujuan_estimasi_menit` 1440) | 1x saat sisa 3 jam (1260) | Pesanan **Dibatalkan**, tanpa biaya pemeriksaan | JALAN |
-| Jawab item tambahan saat Dikerjakan | Pelanggan | 2 jam (`persetujuan_batas_menit` 120) | 1x saat sisa 1 jam (60) | Item **ditolak otomatis** (`ditolak_otomatis`) | JALAN |
+| Jawab item tambahan saat Dikerjakan | Pelanggan, atau admin mencatat jawaban telepon | tidak ada batas (sejak 27 Nov) | 1x setelah 1 jam (60) | Item tetap menunggu; Selesai ditolak sampai dijawab | JALAN |
 | Toleransi telat datang | Sistem | 15 menit sesudah jam slot (`toleransi_telat_menit`) | H-1 dan 1 jam sebelum slot (rencana) | Pesanan **Tidak Datang** otomatis (rencana) | RENCANA |
 | Batalkan sendiri oleh pelanggan | Pelanggan | sampai 2 jam sebelum slot | tidak ada | pesanan tetap berjalan | RENCANA |
 | Coba dan ambil mobil | Pelanggan | 3 hari sejak Siap Dicek | hari ke-1 dan ke-2 | denda inap per hari sejak hari ke-4 (`DENDA_INAP_PER_HARI`, usulan 50000) | RENCANA |

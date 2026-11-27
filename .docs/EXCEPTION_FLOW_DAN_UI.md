@@ -75,8 +75,9 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 
 | Skenario | Perilaku sistem | Status |
 |---|---|---|
-| Pelanggan tidak menjawab persetujuan | Pengingat sekali setelah 60 menit, lalu otomatis ditolak setelah 120 menit (`persetujuan:kedaluwarsa` tiap 5 menit, untuk jasa dan sparepart). Stok dan total tidak berubah. Admin melihat label "Ditolak otomatis (tidak dijawab)" | ditangani (`PersetujuanJasaTest`, `PersetujuanSparepartTest`) |
-| Pelanggan menjawab setelah batas waktu | Langsung ditolak otomatis, pesan `PERSETUJUAN_KEDALUWARSA`, kartu hilang dari aplikasi | ditangani |
+| Pelanggan tidak menjawab persetujuan tambahan | Sejak 27 Nov tidak ada batas jawab: pengingat sekali setelah 60 menit, item tetap menunggu, tombol di aplikasi tetap ada. Admin menelepon lalu mencatat jawaban di web | ditangani (`PersetujuanJasaTest`, `PersetujuanSparepartTest`) |
+| Pelanggan menjawab lewat telepon atau tidak bisa dihubungi | Admin "Catat jawaban dari telepon": Disetujui, atau Ditolak dengan alasan wajib. Label "lewat telepon" di web dan aplikasi, notifikasi ke pelanggan | ditangani (dilihat di browser dan emulator 27 Nov) |
+| Item ditolak (otomatis untuk estimasi, atau lewat telepon) | Aplikasi tetap menulis satu baris di rincian, misalnya "Busi Iridium tidak dijawab, otomatis ditolak." Sebelumnya item hilang tanpa jejak | ditangani (`pesanan_detail_bagian_test.dart`) |
 | Stok habis sebelum pelanggan setuju | Ditolak `STOK_TIDAK_CUKUP`, total tidak berubah | ditangani |
 | Pelanggan menekan dua kali atau berubah pikiran | Jawaban kedua ditolak `PERSETUJUAN_SUDAH_DIPUTUSKAN` | ditangani |
 | Admin ingin menyelesaikan pesanan saat masih ada yang menunggu | Ditolak dengan pesan untuk menunggu atau membatalkan baris itu | ditangani |
@@ -86,7 +87,7 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Sparepart sudah diputuskan saat layar persetujuan dibuka (tautan lama, dua HP) | Layar 08 menampilkan "Sparepart ini sudah diputuskan" tanpa tombol Tolak dan Setuju | ditangani |
 | Admin menambah jasa saat pesanan dikerjakan | Jasa wajib dengan alasan, masuk sebagai "Menunggu persetujuan", tidak masuk total sampai disetujui; jasa yang sudah ada di pesanan tidak bisa dipilih lagi | ditangani (`PersetujuanJasaTest`, dilihat di browser 11 Nov) |
 | Jasa tambahan ditolak pelanggan | Tidak dikerjakan, tidak ditagihkan, tidak muncul di nota | ditangani (dilihat di emulator 11 Nov) |
-| Pelanggan tidak membuka aplikasi | Notifikasi hanya lewat polling (belum push), jadi batas waktu di atas yang mencegah pesanan macet | ditunda: push notification di luar lingkup |
+| Pelanggan tidak membuka aplikasi | Notifikasi hanya lewat polling (belum push). Item tambahan ditahan, admin menelepon lalu mencatat jawaban di web, jadi pesanan tidak macet | ditangani dengan jalur telepon; push notification di luar lingkup |
 
 ### Mekanik
 

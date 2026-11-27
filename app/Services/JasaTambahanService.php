@@ -116,7 +116,7 @@ class JasaTambahanService
     }
 
     /** @throws ApiException */
-    public function putuskan(Pesanan $pesanan, int $idDetail, bool $setuju, ?string $alasanPelanggan = null): DetailLayanan
+    public function putuskan(Pesanan $pesanan, int $idDetail, bool $setuju, ?string $alasanPelanggan = null, bool $dicatatAdmin = false): DetailLayanan
     {
         $detail = $this->persetujuan->putuskan(
             $pesanan,
@@ -125,6 +125,7 @@ class JasaTambahanService
             $setuju,
             'Jasa',
             $alasanPelanggan,
+            dicatatAdmin: $dicatatAdmin,
         );
 
         return $detail->load('layanan');

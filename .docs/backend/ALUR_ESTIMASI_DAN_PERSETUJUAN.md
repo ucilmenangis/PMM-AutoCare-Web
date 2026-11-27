@@ -5,6 +5,30 @@ Status: **keputusan ucil 13-14 November sudah ditetapkan**, lihat
 sudah dikerjakan untuk web tanggal 14 November.
 Tanggal awal dokumen: 13 November 2026.
 
+## Revisi 27 November 2026: tambahan tanpa batas jawab
+
+Keputusan ucil 27 November, setelah teman satu kelompok menemukan tombol
+persetujuan "hilang" (item sudah ditolak otomatis karena batas 2 menit di
+`.env.demo`) dan setelah riset aturan bengkel di AS (izin wajib sebelum
+tambahan dikerjakan, izin lisan lewat telepon dicatat bengkel, tidak ada
+penolakan otomatis karena waktu: Illinois Automotive Repair Act, Colorado MVRA,
+BAR California):
+
+- Tambahan saat **Dikerjakan** tidak punya batas jawab (`batas_jawab_at` null)
+  dan tidak pernah ditolak otomatis. Pengingat tetap dikirim sekali setelah 60 menit.
+- Admin mencatat jawaban yang disampaikan lewat telepon di detail pesanan
+  ("Catat jawaban dari telepon"): disetujui, atau ditolak dengan alasan wajib
+  (misalnya pelanggan tidak bisa dihubungi). Endpoint web
+  `POST /admin/pesanan/{id}/layanan|sparepart/{detail}/jawaban`, kolom
+  `dicatat_admin`, notifikasi "Persetujuan Dicatat Bengkel".
+- Selesai tetap ditolak selama ada item menunggu, jadi admin wajib menelepon
+  lalu mencatat jawabannya.
+- **Estimasi awal tidak berubah:** batas 1 hari, lalu pesanan dibatalkan.
+- Aplikasi: item yang ditolak tidak lagi hilang tanpa jejak; rincian menulis
+  "Busi Iridium tidak dijawab, otomatis ditolak." atau "ditolak lewat telepon".
+
+Baris di bawah yang menyebut batas 2 jam untuk tambahan adalah catatan lama.
+
 ## Revisi 14 November 2026
 
 Keputusan ucil mengubah bagian "Keputusan yang perlu didiskusikan":
@@ -34,7 +58,8 @@ Alur versi ucil:
 7. Bila menemukan kerusakan lain, admin menambah jasa atau sparepart dengan
    alasan wajib.
 8. Sistem mengirim notifikasi ke pelanggan berisi alasan dan item tambahan.
-9. Pelanggan menyetujui atau menolak dari aplikasi, paling lambat 2 jam.
+9. Pelanggan menyetujui atau menolak dari aplikasi, tanpa batas waktu. Bila
+   belum dijawab, admin menelepon lalu mencatat jawabannya di web.
 10. Bila disetujui, mekanik melanjutkan dan item masuk tagihan. Bila ditolak
     atau tidak dijawab, item tidak ditagihkan.
 11. Setelah selesai, total = estimasi awal + tambahan yang disetujui.
@@ -50,9 +75,10 @@ Alur versi ucil:
 | Tambah jasa saat dikerjakan + alasan wajib | `JasaTambahanController::store`, `JasaTambahanService::tambah` | ada. Hanya status `dikerjakan`, alasan minimal 10 karakter. |
 | Tambah sparepart saat dikerjakan + alasan wajib | `PesananController::catatSparepart`, `SparepartService::catatPemakaian` | ada. Status `menunggu`, stok belum berkurang. |
 | Notifikasi ke pelanggan | `PersetujuanTambahanService::kabariDitambah` | ada. Isi pesan: nama item, nominal, batas waktu. **Belum memuat alasan.** |
-| Batas 2 jam | `config('app.persetujuan_batas_menit')` = 120 | ada. |
+| Batas jawab tambahan | Dihapus 27 November; `batasJawabBaru()` null untuk tambahan | ada. |
 | Pengingat 60 menit | `config('app.persetujuan_pengingat_menit')` = 60, `ingatkan()` | ada, dikirim sekali. |
-| Tolak otomatis | `KedaluwarsaPersetujuanTambahan` (`persetujuan:kedaluwarsa`, tiap 5 menit) | ada. Stok dan total tidak berubah. |
+| Tolak otomatis | `KedaluwarsaPersetujuanTambahan` (`persetujuan:kedaluwarsa`, tiap 5 menit) | ada, hanya untuk estimasi awal sejak 27 November. |
+| Catat jawaban telepon | `JawabanPersetujuanController`, `POST /admin/pesanan/{id}/layanan|sparepart/{detail}/jawaban` | ada (27 November). |
 | Setuju/tolak dari aplikasi | `POST /api/v1/pesanan/{id}/layanan/{detail}/setujui|tolak`, padanan sparepart | ada. |
 | Total hanya dari yang disetujui | `PersetujuanTambahanService::hitungUlangTotal` | ada. Dihitung ulang dari SUM, bukan increment. |
 | Pesanan tidak bisa selesai saat masih menunggu | `PesananStatusController::selesai` | ada. |
@@ -100,8 +126,8 @@ Bagian ini yang belum dikerjakan. Belum ada keputusan, jadi jangan diubah dulu.
 
 | Skenario | Perilaku sistem | Status |
 |---|---|---|
-| Pelanggan tidak menjawab sampai 2 jam | Pengingat sekali pada menit ke-60, lalu ditolak otomatis. Stok dan total tidak berubah. | ditangani (`PersetujuanJasaTest`, `PersetujuanSparepartTest`) |
-| Pelanggan menjawab setelah batas waktu | Jawaban langsung ditolak otomatis dengan kode `PERSETUJUAN_KEDALUWARSA`. | ditangani |
+| Pelanggan tidak menjawab tambahan | Pengingat sekali pada menit ke-60, item tetap menunggu. Admin menelepon lalu mencatat jawaban di web. | ditangani (`PersetujuanJasaTest`, `PersetujuanSparepartTest`, 27 Nov) |
+| Pelanggan tidak bisa dihubungi | Admin mencatat "Ditolak" dengan alasan wajib; item tidak ditagih, pesanan bisa diselesaikan | ditangani (27 Nov) |
 | Pelanggan menekan setuju dua kali | Keputusan kedua ditolak `PERSETUJUAN_SUDAH_DIPUTUSKAN`. | ditangani |
 | Dua perangkat membuka layar persetujuan bersamaan | Baris dikunci `lockForUpdate`; satu keputusan menang, yang lain mendapat pesan sudah diputuskan. | ditangani |
 | Stok sparepart habis saat pelanggan menyetujui | Persetujuan ditolak, notifikasi stok kurang, total tidak berubah. | ditangani |
@@ -131,7 +157,7 @@ Belum ada yang dilihat di browser pada sesi ini.
 |---|---|---|
 | Tambah jasa saat dikerjakan, lalu pelanggan setuju | Panel Servis dan aplikasi mobile | [not verified] |
 | Tambah sparepart saat dikerjakan, lalu pelanggan menolak | Panel Servis dan aplikasi mobile | [not verified] |
-| Tidak dijawab sampai 2 jam, scheduler menolak otomatis | Panel Servis setelah `persetujuan:kedaluwarsa` | [not verified] |
+| Tambahan tidak dijawab, admin mencatat jawaban telepon | Panel web dan aplikasi, database demo, 27 Nov | Lulus: label "Disetujui lewat telepon", total naik ke Rp 520.000; aplikasi menulis "ditolak lewat telepon" |
 | Coba selesaikan pesanan saat item masih menunggu | Panel Servis | [not verified] |
 | Pemilik membuka Panel Servis (read-only) | Panel Servis sebagai pemilik | [not verified] |
 
@@ -139,8 +165,8 @@ Belum ada yang dilihat di browser pada sesi ini.
 
 1. Notifikasi tanpa alasan membuat pelanggan memutuskan tanpa informasi.
    Ini perbaikan kecil dan sebaiknya dikerjakan lebih dulu.
-2. Tanpa push notification, pelanggan bisa melewatkan batas 2 jam. Selama
-   polling, pengingat 60 menit adalah satu-satunya jaring pengaman.
+2. Tanpa push notification, pelanggan bisa lama tidak membuka aplikasi. Karena
+   itu admin menelepon dan mencatat jawabannya, sama seperti bengkel sungguhan.
 3. Perubahan estimasi setelah booking tanpa pemberitahuan berisiko
    menimbulkan sengketa total tagihan.
 4. Menambah peran mekanik adalah fitur baru: login, layar laporan, dan
