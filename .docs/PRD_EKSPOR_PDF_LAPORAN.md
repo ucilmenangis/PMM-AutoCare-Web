@@ -83,7 +83,11 @@ sebagai gantinya. Halaman web tetap menampilkan grafik.
 
 ### 4.5 Format PDF, nama file, dan nomor halaman
 
-- Kertas A4 landscape, font `DejaVu Sans` (bawaan dompdf, aman untuk teks Indonesia).
+> Ukuran kertas, margin, tipografi, dan susunan kolom mengikuti
+> `.docs/PRD_REVISI_TAMPILAN_PDF_LAPORAN.md` (A4 portrait). Bagian ini hanya mengatur isi, nama
+> file, dan perilaku.
+
+- Font `DejaVu Sans` (bawaan dompdf, aman untuk teks Indonesia).
 - Kop di setiap halaman: nama bengkel, judul laporan, periode, waktu dibuat, nama pemilik yang
   mengunduh.
 - Kaki di setiap halaman: satu kalimat metodologi pendapatan.
@@ -232,7 +236,8 @@ File `app/Http/Controllers/Admin/LaporanController.php`.
      `withErrors()`.
   2. Cek batas 5 bulan; bila lewat, tambahkan galat dan redirect dengan cara yang sama.
   3. Ambil `dataLaporan()`, tambahkan `dibuat_pada` dan `dibuat_oleh`.
-  4. `Pdf::loadView('laporan.pdf', $data)`, A4 landscape, font `DejaVu Sans`.
+  4. `Pdf::loadView('laporan.pdf', $data)`, A4 portrait (lihat PRD revisi tampilan), font
+     `DejaVu Sans`.
   5. `render()`, lalu tulis nomor halaman lewat `page_text()`, lalu `download($namaFile)`.
 - PDF tidak memanggil `grafik()`.
 
@@ -279,6 +284,10 @@ if (auth()->user()?->role !== User::ROLE_PEMILIK) {
 ```
 
 ### 6.8 `resources/views/laporan/pdf.blade.php`
+
+> Gaya, ukuran kertas, margin, dan lebar kolom mengikuti
+> `.docs/PRD_REVISI_TAMPILAN_PDF_LAPORAN.md`. Bagian ini hanya mengatur struktur Blade dan
+> batasan dompdf.
 
 - HTML berdiri sendiri: tanpa `<x-layout-admin>`, `@vite`, Tailwind, Chart.js, `canvas`, atau
   gambar eksternal.
