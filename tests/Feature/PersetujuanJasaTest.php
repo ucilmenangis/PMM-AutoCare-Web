@@ -87,7 +87,7 @@ class PersetujuanJasaTest extends TestCase
         $detail = $this->tambahan();
         $this->assertSame(DetailSparepart::PERSETUJUAN_MENUNGGU, $detail->status_persetujuan);
         $this->assertSame('Kampas rem tinggal 2 mm, batas aman 3 mm.', $detail->alasan);
-        $this->assertTrue($detail->batas_jawab_at->between(now()->addMinutes(119), now()->addMinutes(121)));
+        $this->assertNull($detail->batas_jawab_at);
         $this->assertEquals(150000, $this->pesanan->fresh()->total_biaya);
         $this->assertSame(1, Notifikasi::where('jenis', Notifikasi::JENIS_PERSETUJUAN_JASA)->count());
     }

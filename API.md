@@ -121,7 +121,8 @@ Detail pesanan menyertakan `datang_at` dan `tidak_datang_at` dalam UTC. Pesanan 
 Profil mengirim `tidak_datang_30_hari`, `diblokir_sampai`, `jumlah_pesanan`, dan `jumlah_selesai`.
 Detail pesanan menyertakan `siap_dicek_at`, `servis_ulang`, `tes_akhir`, `selesai_dengan_catatan`, `catatan_selesai`, dan `dapat_berhenti`. Item jasa/sparepart menyertakan `ditanggung_bengkel`, `alasan_ditanggung`, dan `kerusakan_lain`.
 Detail mengirim `batas_ambil_at`, `hari_inap`, dan `denda_inap`; nota mengirim `hari_inap` dan `denda_inap`.
-Ringkasan pesanan mengirim `id_pesanan_asal` dan `mobil` (`merk`, `tipe`, `plat_nomor`). Detail mengirim `pesanan_asal`, `garansi_sampai`, dan `dapat_ajukan_garansi`; nota mengirim `pesanan_asal`.
+Ringkasan pesanan mengirim `id_pesanan_asal` dan `mobil` (`merk`, `tipe`, `plat_nomor`). Detail mengirim `pesanan_asal`, `garansi_sampai`, `dapat_ajukan_garansi`, dan `alasan_garansi` (kalimat satu baris kenapa garansi belum bisa diajukan, `null` bila bisa atau belum lunas); nota mengirim `pesanan_asal`.
+Jasa di pesanan garansi dicatat Rp 0 dan langsung disetujui; setelah Bukan Garansi, jasa menunggu persetujuan dengan harga normal.
 Garansi baru mulai setelah pembayaran lunas: `garansi_sampai` = `waktu_bayar` + `garansi_hari`, `null` bila belum lunas. Garansi yang hangus atau dibatalkan tidak mengunci pesanan asal; pelanggan yang diblokir tetap boleh mengajukan garansi.
 Detail, ringkasan, dan nota mengirim `bukan_garansi` dan `alasan_bukan_garansi`. Penandaan Bukan Garansi hanya dari panel web admin; jasa dihitung ulang ke harga master dan kembali menunggu persetujuan pelanggan.
 Pesanan garansi yang selesai dengan total Rp 0 otomatis lunas memakai metode `Garansi` (tidak bisa dipilih manual).

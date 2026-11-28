@@ -135,9 +135,9 @@ class PesananCrudTest extends TestCase
         $this->actingAs($admin)->patchJson(route('admin.pesanan.kerjakan', $pesanan))->assertUnprocessable();
         $this->assertSame(1, $pesanan->riwayatStatus()->where('status', Pesanan::STATUS_DIKERJAKAN)->count());
         $this->assertSame(1, $pesanan->notifikasi()->where('judul', 'Servis Sedang Dikerjakan')->count());
-        $this->actingAs($admin)->patchJson(route('admin.pesanan.selesai', $pesanan))->assertOk();
-        $this->actingAs($admin)->patchJson(route('admin.pesanan.selesai', $pesanan))->assertUnprocessable();
-        $this->assertSame(1, $pesanan->riwayatStatus()->where('status', Pesanan::STATUS_SIAP_DICEK)->count());
+        $this->actingAs($admin)->patchJson(route('admin.pesanan.selesai', $pesanan), $this->tesAkhir())->assertOk();
+        $this->actingAs($admin)->patchJson(route('admin.pesanan.selesai', $pesanan), $this->tesAkhir())->assertUnprocessable();
+        $this->assertSame(1, $pesanan->riwayatStatus()->where('status', Pesanan::STATUS_SIAP_DICEK)->where('jenis_peristiwa', 'status_changed')->count());
         $this->assertSame(1, $pesanan->notifikasi()->where('judul', 'Mobil Siap Dicek')->count());
     }
 
@@ -177,13 +177,13 @@ class PesananCrudTest extends TestCase
         $this->assertSame(Pesanan::STATUS_DIKERJAKAN, $dikerjakan->fresh()->status);
 
         $dikerjakan->detailSparepart()->create($barisAki(DetailSparepart::PERSETUJUAN_DISETUJUI));
-        $this->actingAs($admin)->patchJson(route('admin.pesanan.selesai', $dikerjakan))->assertOk();
+        $this->actingAs($admin)->patchJson(route('admin.pesanan.selesai', $dikerjakan), $this->tesAkhir())->assertOk();
         $this->assertSame('siap_dicek', $dikerjakan->fresh()->status);
 
         $this->actingAs($pelanggan->user)->postJson("/api/v1/pesanan/{$dikerjakan->id_pesanan}/cek-bermasalah", [
             'alasan' => 'Rem masih berbunyi',
         ])->assertOk()->assertJsonPath('data.status', 'dikerjakan')->assertJsonPath('data.servis_ulang', 1);
-        $this->actingAs($admin)->patchJson(route('admin.pesanan.selesai', $dikerjakan))->assertOk();
+        $this->actingAs($admin)->patchJson(route('admin.pesanan.selesai', $dikerjakan), $this->tesAkhir())->assertOk();
         $this->actingAs($pelanggan->user)->postJson("/api/v1/pesanan/{$dikerjakan->id_pesanan}/cek-oke")
             ->assertOk()->assertJsonPath('data.status', 'selesai');
     }
@@ -202,7 +202,7 @@ class PesananCrudTest extends TestCase
         $this->travel(10)->days();
         $this->artisan('pesanan:biaya-inap')->assertSuccessful();
         $this->assertSame(1, $pesanan->fresh()->hari_inap);
-        $this->actingAs($admin)->patchJson(route('admin.pesanan.selesai', $pesanan))->assertOk();
+        $this->actingAs($admin)->patchJson(route('admin.pesanan.selesai', $pesanan), $this->tesAkhir())->assertOk();
         $this->travel(5)->days();
         $this->artisan('pesanan:biaya-inap')->assertSuccessful();
         $this->assertSame(3, $pesanan->fresh()->hari_inap);

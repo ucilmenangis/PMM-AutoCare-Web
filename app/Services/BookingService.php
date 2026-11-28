@@ -31,7 +31,7 @@ class BookingService
             if ($asal !== null) {
                 $asal = Pesanan::whereKey($asal->id_pesanan)->lockForUpdate()->firstOrFail();
                 if ($asal->id_pelanggan !== $pelanggan->id_pelanggan || ! $asal->garansiBerlaku()) {
-                    throw new ApiException($this->pesanGaransiTidakBerlaku($asal), 'GARANSI_TIDAK_BERLAKU', 422, [
+                    throw new ApiException($asal->alasanGaransi() ?? 'Garansi tidak berlaku.', 'GARANSI_TIDAK_BERLAKU', 422, [
                         'kode' => 'GARANSI_TIDAK_BERLAKU',
                         'garansi_sampai' => $asal->garansiSampai()?->utc()->toIso8601ZuluString(),
                     ]);
@@ -414,38 +414,6 @@ class BookingService
         if ($slotLama !== null && $slotLama->terisi > 0) {
             $slotLama->decrement('terisi');
         }
-    }
-
-    /** Pesan penolakan garansi; urutannya penting agar penyebab pertama yang tampil. */
-    private function pesanGaransiTidakBerlaku(Pesanan $asal): string
-    {
-        if ($asal->status !== Pesanan::STATUS_SELESAI) {
-            return 'Garansi hanya untuk pesanan yang sudah selesai.';
-        }
-
-        if ($asal->id_pesanan_asal !== null) {
-            return 'Pesanan garansi tidak dapat digaransi lagi.';
-        }
-
-        if ($asal->selesai_dengan_catatan) {
-            return 'Pesanan selesai dengan catatan tidak mendapat garansi.';
-        }
-
-        $garansi = Pesanan::where('id_pesanan_asal', $asal->id_pesanan)
-            ->whereIn('status', Pesanan::STATUS_GARANSI_MENGUNCI)
-            ->first();
-
-        if ($garansi !== null) {
-            return "Garansi untuk pesanan ini sudah diajukan ({$garansi->kode_pesanan}).";
-        }
-
-        $batas = $asal->garansiSampai();
-
-        if ($batas === null) {
-            return 'Garansi berlaku setelah pesanan lunas.';
-        }
-
-        return 'Garansi berakhir '.WaktuBisnis::tampil($batas)->locale('id')->translatedFormat('j M Y').'.';
     }
 
     /** Catat satu baris riwayat status. */

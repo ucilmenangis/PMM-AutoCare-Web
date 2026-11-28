@@ -29,10 +29,11 @@ class JasaTambahanService
             $layanan = JenisLayanan::whereKey($idLayanan)->where('aktif', true)->firstOrFail();
             $jenis = $this->persetujuan->jenisUntukStatus($pesanan);
 
-            // Jasa servis ulang gratis dan langsung disetujui; kerusakan lain tetap ditagih.
+            // Jasa garansi dan servis ulang gratis, jadi langsung disetujui; kerusakan lain dan
+            // pesanan Bukan Garansi tetap ditagih dan menunggu jawaban pelanggan.
             $gratis = ($pesanan->id_pesanan_asal !== null && ! $pesanan->bukan_garansi)
                 || ($pesanan->servis_ulang > 0 && ! $kerusakanLain);
-            $perluPersetujuan = ! ($pesanan->servis_ulang > 0 && ! $kerusakanLain);
+            $perluPersetujuan = ! $gratis;
             $harga = $gratis ? 0 : $layanan->harga_jasa;
 
             $detail = $pesanan->detailLayanan()->create([

@@ -72,7 +72,9 @@
 
         <div class="flex items-center justify-between gap-3 pt-1">
             <p class="text-[11px] text-slate-500 leading-relaxed">
-                @if ($pesanan->servis_ulang > 0)
+                @if ($pesanan->id_pesanan_asal !== null && ! $pesanan->bukan_garansi)
+                    Pesanan garansi: jasa dicatat Rp 0 dan langsung disetujui.
+                @elseif ($pesanan->servis_ulang > 0)
                     Jasa tanpa centang kerusakan lain dicatat Rp 0.
                 @else
                     Jasa ini dikirim ke pelanggan untuk disetujui dulu. Total bertambah setelah disetujui.

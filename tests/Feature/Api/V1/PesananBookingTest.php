@@ -2,10 +2,13 @@
 
 namespace Tests\Feature\Api\V1;
 
+use App\Models\DetailLayanan;
 use App\Models\JenisLayanan;
 use App\Models\Mekanik;
+use App\Models\MetodeBayar;
 use App\Models\Mobil;
 use App\Models\Pelanggan;
+use App\Models\Pembayaran;
 use App\Models\Pengerjaan;
 use App\Models\Pesanan;
 use App\Models\SlotJadwal;
@@ -87,6 +90,16 @@ class PesananBookingTest extends TestCase
         ];
     }
 
+    /** Garansi baru mulai setelah lunas, jadi pesanan asal di test dibayar dulu. */
+    private function lunas(Pesanan $pesanan, string|Carbon $waktu = 'now'): void
+    {
+        $tunai = MetodeBayar::firstOrCreate(['nama_metode' => 'Tunai di Bengkel'], ['jenis' => 'tunai', 'aktif' => true]);
+        Pembayaran::create([
+            'id_pesanan' => $pesanan->id_pesanan, 'id_metode' => $tunai->id_metode, 'jumlah' => $pesanan->total_biaya,
+            'status_bayar' => Pembayaran::STATUS_LUNAS, 'waktu_bayar' => Carbon::parse($waktu, 'UTC'),
+        ]);
+    }
+
     public function test_garansi_terhubung_ke_pesanan_asal_dan_berakhir_hari_ke_lima_belas(): void
     {
         $asal = Pesanan::create([
@@ -96,6 +109,7 @@ class PesananBookingTest extends TestCase
             'total_biaya' => 0, 'waktu_pesan' => now()->subDays(3),
         ]);
         $asal->riwayatStatus()->create(['status' => Pesanan::STATUS_SELESAI, 'jenis_peristiwa' => 'status_changed', 'waktu' => now()->subDay()]);
+        $this->lunas($asal);
         $response = $this->actingAs($this->user)->postJson("/api/v1/pesanan/{$asal->id_pesanan}/garansi", [
             'keluhan' => 'Rem masih berbunyi', 'id_slot' => $this->slot->id_slot,
         ])->assertCreated();
@@ -105,9 +119,11 @@ class PesananBookingTest extends TestCase
         $jasa = app(JasaTambahanService::class)->tambah($garansi, $this->oli->id_layanan, 'Pemeriksaan rem');
         $this->assertEquals(0, $jasa->harga_jasa);
         $this->assertEquals(0, $jasa->subtotal);
+        // Jasa garansi gratis tidak perlu dijawab pelanggan, sama seperti servis ulang.
+        $this->assertSame(DetailLayanan::PERSETUJUAN_DISETUJUI, $jasa->status_persetujuan);
+        $this->assertNull($jasa->batas_jawab_at);
         $sparepart = Sparepart::create(['nama' => 'Kampas Rem', 'satuan' => 'set', 'harga' => 100000, 'stok' => 4, 'stok_minimal' => 1]);
         $detail = app(SparepartService::class)->catatPemakaian($garansi, $sparepart->id_sparepart, 1);
-        $this->actingAs($this->user)->postJson("/api/v1/pesanan/{$garansi->id_pesanan}/layanan/{$jasa->id_detail}/setujui")->assertOk();
         $this->actingAs($this->user)->postJson("/api/v1/pesanan/{$garansi->id_pesanan}/sparepart/{$detail->id_detail}/setujui")->assertOk();
         $this->assertEquals(100000, $garansi->fresh()->total_biaya);
         $this->actingAs($this->user)->getJson("/api/v1/pesanan/{$garansi->id_pesanan}/nota")
@@ -120,6 +136,53 @@ class PesananBookingTest extends TestCase
         ])->assertUnprocessable()->assertJsonPath('data.kode', 'GARANSI_TIDAK_BERLAKU');
     }
 
+    public function test_bukan_garansi_mengembalikan_jasa_ke_harga_normal_dan_menunggu_jawaban(): void
+    {
+        $asal = Pesanan::create([
+            'kode_pesanan' => 'PMM-ASAL-BUKAN', 'id_pelanggan' => $this->pelanggan->id_pelanggan,
+            'id_mobil' => $this->mobil->id_mobil, 'keluhan' => 'Rem masih berbunyi',
+            'status' => Pesanan::STATUS_SELESAI, 'kanal_pesan' => Pesanan::KANAL_MOBILE,
+            'total_biaya' => 0, 'waktu_pesan' => now()->subDay(),
+        ]);
+        $this->lunas($asal);
+        $id = $this->actingAs($this->user)->postJson("/api/v1/pesanan/{$asal->id_pesanan}/garansi", [
+            'keluhan' => 'Rem masih berbunyi', 'id_slot' => $this->slot->id_slot,
+        ])->assertCreated()->json('data.id_pesanan');
+        $garansi = Pesanan::findOrFail($id);
+        $garansi->update(['status' => Pesanan::STATUS_DITERIMA]);
+        $jasa = app(JasaTambahanService::class)->tambah($garansi, $this->oli->id_layanan, 'Pemeriksaan rem');
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->postJson(route('admin.pesanan.bukan-garansi', $garansi), ['alasan' => 'Rem aus karena pemakaian, bukan pekerjaan lama'])
+            ->assertOk();
+        $jasa->refresh();
+        $this->assertEquals(150000, $jasa->subtotal);
+        $this->assertSame(DetailLayanan::PERSETUJUAN_MENUNGGU, $jasa->status_persetujuan);
+        $this->actingAs($this->user)->getJson('/api/v1/pesanan')
+            ->assertJsonPath('data.0.bukan_garansi', true);
+    }
+
+    public function test_alasan_garansi_dikirim_bila_tombol_tidak_bisa_dipakai(): void
+    {
+        $asal = Pesanan::create([
+            'kode_pesanan' => 'PMM-ASAL-ALASAN', 'id_pelanggan' => $this->pelanggan->id_pelanggan,
+            'id_mobil' => $this->mobil->id_mobil, 'keluhan' => 'Rem masih berbunyi',
+            'status' => Pesanan::STATUS_SELESAI, 'kanal_pesan' => Pesanan::KANAL_MOBILE,
+            'total_biaya' => 0, 'waktu_pesan' => now()->subDay(),
+        ]);
+        $this->lunas($asal);
+        $lihat = fn () => $this->actingAs($this->user)->getJson("/api/v1/pesanan/{$asal->id_pesanan}")->assertOk();
+        $lihat()->assertJsonPath('data.dapat_ajukan_garansi', true)->assertJsonPath('data.alasan_garansi', null);
+        $lain = Pesanan::create([
+            'kode_pesanan' => 'PMM-AKTIF-ALASAN', 'id_pelanggan' => $this->pelanggan->id_pelanggan,
+            'id_mobil' => $this->mobil->id_mobil, 'keluhan' => 'Perlu pemeriksaan',
+            'status' => Pesanan::STATUS_MENUNGGU, 'kanal_pesan' => Pesanan::KANAL_MOBILE,
+            'total_biaya' => 0, 'waktu_pesan' => now(),
+        ]);
+        $lihat()->assertJsonPath('data.alasan_garansi', 'Mobil sedang dalam pesanan PMM-AKTIF-ALASAN.');
+        $lain->update(['status' => Pesanan::STATUS_SELESAI, 'id_pesanan_asal' => $asal->id_pesanan]);
+        $lihat()->assertJsonPath('data.alasan_garansi', 'Garansi untuk pesanan ini sudah diajukan (PMM-AKTIF-ALASAN).');
+    }
+
     public function test_garansi_yang_sudah_diajukan_tidak_bisa_diajukan_lagi(): void
     {
         $asal = Pesanan::create([
@@ -129,6 +192,7 @@ class PesananBookingTest extends TestCase
             'total_biaya' => 0, 'waktu_pesan' => now()->subDay(),
         ]);
         $asal->riwayatStatus()->create(['status' => Pesanan::STATUS_SELESAI, 'jenis_peristiwa' => 'status_changed', 'waktu' => now()]);
+        $this->lunas($asal);
         $garansi = Pesanan::create([
             'kode_pesanan' => 'PMM-GARANSI-LAMA', 'id_pelanggan' => $this->pelanggan->id_pelanggan,
             'id_mobil' => $this->mobil->id_mobil, 'id_pesanan_asal' => $asal->id_pesanan,
@@ -159,8 +223,10 @@ class PesananBookingTest extends TestCase
         $kirim()->assertUnprocessable()->assertJsonPath('message', 'Garansi hanya untuk pesanan yang sudah selesai.');
         $asal->update(['status' => Pesanan::STATUS_SELESAI]);
         $asal->riwayatStatus()->create(['status' => Pesanan::STATUS_SELESAI, 'jenis_peristiwa' => 'status_changed', 'waktu' => '2026-11-08 18:00:00']);
+        $kirim()->assertUnprocessable()->assertJsonPath('message', 'Garansi berlaku setelah pesanan lunas.');
+        $this->lunas($asal, '2026-11-08 18:00:00');
         $this->travelTo(Carbon::parse('2026-11-24 00:00:00', 'UTC'));
-        $kirim()->assertUnprocessable()->assertJsonPath('message', 'Masa garansi berakhir 23 Nov 2026. Silakan pesan servis biasa.')
+        $kirim()->assertUnprocessable()->assertJsonPath('message', 'Garansi berakhir 23 Nov 2026.')
             ->assertJsonPath('data.garansi_sampai', '2026-11-22T18:00:00Z');
         $asal->update(['id_pesanan_asal' => Pesanan::create([
             'kode_pesanan' => 'PMM-ASAL-LAIN', 'id_pelanggan' => $this->pelanggan->id_pelanggan,
@@ -168,7 +234,7 @@ class PesananBookingTest extends TestCase
             'status' => Pesanan::STATUS_SELESAI, 'kanal_pesan' => Pesanan::KANAL_MOBILE,
             'total_biaya' => 0, 'waktu_pesan' => now(),
         ])->id_pesanan]);
-        $kirim()->assertUnprocessable()->assertJsonPath('message', 'Garansi hanya untuk pesanan yang sudah selesai.');
+        $kirim()->assertUnprocessable()->assertJsonPath('message', 'Pesanan garansi tidak dapat digaransi lagi.');
     }
 
     public function test_pesan_blokir_menampilkan_tanggal_wib(): void
@@ -196,6 +262,7 @@ class PesananBookingTest extends TestCase
             'total_biaya' => 0, 'waktu_pesan' => now()->subDay(),
         ]);
         $asal->riwayatStatus()->create(['status' => Pesanan::STATUS_SELESAI, 'jenis_peristiwa' => 'status_changed', 'waktu' => now()]);
+        $this->lunas($asal);
         $this->actingAs($this->user)->getJson("/api/v1/pesanan/{$asal->id_pesanan}")
             ->assertOk()->assertJsonPath('data.dapat_ajukan_garansi', true);
         $admin = User::factory()->admin()->create();
@@ -223,6 +290,7 @@ class PesananBookingTest extends TestCase
             'total_biaya' => 0, 'waktu_pesan' => now()->subDay(),
         ]);
         $asal->riwayatStatus()->create(['status' => Pesanan::STATUS_SELESAI, 'jenis_peristiwa' => 'status_changed', 'waktu' => now()]);
+        $this->lunas($asal);
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin)->get(route('admin.pesanan.create', ['garansi' => $asal->id_pesanan]))
             ->assertOk()->assertSee('Garansi dari PMM-TEST-WEB')->assertSee('Rp 0');

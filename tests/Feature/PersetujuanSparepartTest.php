@@ -182,7 +182,7 @@ class PersetujuanSparepartTest extends TestCase
 
         $this->putuskan($this->detail(), 'tolak');
 
-        $this->actingAs($this->admin)->patchJson(route('admin.pesanan.selesai', $this->pesanan))->assertOk();
+        $this->actingAs($this->admin)->patchJson(route('admin.pesanan.selesai', $this->pesanan), $this->tesAkhir())->assertOk();
     }
 
     public function test_batal_catat_sparepart_menunggu_tidak_menambah_stok(): void

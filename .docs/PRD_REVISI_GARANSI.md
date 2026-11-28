@@ -81,13 +81,8 @@ dengan nama admin, dan jumlah garansi per periode tampil di halaman Laporan.
 **Hasil cek 22 November (commit Alif `239c5ce`).** Migration jalan; `php artisan test --compact` 487 dari 496
 lulus. Yang gagal:
 
-- [ ] Garansi, test lama belum mengikuti aturan "dihitung dari lunas": `PesananBookingTest::`
-      `test_garansi_terhubung_ke_pesanan_asal_dan_berakhir_hari_ke_lima_belas`,
-      `test_pesan_garansi_menjelaskan_status_dan_tanggal_berakhir`,
-      `test_garansi_tidak_tersedia_jika_mobil_memiliki_pesanan_aktif`,
-      `test_admin_membuat_garansi_tercatat_sebagai_pesanan_web`. Fixture perlu pembayaran lunas.
-- [ ] Lima test flow akhir servis yang sama dengan catatan di `PRD_REVISI_FLOW_AKHIR_SERVIS.md` bagian 5 (Siap Dicek
-      tanpa form tes).
+- [x] Garansi, test lama sekarang memakai fixture pembayaran lunas (28 November).
+- [x] Test flow akhir servis mengirim form tes mekanik saat Siap Dicek (helper `tesAkhir()` di `tests/TestCase.php`, 28 November).
 - [ ] Dua commit dibuat langsung di server (22 Nov 06:10, author `root`: filter status seperti tombol, kartu
       ringkasan slot) belum di-push. Push dulu dari server atau pindahkan ke laptop sebelum deploy berikutnya.
 
@@ -96,10 +91,19 @@ lulus. Yang gagal:
 - [x] Sisa hari garansi dari `garansi_sampai` baru; belum lunas tidak menampilkan tombol (server mengirim `null`).
 - [x] Banner blokir tidak menghalangi form garansi.
 - [x] Label "Bukan garansi: alasan" di detail; item jasa muncul di layar persetujuan lewat alur yang sudah ada.
-- [ ] Label "Bukan garansi" di daftar dan nota: butuh field `bukan_garansi` di ringkasan dan nota (belum ada di kontrak).
+- [x] Label "Bukan garansi" di daftar, Beranda, dan nota (field `bukan_garansi` sudah dikirim server).
 - [x] Garansi lunas Rp 0 tampil metode "Garansi" di nota (memakai metode dari server).
 - [x] Test model dan widget (`flow_akhir_garansi_test.dart`, 19 November).
-- [ ] Cek emulator setelah API web siap.
+- [x] Cek emulator dan browser 28 November (DB demo lokal, bukti di `EXCEPTION_FLOW_DAN_UI.md` bagian 3).
+
+**Perubahan 28 November (hasil tes visual).**
+
+- Jasa di pesanan garansi (Rp 0) langsung disetujui, sama seperti servis ulang. Sebelumnya pelanggan diminta
+  menyetujui "Tune Up Mesin Rp 0" dengan batas jawab sehari, dan bila tidak dijawab pesanan garansi ikut dibatalkan.
+  Setelah Bukan Garansi, jasa tetap ditagih harga normal dan menunggu persetujuan.
+- Detail pesanan mengirim `alasan_garansi`: kalimat satu baris kenapa tombol garansi tidak ada (sudah diajukan,
+  mobil sedang dalam pesanan lain, berakhir). Aplikasi menampilkannya menggantikan "Belum bisa diajukan sekarang."
+  Aturan pesannya pindah dari `BookingService` ke `Pesanan::alasanGaransi()`, jadi API dan aplikasi memakai kalimat yang sama.
 
 ## 7. Exception flow
 

@@ -54,6 +54,8 @@ class PesananDetailResource extends JsonResource
             'alasan_bukan_garansi' => $this->alasan_bukan_garansi,
             'garansi_sampai' => $this->garansiSampai()?->utc()->toIso8601ZuluString(),
             'dapat_ajukan_garansi' => $this->dapatAjukanGaransi(),
+            // Null bila tombol garansi bisa dipakai atau pesanan memang tidak punya garansi.
+            'alasan_garansi' => $this->garansiSampai() === null ? null : $this->alasanGaransi(),
             'dapat_dibatalkan' => $this->dapatDibatalkan(),
         ];
     }

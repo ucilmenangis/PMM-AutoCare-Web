@@ -244,6 +244,44 @@ class Pesanan extends Model
             && ! self::where('id_mobil', $this->id_mobil)->whereIn('status', self::STATUS_AKTIF)->exists();
     }
 
+    /** Alasan satu baris garansi tidak bisa diajukan; null bila bisa. Dipakai API dan aplikasi. */
+    public function alasanGaransi(): ?string
+    {
+        if ($this->status !== self::STATUS_SELESAI) {
+            return 'Garansi hanya untuk pesanan yang sudah selesai.';
+        }
+
+        if ($this->id_pesanan_asal !== null) {
+            return 'Pesanan garansi tidak dapat digaransi lagi.';
+        }
+
+        if ($this->selesai_dengan_catatan) {
+            return 'Pesanan selesai dengan catatan tidak mendapat garansi.';
+        }
+
+        $garansi = self::where('id_pesanan_asal', $this->id_pesanan)
+            ->whereIn('status', self::STATUS_GARANSI_MENGUNCI)
+            ->value('kode_pesanan');
+
+        if ($garansi !== null) {
+            return "Garansi untuk pesanan ini sudah diajukan ({$garansi}).";
+        }
+
+        $batas = $this->garansiSampai();
+
+        if ($batas === null) {
+            return 'Garansi berlaku setelah pesanan lunas.';
+        }
+
+        if ($batas->isPast()) {
+            return 'Garansi berakhir '.WaktuBisnis::tampil($batas)->locale('id')->translatedFormat('j M Y').'.';
+        }
+
+        $aktif = self::where('id_mobil', $this->id_mobil)->whereIn('status', self::STATUS_AKTIF)->value('kode_pesanan');
+
+        return $aktif === null ? null : "Mobil sedang dalam pesanan {$aktif}.";
+    }
+
     public function mobil(): BelongsTo
     {
         return $this->belongsTo(Mobil::class, 'id_mobil', 'id_mobil');
