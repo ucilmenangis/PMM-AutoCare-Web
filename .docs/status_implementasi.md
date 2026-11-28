@@ -1,6 +1,6 @@
 # Status Implementasi — REST API Mobile PMM AutoCare
 
-**Tanggal:** 2026-09-16 · **Diperbarui:** 2026-11-24 (verifikasi OTP email di balik flag `OTP_AKTIF`)
+**Tanggal:** 2026-09-16 · **Diperbarui:** 2026-11-28 (hitungan test dan status push)
 **Fase:** API Mobile v1 (role **Pelanggan**) + **Fitur Deadline Servis** + **Owner Report API** — **TERINTEGRASI**
 **Kontrak acuan:** `backend/konsep_api.md` · **Skema acuan:** `../konsep_rancanganBasisData.md`
 **PRD tambahan:** `PRD_FITUR_TERTUNDA.md` (deadline tuntas; report/dashboard API tuntas)
@@ -34,12 +34,12 @@ dashboard/report sesuai role.
 | Endpoint API terdaftar | **29** (`api/v1/*`) |
 | Route panel admin web | **27** (`admin/*`) |
 | Tabel basis data | **17** (`tb_*`, termasuk `tb_jadwal_pesanan`) |
-| Test otomatis | **111 lulus / 111 total / 585 assertion** |
+| Test otomatis | **545 lulus / 545 total / 2284 assertion** |
 | Catatan suite | Full suite PHPUnit memakai SQLite `:memory:`; 0 failure |
-| Versi | Laravel 13.31.0 · PHP 8.4.25 · Sanctum v4.3.3 |
+| Versi | Laravel 13.42.0 · PHP 8.4.25 · Sanctum v4.3.3 |
 
-Verifikasi final: `php artisan test` menghasilkan **111 passed, 0 failed,
-585 assertions** pada SQLite `:memory:`; `git diff --check` juga lulus.
+Verifikasi final: `php artisan test` menghasilkan **545 passed, 0 failed,
+2284 assertions** pada SQLite `:memory:`; `git diff --check` juga lulus.
 
 > **Sisa pekerjaan PRD:** lihat § 3.1 — command rekonsiliasi, observability,
 > security hardening, payment, export backend, dan push delivery.
@@ -237,9 +237,9 @@ perubahan tarif master tidak mengubah nilai pesanan lama.
 
 `UserFactory` diperluas dengan state `admin()`, `pemilik()`, `pelanggan()`.
 
-### 2.8 Test — 111 lulus / 111 total / 585 assertion
+### 2.8 Test — 545 lulus / 545 total / 2284 assertion
 
-Full suite branch ini menjalankan **111 test** pada PHPUnit SQLite `:memory:`;
+Full suite branch ini menjalankan **545 test** pada PHPUnit SQLite `:memory:`;
 semuanya lulus, tanpa failure locale atau date-dependent.
 
 | Berkas/kelompok | Fokus |
@@ -313,7 +313,7 @@ php artisan migrate:fresh --seed
 ```sh
 php artisan serve                  # http://127.0.0.1:8000
 php artisan schedule:work          # scheduler deadline (pengganti cron di lokal)
-php artisan test                   # 111 passed, 0 failed, 585 assertions
+php artisan test                   # 545 passed, 0 failed, 2284 assertions
 ```
 
 **Akun demo** (password semuanya `password`):
@@ -336,4 +336,5 @@ frontend deadline display, focused feature tests, dan dokumentasi `API.md` serta
 `PRD_FITUR_TERTUNDA.md`.
 
 Branch integrasi ini sudah memuat cherry-pick owner report/dashboard dan
-perbaikan deadline/timezone; perubahan belum dipush ke remote.
+perbaikan deadline/timezone; seluruh perubahan sudah di `origin/main` sampai commit `1748535`
+(28 November 2026).

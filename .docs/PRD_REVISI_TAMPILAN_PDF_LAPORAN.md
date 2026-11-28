@@ -152,15 +152,15 @@ Aturan tambahan:
 
 ## 12. Rencana kerja
 
-- [ ] Pastikan `barryvdh/laravel-dompdf` terpasang bila belum (mengikuti PRD ekspor PDF).
-- [ ] Buat `resources/views/laporan/pdf.blade.php` sesuai §3–§7: CSS tetap, lebar kolom persen,
+- [x] Pastikan `barryvdh/laravel-dompdf` terpasang bila belum (mengikuti PRD ekspor PDF).
+- [x] Buat `resources/views/laporan/pdf.blade.php` sesuai §3–§7: CSS tetap, lebar kolom persen,
       kop dua baris, kaki satu baris, `@forelse` per tabel.
-- [ ] Set `setPaper('a4', 'portrait')` dan font `DejaVu Sans` di `LaporanController::pdf()`.
-- [ ] Pastikan margin dompdf (atas 22 mm, bawah 16 mm, kiri/kanan 14 mm) dipasang lewat
+- [x] Set `setPaper('a4', 'portrait')` dan font `DejaVu Sans` di `LaporanController::pdf()`.
+- [x] Pastikan margin dompdf (atas 22 mm, bawah 16 mm, kiri/kanan 14 mm) dipasang lewat
       `@page`, bukan opsi global yang menimpa kop.
-- [ ] Uji dengan data nyata: periode satu hari, satu bulan, dan lima bulan penuh.
-- [ ] Cetak satu PDF ke pratinjau dan periksa tidak ada teks melewati margin.
-- [ ] Isi tabel §11, ganti `[not verified]` dengan hasil sebenarnya.
+- [ ] Uji dengan data nyata: periode satu hari, satu bulan, dan lima bulan penuh (belum dijalankan).
+- [ ] Cetak satu PDF ke pratinjau dan periksa tidak ada teks melewati margin (belum dijalankan).
+- [ ] Isi tabel §11, ganti `[not verified]` dengan hasil sebenarnya (belum).
 
 ## 13. Selesai bila
 

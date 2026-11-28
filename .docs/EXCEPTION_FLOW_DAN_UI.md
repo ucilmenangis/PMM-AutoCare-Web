@@ -126,6 +126,9 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 | Laporan: pesanan selesai tapi belum dibayar | Bukan pendapatan; pendapatan hanya dari pembayaran lunas pada tanggal bayarnya | ditangani (`LaporanTest`, `ReportTest`) |
 | Laporan: satu mobil dikerjakan tim 2 sampai 3 mekanik | Dihitung satu pesanan mulai dikerjakan | ditangani (`LaporanTest`, `ReportTest`) |
 | Grafik laporan: periode kosong | Grafik diganti pesan satu baris | ditangani (`GrafikLaporanTest`) |
+| Laporan PDF: admin membuka halaman atau unduhan | 403 "Hanya pemilik bengkel yang boleh membuka laporan."; menu Laporan tidak tampil untuk admin | ditangani (`LaporanPdfTest`, `TampilanPerRoleTest`) |
+| Laporan PDF: rentang tidak valid atau lebih dari 5 bulan | Kembali ke halaman laporan dengan pesan yang sama; tidak ada file yang terbit | ditangani (`LaporanPdfTest`) |
+| Laporan PDF: periode tanpa data | PDF tetap terbit; tiap bagian menampilkan baris "Belum ada data pada periode ini." | ditangani (`LaporanPdfTest`) |
 | Grafik pendapatan: biaya di luar jasa dan sparepart | Selisih pembayaran ditampilkan sebagai biaya lainnya agar jumlah sama dengan kartu | ditangani |
 | Admin mengubah harga layanan | Pesanan lama tetap memakai harga saat dipesan | ditangani (`LayananTest`) |
 | Admin menghapus layanan yang sudah pernah dipesan | Ditolak; layanan bisa dinonaktifkan supaya tidak ditawarkan lagi | ditangani (`LayananTest`, dilihat di browser 11 Nov) |
@@ -196,6 +199,7 @@ Ditambah 28 November setelah tombol persetujuan "hilang" dan dua keadaan ditemuk
 | Metode bayar (web) | 2 | Select | Tetap |
 | Riwayat pesanan (aplikasi) | Terus bertambah | 10 per halaman, "Muat pesanan lainnya", filter status | Tidak memuat semua sekaligus |
 | Rincian harian laporan (web) | Sampai 366 hari | Hanya hari yang ada aktivitas, keadaan kosong bila tidak ada | Setahun tanpa transaksi tidak menjadi 366 baris berisi nol |
+| PDF laporan (web) | Maksimal 5 bulan kalender | A4 portrait, 5–6 kolom per tabel, maksimal 10 sparepart dan 20 stok kritis | Landscape membuat tabel melebar dan sulit dibaca |
 | Grafik laporan (web) | Sampai 366 hari, sparepart bertambah | Lebih dari 62 hari dikelompokkan per 7 hari; maksimal 5 sparepart | Batang tetap terbaca |
 | Notifikasi (aplikasi) | Terus bertambah | 15 per halaman | Sama |
 | Mobil saya (aplikasi) | 1 sampai 3 | Daftar biasa | Milik satu pelanggan |
@@ -226,6 +230,7 @@ Setiap daftar di atas punya keadaan kosong, gagal muat, dan sedang memuat.
 | Pemilik di pesanan lunas | Browser | Status Lunas terlihat, kontrol pembatalan tidak ada |
 | Timeline pembatalan pembayaran di aplikasi pelanggan | Browser dan emulator, APK rilis, 15 Nov | Admin membatalkan pembayaran Budi di web dengan alasan; aplikasi menampilkan baris "Pembayaran Dibatalkan" berisi alasannya, pelacak kembali ke langkah 4 "Silakan bayar di kasir bengkel". Database demo di-seed ulang setelahnya |
 | Laporan pemilik (web), hasil merge branch Alif | Browser, akun pemilik dan admin | Kartu konsisten (4 pesanan mulai dikerjakan, 3 selesai), pendapatan pada tanggal bayar, 6 baris hari beraktivitas, keadaan kosong, 367 hari ditolak dua kali berturut tanpa loop, 366 hari diterima |
+| Unduh PDF laporan sebagai pemilik; admin membuka URL laporan | PDF viewer dan browser | [not verified] |
 | Admin dan pemilik masuk ke aplikasi | Emulator, APK rilis, 14 Nov | Keduanya ditolak "Akun ini hanya untuk panel web." tanpa token baru; Budi tetap masuk ke Beranda. Laporan pemilik di aplikasi dihapus, laporan cukup di web |
 | Alur pelanggan lengkap dengan APK rilis (akun baru Dewi) | Emulator dan browser, database demo, 31 Okt | Daftar, tambah mobil (`n1234xy` jadi `N 1234 XY`, plat orang lain ditolak), booking besok 08:30 (slot penuh dan ditutup tidak muncul), E9, diterima dengan Bayu, setujui Busi (total Rp 350.000 jadi Rp 425.000, stok 30 jadi 29), tolak Filter Udara, jawaban terlambat untuk Kampas ditolak otomatis, nota Lunas Tunai, E11, E16 (kuota kembali), server mati di beranda dan daftar pesanan, password salah |
 | Target selesai pesanan untuk Senin 08:30 | Browser dan emulator, 31 Okt | Modal terima: "Perkiraan selesai: Senin, 2 Nov, 09:15 WIB (dihitung dari jam kedatangan mobil)"; database 2 Nov 09:15; aplikasi: "Selesai sekitar pukul 09:15 WIB 2 November", "Hitung mundur mulai saat mobil datang" tanpa angka 44 jam |

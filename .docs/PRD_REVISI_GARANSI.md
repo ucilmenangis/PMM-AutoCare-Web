@@ -83,8 +83,8 @@ lulus. Yang gagal:
 
 - [x] Garansi, test lama sekarang memakai fixture pembayaran lunas (28 November).
 - [x] Test flow akhir servis mengirim form tes mekanik saat Siap Dicek (helper `tesAkhir()` di `tests/TestCase.php`, 28 November).
-- [ ] Dua commit dibuat langsung di server (22 Nov 06:10, author `root`: filter status seperti tombol, kartu
-      ringkasan slot) belum di-push. Push dulu dari server atau pindahkan ke laptop sebelum deploy berikutnya.
+- [x] Dua commit yang dulu dibuat langsung di server (22 Nov, author `root`: filter status seperti tombol
+      `f96a0a5`, kartu ringkasan slot `536bb7c`) sudah ada di `origin/main`.
 
 ## 6. Tugas mobile (Ucil)
 

@@ -134,7 +134,8 @@ Tabel/titik kode berikut benar-benar ada sekarang:
   bisnis inklusif, default awal bulan sampai hari ini, menolak tanggal masa depan,
   rentang terbalik, atau >366 hari. Pemilik read-only.
 - API laporan dan layar laporan di aplikasi dihapus 14 November 2026 karena
-  aplikasi hanya untuk pelanggan. Ekspor backend (CSV, Excel, PDF) belum ada.
+  aplikasi hanya untuk pelanggan. Ekspor PDF sudah ada di panel web (commit `1748535`); CSV dan Excel
+  belum.
 
 #### Deadline servis
 
@@ -158,7 +159,8 @@ Dicek ulang ke kode 11 November 2026.
 - Timezone sekarang eksplisit: timestamp API deadline menerima offset/`Z`, disimpan
   UTC, ditampilkan web dalam `Asia/Jakarta`, dan dashboard mengubah hari WIB ke
   batas UTC; kolom DATE slot tetap difilter dengan tanggal bisnis.
-- Export laporan dibuat di HP (XLSX/PDF); backend tidak membuat file.
+- Export laporan dibuat di HP (XLSX/PDF). Panel web kini juga membuat PDF laporan pemilik (commit
+  `1748535`); CSV dan Excel belum ada.
 - Push FCM/WebSocket belum tersedia; polling adalah mekanisme yang ada.
 
 ### 2.5 Status matrix permintaan dan gap audit
@@ -171,7 +173,7 @@ Dicek ulang ke kode 11 November 2026.
 | Reschedule | **IMPLEMENTED** | Web/API routes, optimistic version, audit history, notification, and UTC persistence are tested | Deadline reschedule does not move appointment slots. |
 | Owner report API + mobile | **IMPLEMENTED** | Three API reports tested and mobile fetch/render wiring exists | Web dan API memakai `ReportService` yang sama. |
 | Customer dashboard API | **IMPLEMENTED** | `/api/v1/dashboard` is customer-role scoped and covered by `DashboardTest` | Owner/admin receive `FORBIDDEN`. |
-| Owner report website | **IMPLEMENTED** | `/admin/laporan` (`LaporanController`, `LaporanTest`) | Export file hanya di aplikasi (XLSX/PDF lokal), tidak ada export backend. |
+| Owner report website | **IMPLEMENTED** | `/admin/laporan` (`LaporanController`, `LaporanTest`) | PDF laporan tersedia di panel web (commit `1748535`); aplikasi tetap membuat XLSX/PDF lokal. CSV/Excel backend belum ada. |
 | Booking confirmation | **IMPLEMENTED** | Mobile CTA POST `pesanan`, success acknowledgement, invalidate, open history | This is acknowledgement, not approval. |
 | Security/password | **PARTIAL, residual controls** | Hash/check, 72-byte boundary, login lockout, token 30 hari, password baru pelanggan dari admin mencabut token | Owner provisioning, reset password staf, revoke per device, dan offboarding belum ada. |
 | Timezone | **IMPLEMENTED (backend)** | Business date, UTC bounds, explicit API offset, UTC persistence, and WIB web display are covered | Mobile client must honor UTC payloads and timezone field. |

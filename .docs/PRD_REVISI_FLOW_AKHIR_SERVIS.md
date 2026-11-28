@@ -117,18 +117,23 @@ Notifikasi baru: "Mobil Sudah Dites" (bersama Siap Dicek).
 
 ## 5. Tugas web (Alif)
 
-- [ ] Migration tiga perubahan data di bagian 4, model, dan relasi `Pesanan::tesAkhir()`.
-- [ ] Form tes di tombol Siap Dicek (modal), validasi server, simpan `tb_tes_akhir`, riwayat dan notifikasi.
-- [ ] Servis ulang: jasa baru otomatis Rp 0, pilihan "Kerusakan lain", tanda Ditanggung bengkel dengan alasan,
-      item Rp 0 tidak butuh persetujuan.
-- [ ] Peringatan `servis_ulang >= 2` di detail dan baris baru di panel Perlu Tindakan.
-- [ ] Tombol Berhenti dan ambil mobil di detail (Siap Dicek, servis ulang >= 1), endpoint API berhenti.
-- [ ] Label Selesai dengan Catatan di tabel, detail, pelacak, nota, laporan; garansi ditolak untuknya.
-- [ ] Form pembayaran: pengingat tinjau tagihan dan centang wajib bila Selesai dengan Catatan.
-- [ ] Field API bagian 4, `konsep_api.md`, `API.md`.
-- [ ] Test: Siap Dicek tanpa tes ditolak; tes tersimpan per putaran; jasa servis ulang Rp 0; ditanggung bengkel
-      tanpa alasan ditolak; berhenti sebelum servis ulang ditolak; berhenti oleh pelanggan lain 403; garansi untuk
-      Selesai dengan Catatan ditolak; pembayaran tanpa centang tinjau ditolak.
+- [x] Migration tiga perubahan data di bagian 4, model, dan relasi `Pesanan::tesAkhir()`
+      (`2026_11_16_000003`, `2026_11_18_115253`, `2026_11_18_115254`).
+- [x] Form tes di tombol Siap Dicek (modal), validasi server, simpan `tb_tes_akhir`, riwayat dan notifikasi.
+- [x] Servis ulang: jasa baru otomatis Rp 0, pilihan "Kerusakan lain", tanda Ditanggung bengkel dengan alasan,
+      item Rp 0 tidak butuh persetujuan (`JasaTambahanController`, `form-jasa-tambahan`).
+- [x] Peringatan `servis_ulang >= 2` di detail dan baris baru di panel Perlu Tindakan
+      (`DashboardController`, filter `servis_ulang` di daftar pesanan).
+- [x] Tombol Berhenti dan ambil mobil di detail (Siap Dicek, servis ulang >= 1), endpoint API berhenti
+      (`modal-berhenti`, `PesananStatusController::berhenti`, rute `pesanan.berhenti`).
+- [x] Label Selesai dengan Catatan di tabel, detail, pelacak, nota, laporan; garansi ditolak untuknya
+      (`NotaController`, `ringkasan-laporan`).
+- [x] Form pembayaran: pengingat tinjau tagihan dan centang wajib bila Selesai dengan Catatan
+      (`PembayaranController::$wajibTinjau`, `tagihan_ditinjau` di `detail-rincian-biaya`).
+- [x] Field API bagian 4, `konsep_api.md`, `API.md`.
+- [ ] Test khusus aturan baru belum lengkap: jasa servis ulang Rp 0, ditanggung bengkel tanpa alasan,
+      berhenti oleh pelanggan lain, garansi untuk Selesai dengan Catatan, dan pembayaran tanpa centang tinjau.
+      Lima test lama yang dulu gagal sudah disesuaikan (hijau).
 
 **Hasil cek 20 November (commit Alif `14d54ab`).** Dicek lewat API dan browser dengan database demo:
 
@@ -137,15 +142,11 @@ Notifikasi baru: "Mobil Sudah Dites" (bersama Siap Dicek).
       Selesai dengan Catatan, garansi tidak berlaku.
 - [x] Field API (`tes_akhir`, `dapat_berhenti`, `selesai_dengan_catatan`, `catatan_selesai`, `ditanggung_bengkel`)
       sama persis dengan yang dibaca aplikasi, termasuk di daftar, dashboard, dan nota.
-- [ ] **Belum ada test baru** untuk semua poin test di atas.
-- [ ] **5 test lama gagal** karena menekan Siap Dicek tanpa form tes (aturan baru, jadi test-nya yang disesuaikan):
-      `PesananCrudTest::test_klik_ganda_kerjakan_dan_siap_dicek_hanya_mencatat_sekali`,
-      `test_pesanan_tanpa_jasa_maupun_sparepart_disetujui_tidak_dapat_diselesaikan`,
-      `test_biaya_inap_bertambah_setiap_putaran_tanpa_menghitung_servis_ulang`,
-      `PersetujuanSparepartTest::test_pesanan_tidak_dapat_selesai_selama_ada_sparepart_menunggu`,
-      `test_tidak_dijawab_dua_jam_otomatis_ditolak_tanpa_mengubah_stok_dan_total`.
-      Cek: `php artisan test --compact` harus hijau.
-- [ ] Belum dicek: peringatan servis ulang ke-2, form pembayaran Selesai dengan Catatan, label di laporan.
+- [x] **5 test lama** yang dulu gagal sudah disesuaikan dengan aturan form tes lewat `tesAkhir()` di
+      `tests/TestCase.php`; `php artisan test --compact` hijau (545 test, 28 November).
+- [ ] Test khusus aturan baru belum ditulis: lihat poin test di §5.
+- [ ] Belum dicek visual: peringatan servis ulang ke-2, form pembayaran Selesai dengan Catatan, label di laporan.
+      Kode sudah ada; bukti layar belum diambil.
 
 ## 6. Tugas mobile (Ucil)
 

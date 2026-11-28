@@ -309,18 +309,18 @@ if (auth()->user()?->role !== User::ROLE_PEMILIK) {
 
 ## 7. Tugas web (Alif)
 
-- [ ] `composer require barryvdh/laravel-dompdf:^3.1.2`, commit `composer.lock`.
-- [ ] Tambah `stokSparepart()`, `kinerjaMekanik()`, `statusStok()`, dan
+- [x] `composer require barryvdh/laravel-dompdf:^3.1.2`, commit `composer.lock` (v3.1.2, commit `1748535`).
+- [x] Tambah `stokSparepart()`, `kinerjaMekanik()`, `statusStok()`, dan
       `RENTANG_PDF_MAKS_BULAN` di `ReportService`.
-- [ ] Refactor `LaporanController` ke `rentangLaporan()` dan `dataLaporan()`, tambah `pdf()`.
-- [ ] Buat `EnsureUserIsPemilik`, daftarkan alias `pemilik`, pindahkan route laporan.
-- [ ] Sembunyikan menu Laporan untuk admin.
-- [ ] Buat `laporan/pdf.blade.php`, partial `stok-laporan`, `kinerja-laporan`, dan tombol PDF.
-- [ ] Preset rentang di halaman laporan tetap jalan; preset yang melebihi 5 bulan menonaktifkan
+- [x] Refactor `LaporanController` ke `rentangLaporan()` dan `dataLaporan()`, tambah `pdf()`.
+- [x] Buat `EnsureUserIsPemilik`, daftarkan alias `pemilik`, pindahkan route laporan.
+- [x] Sembunyikan menu Laporan untuk admin.
+- [x] Buat `laporan/pdf.blade.php`, partial `stok-laporan`, `kinerja-laporan`, dan tombol PDF.
+- [x] Preset rentang di halaman laporan tetap jalan; preset yang melebihi 5 bulan menonaktifkan
       tombol PDF.
-- [ ] Jalankan `vendor/bin/pint --dirty --format agent`.
-- [ ] Perbarui `.docs/EXCEPTION_FLOW_DAN_UI.md`, `.docs/TUGAS_LANJUTAN.md`, dan
-      `.docs/PRD_FITUR_TERTUNDA.md` (butir "ekspor backend belum ada" tidak berlaku lagi).
+- [x] Jalankan `vendor/bin/pint --dirty --format agent`.
+- [x] Perbarui `.docs/EXCEPTION_FLOW_DAN_UI.md` dan `.docs/TUGAS_LANJUTAN.md`.
+- [x] `.docs/PRD_FITUR_TERTUNDA.md`: butir "ekspor backend belum ada" sudah diperbarui.
 
 ### 7.1 Test wajib
 

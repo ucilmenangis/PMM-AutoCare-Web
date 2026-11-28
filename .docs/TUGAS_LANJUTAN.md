@@ -80,14 +80,26 @@ Dosen minta grafik supaya pergerakan data terlihat. Keputusan ucil (13 Nov), diu
 - Demo memakai database terpisah `PMM_AUTOCARE_DEMO` yang diisi ulang dari seed sebelum demo, jadi kondisi database lokal utama tidak berpengaruh. Langkah lengkapnya di `.docs/SKRIP_DEMO.md`.
 - Database lokal utama: pesanan menunggu lama dengan slot yang sudah lewat ditolak otomatis oleh `pesanan:kedaluwarsa` begitu scheduler jalan (terjadi 30 Oktober untuk `PMM-20260929-001` dan `-002`).
 
-### Revisi dosen 17 November 2026: flow akhir servis (belum dikerjakan; web Alif, mobile Ucil)
+### Revisi dosen 17 November 2026: flow akhir servis (sudah diimplementasikan; web Alif, mobile Ucil)
 
-Tes mekanik sebelum Siap Dicek, biaya servis ulang, dan Selesai dengan Catatan: `.docs/PRD_REVISI_FLOW_AKHIR_SERVIS.md`.
+Tes mekanik sebelum Siap Dicek, biaya servis ulang, dan Selesai dengan Catatan sudah ada di kode dan
+migrasinya. Sisa: test khusus aturan baru dan bukti visual. Rincian di
+`.docs/PRD_REVISI_FLOW_AKHIR_SERVIS.md`.
 
-### Revisi garansi 19 November 2026 (belum dikerjakan; web Alif, mobile Ucil)
+### Revisi garansi 19 November 2026 (sudah diimplementasikan; web Alif, mobile Ucil)
 
-Garansi dihitung dari lunas, Bukan Garansi, garansi hangus boleh diajukan ulang, tetap boleh saat diblokir, Rp 0 lunas otomatis: `.docs/PRD_REVISI_GARANSI.md`.
+Garansi dihitung dari lunas, Bukan Garansi, garansi hangus boleh diajukan ulang, tetap boleh saat diblokir,
+Rp 0 lunas otomatis. Diimplementasikan di `239c5ce`; test lama disesuaikan 28 November. Rincian di
+`.docs/PRD_REVISI_GARANSI.md`.
 
-### Usulan 21 November 2026: verifikasi OTP lewat email (menunggu ACC ucil; web Alif, mobile Ucil)
+### Usulan 21 November 2026: verifikasi OTP lewat email (sudah diimplementasikan di balik flag)
 
-Lupa password, verifikasi daftar, dan ganti email memakai kode OTP lewat SMTP Gmail. Jalur admin isi password baru tetap ada sebagai cadangan: `.docs/PRD_VERIFIKASI_OTP_EMAIL.md`.
+Lupa password, verifikasi daftar, dan ganti email memakai kode OTP lewat SMTP Gmail. Kode backend dan mobile
+sudah ada; `OTP_AKTIF` default `false`. Sisa: aktivasi di server dan uji ulang emulator, di
+`.docs/PRD_OTP_REGISTRASI_MOBILE.md`.
+
+### 27 November 2026: unduh PDF laporan bengkel (selesai; web Alif)
+
+Laporan pemilik bisa diunduh sebagai PDF A4 portrait, khusus role pemilik, maksimal 5 bulan per berkas.
+Commit `1748535`. Rincian di `.docs/PRD_EKSPOR_PDF_LAPORAN.md` dan
+`.docs/PRD_REVISI_TAMPILAN_PDF_LAPORAN.md`.
