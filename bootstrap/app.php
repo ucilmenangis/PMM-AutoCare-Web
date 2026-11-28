@@ -4,6 +4,7 @@ use App\Exceptions\ApiException;
 use App\Http\Middleware\EnsureApiRole;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\EnsureUserIsAdminOnly;
+use App\Http\Middleware\EnsureUserIsPemilik;
 use App\Http\Responses\ApiResponse;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -39,6 +40,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
             'admin.only' => EnsureUserIsAdminOnly::class,
+            // Laporan berisi angka keuangan: khusus pemilik.
+            'pemilik' => EnsureUserIsPemilik::class,
             // Batasi endpoint API berdasarkan role (mis. api.role:pelanggan).
             'api.role' => EnsureApiRole::class,
         ]);

@@ -2,8 +2,11 @@
 
 namespace App\Services;
 
+use App\Models\DetailSparepart;
 use App\Models\Pembayaran;
+use App\Models\Pengerjaan;
 use App\Models\Pesanan;
+use App\Models\Sparepart;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -14,6 +17,9 @@ use Illuminate\Support\Facades\DB;
 class ReportService
 {
     public const RENTANG_MAKS_HARI = 366;
+
+    /** PDF dibatasi 5 bulan kalender; rincian harian setahun terlalu tebal. */
+    public const RENTANG_PDF_MAKS_BULAN = 5;
 
     /**
      * Ubah tanggal input jadi rentang hari bisnis inklusif (WIB); batas UTC dipakai
@@ -66,6 +72,19 @@ class ReportService
         }
 
         return $masalah;
+    }
+
+    /**
+     * Batas khusus PDF: bulan tanggal mulai dan bulan tanggal akhir tidak boleh
+     * berselisih 5 atau lebih, jadi paling banyak 5 bulan kalender.
+     *
+     * @param  array{start: CarbonImmutable, end: CarbonImmutable, timezone: string}  $rentang
+     */
+    public function melebihiBatasPdf(array $rentang): bool
+    {
+        $bulan = (int) round($rentang['start']->startOfMonth()->diffInMonths($rentang['end']->startOfMonth()));
+
+        return $bulan >= self::RENTANG_PDF_MAKS_BULAN;
     }
 
     /**
@@ -332,6 +351,198 @@ class ReportService
     }
 
     /**
+     * Stok saat ini dan pemakaian sparepart periode ini. Pemakaian hanya dari detail
+     * disetujui, karena stok baru berkurang saat pelanggan menyetujui.
+     *
+     * @param  array{start: CarbonImmutable, end: CarbonImmutable, start_utc: CarbonImmutable, end_utc: CarbonImmutable, timezone: string}  $rentang
+     * @return array<string, mixed>
+     */
+    public function stokSparepart(array $rentang): array
+    {
+        $total = DetailSparepart::query()
+            ->disetujui()
+            ->whereBetween('created_at', [$rentang['start_utc'], $rentang['end_utc']])
+            ->selectRaw('COALESCE(SUM(jumlah), 0) AS unit_terpakai')
+            ->selectRaw('COALESCE(SUM(subtotal), 0) AS nilai_pemakaian')
+            ->first();
+
+        $ringkasanStok = Sparepart::query()
+            ->selectRaw('COUNT(*) AS total_item')
+            ->selectRaw('COALESCE(SUM(CASE WHEN stok = 0 THEN 1 ELSE 0 END), 0) AS stok_habis')
+            ->selectRaw('COALESCE(SUM(CASE WHEN stok > 0 AND stok <= stok_minimal THEN 1 ELSE 0 END), 0) AS stok_menipis')
+            ->first();
+
+        $pemakaian = DetailSparepart::query()
+            ->disetujui()
+            ->join('tb_sparepart', 'tb_sparepart.id_sparepart', '=', 'tb_detail_sparepart.id_sparepart')
+            ->whereBetween('tb_detail_sparepart.created_at', [$rentang['start_utc'], $rentang['end_utc']])
+            ->groupBy('tb_sparepart.id_sparepart', 'tb_sparepart.nama', 'tb_sparepart.satuan', 'tb_sparepart.stok', 'tb_sparepart.stok_minimal')
+            ->select(['tb_sparepart.nama', 'tb_sparepart.satuan', 'tb_sparepart.stok', 'tb_sparepart.stok_minimal'])
+            ->selectRaw('SUM(tb_detail_sparepart.jumlah) AS jumlah_terpakai')
+            ->selectRaw('SUM(tb_detail_sparepart.subtotal) AS nilai_terpakai')
+            ->orderByDesc('jumlah_terpakai')
+            ->orderBy('tb_sparepart.nama')
+            ->limit(10)
+            ->get()
+            ->map(fn ($baris): array => [
+                'nama' => (string) $baris->nama,
+                'satuan' => (string) $baris->satuan,
+                'jumlah_terpakai' => (int) $baris->jumlah_terpakai,
+                'nilai_terpakai' => round((float) $baris->nilai_terpakai, 2),
+                'stok' => (int) $baris->stok,
+                'stok_minimal' => (int) $baris->stok_minimal,
+            ])
+            ->all();
+
+        $stokKritis = Sparepart::query()
+            ->whereColumn('stok', '<=', 'stok_minimal')
+            ->orderBy('stok')
+            ->orderBy('nama')
+            ->limit(20)
+            ->get(['nama', 'satuan', 'stok', 'stok_minimal'])
+            ->map(fn (Sparepart $item): array => [
+                'nama' => $item->nama,
+                'satuan' => $item->satuan,
+                'stok' => (int) $item->stok,
+                'stok_minimal' => (int) $item->stok_minimal,
+                'status' => $this->statusStok((int) $item->stok, (int) $item->stok_minimal),
+            ])
+            ->all();
+
+        return [
+            'periode' => $this->periode($rentang),
+            'ringkasan' => [
+                'total_item' => (int) ($ringkasanStok->total_item ?? 0),
+                'stok_habis' => (int) ($ringkasanStok->stok_habis ?? 0),
+                'stok_menipis' => (int) ($ringkasanStok->stok_menipis ?? 0),
+                'unit_terpakai' => (int) ($total->unit_terpakai ?? 0),
+                'nilai_pemakaian' => round((float) ($total->nilai_pemakaian ?? 0), 2),
+            ],
+            'pemakaian' => $pemakaian,
+            'stok_kritis' => $stokKritis,
+        ];
+    }
+
+    /**
+     * Kinerja per mekanik. Satu pesanan yang dikerjakan tim dihitung satu untuk setiap
+     * mekanik, jadi jumlah per mekanik bisa melebihi total pesanan unik.
+     *
+     * @param  array{start: CarbonImmutable, end: CarbonImmutable, start_utc: CarbonImmutable, end_utc: CarbonImmutable, timezone: string}  $rentang
+     * @return array<string, mixed>
+     */
+    public function kinerjaMekanik(array $rentang): array
+    {
+        $baris = DB::table('tb_pengerjaan')
+            ->join('tb_mekanik', 'tb_mekanik.id_mekanik', '=', 'tb_pengerjaan.id_mekanik')
+            ->join('tb_pesanan', 'tb_pesanan.id_pesanan', '=', 'tb_pengerjaan.id_pesanan')
+            ->whereNotNull('tb_pengerjaan.waktu_mulai')
+            ->whereBetween('tb_pengerjaan.waktu_mulai', [$rentang['start_utc'], $rentang['end_utc']])
+            ->get([
+                'tb_mekanik.id_mekanik',
+                'tb_mekanik.nama',
+                'tb_mekanik.aktif',
+                'tb_mekanik.deleted_at',
+                'tb_pengerjaan.id_pesanan',
+                'tb_pengerjaan.peran',
+                'tb_pengerjaan.waktu_mulai',
+                'tb_pengerjaan.waktu_selesai',
+                'tb_pengerjaan.dilepas_at',
+                'tb_pesanan.status',
+            ]);
+
+        $perMekanik = [];
+        $statusPesanan = [];
+
+        foreach ($baris as $item) {
+            $idMekanik = (int) $item->id_mekanik;
+            $idPesanan = (int) $item->id_pesanan;
+
+            $perMekanik[$idMekanik] ??= [
+                'id_mekanik' => $idMekanik,
+                'nama' => (string) $item->nama,
+                'aktif' => (bool) $item->aktif,
+                'dihapus' => $item->deleted_at !== null,
+                'pesanan' => [],
+                'sebagai_penanggung_jawab' => 0,
+                'jumlah_penugasan' => 0,
+                'total_menit' => 0,
+                'penugasan_terhitung' => 0,
+                'sedang_berjalan' => 0,
+                'terakhir_mulai' => null,
+            ];
+
+            $perMekanik[$idMekanik]['jumlah_penugasan']++;
+            $perMekanik[$idMekanik]['pesanan'][$idPesanan] = (string) $item->status;
+            $statusPesanan[$idPesanan] = (string) $item->status;
+
+            if ((string) $item->peran === Pengerjaan::PERAN_PENANGGUNG_JAWAB) {
+                $perMekanik[$idMekanik]['sebagai_penanggung_jawab']++;
+            }
+
+            $mulai = CarbonImmutable::parse((string) $item->waktu_mulai, 'UTC');
+            $menit = $this->menitKerja($item->waktu_mulai, $item->waktu_selesai, $item->dilepas_at);
+
+            if ($menit === null) {
+                $perMekanik[$idMekanik]['sedang_berjalan']++;
+            } elseif ($menit > 0) {
+                $perMekanik[$idMekanik]['total_menit'] += $menit;
+                $perMekanik[$idMekanik]['penugasan_terhitung']++;
+            }
+
+            $terakhir = $perMekanik[$idMekanik]['terakhir_mulai'];
+            if ($terakhir === null || $mulai->greaterThan($terakhir)) {
+                $perMekanik[$idMekanik]['terakhir_mulai'] = $mulai;
+            }
+        }
+
+        $daftar = [];
+
+        foreach ($perMekanik as $data) {
+            $jumlahPesanan = count($data['pesanan']);
+            $selesai = count(array_filter(
+                $data['pesanan'],
+                fn (string $status): bool => $status === Pesanan::STATUS_SELESAI,
+            ));
+
+            $daftar[] = [
+                'id_mekanik' => $data['id_mekanik'],
+                'nama' => $data['nama'],
+                'aktif' => $data['aktif'],
+                'dihapus' => $data['dihapus'],
+                'jumlah_pesanan' => $jumlahPesanan,
+                'pesanan_selesai' => $selesai,
+                'sebagai_penanggung_jawab' => $data['sebagai_penanggung_jawab'],
+                'jumlah_penugasan' => $data['jumlah_penugasan'],
+                'total_menit' => $data['total_menit'],
+                'rata_rata_menit' => $data['penugasan_terhitung'] === 0
+                    ? 0
+                    : (int) round($data['total_menit'] / $data['penugasan_terhitung']),
+                'sedang_berjalan' => $data['sedang_berjalan'],
+                'persen_selesai' => $jumlahPesanan === 0 ? 0.0 : round(($selesai / $jumlahPesanan) * 100, 2),
+                'terakhir_mulai' => $data['terakhir_mulai']?->setTimezone($rentang['timezone'])->format('Y-m-d H:i'),
+            ];
+        }
+
+        usort($daftar, fn (array $a, array $b): int => [$b['jumlah_pesanan'], $b['total_menit'], $a['nama']]
+            <=> [$a['jumlah_pesanan'], $a['total_menit'], $b['nama']]);
+
+        return [
+            'periode' => $this->periode($rentang),
+            'ringkasan' => [
+                'total_mekanik' => count($daftar),
+                'total_penugasan' => count($baris),
+                'total_pesanan_unik' => count($statusPesanan),
+                'total_pesanan_selesai_unik' => count(array_filter(
+                    $statusPesanan,
+                    fn (string $status): bool => $status === Pesanan::STATUS_SELESAI,
+                )),
+                'total_menit_kerja' => array_sum(array_column($daftar, 'total_menit')),
+            ],
+            'daftar' => $daftar,
+        ];
+    }
+
+    /**
      * @return list<string>
      */
     public function statusPesanan(): array
@@ -345,6 +556,32 @@ class ReportService
             Pesanan::STATUS_SELESAI,
             Pesanan::STATUS_DIBATALKAN,
         ];
+    }
+
+    /**
+     * Durasi satu penugasan dalam menit. `null` berarti masih berjalan, bukan nol.
+     */
+    private function menitKerja(mixed $mulai, mixed $selesai, mixed $dilepas): ?int
+    {
+        $akhir = $selesai ?? $dilepas;
+
+        if ($akhir === null) {
+            return null;
+        }
+
+        $detik = CarbonImmutable::parse((string) $akhir, 'UTC')->getTimestamp()
+            - CarbonImmutable::parse((string) $mulai, 'UTC')->getTimestamp();
+
+        return (int) round($detik / 60);
+    }
+
+    private function statusStok(int $stok, int $stokMinimal): string
+    {
+        if ($stok === 0) {
+            return 'habis';
+        }
+
+        return $stok <= $stokMinimal ? 'menipis' : 'aman';
     }
 
     /**

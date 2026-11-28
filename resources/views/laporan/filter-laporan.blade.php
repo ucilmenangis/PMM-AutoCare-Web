@@ -1,5 +1,8 @@
 @php
     $hariIni = \App\Support\WaktuBisnis::hariIni();
+    $pdfTerlaluPanjang = \Carbon\Carbon::parse($rentang['mulai'])->startOfMonth()
+        ->diffInMonths(\Carbon\Carbon::parse($rentang['selesai'])->startOfMonth())
+        >= \App\Services\ReportService::RENTANG_PDF_MAKS_BULAN;
     $preset = [
         'bulan-ini' => [
             'label' => 'Bulan Ini',
@@ -54,7 +57,23 @@
                 </a>
             @endforeach
         </div>
+
+        @if ($pdfTerlaluPanjang)
+            <span
+                class="inline-flex items-center justify-center px-4 py-2.5 bg-slate-100 text-slate-400 text-xs sm:text-sm font-semibold rounded-xl cursor-not-allowed">
+                Unduh PDF
+            </span>
+        @else
+            <a href="{{ route('admin.laporan.pdf', ['mulai' => $rentang['mulai'], 'selesai' => $rentang['selesai']]) }}"
+                class="inline-flex items-center justify-center px-4 py-2.5 border border-[#1F3864] text-[#1F3864] hover:bg-[#1F3864] hover:text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors">
+                Unduh PDF
+            </a>
+        @endif
     </form>
+
+    @if ($pdfTerlaluPanjang)
+        <p class="mt-3 text-xs text-slate-500">PDF maksimal 5 bulan. Perkecil rentang tanggal.</p>
+    @endif
 
     @if ($errors->any())
         <ul class="mt-3 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 space-y-1">

@@ -43,8 +43,13 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
     Route::middleware(['auth', 'admin'])->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-        // Laporan hanya membaca data: pemilik juga boleh membuka.
-        Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
+
+        Route::middleware('pemilik')->group(function () {
+            // Laporan berisi angka keuangan: hanya pemilik, admin tidak melihat menunya.
+            Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
+            Route::get('/laporan/pdf', [LaporanController::class, 'pdf'])->name('laporan.pdf');
+        });
+
         Route::get('/slot', [SlotController::class, 'index'])->name('slot.index');
         Route::get('/pesanan', [PesananController::class, 'index'])->name('pesanan.index');
         Route::get('/pesanan/{pesanan}', [PesananController::class, 'show'])

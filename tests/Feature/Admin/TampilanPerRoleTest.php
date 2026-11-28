@@ -80,6 +80,20 @@ class TampilanPerRoleTest extends TestCase
         }
     }
 
+    public function test_menu_laporan_hanya_tampil_untuk_pemilik(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $pemilik = User::factory()->pemilik()->create();
+
+        $this->actingAs($admin)->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertDontSee('/admin/laporan', false);
+
+        $this->actingAs($pemilik)->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('/admin/laporan', false);
+    }
+
     public function test_admin_tetap_melihat_tombol_mutasi(): void
     {
         $admin = User::factory()->admin()->create();
