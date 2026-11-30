@@ -8,6 +8,22 @@ use Illuminate\Database\Seeder;
 class UserSeeder extends Seeder
 {
     /**
+     * Email akun demo. Ditulis sekali di sini supaya MobilSeeder, PesananSeeder,
+     * dan test memakai alamat yang sama.
+     */
+    public const EMAIL_ADMIN = 'rahmat.hidayat@pmm-automotive.com';
+
+    public const EMAIL_PEMILIK = 'sutrisno.hadi@pmm-automotive.com';
+
+    public const EMAIL_BUDI = 'budi.santoso@gmail.com';
+
+    public const EMAIL_SITI = 'siti.aminah@gmail.com';
+
+    public const EMAIL_RIAN = 'rian.pratama@gmail.com';
+
+    public const EMAIL_AGUS = 'agus.setiawan@gmail.com';
+
+    /**
      * Password seragam untuk semua akun demo. User model hashes it on save,
      * so demo password remains `password` for login while storage is safe.
      */
@@ -21,16 +37,16 @@ class UserSeeder extends Seeder
     {
         $superuser = [
             [
-                'name' => 'Alif Admin',
-                'email' => 'admin@pmm-auto.test',
+                'name' => 'Rahmat Hidayat',
+                'email' => self::EMAIL_ADMIN,
                 'role' => User::ROLE_ADMIN,
-                'no_hp' => '081200000001',
+                'no_hp' => '081311002244',
             ],
             [
-                'name' => 'Pemilik Bengkel',
-                'email' => 'pemilik@pmm-auto.test',
+                'name' => 'Sutrisno Hadi',
+                'email' => self::EMAIL_PEMILIK,
                 'role' => User::ROLE_PEMILIK,
-                'no_hp' => '081200000002',
+                'no_hp' => '081298330077',
             ],
         ];
 
@@ -44,10 +60,10 @@ class UserSeeder extends Seeder
 
         // Pelanggan demo, kredensial dipakai untuk mencoba aplikasi mobile.
         $pelanggan = [
-            ['Budi Santoso', 'budi@example.com', '081234567890', 'Jl. Melati No. 12'],
-            ['Siti Aminah', 'siti@example.com', '081298765432', 'Jl. Anggrek No. 3'],
-            ['Rian Pratama', 'rian@example.com', '081377788899', 'Jl. Soekarno Hatta No. 88'],
-            ['Agus Setiawan', 'agus@example.com', '081388899900', 'Jl. Mawar No. 17'],
+            ['Budi Santoso', self::EMAIL_BUDI, '081234567890', 'Jl. Melati No. 12, Bekasi 17111'],
+            ['Siti Aminah', self::EMAIL_SITI, '081298765432', 'Jl. Anggrek No. 3, Depok 16411'],
+            ['Rian Pratama', self::EMAIL_RIAN, '081377788899', 'Jl. Soekarno Hatta No. 88, Bandung 40286'],
+            ['Agus Setiawan', self::EMAIL_AGUS, '081388899900', 'Jl. Mawar No. 17, Jakarta Timur 13410'],
         ];
 
         foreach ($pelanggan as [$nama, $email, $noHp, $alamat]) {

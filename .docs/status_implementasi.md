@@ -320,11 +320,12 @@ php artisan test                   # 545 passed, 0 failed, 2284 assertions
 
 | Peran | Email | Akses |
 |---|---|---|
-| Pelanggan | `budi@example.com` | API mobile + dashboard |
-| Pelanggan | `siti@example.com` | API mobile + dashboard |
-| Pelanggan | `rian@example.com` | API mobile + dashboard |
-| Admin | `admin@pmm-auto.test` | Website + API deadline/report |
-| Pemilik | `pemilik@pmm-auto.test` | Website + API deadline/report |
+| Pelanggan | `budi.santoso@gmail.com` | API mobile + dashboard |
+| Pelanggan | `siti.aminah@gmail.com` | API mobile + dashboard |
+| Pelanggan | `rian.pratama@gmail.com` | API mobile + dashboard |
+| Pelanggan | `agus.setiawan@gmail.com` | API mobile + dashboard |
+| Admin | `rahmat.hidayat@pmm-automotive.com` | Panel web |
+| Pemilik | `sutrisno.hadi@pmm-automotive.com` | Panel web (laporan dan dashboard) |
 
 ---
 

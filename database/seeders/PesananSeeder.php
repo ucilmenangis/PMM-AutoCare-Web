@@ -43,8 +43,8 @@ class PesananSeeder extends Seeder
     public function run(): void
     {
         $admin = User::where('role', User::ROLE_ADMIN)->first();
-        $budi = Pelanggan::whereHas('user', fn ($q) => $q->where('email', 'budi@example.com'))->first();
-        $siti = Pelanggan::whereHas('user', fn ($q) => $q->where('email', 'siti@example.com'))->first();
+        $budi = Pelanggan::whereHas('user', fn ($q) => $q->where('email', UserSeeder::EMAIL_BUDI))->first();
+        $siti = Pelanggan::whereHas('user', fn ($q) => $q->where('email', UserSeeder::EMAIL_SITI))->first();
 
         if ($admin === null || $budi === null || $siti === null) {
             return;
@@ -218,7 +218,7 @@ class PesananSeeder extends Seeder
         // 7. Dua pesanan Rian diterima untuk slot hari ini 08:30 yang
         // pelanggannya belum datang: Xpander untuk demo Tidak Datang, Ertiga
         // untuk demo Jadikan Walk-in (panel muncul setelah 08:30 + toleransi).
-        $rian = Pelanggan::whereHas('user', fn ($q) => $q->where('email', 'rian@example.com'))->first();
+        $rian = Pelanggan::whereHas('user', fn ($q) => $q->where('email', UserSeeder::EMAIL_RIAN))->first();
         $mobilRian = $rian === null ? collect() : Mobil::where('id_pelanggan', $rian->id_pelanggan)->orderBy('id_mobil')->get();
         $skenarioTelat = [
             ['AC kurang dingin dan ada bunyi dari kipas.', 'Servis Kelistrikan', 'kelistrikan'],
@@ -265,7 +265,7 @@ class PesananSeeder extends Seeder
             $this->kirimNotifikasi($tidakDatang, 'Pesanan Hangus', 'Pesanan dibatalkan karena Anda tidak datang. Silakan buat pesanan baru bila masih ingin servis.');
         }
 
-        $agus = Pelanggan::whereHas('user', fn ($q) => $q->where('email', 'agus@example.com'))->firstOrFail();
+        $agus = Pelanggan::whereHas('user', fn ($q) => $q->where('email', UserSeeder::EMAIL_AGUS))->firstOrFail();
         $mobilAgus = Mobil::where('id_pelanggan', $agus->id_pelanggan)->orderBy('id_mobil')->get();
         $mekanik = Mekanik::whereHas('keahlian', fn ($q) => $q->where('keahlian', 'mesin'))->value('id_mekanik');
 

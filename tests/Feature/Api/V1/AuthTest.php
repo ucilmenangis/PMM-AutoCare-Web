@@ -197,14 +197,14 @@ class AuthTest extends TestCase
         $this->seed(UserSeeder::class);
 
         $this->postJson('/api/v1/auth/login', [
-            'email' => 'budi@example.com',
+            'email' => UserSeeder::EMAIL_BUDI,
             'password' => 'password',
         ])->assertOk()
             ->assertJsonPath('data.user.role', User::ROLE_PELANGGAN);
 
         $this->assertNotSame(
             'password',
-            User::where('email', 'budi@example.com')->value('password'),
+            User::where('email', UserSeeder::EMAIL_BUDI)->value('password'),
         );
     }
 }

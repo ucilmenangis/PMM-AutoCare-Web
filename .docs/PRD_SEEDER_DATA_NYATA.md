@@ -68,8 +68,8 @@ No HP pelanggan tidak berubah. Hanya alamat ditambah kota dan kode pos.
 - Alamat `@gmail.com` tidak dijamin bisa menerima email. Untuk menguji OTP, pakai satu alamat yang
   benar-benar bisa dibuka tim, bukan akun seeder pelanggan.
 - Email hanya ditulis sekali, di `UserSeeder`, lalu dipakai ulang oleh seeder lain dan test.
-- Seeder harus idempotent: menjalankan `migrate:fresh --seed` dua kali tidak boleh gagal karena
-  email bentrok.
+- Seeder dijalankan lewat `migrate:fresh --seed`. Seeder memakai `create()`, jadi database harus
+  bersih dulu; menjalankan seeder dua kali tanpa fresh akan memicu email bentrok.
 - Nama domain aplikasi dan nama tabel tidak berubah. Ini hanya data contoh.
 
 ## 5. Rancangan kode
@@ -136,7 +136,7 @@ Opsional: `.env.example` baris 94 `MAIL_FROM_ADDRESS="hello@example.com"` digant
 
 | Skenario | Perilaku sistem | Status |
 |---|---|---|
-| `migrate:fresh --seed` dijalankan dua kali | Seeder memakai `updateOrCreate` atau database dibersihkan dulu; tidak gagal karena email bentrok | rencana |
+| `migrate:fresh --seed` dijalankan dua kali | Aman: fresh membersihkan tabel dulu. Tanpa fresh, `create()` gagal karena email unik | sudah ada |
 | Email baru dipakai untuk akun lain yang sudah ada | `firstOrFail()` gagal atau data ganda; dicegah oleh seed yang bersih | rencana |
 | Test masih memakai email lama | Test gagal jelas di baris yang menyebut email; diperbarui di §5.4 | rencana |
 | OTP dikirim ke `@gmail.com` seeder | Tidak sampai; uji OTP memakai inbox tim | rencana |

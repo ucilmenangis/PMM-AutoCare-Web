@@ -631,7 +631,7 @@ tersebut selesai.
 - least privilege: default pemilik report read-only; admin operasional terpisah;
 - disable/revoke token saat owner keluar atau role diturunkan.
 
-Akun pemilik demo `pemilik@pmm-auto.test` tidak boleh dipakai sebagai production
+Akun pemilik demo `sutrisno.hadi@pmm-automotive.com` tidak boleh dipakai sebagai production
 credential.
 
 ---
