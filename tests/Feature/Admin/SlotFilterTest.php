@@ -106,9 +106,9 @@ class SlotFilterTest extends TestCase
     }
 
     /**
-     * Preset ke depan (besok, 7 hari, bulan ini) sengaja tidak disediakan:
-     * `slot:buat-otomatis` hanya mengisi hari berjalan, jadi rentang itu
-     * selalu kosong. Nilai preset lama harus jatuh ke rentang default.
+     * Preset ke depan (besok, 7 hari, bulan ini) tetap tidak disediakan walau
+     * `slot:buat-otomatis --hari=2` kini mengisi besok; rentang lebih panjang
+     * tetap kosong. Nilai preset lama harus jatuh ke rentang default.
      */
     public function test_preset_ke_depan_tidak_lagi_dikenal(): void
     {

@@ -29,10 +29,10 @@ Schedule::command('pesanan:biaya-inap')->hourly()->withoutOverlapping();
 Schedule::command('persetujuan:kedaluwarsa')->everyFiveMinutes()->withoutOverlapping();
 
 /*
- * Slot hari ini dibuat otomatis tiap 00:00 WIB dari template dan jam buka/
- * tutup; jadwal tidak menumpuk ke depan dan admin tidak membuat slot manual.
+ * Slot hari ini dan besok dibuat otomatis tiap 00:00 WIB dari template dan jam
+ * buka/tutup; slot yang sudah ada dilewati, admin tidak membuat slot manual.
  */
-Schedule::command('slot:buat-otomatis')
+Schedule::command('slot:buat-otomatis --hari=2')
     ->dailyAt('00:00')
     ->timezone(config('app.business_timezone'))
     ->withoutOverlapping();
