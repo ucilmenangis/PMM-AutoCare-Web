@@ -29,7 +29,7 @@ class User extends Authenticatable
     protected $primaryKey = 'id_user';
 
     /**
-     * Password di-hash otomatis, termasuk data factory dan seeder.
+     * Password di hash otomatis, termasuk data factory dan seeder.
      *
      * @return array<string, string>
      */
