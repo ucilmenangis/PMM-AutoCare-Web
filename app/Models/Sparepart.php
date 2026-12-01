@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Sparepart extends Model
 {
     /** Batas masuk akal untuk bengkel, bukan batas tipe kolom database. */
-    public const HARGA_MIN = 1;
+    public const HARGA_MIN = 10000;
 
     public const HARGA_MAKS = 100000000;
 
