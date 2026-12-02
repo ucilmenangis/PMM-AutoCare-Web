@@ -164,6 +164,31 @@ class PenugasanMekanikService
     }
 
     /**
+     * Mekanik aktif yang tidak bisa dipilih untuk pesanan ini: sedang mengerjakan mobil
+     * lain, atau memegang pesanan lain di slot yang sama. Dipakai UI agar opsi dinonaktifkan.
+     *
+     * @return array<int, string> id_mekanik => alasan singkat
+     */
+    public function tidakTersediaUntuk(Pesanan $pesanan): array
+    {
+        $idAktif = Mekanik::where('aktif', true)->pluck('id_mekanik');
+        $konflik = $this->tugasLainYangBentrok($idAktif, $pesanan->id_pesanan, $pesanan->id_slot);
+
+        $hasil = [];
+
+        foreach ($konflik as $tugas) {
+            $id = (int) $tugas->id_mekanik;
+            $kode = $tugas->pesanan?->kode_pesanan ?? 'pesanan lain';
+
+            $hasil[$id] ??= $pesanan->id_slot !== null
+                ? "bentrok jadwal dengan {$kode}"
+                : "sedang mengerjakan {$kode}";
+        }
+
+        return $hasil;
+    }
+
+    /**
      * @param  array<int, int>  $idMekanik
      *
      * @throws ValidationException

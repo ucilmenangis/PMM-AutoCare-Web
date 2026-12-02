@@ -1,4 +1,5 @@
-<div id="modal-proses-pesanan" class="fixed inset-0 m-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-all duration-200 hidden opacity-0" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+<div id="modal-proses-pesanan" class="fixed inset-0 m-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-all duration-200 hidden opacity-0" aria-labelledby="modal-title" role="dialog" aria-modal="true"
+    data-url-tidak-tersedia="{{ route('admin.pesanan.mekanik.tidak-tersedia', ['pesanan' => '__ID__']) }}">
     {{-- Tinggi kartu dibatasi layar dan isinya bisa di-scroll, supaya tombol Terima selalu terjangkau di layar pendek. --}}
     <div class="bg-white w-full max-w-lg max-h-[calc(100dvh-2rem)] flex flex-col rounded-2xl shadow-2xl border border-slate-200 overflow-hidden transform transition-all duration-200 scale-95" id="modal-card">
 

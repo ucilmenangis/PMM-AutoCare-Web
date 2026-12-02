@@ -129,6 +129,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::patch('/pesanan/{pesanan}/tidak-datang', [PesananKedatanganController::class, 'tidakDatang'])->name('pesanan.tidak-datang');
             Route::patch('/pesanan/{pesanan}/maafkan', [PesananKedatanganController::class, 'maafkan'])->name('pesanan.maafkan');
             Route::patch('/pesanan/{pesanan}/walk-in', [PesananKedatanganController::class, 'walkIn'])->name('pesanan.walk-in');
+            Route::get('/pesanan/{pesanan}/mekanik-tidak-tersedia', [PesananController::class, 'mekanikTidakTersedia'])
+                ->whereNumber('pesanan')
+                ->name('pesanan.mekanik.tidak-tersedia');
             Route::post('/pesanan/{pesanan}/mekanik', [PenugasanMekanikController::class, 'store'])->name('pesanan.mekanik.store');
             Route::delete('/pesanan/{pesanan}/mekanik/{pengerjaan}', [PenugasanMekanikController::class, 'destroy'])->name('pesanan.mekanik.destroy');
             Route::put('/pesanan/{pesanan}/mekanik/penanggung-jawab', [PenugasanMekanikController::class, 'gantiPenanggungJawab'])->name('pesanan.mekanik.penanggung-jawab');

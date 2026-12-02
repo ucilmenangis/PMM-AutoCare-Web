@@ -12,6 +12,7 @@ use App\Models\Pesanan;
 use App\Models\SlotJadwal;
 use App\Models\Sparepart;
 use App\Services\BookingService;
+use App\Services\PenugasanMekanikService;
 use App\Services\SparepartService;
 use App\Support\ValidasiNama;
 use Illuminate\Http\JsonResponse;
@@ -94,6 +95,7 @@ class PesananController extends Controller
         return view('pesanan.show', [
             'pesanan' => $pesanan,
             'daftarMekanik' => Mekanik::with('keahlian')->where('aktif', true)->orderBy('nama')->get(),
+            'mekanikTidakTersedia' => app(PenugasanMekanikService::class)->tidakTersediaUntuk($pesanan),
             'daftarSparepart' => Sparepart::where('stok', '>', 0)->orderBy('nama')->get(),
             'daftarLayanan' => JenisLayanan::where('aktif', true)->orderBy('nama_layanan')->get(),
             'bolehUbahRincian' => in_array($pesanan->status, Pesanan::STATUS_BOLEH_RINCIAN, true)
@@ -106,6 +108,19 @@ class PesananController extends Controller
                 && Gate::allows('kelola-panel'),
             'daftarMetodeBayar' => MetodeBayar::where('aktif', true)->manual()->orderBy('nama_metode')->get(),
             'bolehTinjauTagihan' => $bolehTinjau,
+        ]);
+    }
+
+    /** Daftar mekanik yang tidak bisa dipilih untuk pesanan ini, untuk modal Proses Pesanan. */
+    public function mekanikTidakTersedia(Pesanan $pesanan): JsonResponse
+    {
+        $hasil = app(PenugasanMekanikService::class)->tidakTersediaUntuk($pesanan);
+
+        return response()->json([
+            'status' => 'success',
+            'data' => collect($hasil)
+                ->map(fn (string $alasan, int $id): array => ['id_mekanik' => $id, 'alasan' => $alasan])
+                ->values(),
         ]);
     }
 
