@@ -52,12 +52,12 @@ Cek cepat: `APP_ENV=demo php artisan tinker --execute 'echo config("database.con
 
 | Akun | Peran | Dipakai di |
 |---|---|---|
-| `rahmat.hidayat@pmm-automotive.com` | Admin | Panel web |
-| `sutrisno.hadi@pmm-automotive.com` | Pemilik (hanya baca) | Panel web |
-| `budi.santoso@gmail.com` | Pelanggan, 2 mobil, keduanya punya pesanan aktif | Aplikasi |
-| `siti.aminah@gmail.com` | Pelanggan, pesanan sedang dikerjakan dengan 2 sparepart menunggu persetujuan | Aplikasi |
-| `rian.pratama@gmail.com` | Pelanggan, Xpander dan Ertiga diterima hari ini 08:30 tapi belum datang | Aplikasi |
-| `agus.setiawan@gmail.com` | Pelanggan, empat mobil untuk contoh siap dicek, servis ulang, dan garansi | Aplikasi |
+| `admin@pmm-auto.test` | Admin | Panel web |
+| `pemilik@pmm-auto.test` | Pemilik (hanya baca) | Panel web |
+| `budi@example.com` | Pelanggan, 2 mobil, keduanya punya pesanan aktif | Aplikasi |
+| `siti@example.com` | Pelanggan, pesanan sedang dikerjakan dengan 2 sparepart menunggu persetujuan | Aplikasi |
+| `rian@example.com` | Pelanggan, Xpander dan Ertiga diterima hari ini 08:30 tapi belum datang | Aplikasi |
+| `agus@example.com` | Pelanggan, empat mobil untuk contoh siap dicek, servis ulang, dan garansi | Aplikasi |
 | Akun baru saat demo | Pelanggan tanpa data, dibuat di langkah 1 | Aplikasi |
 
 ### Isi database demo setelah seed

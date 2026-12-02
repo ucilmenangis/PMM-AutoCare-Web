@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\Pelanggan;
 use App\Models\Pengerjaan;
 use App\Models\Pesanan;
-use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -21,10 +20,10 @@ class DemoSeederTest extends TestCase
             ->selectRaw('id_mobil, count(*) as jumlah')
             ->groupBy('id_mobil')->havingRaw('count(*) > 1')->exists());
 
-        $budi = Pelanggan::whereHas('user', fn ($query) => $query->where('email', UserSeeder::EMAIL_BUDI))->firstOrFail();
+        $budi = Pelanggan::whereHas('user', fn ($query) => $query->where('email', 'budi@example.com'))->firstOrFail();
         $this->assertSame(2, Pesanan::where('id_pelanggan', $budi->id_pelanggan)->whereNotNull('tidak_datang_at')->where('tidak_datang_at', '>=', now()->subDays(30))->count());
 
-        $agus = Pelanggan::whereHas('user', fn ($query) => $query->where('email', UserSeeder::EMAIL_AGUS))->firstOrFail();
+        $agus = Pelanggan::whereHas('user', fn ($query) => $query->where('email', 'agus@example.com'))->firstOrFail();
         $siap = Pesanan::where('id_pelanggan', $agus->id_pelanggan)->where('status', Pesanan::STATUS_SIAP_DICEK)->firstOrFail();
         $this->assertSame(2, $siap->hari_inap);
     }

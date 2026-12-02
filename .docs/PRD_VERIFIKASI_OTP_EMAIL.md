@@ -331,9 +331,9 @@ membalas netral, jadi kode tidak datang tanpa pesan error (sesuai §3.6).
 ## 9. Risiko dan hal yang perlu diputuskan
 1. **Kuota Gmail.** Akun Gmail gratis dibatasi sekitar 500 email per hari. Untuk demo dan skripsi
    cukup, tetapi perlu dicatat bila pelanggan bertambah.
-2. **Email pelanggan bisa salah.** Seeder demo kini memakai alamat yang terlihat nyata (mis.
-   `budi.santoso@gmail.com`), tetapi alamat itu tidak dijamin milik tim. Untuk menguji OTP, pakai
-   satu inbox yang benar-benar bisa dibuka, bukan akun pelanggan seeder.
+2. **Email pelanggan bisa salah.** Tidak ada verifikasi email saat daftar sebelumnya, jadi sebagian
+   data demo memakai email contoh (`budi@example.com`) yang tidak bisa menerima email. Seeder perlu
+   memakai alamat yang benar-benar bisa dibaca saat demo.
 3. **Android tanpa aplikasi email.** Kalau pelanggan tidak punya aplikasi email di ponselnya,
    OTP tidak terbaca. Jalur admin tetap menjadi cadangan.
 4. **Rate limit vs demo.** Saat demo, 5 permintaan per jam bisa cepat habis karena demonstrasi
