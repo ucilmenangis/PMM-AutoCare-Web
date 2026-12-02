@@ -78,6 +78,63 @@ document.addEventListener('DOMContentLoaded', () => {
     // Jam mulai slot pesanan yang sedang diproses (ms epoch), 0 bila tanpa slot.
     let mulaiSlotMs = 0;
 
+    // Mekanik yang sedang bertugas atau bentrok jadwal pada pesanan ini.
+    let idSibuk = new Set();
+
+    async function muatMekanikTidakTersedia(id) {
+        const opsiPj = document.querySelectorAll('#select-mekanik-modal option[data-label]');
+        const kotak = document.querySelectorAll('#pembantu-mekanik-modal .cek-pembantu');
+
+        opsiPj.forEach((opsi) => {
+            opsi.disabled = false;
+            opsi.textContent = opsi.dataset.asli || opsi.dataset.label || opsi.textContent;
+        });
+        kotak.forEach((cek) => {
+            cek.disabled = false;
+            cek.closest('label')?.removeAttribute('title');
+        });
+        idSibuk = new Set();
+
+        const pola = modalPesanan?.dataset.urlTidakTersedia || '';
+        if (!pola || !id) return;
+
+        try {
+            const respons = await fetch(pola.replace('__ID__', id), {
+                headers: { Accept: 'application/json' },
+            });
+            if (!respons.ok) return;
+
+            const data = await respons.json();
+
+            (data.data || []).forEach((item) => {
+                const idMekanik = Number(item.id_mekanik);
+                idSibuk.add(idMekanik);
+
+                const opsi = document.querySelector(`#select-mekanik-modal option[value="${idMekanik}"]`);
+                if (opsi) {
+                    opsi.disabled = true;
+                    opsi.textContent = `${opsi.dataset.asli || opsi.textContent} — ${item.alasan}`;
+                }
+
+                const cek = document.querySelector(`#pembantu-mekanik-modal .cek-pembantu[value="${idMekanik}"]`);
+                if (cek) {
+                    cek.checked = false;
+                    cek.disabled = true;
+                    cek.closest('label')?.setAttribute('title', item.alasan);
+                }
+            });
+
+            // Pilihan sebelumnya bisa jadi sekarang sibuk; kosongkan supaya wajib pilih ulang.
+            if (pilihPenanggungJawab?.selectedOptions[0]?.disabled) {
+                pilihPenanggungJawab.value = '';
+            }
+            aturPilihanPembantu();
+        } catch (err) {
+            // Diamkan; validasi server tetap menolak mekanik yang bentrok.
+            console.error('Gagal memuat mekanik yang tidak tersedia:', err);
+        }
+    }
+
     function openModalPesanan(data) {
         if (!modalPesanan) return;
 
@@ -102,6 +159,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('#pembantu-mekanik-modal .cek-pembantu').forEach(cek => { cek.checked = false; });
         aturPilihanPembantu();
         tandaiMekanikCocok(kategori);
+        muatMekanikTidakTersedia(id);
 
         if (selectAksi) {
             selectAksi.value = 'terima';
@@ -134,6 +192,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('#select-mekanik-modal option[data-label]').forEach((opsi) => {
             const cocok = cocokDengan(opsi);
             opsi.textContent = cocok ? `${opsi.dataset.label} · Cocok: ${cocok}` : opsi.dataset.label;
+            // Simpan teks normal untuk dipulihkan saat modal dibuka lagi.
+            opsi.dataset.asli = opsi.textContent;
         });
 
         document.querySelectorAll('#pembantu-mekanik-modal label[data-keahlian]').forEach((label) => {
@@ -829,7 +889,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const jumlahDipilih = grupPembantu.querySelectorAll('.cek-pembantu:checked').length;
 
         kotak.forEach(cek => {
-            cek.disabled = cek.value === idPenanggungJawab || (!cek.checked && jumlahDipilih >= maks);
+            cek.disabled = idSibuk.has(Number(cek.value))
+                || cek.value === idPenanggungJawab
+                || (!cek.checked && jumlahDipilih >= maks);
         });
     }
 
@@ -2180,6 +2242,95 @@ document.addEventListener('DOMContentLoaded', () => {
                 judulSukses: 'Layanan Dihapus',
                 pesanGagal: 'Layanan gagal dihapus.',
                 logGalat: 'Error menghapus layanan:',
+            });
+        });
+    });
+
+    // --- Master data pemasok: satu modal untuk tambah dan ubah ---
+    const modalPemasok = document.getElementById('modal-pemasok');
+    const modalPemasokCard = document.getElementById('modal-pemasok-card');
+    const formPemasok = document.getElementById('form-pemasok');
+
+    function bukaModalPemasok(data = null) {
+        if (!modalPemasok || !formPemasok) return;
+
+        formPemasok.reset();
+        document.getElementById('modal-pemasok-judul').textContent = data ? 'Ubah Pemasok' : 'Tambah Pemasok';
+        formPemasok.dataset.url = data ? data.url : formPemasok.dataset.urlTambah;
+        formPemasok.dataset.method = data ? 'put' : 'post';
+
+        if (data) {
+            formPemasok.elements.nama.value = data.nama || '';
+            formPemasok.elements.no_hp.value = data.noHp || '';
+            formPemasok.elements.alamat.value = data.alamat || '';
+            formPemasok.elements.catatan.value = data.catatan || '';
+            document.getElementById('pemasok-aktif').checked = data.aktif === '1';
+        }
+
+        bukaModal(modalPemasok, modalPemasokCard);
+    }
+
+    document.querySelectorAll('.btn-open-tambah-pemasok').forEach(btn => {
+        btn.addEventListener('click', () => bukaModalPemasok());
+    });
+
+    document.querySelectorAll('.btn-edit-pemasok').forEach(btn => {
+        btn.addEventListener('click', function () {
+            bukaModalPemasok({ ...this.dataset });
+        });
+    });
+
+    document.querySelectorAll('.btn-close-pemasok').forEach(btn => {
+        btn.addEventListener('click', () => tutupModal(modalPemasok, modalPemasokCard));
+    });
+
+    if (modalPemasok) {
+        modalPemasok.addEventListener('click', (e) => {
+            if (e.target === modalPemasok) tutupModal(modalPemasok, modalPemasokCard);
+        });
+    }
+
+    if (formPemasok) {
+        formPemasok.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            await kirimForm(formPemasok, 'Pemasok berhasil disimpan.', 'Pemasok Tersimpan', () => {
+                tutupModal(modalPemasok, modalPemasokCard);
+                reloadAfter();
+            });
+        });
+    }
+
+    document.querySelectorAll('.btn-toggle-pemasok').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const nama = this.dataset.nama || 'pemasok ini';
+            const aktif = this.dataset.aktif === '1';
+            kirimAksiPesanan(this, {
+                pesan: () => aktif
+                    ? `${nama} tidak akan muncul di form pembelian baru. Riwayat pembelian tidak berubah.`
+                    : `${nama} akan muncul lagi di form pembelian.`,
+                judulKonfirmasi: aktif ? 'Nonaktifkan Pemasok?' : 'Aktifkan Pemasok?',
+                teksKonfirmasi: aktif ? 'Ya, Nonaktifkan' : 'Ya, Aktifkan',
+                pesanSukses: 'Status pemasok diperbarui.',
+                judulSukses: 'Pemasok Diperbarui',
+                pesanGagal: 'Status pemasok gagal diubah.',
+                logGalat: 'Error mengubah status pemasok:',
+            });
+        });
+    });
+
+    document.querySelectorAll('.btn-hapus-pemasok').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const nama = this.dataset.nama || 'pemasok ini';
+            kirimAksiPesanan(this, {
+                metode: 'DELETE',
+                pesan: () => `${nama} akan dihapus dari master pemasok. Hanya pemasok tanpa riwayat pembelian yang bisa dihapus.`,
+                judulKonfirmasi: 'Hapus Pemasok?',
+                teksKonfirmasi: 'Ya, Hapus',
+                pesanSukses: 'Pemasok berhasil dihapus.',
+                judulSukses: 'Pemasok Dihapus',
+                pesanGagal: 'Pemasok gagal dihapus.',
+                logGalat: 'Error menghapus pemasok:',
             });
         });
     });

@@ -8,6 +8,12 @@
         </p>
     </header>
 
+    @if (! empty($mekanikTidakTersedia))
+        <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+            Mekanik yang sedang bertugas atau bentrok jadwal tidak dapat dipilih.
+        </p>
+    @endif
+
     @if ($pesanan->pengerjaan->isEmpty())
         <div class="text-center py-8">
             <div class="w-12 h-12 mx-auto rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
@@ -120,7 +126,10 @@
                     class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-semibold shadow-sm">
                     <option value="">Pilih Mekanik</option>
                     @foreach ($calonPembantu as $mekanik)
-                        <option value="{{ $mekanik->id_mekanik }}">{{ $mekanik->nama }}, {{ $mekanik->labelKeahlian() ?: 'belum ada keahlian' }}</option>
+                        @php $alasanSibuk = $mekanikTidakTersedia[$mekanik->id_mekanik] ?? null; @endphp
+                        <option value="{{ $mekanik->id_mekanik }}" @disabled($alasanSibuk !== null)>
+                            {{ $mekanik->nama }}, {{ $mekanik->labelKeahlian() ?: 'belum ada keahlian' }}{{ $alasanSibuk ? ' — '.$alasanSibuk : '' }}
+                        </option>
                     @endforeach
                 </select>
             </div>
@@ -145,8 +154,9 @@
                     class="w-full text-xs sm:text-sm bg-white border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] font-semibold shadow-sm">
                     <option value="">Pilih Penanggung Jawab Baru</option>
                     @foreach ($calonPenanggungJawab as $mekanik)
-                        <option value="{{ $mekanik->id_mekanik }}">
-                            {{ $mekanik->nama }}{{ $idTim->contains($mekanik->id_mekanik) ? ' (pembantu di tim ini)' : '' }}
+                        @php $alasanSibuk = $mekanikTidakTersedia[$mekanik->id_mekanik] ?? null; @endphp
+                        <option value="{{ $mekanik->id_mekanik }}" @disabled($alasanSibuk !== null)>
+                            {{ $mekanik->nama }}{{ $idTim->contains($mekanik->id_mekanik) ? ' (pembantu di tim ini)' : '' }}{{ $alasanSibuk ? ' — '.$alasanSibuk : '' }}
                         </option>
                     @endforeach
                 </select>
