@@ -7,6 +7,7 @@ use App\Models\Pelanggan;
 use App\Models\Pesanan;
 use App\Models\SlotJadwal;
 use App\Models\User;
+use App\Support\WaktuBisnis;
 use Illuminate\Database\Seeder;
 
 /**
@@ -37,9 +38,10 @@ class PesananSeeder extends Seeder
             ->orderBy('id_pelanggan')
             ->get();
 
+        $hariIni = WaktuBisnis::hariIni()->toDateString();
+
         $slot = SlotJadwal::where('status', SlotJadwal::STATUS_DIBUKA)
-            ->whereDate('tanggal', '>=', today())
-            ->orderBy('tanggal')
+            ->whereDate('tanggal', $hariIni)
             ->orderBy('jam_mulai')
             ->get();
 
@@ -56,7 +58,7 @@ class PesananSeeder extends Seeder
                 }
 
                 $total = $pakaiLayanan->sum(fn (JenisLayanan $l) => (float) $l->harga_jasa);
-                $tanggal = $dipilih?->tanggal?->toDateString() ?? today()->toDateString();
+                $tanggal = $dipilih?->tanggal?->toDateString() ?? $hariIni;
 
                 $pesanan = Pesanan::create([
                     'kode_pesanan' => $this->kodePesanan($tanggal),

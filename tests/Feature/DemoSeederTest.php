@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Pesanan;
+use App\Support\WaktuBisnis;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -42,6 +43,17 @@ class DemoSeederTest extends TestCase
                 (float) $pesanan->detailLayanan->sum('subtotal'),
                 (float) $pesanan->total_biaya,
             );
+        }
+    }
+
+    public function test_jadwal_booking_demo_berada_pada_hari_seed(): void
+    {
+        $this->seed();
+
+        $hariIni = WaktuBisnis::tanggalHariIni();
+
+        foreach (Pesanan::with('slot')->whereNotNull('id_slot')->get() as $pesanan) {
+            $this->assertSame($hariIni, $pesanan->slot->tanggal->toDateString());
         }
     }
 
