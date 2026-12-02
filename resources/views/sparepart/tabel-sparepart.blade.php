@@ -114,6 +114,11 @@
                             </td>
                             <td class="py-4 px-6">
                                 <div class="flex items-center justify-end gap-1.5">
+                                    <a href="{{ route('admin.sparepart.kartu-stok', $item) }}"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-[#1F3864] hover:text-white transition-all"
+                                        title="Lihat riwayat stok">
+                                        Kartu
+                                    </a>
                                     @can('kelola-panel')
                                     <button type="button"
                                         class="btn-edit-sparepart inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-[#1F3864] hover:text-white transition-all cursor-pointer"

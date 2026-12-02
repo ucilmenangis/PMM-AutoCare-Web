@@ -229,7 +229,8 @@ class DuplikatMasterTest extends TestCase
             ->putJson("/admin/sparepart/{$sparepart->id_sparepart}", $this->payloadSparepart(['stok' => 25]))
             ->assertOk();
 
-        $this->assertSame(25, $sparepart->fresh()->stok);
+        // Stok diabaikan saat mengubah master; angkanya tetap.
+        $this->assertSame(10, $sparepart->fresh()->stok);
     }
 
     public function test_sparepart_edit_ke_nama_milik_sparepart_lain_ditolak(): void

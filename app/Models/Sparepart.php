@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['nama', 'satuan', 'harga', 'stok', 'stok_minimal'])]
+#[Fillable(['nama', 'satuan', 'harga', 'harga_beli', 'stok', 'stok_minimal'])]
 class Sparepart extends Model
 {
     /** Batas masuk akal untuk bengkel, bukan batas tipe kolom database. */
@@ -27,6 +27,7 @@ class Sparepart extends Model
     {
         return [
             'harga' => 'decimal:2',
+            'harga_beli' => 'decimal:2',
             'stok' => 'integer',
             'stok_minimal' => 'integer',
         ];
@@ -44,5 +45,10 @@ class Sparepart extends Model
     public function detailSparepart(): HasMany
     {
         return $this->hasMany(DetailSparepart::class, 'id_sparepart', 'id_sparepart');
+    }
+
+    public function gerakanStok(): HasMany
+    {
+        return $this->hasMany(GerakanStok::class, 'id_sparepart', 'id_sparepart');
     }
 }

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\ApiException;
 use App\Models\DetailSparepart;
+use App\Models\GerakanStok;
 use App\Models\Pesanan;
 use App\Models\Sparepart;
 use Illuminate\Support\Facades\DB;
@@ -80,7 +81,18 @@ class SparepartService
             if ($perluPersetujuan) {
                 $this->persetujuan->kabariDitambah($pesanan, $detail, "{$sparepart->nama} {$jumlah} {$sparepart->satuan}");
             } else {
+                $sebelum = (int) $sparepart->stok;
                 $sparepart->decrement('stok', $jumlah);
+                $this->catatGerakan(
+                    $sparepart,
+                    GerakanStok::JENIS_KELUAR,
+                    $jumlah,
+                    $sebelum,
+                    (int) $sparepart->stok,
+                    GerakanStok::SUMBER_PESANAN,
+                    $detail->id_detail,
+                    "Pemakaian pada pesanan {$pesanan->kode_pesanan}",
+                );
                 $this->hitungUlangTotal($pesanan);
             }
 
@@ -105,7 +117,18 @@ class SparepartService
             function (DetailSparepart $detail): void {
                 $sparepart = Sparepart::whereKey($detail->id_sparepart)->lockForUpdate()->firstOrFail();
                 $this->pastikanStokCukup($sparepart, $detail->jumlah);
+                $sebelum = (int) $sparepart->stok;
                 $sparepart->decrement('stok', $detail->jumlah);
+                $this->catatGerakan(
+                    $sparepart,
+                    GerakanStok::JENIS_KELUAR,
+                    (int) $detail->jumlah,
+                    $sebelum,
+                    (int) $sparepart->stok,
+                    GerakanStok::SUMBER_PESANAN,
+                    $detail->id_detail,
+                    'Pemakaian disetujui pelanggan',
+                );
             },
             dicatatAdmin: $dicatatAdmin,
         );
@@ -165,7 +188,22 @@ class SparepartService
             $stokKembali = $detail->status_persetujuan === DetailSparepart::PERSETUJUAN_DISETUJUI;
 
             if ($stokKembali) {
-                Sparepart::whereKey($detail->id_sparepart)->lockForUpdate()->first()?->increment('stok', $detail->jumlah);
+                $sparepart = Sparepart::whereKey($detail->id_sparepart)->lockForUpdate()->first();
+
+                if ($sparepart !== null) {
+                    $sebelum = (int) $sparepart->stok;
+                    $sparepart->increment('stok', $detail->jumlah);
+                    $this->catatGerakan(
+                        $sparepart,
+                        GerakanStok::JENIS_MASUK,
+                        (int) $detail->jumlah,
+                        $sebelum,
+                        (int) $sparepart->stok,
+                        GerakanStok::SUMBER_PESANAN,
+                        $detail->id_detail,
+                        'Pemakaian dibatalkan',
+                    );
+                }
             }
 
             $detail->delete();
@@ -185,6 +223,39 @@ class SparepartService
         $this->persetujuan->hitungUlangTotal($pesanan);
     }
 
+    /**
+     * Koreksi stok manual (opname, barang rusak) dengan alasan wajib.
+     * Perubahan dicatat di kartu stok sebagai jenis `koreksi`.
+     */
+    public function koreksiStok(Sparepart $sparepart, int $stokBaru, string $alasan, ?int $idUser = null): Sparepart
+    {
+        return DB::transaction(function () use ($sparepart, $stokBaru, $alasan, $idUser) {
+            $segar = Sparepart::whereKey($sparepart->id_sparepart)->lockForUpdate()->firstOrFail();
+            $sebelum = (int) $segar->stok;
+
+            if ($sebelum === $stokBaru) {
+                return $segar;
+            }
+
+            $segar->update(['stok' => $stokBaru]);
+
+            GerakanStok::create([
+                'id_sparepart' => $segar->id_sparepart,
+                'jenis' => GerakanStok::JENIS_KOREKSI,
+                'jumlah' => abs($stokBaru - $sebelum),
+                'stok_sebelum' => $sebelum,
+                'stok_sesudah' => $stokBaru,
+                'sumber' => GerakanStok::SUMBER_KOREKSI,
+                'id_sumber' => null,
+                'keterangan' => $alasan,
+                'dicatat_oleh' => $idUser ?? auth()->id(),
+                'waktu' => now(),
+            ]);
+
+            return $segar;
+        });
+    }
+
     /** @throws ApiException */
     private function pastikanStokCukup(Sparepart $sparepart, int $jumlah): void
     {
@@ -196,5 +267,30 @@ class SparepartService
                 ['kode' => 'STOK_TIDAK_CUKUP'],
             );
         }
+    }
+
+    /** Satu baris kartu stok untuk setiap perubahan stok. */
+    private function catatGerakan(
+        Sparepart $sparepart,
+        string $jenis,
+        int $jumlah,
+        int $sebelum,
+        int $sesudah,
+        string $sumber,
+        ?int $idSumber,
+        ?string $keterangan,
+    ): void {
+        GerakanStok::create([
+            'id_sparepart' => $sparepart->id_sparepart,
+            'jenis' => $jenis,
+            'jumlah' => $jumlah,
+            'stok_sebelum' => $sebelum,
+            'stok_sesudah' => $sesudah,
+            'sumber' => $sumber,
+            'id_sumber' => $idSumber,
+            'keterangan' => $keterangan,
+            'dicatat_oleh' => auth()->id(),
+            'waktu' => now(),
+        ]);
     }
 }

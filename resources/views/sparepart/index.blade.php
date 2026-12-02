@@ -26,7 +26,7 @@
 
     <section aria-labelledby="judul-ringkasan-sparepart">
         <h2 id="judul-ringkasan-sparepart" class="sr-only">Ringkasan persediaan sparepart</h2>
-        <ul class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 list-none p-0 m-0">
+        <ul class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 list-none p-0 m-0">
             <li class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
                 <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Item</h3>
                 <p class="text-2xl font-extrabold text-[#1F3864] tracking-tight mt-2">
@@ -35,11 +35,18 @@
                 <span class="text-xs text-slate-500 mt-1 block">Jenis sparepart terdaftar</span>
             </li>
             <li class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
-                <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Nilai Persediaan</h3>
+                <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Nilai Modal</h3>
+                <p class="text-2xl font-extrabold text-slate-700 tracking-tight mt-2">
+                    Rp {{ number_format($ringkasan['nilai_modal'], 0, ',', '.') }}
+                </p>
+                <span class="text-xs text-slate-500 mt-1 block">Harga beli rata-rata × stok</span>
+            </li>
+            <li class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Nilai Jual</h3>
                 <p class="text-2xl font-extrabold text-emerald-600 tracking-tight mt-2">
                     Rp {{ number_format($ringkasan['nilai_persediaan'], 0, ',', '.') }}
                 </p>
-                <span class="text-xs text-slate-500 mt-1 block">Harga × stok tersedia</span>
+                <span class="text-xs text-slate-500 mt-1 block">Harga jual × stok tersedia</span>
             </li>
             <li class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
                 <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Stok Menipis</h3>

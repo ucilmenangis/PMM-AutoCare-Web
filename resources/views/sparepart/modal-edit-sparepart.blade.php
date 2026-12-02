@@ -83,10 +83,10 @@
                 <div>
                     <label for="edit-stok"
                         class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
-                        Stok <span class="text-rose-500">*</span>
+                        Stok
                     </label>
-                    <input type="number" id="edit-stok" name="stok" required min="0" max="{{ \App\Models\Sparepart::STOK_MAKS }}"
-                        class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
+                    <input type="number" id="edit-stok" readonly
+                        class="w-full text-xs sm:text-sm bg-slate-100 border border-slate-300 rounded-xl p-3 text-slate-500 cursor-not-allowed font-semibold shadow-sm">
                 </div>
 
                 <div>
@@ -101,8 +101,9 @@
             </div>
 
             <p class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3 leading-relaxed">
-                <strong class="text-slate-700">Stok</strong> di sini untuk koreksi manual (mis. stok opname);
-                pengurangan otomatis terjadi saat pemakaian dicatat pada pesanan.
+                Stok tidak diubah dari sini. Stok naik lewat <strong class="text-slate-700">Pembelian</strong>,
+                turun saat pemakaian pada pesanan, atau dikoreksi lewat <strong class="text-slate-700">Kartu stok</strong>
+                beserta alasannya.
             </p>
 
             <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">

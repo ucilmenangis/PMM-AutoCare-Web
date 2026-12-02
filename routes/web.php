@@ -7,7 +7,9 @@ use App\Http\Controllers\Admin\LaporanController;
 use App\Http\Controllers\Admin\LayananController;
 use App\Http\Controllers\Admin\MekanikController;
 use App\Http\Controllers\Admin\PelangganController;
+use App\Http\Controllers\Admin\PemasokController;
 use App\Http\Controllers\Admin\PembayaranController;
+use App\Http\Controllers\Admin\PembelianController;
 use App\Http\Controllers\Admin\PencarianController;
 use App\Http\Controllers\Admin\PenugasanMekanikController;
 use App\Http\Controllers\Admin\PesananController;
@@ -56,6 +58,16 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ->whereNumber('pesanan')
             ->name('pesanan.show');
         Route::get('/sparepart', [SparepartController::class, 'index'])->name('sparepart.index');
+        Route::get('/sparepart/{sparepart}/kartu-stok', [SparepartController::class, 'kartuStok'])
+            ->whereNumber('sparepart')
+            ->name('sparepart.kartu-stok');
+        Route::get('/pemasok', [PemasokController::class, 'index'])->name('pemasok.index');
+        Route::get('/pembelian', [PembelianController::class, 'index'])->name('pembelian.index');
+        // Saran harus didaftarkan sebelum {pembelian} agar tidak tertangkap sebagai id.
+        Route::get('/pembelian/saran', [PembelianController::class, 'saran'])->name('pembelian.saran');
+        Route::get('/pembelian/{pembelian}', [PembelianController::class, 'show'])
+            ->whereNumber('pembelian')
+            ->name('pembelian.show');
         Route::get('/layanan', [LayananController::class, 'index'])->name('layanan.index');
         Route::get('/mekanik', [MekanikController::class, 'index'])->name('mekanik.index');
         Route::get('/pelanggan', [PelangganController::class, 'index'])->name('pelanggan.index');
@@ -128,6 +140,17 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('/sparepart', [SparepartController::class, 'store'])->name('sparepart.store');
             Route::put('/sparepart/{sparepart}', [SparepartController::class, 'update'])->name('sparepart.update');
             Route::delete('/sparepart/{sparepart}', [SparepartController::class, 'destroy'])->name('sparepart.destroy');
+            Route::patch('/sparepart/{sparepart}/koreksi-stok', [SparepartController::class, 'koreksiStok'])->name('sparepart.koreksi-stok');
+
+            Route::post('/pemasok', [PemasokController::class, 'store'])->name('pemasok.store');
+            Route::put('/pemasok/{pemasok}', [PemasokController::class, 'update'])->name('pemasok.update');
+            Route::patch('/pemasok/{pemasok}/toggle', [PemasokController::class, 'toggle'])->name('pemasok.toggle');
+            Route::delete('/pemasok/{pemasok}', [PemasokController::class, 'destroy'])->name('pemasok.destroy');
+
+            Route::get('/pembelian/buat', [PembelianController::class, 'create'])->name('pembelian.create');
+            Route::post('/pembelian', [PembelianController::class, 'store'])->name('pembelian.store');
+            Route::delete('/pembelian/{pembelian}', [PembelianController::class, 'destroy'])->name('pembelian.destroy');
+            Route::patch('/pembelian/{pembelian}/lunas', [PembelianController::class, 'lunas'])->name('pembelian.lunas');
 
             Route::post('/mekanik', [MekanikController::class, 'store'])->name('mekanik.store');
             Route::post('/mekanik/bulk', [MekanikController::class, 'bulk'])->name('mekanik.bulk');

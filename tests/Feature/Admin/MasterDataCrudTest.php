@@ -128,7 +128,8 @@ class MasterDataCrudTest extends TestCase
         $this->actingAs($this->admin)
             ->putJson("/admin/sparepart/{$sparepart->id_sparepart}", [...$data, 'harga' => 90000, 'stok' => 25])
             ->assertOk();
-        $this->assertSame(25, $sparepart->fresh()->stok);
+        // Stok tidak berubah dari form edit; perubahan stok lewat pembelian atau koreksi.
+        $this->assertSame(10, $sparepart->fresh()->stok);
         $this->assertEquals(90000, $sparepart->fresh()->harga);
 
         $this->actingAs($this->admin)->deleteJson("/admin/sparepart/{$sparepart->id_sparepart}")->assertOk();

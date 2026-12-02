@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             MobilSeeder::class,
             JenisLayananSeeder::class,
             SparepartSeeder::class,
+            PemasokSeeder::class,
             SlotJadwalSeeder::class,
             MetodeBayarSeeder::class,
             PesananSeeder::class,
