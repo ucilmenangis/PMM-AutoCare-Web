@@ -4,6 +4,8 @@ namespace Tests\Feature\Admin;
 
 use App\Models\Mekanik;
 use App\Models\Mobil;
+use App\Models\Pemasok;
+use App\Models\Pembelian;
 use App\Models\Pengerjaan;
 use App\Models\Pesanan;
 use App\Models\Sparepart;
@@ -25,6 +27,8 @@ class LaporanPerluasanTest extends TestCase
     private ReportService $service;
 
     private Pesanan $pesanan;
+
+    private int $urutBeli = 0;
 
     protected function setUp(): void
     {
@@ -193,12 +197,63 @@ class LaporanPerluasanTest extends TestCase
         $this->assertSame([], $kinerja['daftar']);
     }
 
+    public function test_rekap_pembelian_memisahkan_tunai_dan_utang(): void
+    {
+        $pemasok = Pemasok::create(['nama' => 'Toko Oli Jaya', 'aktif' => true]);
+
+        $this->pembelian($pemasok, 100000, Pembelian::STATUS_TUNAI, '2026-09-05');
+        $this->pembelian($pemasok, 50000, Pembelian::STATUS_UTANG, '2026-09-06');
+        $this->pembelian($pemasok, 70000, Pembelian::STATUS_TUNAI, '2026-09-07', dibatalkan: true);
+
+        $rekap = $this->service->pembelian($this->rentangSeptember());
+
+        $this->assertSame(2, $rekap['ringkasan']['jumlah_nota']);
+        $this->assertSame(150000.0, $rekap['ringkasan']['total']);
+        $this->assertSame(100000.0, $rekap['ringkasan']['tunai']);
+        $this->assertSame(50000.0, $rekap['ringkasan']['utang']);
+        $this->assertSame(50000.0, $rekap['ringkasan']['utang_belum_lunas']);
+        $this->assertSame('Toko Oli Jaya', $rekap['per_pemasok'][0]['nama']);
+    }
+
+    public function test_nilai_persediaan_dipisah_modal_dan_jual(): void
+    {
+        Sparepart::create([
+            'nama' => 'Busi Iridium',
+            'satuan' => 'pcs',
+            'harga' => 75000,
+            'harga_beli' => 15000,
+            'stok' => 10,
+            'stok_minimal' => 5,
+        ]);
+
+        $stok = $this->service->stokSparepart($this->rentangSeptember());
+
+        $this->assertSame(150000.0, $stok['ringkasan']['nilai_modal']);
+        $this->assertSame(750000.0, $stok['ringkasan']['nilai_jual']);
+    }
+
     /**
      * @return array<string, mixed>
      */
     private function rentangSeptember(): array
     {
         return $this->service->rentang('2026-09-01', '2026-09-30');
+    }
+
+    private function pembelian(Pemasok $pemasok, float $total, string $status, string $tanggal, bool $dibatalkan = false): Pembelian
+    {
+        $this->urutBeli++;
+
+        return Pembelian::create([
+            'kode_pembelian' => 'PBL-'.str_replace('-', '', $tanggal).'-'.str_pad((string) $this->urutBeli, 3, '0', STR_PAD_LEFT),
+            'id_pemasok' => $pemasok->id_pemasok,
+            'tanggal' => $tanggal,
+            'status_bayar' => $status,
+            'jatuh_tempo' => $status === Pembelian::STATUS_UTANG ? '2026-09-20' : null,
+            'total' => $total,
+            'dibatalkan_at' => $dibatalkan ? '2026-09-08 03:00:00' : null,
+            'alasan_batal' => $dibatalkan ? 'Salah input nota' : null,
+        ]);
     }
 
     private function detailSparepart(

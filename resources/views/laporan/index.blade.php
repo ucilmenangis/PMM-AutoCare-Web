@@ -19,6 +19,7 @@
     @include('laporan.grafik-laporan')
     @include('laporan.tabel-laporan')
     @include('laporan.stok-laporan')
+    @include('laporan.pembelian-laporan')
     @include('laporan.kinerja-laporan')
 
 </x-layout-admin>

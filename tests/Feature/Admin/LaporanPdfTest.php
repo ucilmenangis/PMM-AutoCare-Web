@@ -136,6 +136,7 @@ class LaporanPdfTest extends TestCase
             'produktivitas' => $produktivitas,
             'rasioNonTunai' => $rasioNonTunai,
             'stok' => $service->stokSparepart($rentang),
+            'pembelian' => $service->pembelian($rentang),
             'kinerja' => $service->kinerjaMekanik($rentang),
             'harian' => [],
             'rentang' => [
@@ -152,6 +153,7 @@ class LaporanPdfTest extends TestCase
             ->assertSee('Rincian Harian')
             ->assertSee('Stok dan Pemakaian Sparepart')
             ->assertSee('Stok Kritis')
+            ->assertSee('Pembelian Sparepart')
             ->assertSee('Kinerja Mekanik');
     }
 }

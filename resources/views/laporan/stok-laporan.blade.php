@@ -8,6 +8,8 @@
         <p class="text-xs text-slate-500 mt-0.5">
             {{ $ringkasanStok['total_item'] }} item, {{ $ringkasanStok['stok_habis'] }} habis,
             {{ $ringkasanStok['stok_menipis'] }} menipis.
+            Modal Rp {{ number_format($ringkasanStok['nilai_modal'], 0, ',', '.') }},
+            nilai jual Rp {{ number_format($ringkasanStok['nilai_jual'], 0, ',', '.') }}.
         </p>
     </header>
 

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\DetailSparepart;
 use App\Models\Pembayaran;
+use App\Models\Pembelian;
 use App\Models\Pengerjaan;
 use App\Models\Pesanan;
 use App\Models\Sparepart;
@@ -409,6 +410,12 @@ class ReportService
             ])
             ->all();
 
+        // Nilai persediaan dipisah: modal (harga beli rata-rata) dan potensi jual.
+        $nilai = Sparepart::query()
+            ->selectRaw('COALESCE(SUM(harga_beli * stok), 0) AS modal')
+            ->selectRaw('COALESCE(SUM(harga * stok), 0) AS jual')
+            ->first();
+
         return [
             'periode' => $this->periode($rentang),
             'ringkasan' => [
@@ -417,9 +424,64 @@ class ReportService
                 'stok_menipis' => (int) ($ringkasanStok->stok_menipis ?? 0),
                 'unit_terpakai' => (int) ($total->unit_terpakai ?? 0),
                 'nilai_pemakaian' => round((float) ($total->nilai_pemakaian ?? 0), 2),
+                'nilai_modal' => round((float) ($nilai->modal ?? 0), 2),
+                'nilai_jual' => round((float) ($nilai->jual ?? 0), 2),
             ],
             'pemakaian' => $pemakaian,
             'stok_kritis' => $stokKritis,
+        ];
+    }
+
+    /**
+     * Rekap pembelian sparepart periode ini: tunai, utang, dan per pemasok.
+     * Nota yang dibatalkan tidak dihitung.
+     *
+     * @param  array{start: CarbonImmutable, end: CarbonImmutable, timezone: string}  $rentang
+     * @return array<string, mixed>
+     */
+    public function pembelian(array $rentang): array
+    {
+        $dasar = Pembelian::query()
+            ->whereNull('dibatalkan_at')
+            ->whereBetween('tanggal', [$rentang['start']->toDateString(), $rentang['end']->toDateString()]);
+
+        $ringkasan = (clone $dasar)
+            ->selectRaw('COUNT(*) AS jumlah_nota')
+            ->selectRaw('COALESCE(SUM(total), 0) AS total')
+            ->selectRaw("COALESCE(SUM(CASE WHEN status_bayar = 'tunai' THEN total ELSE 0 END), 0) AS tunai")
+            ->selectRaw("COALESCE(SUM(CASE WHEN status_bayar = 'utang' THEN total ELSE 0 END), 0) AS utang")
+            ->first();
+
+        $utangBelumLunas = (clone $dasar)
+            ->where('status_bayar', Pembelian::STATUS_UTANG)
+            ->whereNull('dibayar_at')
+            ->sum('total');
+
+        $perPemasok = (clone $dasar)
+            ->join('tb_pemasok', 'tb_pemasok.id_pemasok', '=', 'tb_pembelian.id_pemasok')
+            ->select('tb_pemasok.nama')
+            ->selectRaw('COUNT(*) AS jumlah_nota')
+            ->selectRaw('COALESCE(SUM(tb_pembelian.total), 0) AS total')
+            ->groupBy('tb_pemasok.id_pemasok', 'tb_pemasok.nama')
+            ->orderByDesc('total')
+            ->get()
+            ->map(fn ($baris): array => [
+                'nama' => (string) $baris->nama,
+                'jumlah_nota' => (int) $baris->jumlah_nota,
+                'total' => round((float) $baris->total, 2),
+            ])
+            ->all();
+
+        return [
+            'periode' => $this->periode($rentang),
+            'ringkasan' => [
+                'jumlah_nota' => (int) ($ringkasan->jumlah_nota ?? 0),
+                'total' => round((float) ($ringkasan->total ?? 0), 2),
+                'tunai' => round((float) ($ringkasan->tunai ?? 0), 2),
+                'utang' => round((float) ($ringkasan->utang ?? 0), 2),
+                'utang_belum_lunas' => round((float) $utangBelumLunas, 2),
+            ],
+            'per_pemasok' => $perPemasok,
         ];
     }
 

@@ -334,7 +334,9 @@
         {{ $stok['ringkasan']['stok_habis'] ?? 0 }} habis &middot;
         {{ $stok['ringkasan']['stok_menipis'] ?? 0 }} menipis &middot;
         {{ $stok['ringkasan']['unit_terpakai'] ?? 0 }} unit terpakai &middot;
-        nilai Rp {{ number_format($stok['ringkasan']['nilai_pemakaian'] ?? 0, 0, ',', '.') }}
+        nilai Rp {{ number_format($stok['ringkasan']['nilai_pemakaian'] ?? 0, 0, ',', '.') }} &middot;
+        modal persediaan Rp {{ number_format($stok['ringkasan']['nilai_modal'] ?? 0, 0, ',', '.') }} &middot;
+        nilai jual Rp {{ number_format($stok['ringkasan']['nilai_jual'] ?? 0, 0, ',', '.') }}
     </p>
 
     <table>
@@ -382,6 +384,40 @@
                 @empty
                     <tr>
                         <td colspan="3" class="kosong">Semua stok di atas batas minimal.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
+    <div class="blok">
+        <h2>Pembelian Sparepart</h2>
+        <p class="keterangan">
+            {{ $pembelian['ringkasan']['jumlah_nota'] ?? 0 }} nota &middot;
+            tunai Rp {{ number_format($pembelian['ringkasan']['tunai'] ?? 0, 0, ',', '.') }} &middot;
+            utang Rp {{ number_format($pembelian['ringkasan']['utang'] ?? 0, 0, ',', '.') }}
+            @if (($pembelian['ringkasan']['utang_belum_lunas'] ?? 0) > 0)
+                (Rp {{ number_format($pembelian['ringkasan']['utang_belum_lunas'], 0, ',', '.') }} belum lunas)
+            @endif
+        </p>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width:50%">Pemasok</th>
+                    <th style="width:20%" class="tengah">Nota</th>
+                    <th style="width:30%" class="kanan">Total Beli</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($pembelian['per_pemasok'] ?? [] as $baris)
+                    <tr class="{{ $loop->even ? 'genap' : '' }}">
+                        <td>{{ $baris['nama'] }}</td>
+                        <td class="tengah">{{ $baris['jumlah_nota'] }}</td>
+                        <td class="kanan">Rp {{ number_format($baris['total'], 0, ',', '.') }}</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="3" class="kosong">Belum ada pembelian pada periode ini.</td>
                     </tr>
                 @endforelse
             </tbody>

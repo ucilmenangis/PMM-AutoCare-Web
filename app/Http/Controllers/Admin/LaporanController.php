@@ -112,6 +112,7 @@ class LaporanController extends Controller
             'produktivitas' => $produktivitas,
             'rasioNonTunai' => $rasioNonTunai,
             'stok' => $this->reportService->stokSparepart($rentang),
+            'pembelian' => $this->reportService->pembelian($rentang),
             'kinerja' => $this->reportService->kinerjaMekanik($rentang),
             'harian' => $this->hariBeraktivitas($transaksi, $produktivitas, $rasioNonTunai),
             'rentang' => [
