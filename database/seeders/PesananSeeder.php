@@ -17,8 +17,8 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 
 /**
- * Pesanan demo: sebagian menunggu (untuk alur verifikasi) dan sebagian selesai
- * (agar kartu, grafik, dan laporan dashboard terisi).
+ * Pesanan demo: enam pesanan menunggu (untuk alur verifikasi) dan enam selesai
+ * (agar kartu, grafik, laporan, dan margin sparepart dashboard terisi).
  */
 class PesananSeeder extends Seeder
 {
@@ -31,6 +31,9 @@ class PesananSeeder extends Seeder
 
     /** Enam mobil pertama untuk pesanan menunggu, sisanya pesanan selesai. */
     private const JUMLAH_MENUNGGU = 6;
+
+    /** Selisih hari pesanan selesai terhadap hari seed, berurutan per pesanan. */
+    private const OFFSET_SELESAI = [0, 1, 2, 3, 5, 6];
 
     public function run(): void
     {
@@ -62,6 +65,7 @@ class PesananSeeder extends Seeder
 
         $urutan = 0;
         $urutanSelesai = 0;
+        $sparepartTersedia = Sparepart::where('stok', '>', 0)->orderBy('id_sparepart')->get();
 
         foreach ($pelanggan as $orang) {
             foreach ($orang->mobil->sortBy('id_mobil') as $mobil) {
@@ -70,10 +74,11 @@ class PesananSeeder extends Seeder
                 if ($urutan <= self::JUMLAH_MENUNGGU) {
                     $this->buatMenunggu($orang, $mobil, $layanan, $urutan, $slot, $hariIni, $admin);
                 } else {
-                    // Selesai hari ini, lalu dua pesanan selesai beberapa hari lalu.
-                    $offsetHari = [0, 3, 5][$urutanSelesai] ?? 5;
+                    // Tiap pesanan selesai memakai sparepart berbeda supaya
+                    // daftar margin dashboard tidak hanya berisi satu barang.
+                    $offsetHari = self::OFFSET_SELESAI[$urutanSelesai] ?? 6;
                     $urutanSelesai++;
-                    $this->buatSelesai($orang, $mobil, $layanan, $urutan, $offsetHari, $admin);
+                    $this->buatSelesai($orang, $mobil, $layanan, $urutan, $offsetHari, $sparepartTersedia, $admin);
                 }
             }
         }
@@ -139,6 +144,7 @@ class PesananSeeder extends Seeder
         Collection $layanan,
         int $urutan,
         int $offsetHari,
+        Collection $sparepartTersedia,
         User $admin,
     ): void {
         $selesai = $offsetHari === 0
@@ -149,8 +155,12 @@ class PesananSeeder extends Seeder
         $pakaiLayanan = $this->pilihLayanan($layanan, $urutan);
         $total = $pakaiLayanan->sum(fn (JenisLayanan $l) => (float) $l->harga_jasa);
 
-        $sparepart = Sparepart::where('stok', '>', 0)->orderBy('id_sparepart')->first();
-        $subtotalSparepart = $sparepart === null ? 0.0 : (float) $sparepart->harga;
+        // Bergilir agar margin tiap sparepart tampil di dashboard (top 5).
+        $sparepart = $sparepartTersedia->isEmpty()
+            ? null
+            : $sparepartTersedia[$urutan % $sparepartTersedia->count()];
+        $jumlahSparepart = $sparepart === null ? 0 : ($urutan % 2) + 1;
+        $subtotalSparepart = $sparepart === null ? 0.0 : (float) $sparepart->harga * $jumlahSparepart;
         $total += $subtotalSparepart;
 
         $pesanan = Pesanan::create([
@@ -178,20 +188,20 @@ class PesananSeeder extends Seeder
         if ($sparepart !== null) {
             $detail = $pesanan->detailSparepart()->create([
                 'id_sparepart' => $sparepart->id_sparepart,
-                'jumlah' => 1,
+                'jumlah' => $jumlahSparepart,
                 'harga' => $sparepart->harga,
-                'subtotal' => $sparepart->harga,
+                'subtotal' => $subtotalSparepart,
             ]);
 
             $stokSebelum = (int) $sparepart->stok;
-            $sparepart->decrement('stok');
+            $sparepart->decrement('stok', $jumlahSparepart);
 
             GerakanStok::create([
                 'id_sparepart' => $sparepart->id_sparepart,
                 'jenis' => GerakanStok::JENIS_KELUAR,
-                'jumlah' => 1,
+                'jumlah' => $jumlahSparepart,
                 'stok_sebelum' => $stokSebelum,
-                'stok_sesudah' => $stokSebelum - 1,
+                'stok_sesudah' => $stokSebelum - $jumlahSparepart,
                 'sumber' => GerakanStok::SUMBER_PESANAN,
                 'id_sumber' => $detail->id_detail,
                 'keterangan' => "Pemakaian pada pesanan {$pesanan->kode_pesanan}",

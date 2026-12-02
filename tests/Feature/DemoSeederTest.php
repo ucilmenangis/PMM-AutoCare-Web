@@ -8,8 +8,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Data demo: enam pesanan menunggu untuk alur verifikasi, tiga selesai agar
- * kartu, grafik, dan laporan dashboard terisi.
+ * Data demo: enam pesanan menunggu untuk alur verifikasi, enam selesai agar
+ * kartu, grafik, laporan, dan margin sparepart dashboard terisi.
  */
 class DemoSeederTest extends TestCase
 {
@@ -20,7 +20,7 @@ class DemoSeederTest extends TestCase
         $this->seed();
 
         $this->assertSame(6, Pesanan::where('status', Pesanan::STATUS_MENUNGGU)->count());
-        $this->assertSame(3, Pesanan::where('status', Pesanan::STATUS_SELESAI)->count());
+        $this->assertSame(6, Pesanan::where('status', Pesanan::STATUS_SELESAI)->count());
         $this->assertSame(0, Pesanan::whereNotIn('status', [
             Pesanan::STATUS_MENUNGGU,
             Pesanan::STATUS_SELESAI,
@@ -74,9 +74,24 @@ class DemoSeederTest extends TestCase
     {
         $this->seed();
 
-        $this->assertSame(3, Pesanan::where('status', Pesanan::STATUS_SELESAI)->count());
-        $this->assertDatabaseCount('tb_pembayaran', 3);
-        $this->assertDatabaseCount('tb_pengerjaan', 3);
+        $this->assertSame(6, Pesanan::where('status', Pesanan::STATUS_SELESAI)->count());
+        $this->assertDatabaseCount('tb_pembayaran', 6);
+        $this->assertDatabaseCount('tb_pengerjaan', 6);
+    }
+
+    public function test_pesanan_selesai_memakai_sparepart_beragam_untuk_margin(): void
+    {
+        $this->seed();
+
+        $jenisDipakai = Pesanan::where('status', Pesanan::STATUS_SELESAI)
+            ->with('detailSparepart')
+            ->get()
+            ->flatMap(fn (Pesanan $pesanan) => $pesanan->detailSparepart->pluck('id_sparepart'))
+            ->unique();
+
+        // Enam pesanan selesai harus memakai lebih dari satu barang agar
+        // daftar margin per sparepart di dashboard berisi beberapa baris.
+        $this->assertGreaterThan(1, $jenisDipakai->count());
     }
 
     public function test_seeder_mekanik_menyiapkan_tujuh_mekanik(): void

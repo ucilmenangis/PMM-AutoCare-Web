@@ -17,10 +17,13 @@ class MobilSeeder extends Seeder
             ],
             'siti@example.com' => [
                 ['N 4321 EF', 'Daihatsu', 'Xenia', 2016],
+                ['N 7712 KL', 'Honda', 'Mobilio', 2017],
+                ['N 6620 MN', 'Toyota', 'Yaris', 2015],
             ],
             'rian@example.com' => [
                 ['N 8899 GH', 'Mitsubishi', 'Xpander', 2021],
                 ['N 2211 IJ', 'Suzuki', 'Ertiga', 2019],
+                ['N 3344 OP', 'Honda', 'HR-V', 2022],
             ],
             'agus@example.com' => [
                 ['B 1717 AG', 'Mitsubishi', 'Xpander', 2019],
