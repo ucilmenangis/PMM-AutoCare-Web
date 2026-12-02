@@ -102,6 +102,7 @@ class PersetujuanJasaTest extends TestCase
     public function test_jasa_saat_diterima_menjadi_estimasi_awal_dengan_batas_sehari(): void
     {
         $this->pesanan->update(['status' => Pesanan::STATUS_DITERIMA]);
+        $this->actingAs($this->admin)->patchJson(route('admin.pesanan.datang', $this->pesanan))->assertOk();
 
         $this->tambah()->assertOk();
         $this->assertNotNull($this->pesanan->fresh()->datang_at);
@@ -177,7 +178,7 @@ class PersetujuanJasaTest extends TestCase
     private function jadikanEstimasiKosong(): void
     {
         $this->pesanan->detailLayanan()->delete();
-        $this->pesanan->update(['status' => Pesanan::STATUS_DITERIMA, 'total_biaya' => 0]);
+        $this->pesanan->update(['status' => Pesanan::STATUS_DITERIMA, 'total_biaya' => 0, 'datang_at' => now()]);
     }
 
     public function test_layanan_yang_sudah_ada_atau_nonaktif_ditolak(): void

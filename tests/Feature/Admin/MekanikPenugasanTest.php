@@ -88,6 +88,7 @@ class MekanikPenugasanTest extends TestCase
             'id_slot' => $idSlot,
             'keluhan' => 'Mesin bergetar saat idling',
             'status' => $status,
+            'datang_at' => $status === Pesanan::STATUS_MENUNGGU ? null : now(),
             'kanal_pesan' => Pesanan::KANAL_MOBILE,
             'total_biaya' => 0,
             'waktu_pesan' => now(),

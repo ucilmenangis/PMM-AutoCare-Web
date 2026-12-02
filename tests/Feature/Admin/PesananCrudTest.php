@@ -105,6 +105,7 @@ class PesananCrudTest extends TestCase
         $admin = User::factory()->admin()->create();
         [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 1919 RR');
         $diterima = $this->pesanan($pelanggan, $mobil, status: Pesanan::STATUS_DITERIMA);
+        $diterima->update(['datang_at' => now()]);
         $tuneUp = $this->layanan('Tune Up Mesin', 350000);
         $kerjakan = fn () => $this->actingAs($admin)->patchJson(route('admin.pesanan.kerjakan', $diterima));
 
@@ -129,6 +130,7 @@ class PesananCrudTest extends TestCase
         $admin = User::factory()->admin()->create();
         [$pelanggan, $mobil] = $this->pelangganDenganMobil('N 2929 ZZ');
         $pesanan = $this->pesanan($pelanggan, $mobil, status: Pesanan::STATUS_DITERIMA);
+        $pesanan->update(['datang_at' => now()]);
         $layanan = $this->layanan('Servis Rem', 100000);
         $pesanan->detailLayanan()->create(['id_layanan' => $layanan->id_layanan, 'jumlah' => 1, 'harga_jasa' => 100000, 'subtotal' => 100000]);
         $this->actingAs($admin)->patchJson(route('admin.pesanan.kerjakan', $pesanan))->assertOk();

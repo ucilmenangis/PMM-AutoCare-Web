@@ -82,7 +82,7 @@ class PesananKedaluwarsaTest extends TestCase
         $this->assertSame(Pesanan::STATUS_DITERIMA, $datang->fresh()->status);
     }
 
-    public function test_estimasi_mencatat_kedatangan_dan_tetap_kedaluwarsa_setelah_sehari(): void
+    public function test_mobil_datang_lalu_estimasi_tetap_kedaluwarsa_setelah_sehari(): void
     {
         $slot = $this->slot('12:30', '14:30');
         $pesanan = $this->pesanan($slot->id_slot, Pesanan::STATUS_DITERIMA);
@@ -90,6 +90,7 @@ class PesananKedaluwarsaTest extends TestCase
             'nama_layanan' => 'Servis Rem', 'kategori' => 'kaki-kaki', 'harga_jasa' => 120000, 'estimasi_menit' => 60, 'aktif' => true,
         ]);
         $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->patchJson(route('admin.pesanan.datang', $pesanan))->assertOk();
         $this->actingAs($admin)->postJson("/admin/pesanan/{$pesanan->id_pesanan}/layanan", [
             'id_layanan' => $layanan->id_layanan, 'alasan' => 'Rem perlu diperiksa segera.',
         ])->assertOk();

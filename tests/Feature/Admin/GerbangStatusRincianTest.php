@@ -94,7 +94,7 @@ class GerbangStatusRincianTest extends TestCase
     #[DataProvider('statusDiizinkan')]
     public function test_sparepart_boleh_ditambah_pada_status_yang_diizinkan(string $status): void
     {
-        $this->pesanan->update(['status' => $status]);
+        $this->pesanan->update(['status' => $status, 'datang_at' => now()]);
 
         $this->actingAs($this->admin)
             ->postJson("/admin/pesanan/{$this->pesanan->id_pesanan}/sparepart", [

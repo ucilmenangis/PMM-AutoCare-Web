@@ -25,6 +25,10 @@ class JasaTambahanController extends Controller
                 .'Sebelum diterima, ubah layanan lewat Ubah Pesanan.');
         }
 
+        if ($pesanan->menungguKedatangan()) {
+            return $this->tolak('Catat kedatangan mobil dulu sebelum mencatat estimasi.');
+        }
+
         $request->merge(['alasan' => ValidasiNama::rapikan($request->input('alasan')) ?: null]);
 
         $data = $request->validate([

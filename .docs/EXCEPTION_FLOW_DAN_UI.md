@@ -59,7 +59,8 @@ Status: `ditangani` (ada aturan dan test), `belum` (perlu keputusan ucil), `ditu
 
 | Skenario | Perilaku sistem | Status |
 |---|---|---|
-| Admin mencatat jasa atau sparepart saat pesanan diterima | Kedatangan dan riwayat Mobil Datang dicatat bila belum ada; estimasi menunggu persetujuan 24 jam dan tidak mengubah stok atau total | ditangani (`PersetujuanJasaTest`, `PersetujuanSparepartTest`) |
+| Admin mencatat jasa atau sparepart saat pesanan diterima | Hanya setelah Mobil Datang dicatat (sejak 2 Des); estimasi menunggu persetujuan 24 jam dan tidak mengubah stok atau total | ditangani (`PersetujuanJasaTest`, `PersetujuanSparepartTest`) |
+| Admin mencatat estimasi atau menekan Mulai Kerjakan sebelum Mobil Datang | Ditolak 422 "Catat kedatangan mobil dulu"; form estimasi dan tombol Mulai Kerjakan tampil nonaktif dengan keterangan satu baris. Dulu kedatangan diisi otomatis, padahal di bengkel pemeriksaan selalu setelah kendaraan diterima | ditangani (`KedatanganSebelumEstimasiTest`) |
 | Pelanggan tidak menjawab estimasi | Pengingat sekali saat sisa 3 jam, lalu ditolak otomatis dan pesanan dibatalkan dengan keterangan "Mobil Anda bisa diambil di bengkel", tanpa biaya, kuota slot kembali | ditangani (`PersetujuanEstimasiAwalTest`) |
 | Pelanggan menolak semua estimasi | Pesanan dibatalkan sistem, kuota kembali, tidak ada tagihan, notifikasi dan riwayat memuat alasannya | ditangani |
 | Pelanggan menolak sebagian estimasi | Item ditolak tidak ditagihkan; pesanan tetap diterima dan mekanik mengerjakan item yang disetujui | ditangani |

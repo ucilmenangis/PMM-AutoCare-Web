@@ -212,6 +212,10 @@ class PesananController extends Controller
             return $this->tolakAksi($this->pesanRincianTerkunci($pesanan));
         }
 
+        if ($pesanan->menungguKedatangan()) {
+            return $this->tolakAksi('Catat kedatangan mobil dulu sebelum mencatat estimasi.');
+        }
+
         // Saat dikerjakan sparepart menunggu persetujuan pelanggan, jadi alasannya wajib.
         $alasan = ValidasiNama::rapikan($request->input('alasan'));
         $request->merge([

@@ -516,6 +516,12 @@ class Pesanan extends Model
         return $batas === null || $batas->lessThanOrEqualTo(WaktuBisnis::sekarang());
     }
 
+    /** Pesanan diterima yang mobilnya belum dicatat datang: estimasi dan pengerjaan belum boleh. */
+    public function menungguKedatangan(): bool
+    {
+        return $this->status === self::STATUS_DITERIMA && $this->datang_at === null;
+    }
+
     public function dapatDiubah(): bool
     {
         return in_array($this->status, self::STATUS_BOLEH_DIUBAH, true);
