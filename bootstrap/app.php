@@ -37,6 +37,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Cloudflare Tunnel berjalan di server yang sama dan meneruskan X-Forwarded-*.
+        // Tanpa ini, route() menghasilkan http (mixed content) dan ip() selalu 127.0.0.1.
+        $middleware->trustProxies(at: ['127.0.0.1', '::1']);
+
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
             'admin.only' => EnsureUserIsAdminOnly::class,
