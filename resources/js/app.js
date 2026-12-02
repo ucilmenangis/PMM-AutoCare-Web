@@ -2262,7 +2262,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (data) {
             formPemasok.elements.nama.value = data.nama || '';
             formPemasok.elements.no_hp.value = data.noHp || '';
-            formPemasok.elements.komisi_persen.value = data.komisi || '0';
             formPemasok.elements.alamat.value = data.alamat || '';
             formPemasok.elements.catatan.value = data.catatan || '';
             document.getElementById('pemasok-aktif').checked = data.aktif === '1';

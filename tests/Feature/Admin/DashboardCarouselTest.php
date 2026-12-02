@@ -19,7 +19,7 @@ class DashboardCarouselTest extends TestCase
     public function test_panel_tindakan_menjadi_carousel_delapan_detik(): void
     {
         $admin = User::factory()->admin()->create();
-        $pemasok = Pemasok::create(['nama' => 'Toko Oli Jaya', 'komisi_persen' => 10, 'aktif' => true]);
+        $pemasok = Pemasok::create(['nama' => 'Toko Oli Jaya', 'aktif' => true]);
 
         // Dua pemicu tindakan: stok kritis dan utang jatuh tempo.
         Sparepart::create([

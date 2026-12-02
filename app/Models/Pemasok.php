@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['nama', 'komisi_persen', 'no_hp', 'alamat', 'catatan', 'aktif'])]
+#[Fillable(['nama', 'no_hp', 'alamat', 'catatan', 'aktif'])]
 class Pemasok extends Model
 {
     /** Pemasok sparepart: bengkel atau toko tempat barang dibeli. */
@@ -19,7 +19,6 @@ class Pemasok extends Model
     {
         return [
             'aktif' => 'boolean',
-            'komisi_persen' => 'decimal:2',
         ];
     }
 

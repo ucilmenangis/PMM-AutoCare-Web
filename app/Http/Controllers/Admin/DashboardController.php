@@ -48,7 +48,7 @@ class DashboardController extends Controller
                 ->get(),
             'daftarMekanik' => $this->daftarMekanik(),
             'perluTindakan' => $this->perluTindakan($lewatDeadline),
-            'komisiPemasok' => $this->komisiPemasok(),
+            'komisiSparepart' => $this->komisiSparepart(),
             'tren' => $this->trenHarian($rentang),
             'rentangTren' => $rentang,
             'rentangTersedia' => self::RENTANG_TERSEDIA,
@@ -385,44 +385,53 @@ class DashboardController extends Controller
     }
 
     /**
-     * Komisi bengkel dari pemasok bulan berjalan: persen komisi × total pembelian
-     * yang tidak dibatalkan. Nota batal tidak dihitung.
+     * Komisi sparepart bulan berjalan dihitung sistem: (harga jual saat dipakai −
+     * harga beli rata-rata) × unit yang disetujui pelanggan.
      *
-     * @return array{label: string, total: float, jumlah_pemasok: int, per_pemasok: list<array{nama: string, persen: float, total_beli: float, komisi: float}>}
+     * @return array{label: string, total: float, unit: int, per_item: list<array{nama: string, satuan: string, unit: int, penjualan: float, margin: float}>}
      */
-    private function komisiPemasok(): array
+    private function komisiSparepart(): array
     {
         $sekarang = WaktuBisnis::sekarang();
-        $mulai = $sekarang->copy()->startOfMonth();
 
-        $baris = DB::table('tb_pembelian')
-            ->join('tb_pemasok', 'tb_pemasok.id_pemasok', '=', 'tb_pembelian.id_pemasok')
-            ->whereNull('tb_pembelian.dibatalkan_at')
-            ->whereBetween('tb_pembelian.tanggal', [$mulai->toDateString(), $sekarang->toDateString()])
-            ->where('tb_pemasok.komisi_persen', '>', 0)
-            ->groupBy('tb_pemasok.id_pemasok', 'tb_pemasok.nama', 'tb_pemasok.komisi_persen')
-            ->select('tb_pemasok.nama', 'tb_pemasok.komisi_persen')
-            ->selectRaw('COALESCE(SUM(tb_pembelian.total), 0) AS total_beli')
+        $dasar = DB::table('tb_detail_sparepart')
+            ->join('tb_sparepart', 'tb_sparepart.id_sparepart', '=', 'tb_detail_sparepart.id_sparepart')
+            ->join('tb_pesanan', 'tb_pesanan.id_pesanan', '=', 'tb_detail_sparepart.id_pesanan')
+            ->where('tb_detail_sparepart.status_persetujuan', 'disetujui')
+            ->whereNotIn('tb_pesanan.status', [Pesanan::STATUS_DITOLAK, Pesanan::STATUS_DIBATALKAN])
+            ->whereBetween('tb_detail_sparepart.created_at', [
+                $sekarang->copy()->startOfMonth()->utc(),
+                $sekarang->copy()->utc(),
+            ]);
+
+        $ringkasan = (clone $dasar)
+            ->selectRaw('COALESCE(SUM(tb_detail_sparepart.jumlah), 0) AS unit')
+            ->selectRaw('COALESCE(SUM((tb_detail_sparepart.harga - tb_sparepart.harga_beli) * tb_detail_sparepart.jumlah), 0) AS margin')
+            ->first();
+
+        $perItem = (clone $dasar)
+            ->groupBy('tb_sparepart.id_sparepart', 'tb_sparepart.nama', 'tb_sparepart.satuan', 'tb_sparepart.harga_beli')
+            ->select('tb_sparepart.nama', 'tb_sparepart.satuan', 'tb_sparepart.harga_beli')
+            ->selectRaw('SUM(tb_detail_sparepart.jumlah) AS unit')
+            ->selectRaw('COALESCE(SUM(tb_detail_sparepart.subtotal), 0) AS penjualan')
+            ->selectRaw('SUM((tb_detail_sparepart.harga - tb_sparepart.harga_beli) * tb_detail_sparepart.jumlah) AS margin')
+            ->orderByDesc('margin')
+            ->limit(5)
             ->get()
-            ->map(function ($item): array {
-                $totalBeli = round((float) $item->total_beli, 2);
-                $persen = (float) $item->komisi_persen;
-
-                return [
-                    'nama' => (string) $item->nama,
-                    'persen' => $persen,
-                    'total_beli' => $totalBeli,
-                    'komisi' => round($totalBeli * $persen / 100, 2),
-                ];
-            })
-            ->sortByDesc('komisi')
-            ->values();
+            ->map(fn ($item): array => [
+                'nama' => (string) $item->nama,
+                'satuan' => (string) $item->satuan,
+                'unit' => (int) $item->unit,
+                'penjualan' => round((float) $item->penjualan, 2),
+                'margin' => round((float) $item->margin, 2),
+            ])
+            ->all();
 
         return [
-            'label' => $mulai->translatedFormat('F Y'),
-            'total' => round((float) $baris->sum('komisi'), 2),
-            'jumlah_pemasok' => $baris->count(),
-            'per_pemasok' => $baris->take(5)->all(),
+            'label' => $sekarang->copy()->startOfMonth()->translatedFormat('F Y'),
+            'total' => round((float) ($ringkasan->margin ?? 0), 2),
+            'unit' => (int) ($ringkasan->unit ?? 0),
+            'per_item' => $perItem,
         ];
     }
 

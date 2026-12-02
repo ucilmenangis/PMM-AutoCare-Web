@@ -132,14 +132,14 @@ class PemasokTest extends TestCase
         $this->assertDatabaseHas('tb_pemasok', ['id_pemasok' => $pemasok->id_pemasok]);
     }
 
-    public function test_seeder_pemasok_idempoten_dan_mengisi_komisi(): void
+    public function test_seeder_pemasok_idempoten(): void
     {
         $this->seed(PemasokSeeder::class);
         $this->seed(PemasokSeeder::class);
 
         $this->assertDatabaseCount('tb_pemasok', 5);
-        $this->assertDatabaseHas('tb_pemasok', ['nama' => 'Toko Oli Jaya', 'komisi_persen' => 5]);
-        $this->assertDatabaseHas('tb_pemasok', ['nama' => 'Distributor Aki Nusantara', 'komisi_persen' => 7]);
+        $this->assertDatabaseHas('tb_pemasok', ['nama' => 'Toko Oli Jaya']);
+        $this->assertDatabaseHas('tb_pemasok', ['nama' => 'Distributor Aki Nusantara']);
     }
 
     public function test_pemilik_tidak_dapat_menambah_pemasok(): void
