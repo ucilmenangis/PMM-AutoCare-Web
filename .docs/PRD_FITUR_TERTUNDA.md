@@ -698,7 +698,7 @@ dipertahankan:
 - countdown/deadline tidak menunggu modul payment;
 - status payment tidak menjadi status pesanan baru;
 - rekomendasi existing adalah upload bukti oleh pelanggan lalu verifikasi admin,
-  karena schema memiliki `bukti_transfer` dan `diverifikasi_oleh`;
+  karena schema memiliki `nota` (dulu `bukti_transfer`) dan `diverifikasi_oleh`;
 - ada konflik dokumen lama yang menyebut pelanggan dapat langsung mengonfirmasi lunas;
   product owner harus memilih sebelum endpoint payment dibangun;
 - payment acceptance mencakup idempotensi, nominal terhadap `total_biaya`, file upload

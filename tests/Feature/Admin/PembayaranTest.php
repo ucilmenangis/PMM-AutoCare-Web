@@ -11,6 +11,7 @@ use App\Models\Pesanan;
 use App\Models\RiwayatStatus;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -228,5 +229,11 @@ class PembayaranTest extends TestCase
         $this->batalkan(sebagai: User::factory()->pemilik()->create())->assertForbidden();
 
         $this->assertDatabaseCount('tb_pembayaran', 1);
+    }
+
+    public function test_kolom_nota_menggantikan_bukti_transfer(): void
+    {
+        $this->assertTrue(Schema::hasColumn('tb_pembayaran', 'nota'));
+        $this->assertFalse(Schema::hasColumn('tb_pembayaran', 'bukti_transfer'));
     }
 }
