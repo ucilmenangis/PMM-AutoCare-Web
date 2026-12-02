@@ -268,7 +268,11 @@ class PembelianTest extends TestCase
         $pembelian = $this->catatPembelian(2);
 
         $this->actingAs($this->admin)->get(route('admin.pembelian.index'))->assertOk();
-        $this->actingAs($this->admin)->get(route('admin.pembelian.create'))->assertOk();
+        $this->actingAs($this->admin)->get(route('admin.pembelian.create'))
+            ->assertOk()
+            ->assertSee('Tambah Item')
+            ->assertSee('Tambah item lain')
+            ->assertSee('Hapus item ini');
         $this->actingAs($this->admin)->get(route('admin.pembelian.show', $pembelian))->assertOk();
         $this->actingAs($this->admin)->get(route('admin.pemasok.index'))->assertOk();
         $this->actingAs($this->admin)->get(route('admin.sparepart.kartu-stok', $this->sparepart))->assertOk();

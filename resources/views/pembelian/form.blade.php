@@ -69,11 +69,19 @@
         </section>
 
         <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
-            <header class="p-5 border-b border-slate-100 flex items-center justify-between gap-3">
-                <h2 class="text-lg font-bold text-[#1F3864]">Item Dibeli</h2>
-                <button type="button" id="btn-tambah-item"
-                    class="px-3 py-1.5 rounded-lg border border-[#1F3864] text-[#1F3864] text-xs font-semibold hover:bg-[#1F3864] hover:text-white transition-colors">
-                    Tambah item
+            <header class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-lg font-bold text-[#1F3864]">Item Dibeli</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                        <span id="jumlah-item">1 item</span>. Isi sparepart, jumlah, dan harga beli.
+                    </p>
+                </div>
+                <button type="button"
+                    class="btn-tambah-item inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#E5A919] text-[#1F3864] text-sm font-bold hover:bg-[#c48e0f] transition-colors shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    Tambah Item
                 </button>
             </header>
 
@@ -81,16 +89,18 @@
                 <table class="w-full text-left text-sm">
                     <thead>
                         <tr class="bg-slate-50/75 text-slate-500 text-xs font-bold uppercase tracking-wider">
+                            <th class="py-3 px-2 w-10 text-center">No</th>
                             <th class="py-3 px-4">Sparepart</th>
                             <th class="py-3 px-4 w-28 text-center">Jumlah</th>
                             <th class="py-3 px-4 w-40 text-right">Harga beli</th>
                             <th class="py-3 px-4 w-36 text-right">Subtotal</th>
-                            <th class="py-3 px-4 w-16"></th>
+                            <th class="py-3 px-4 w-14 text-center">Hapus</th>
                         </tr>
                     </thead>
                     <tbody id="baris-item" class="divide-y divide-slate-100">
                         @foreach ($barisAwal as $index => $item)
                             <tr class="baris-pembelian">
+                                <td class="py-2 px-2 text-center text-xs font-bold text-slate-400 nomor-baris">{{ $loop->iteration }}</td>
                                 <td class="py-2 px-4">
                                     <input type="search" class="filter-sparepart mb-1 w-full text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-1"
                                         placeholder="Cari sparepart...">
@@ -117,21 +127,38 @@
                                         class="input-harga w-36 text-sm text-right bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5">
                                 </td>
                                 <td class="py-2 px-4 text-right subtotal-baris font-semibold text-slate-700">Rp 0</td>
-                                <td class="py-2 px-4 text-center">
+                                <td class="py-2 px-2 text-center">
                                     <button type="button"
-                                        class="btn-hapus-item text-xs font-semibold text-rose-600 hover:underline">Hapus</button>
+                                        class="btn-hapus-item inline-flex items-center justify-center w-8 h-8 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors"
+                                        title="Hapus item ini" aria-label="Hapus item ini">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                        </svg>
+                                    </button>
                                 </td>
                             </tr>
                         @endforeach
                     </tbody>
                     <tfoot>
                         <tr class="bg-slate-50/75 font-bold text-slate-800">
-                            <td colspan="3" class="py-3 px-4 text-right">Total</td>
+                            <td colspan="4" class="py-3 px-4 text-right">Total</td>
                             <td class="py-3 px-4 text-right" id="total-pembelian">Rp 0</td>
                             <td></td>
                         </tr>
                     </tfoot>
                 </table>
+            </div>
+
+            {{-- Tombol tambah kedua di bawah tabel: mudah ditemukan setelah mengisi baris terakhir. --}}
+            <div class="p-4 border-t border-slate-100">
+                <button type="button"
+                    class="btn-tambah-item w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-dashed border-[#1F3864]/40 text-[#1F3864] text-sm font-semibold hover:border-[#1F3864] hover:bg-[#1F3864]/5 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    Tambah item lain
+                </button>
             </div>
         </section>
 
@@ -166,6 +193,26 @@
                     total += subtotal;
                 });
                 document.getElementById('total-pembelian').textContent = rupiah(total);
+                perbaruiNomor();
+            }
+
+            /** Nomor baris, jumlah item, dan status tombol hapus mengikuti isi tabel. */
+            function perbaruiNomor() {
+                const baris = Array.from(body.querySelectorAll('.baris-pembelian'));
+                const hanyaSatu = baris.length === 1;
+
+                baris.forEach((item, urutan) => {
+                    item.querySelector('.nomor-baris').textContent = urutan + 1;
+
+                    const hapus = item.querySelector('.btn-hapus-item');
+                    hapus.disabled = hanyaSatu;
+                    hapus.classList.toggle('opacity-40', hanyaSatu);
+                    hapus.classList.toggle('cursor-not-allowed', hanyaSatu);
+                    hapus.title = hanyaSatu ? 'Minimal satu item dalam satu nota' : 'Hapus item ini';
+                });
+
+                const label = document.getElementById('jumlah-item');
+                if (label) label.textContent = `${baris.length} item`;
             }
 
             function pasangBaris(baris) {
@@ -191,9 +238,7 @@
                 });
             }
 
-            body.querySelectorAll('.baris-pembelian').forEach(pasangBaris);
-
-            document.getElementById('btn-tambah-item').addEventListener('click', () => {
+            function tambahBaris() {
                 const contoh = body.querySelector('.baris-pembelian');
                 const baru = contoh.cloneNode(true);
                 baru.querySelectorAll('input, select').forEach((input) => {
@@ -208,6 +253,11 @@
                 pasangBaris(baru);
                 nomor++;
                 hitung();
+            }
+
+            body.querySelectorAll('.baris-pembelian').forEach(pasangBaris);
+            document.querySelectorAll('.btn-tambah-item').forEach((tombol) => {
+                tombol.addEventListener('click', tambahBaris);
             });
 
             function aturJatuhTempo() {
