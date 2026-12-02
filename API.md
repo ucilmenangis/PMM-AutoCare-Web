@@ -63,12 +63,11 @@ tanpa fallback login plaintext.
 
 | Peran | Email | Password | Akses |
 |---|---|---|---|
-| Pelanggan | `budi.santoso@gmail.com` | `password` | API mobile |
-| Pelanggan | `siti.aminah@gmail.com` | `password` | API mobile |
-| Pelanggan | `rian.pratama@gmail.com` | `password` | API mobile |
-| Pelanggan | `agus.setiawan@gmail.com` | `password` | API mobile |
-| Admin | `rahmat.hidayat@pmm-automotive.com` | `password` | Panel web saja |
-| Pemilik | `sutrisno.hadi@pmm-automotive.com` | `password` | Panel web saja (laporan dan dashboard) |
+| Pelanggan | `budi@example.com` | `password` | API mobile |
+| Pelanggan | `siti@example.com` | `password` | API mobile |
+| Pelanggan | `rian@example.com` | `password` | API mobile |
+| Admin | `admin@pmm-auto.test` | `password` | Panel web saja |
+| Pemilik | `pemilik@pmm-auto.test` | `password` | Panel web saja (hanya baca) |
 
 Aplikasi mobile hanya untuk pelanggan. Token pelanggan berlaku 30 hari.
 

@@ -18,8 +18,8 @@ class DashboardTest extends TestCase
     {
         $this->seed([UserSeeder::class, MobilSeeder::class]);
 
-        $customer = User::where('email', UserSeeder::EMAIL_BUDI)->firstOrFail();
-        $otherCustomer = User::where('email', UserSeeder::EMAIL_SITI)->firstOrFail();
+        $customer = User::where('email', 'budi@example.com')->firstOrFail();
+        $otherCustomer = User::where('email', 'siti@example.com')->firstOrFail();
         $vehicles = $customer->pelanggan->mobil()->orderBy('id_mobil')->get();
         $otherVehicle = $otherCustomer->pelanggan->mobil()->firstOrFail();
 
@@ -141,7 +141,7 @@ class DashboardTest extends TestCase
     public function test_dashboard_returns_empty_order_sections_when_customer_has_no_orders(): void
     {
         $this->seed([UserSeeder::class, MobilSeeder::class]);
-        $customer = User::where('email', UserSeeder::EMAIL_BUDI)->firstOrFail();
+        $customer = User::where('email', 'budi@example.com')->firstOrFail();
 
         $this->actingAs($customer, 'sanctum')
             ->getJson('/api/v1/dashboard')
@@ -154,13 +154,13 @@ class DashboardTest extends TestCase
     {
         $this->seed(UserSeeder::class);
 
-        $admin = User::where('email', UserSeeder::EMAIL_ADMIN)->firstOrFail();
+        $admin = User::where('email', 'admin@pmm-auto.test')->firstOrFail();
         $admin->pelanggan()->create([
             'nama' => 'Admin Bukan Pelanggan',
             'no_hp' => $admin->no_hp,
             'alamat' => null,
         ]);
-        $owner = User::where('email', UserSeeder::EMAIL_PEMILIK)->firstOrFail();
+        $owner = User::where('email', 'pemilik@pmm-auto.test')->firstOrFail();
         $profilelessCustomer = User::factory()->create(['role' => User::ROLE_PELANGGAN]);
 
         $this->actingAs($admin, 'sanctum')

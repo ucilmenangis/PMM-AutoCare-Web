@@ -25,8 +25,8 @@ Tabel adegan di bawah adalah versi rekam manual dan tetap berlaku bila video per
 2. Layar: kiri browser panel admin (1440 × 900, zoom 100%), kanan jendela emulator Pixel 7.
    Rekam dengan OBS (dua sumber jendela berdampingan) atau Screen Studio.
 3. Tutup notifikasi Mac (Jangan Ganggu), kosongkan tab browser lain, matikan suara emulator.
-4. Akun: pelanggan baru dibuat di adegan 2 (Dewi), admin `rahmat.hidayat@pmm-automotive.com`,
-   pemilik `sutrisno.hadi@pmm-automotive.com`, semua password `password`.
+4. Akun: pelanggan baru dibuat di adegan 2 (Dewi), admin `admin@pmm-auto.test`, pemilik
+   `pemilik@pmm-auto.test`, semua password `password`.
 5. Rekam per adegan, lalu sambung. Kalau salah, ulang adegannya saja. Adegan 5 dan 6 punya batas
    jawab 2 menit: rekam berurutan tanpa jeda lama.
 

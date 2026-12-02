@@ -11,18 +11,18 @@ class MobilSeeder extends Seeder
     public function run(): void
     {
         $mobil = [
-            UserSeeder::EMAIL_BUDI => [
+            'budi@example.com' => [
                 ['N 1234 AB', 'Toyota', 'Avanza', 2018],
                 ['N 5678 CD', 'Honda', 'Brio', 2020],
             ],
-            UserSeeder::EMAIL_SITI => [
+            'siti@example.com' => [
                 ['N 4321 EF', 'Daihatsu', 'Xenia', 2016],
             ],
-            UserSeeder::EMAIL_RIAN => [
+            'rian@example.com' => [
                 ['N 8899 GH', 'Mitsubishi', 'Xpander', 2021],
                 ['N 2211 IJ', 'Suzuki', 'Ertiga', 2019],
             ],
-            UserSeeder::EMAIL_AGUS => [
+            'agus@example.com' => [
                 ['B 1717 AG', 'Mitsubishi', 'Xpander', 2019],
                 ['B 2828 AG', 'Toyota', 'Innova', 2020],
                 ['B 3939 AG', 'Daihatsu', 'Terios', 2021],
