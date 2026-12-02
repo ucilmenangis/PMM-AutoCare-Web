@@ -12,10 +12,10 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * Komisi sparepart di dashboard dihitung sistem: (harga jual saat dipakai −
+ * Margin sparepart di dashboard dihitung sistem: (harga jual saat dipakai −
  * harga beli rata-rata) × unit yang disetujui pada bulan berjalan.
  */
-class DashboardKomisiTest extends TestCase
+class DashboardMarginTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -67,25 +67,25 @@ class DashboardKomisiTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_komisi_dihitung_dari_selisih_harga_jual_dan_beli(): void
+    public function test_margin_dihitung_dari_selisih_harga_jual_dan_beli(): void
     {
         $this->detail($this->pesanan, 2, 100000, 200000, '2026-12-11 03:00:00');
 
         $this->actingAs($this->admin)
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('Komisi Sparepart')
+            ->assertSee('Margin Sparepart')
             ->assertSee('Busi Iridium')
             ->assertSee('Rp 80.000')
-            ->assertViewHas('komisiSparepart', function (array $komisi): bool {
-                return $komisi['total'] === 80000.0
-                    && $komisi['unit'] === 2
-                    && $komisi['per_item'][0]['margin'] === 80000.0
-                    && $komisi['per_item'][0]['penjualan'] === 200000.0;
+            ->assertViewHas('marginSparepart', function (array $margin): bool {
+                return $margin['total'] === 80000.0
+                    && $margin['unit'] === 2
+                    && $margin['per_item'][0]['margin'] === 80000.0
+                    && $margin['per_item'][0]['penjualan'] === 200000.0;
             });
     }
 
-    public function test_komisi_mengabaikan_bulan_lain_dan_pesanan_dibatalkan(): void
+    public function test_margin_mengabaikan_bulan_lain_dan_pesanan_dibatalkan(): void
     {
         $this->detail($this->pesanan, 1, 100000, 100000, '2026-11-20 03:00:00');
 
@@ -104,7 +104,7 @@ class DashboardKomisiTest extends TestCase
             ->get(route('admin.dashboard'))
             ->assertOk()
             ->assertSee('Belum ada pemakaian sparepart')
-            ->assertViewHas('komisiSparepart', fn (array $komisi): bool => $komisi['total'] === 0.0);
+            ->assertViewHas('marginSparepart', fn (array $margin): bool => $margin['total'] === 0.0);
     }
 
     private function detail(Pesanan $pesanan, int $jumlah, float $harga, float $subtotal, string $createdAt): void

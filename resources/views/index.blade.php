@@ -12,7 +12,7 @@
 
     @include('dashboard.perlu-tindakan')
 
-    @include('dashboard.komisi-sparepart')
+    @include('dashboard.margin-sparepart')
 
     @include('dashboard.ringkasan')
 

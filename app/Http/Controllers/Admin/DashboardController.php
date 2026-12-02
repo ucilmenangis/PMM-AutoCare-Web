@@ -48,7 +48,7 @@ class DashboardController extends Controller
                 ->get(),
             'daftarMekanik' => $this->daftarMekanik(),
             'perluTindakan' => $this->perluTindakan($lewatDeadline),
-            'komisiSparepart' => $this->komisiSparepart(),
+            'marginSparepart' => $this->marginSparepart(),
             'tren' => $this->trenHarian($rentang),
             'rentangTren' => $rentang,
             'rentangTersedia' => self::RENTANG_TERSEDIA,
@@ -385,12 +385,12 @@ class DashboardController extends Controller
     }
 
     /**
-     * Komisi sparepart bulan berjalan dihitung sistem: (harga jual saat dipakai −
-     * harga beli rata-rata) × unit yang disetujui pelanggan.
+     * Margin (laba kotor) sparepart bulan berjalan dihitung sistem: (harga jual
+     * saat dipakai − harga beli rata-rata) × unit yang disetujui pelanggan.
      *
      * @return array{label: string, total: float, unit: int, per_item: list<array{nama: string, satuan: string, unit: int, penjualan: float, margin: float}>}
      */
-    private function komisiSparepart(): array
+    private function marginSparepart(): array
     {
         $sekarang = WaktuBisnis::sekarang();
 
