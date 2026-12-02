@@ -68,6 +68,7 @@ erDiagram
 
 **Poin penting:**
 - `tb_pesanan` adalah entitas pusat yang menghubungkan hampir semua tabel lain.
+- `tb_user` adalah supertype akun; `tb_pelanggan` adalah subtype yang hanya terisi untuk role `pelanggan` (lihat §4.2).
 - `tb_mekanik` **tidak** terhubung ke `tb_user` (tidak ada akun login mekanik).
 - `id_slot` pada `tb_pesanan` bisa `NULL` untuk pelanggan yang datang langsung (walk-in).
 - Sparepart bersifat opsional — tidak semua servis memerlukan penggantian sparepart.
@@ -109,6 +110,19 @@ gabungan dari induknya ditambah atribut pembeda.
 Entitas tanpa kunci bisnis tunggal yang wajar: `tb_riwayat_status`, `tb_notifikasi` (per pesanan),
 `tb_pengerjaan`, `tb_detail_layanan`, `tb_detail_sparepart`. Untuk entitas rincian, identitasnya
 ditentukan oleh induk + atribut; sebagian baru dijaga validasi aplikasi, lihat §8.
+
+### 4.2 Spesialisasi USER
+
+`tb_user` adalah **supertype** akun; peran dibedakan oleh kolom `role`. Pemetaan ke tabel fisik:
+
+| Subtype | Atribut khusus | Tabel fisik | Partisipasi |
+|---|---|---|---|
+| PELANGGAN | `alamat`, `nama`, `no_hp` | `tb_pelanggan` (1:1 dengan `tb_user`) | Tidak semua USER |
+| ADMIN | — | `tb_user` (`role = admin`) | Tidak semua USER |
+| PEMILIK | — | `tb_user` (`role = pemilik`) | Tidak semua USER |
+
+Catatan jujur: `nama` dan `no_hp` di `tb_pelanggan` masih menyalin nilai dari `tb_user`. Itu
+duplikasi antar tabel, bukan pelanggaran 3NF di dalam satu relasi; rencana normalisasinya ada di §8.2.
 
 **Relasi konseptual kunci:**
 - USER —(0,1)— MEMILIKI AKUN —(1,1)— PELANGGAN → tidak semua akun adalah pelanggan.
@@ -202,10 +216,22 @@ Pemisahan ini yang membuat rancangan terbaca sebagai model, bukan daftar tabel.
 | `tb_detail_sparepart` | Boleh beberapa baris; keputusan bisnis apakah satu sparepart hanya satu baris per pesanan belum final | Tetapkan aturan lalu tambah `UNIQUE` bila perlu |
 | `tb_pembelian_detail` | Satu sparepart per nota dijaga validasi controller; belum `UNIQUE(id_pembelian, id_sparepart)` | Tambah migration `UNIQUE` gabungan |
 | Tabel master (layanan, sparepart, pemasok, metode bayar) | Keunikan nama dijaga validasi aplikasi, bukan `UNIQUE` DB | Pertimbangkan `UNIQUE` nama ternormalisasi |
+| `tb_pelanggan.nama`, `tb_pelanggan.no_hp` | Nilainya sama dengan `tb_user` | Pindahkan sumber data ke `tb_user` saja (§8.2) |
 
 Celah ini ditulis apa adanya. Tidak diklaim sudah selesai.
 
-### 8.2 Kalimat siap dibacakan
+### 8.2 Duplikasi `nama` dan `no_hp` pada pelanggan
+
+- **Fakta:** `tb_user.name`, `tb_user.no_hp`, `tb_pelanggan.nama`, dan `tb_pelanggan.no_hp` menyimpan
+  nilai yang sama. Seeder dan `PelangganController` mengisi keduanya sekaligus.
+- **Klasifikasi:** duplikasi **antar tabel** (controlled redundancy yang tidak perlu). Bukan
+  pelanggaran 3NF di dalam satu relasi, karena `id_user` adalah kunci kandidat `tb_pelanggan`.
+- **Risiko:** anomali ubah — nama atau no HP diubah di satu tabel, tabel lain bisa tertinggal.
+- **Rencana:** `tb_pelanggan` hanya menyimpan `alamat`; nama dan no HP dibaca lewat relasi `user`.
+  Dampaknya sekitar 11 file (model, controller, resource API, view, seeder, test). Dikerjakan di
+  branch terpisah setelah penilaian, bukan langsung di `main`.
+
+### 8.3 Kalimat siap dibacakan
 
 > "Primary key yang saya pakai adalah surrogate key. Kunci bisnisnya tetap ada dan dijaga `UNIQUE`
 > di database — email, plat nomor, kode pesanan, tanggal dan jam slot, serta id_pesanan pada
