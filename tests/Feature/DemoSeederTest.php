@@ -50,11 +50,27 @@ class DemoSeederTest extends TestCase
     {
         $this->seed();
 
-        $hariIni = WaktuBisnis::tanggalHariIni();
+        $hariIni = WaktuBisnis::hariIni();
+        $boleh = [$hariIni->toDateString(), $hariIni->copy()->addDay()->toDateString()];
 
         foreach (Pesanan::with('slot')->whereNotNull('id_slot')->get() as $pesanan) {
-            $this->assertSame($hariIni, $pesanan->slot->tanggal->toDateString());
+            $this->assertContains($pesanan->slot->tanggal->toDateString(), $boleh);
+            // Slot yang sudah lewat akan ditolak saat Terima, jadi seeder
+            // hanya boleh memakai slot yang belum mulai.
+            $this->assertTrue(
+                WaktuBisnis::gabung($pesanan->slot->tanggal, $pesanan->slot->jam_mulai)->isFuture(),
+            );
         }
+    }
+
+    public function test_seeder_mekanik_menyiapkan_tujuh_mekanik(): void
+    {
+        $this->seed();
+
+        $this->assertDatabaseCount('tb_mekanik', 7);
+        $this->assertDatabaseHas('tb_mekanik', ['nama' => 'Rudi Hartono']);
+        $this->assertDatabaseHas('tb_mekanik', ['nama' => 'Fajar Nugroho']);
+        $this->assertDatabaseHas('tb_mekanik', ['nama' => 'Doni Saputra']);
     }
 
     public function test_seeder_tidak_membuat_pembayaran_atau_pengerjaan(): void

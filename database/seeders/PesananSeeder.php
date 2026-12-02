@@ -41,9 +41,15 @@ class PesananSeeder extends Seeder
         $hariIni = WaktuBisnis::hariIni()->toDateString();
 
         $slot = SlotJadwal::where('status', SlotJadwal::STATUS_DIBUKA)
-            ->whereDate('tanggal', $hariIni)
+            ->whereDate('tanggal', '>=', $hariIni)
+            ->whereDate('tanggal', '<=', WaktuBisnis::hariIni()->addDay()->toDateString())
+            ->orderBy('tanggal')
             ->orderBy('jam_mulai')
-            ->get();
+            ->get()
+            // Slot yang jamnya sudah lewat ditolak saat Terima; lebih aman
+            // memakai walk-in (tanpa slot) supaya pesanan demo tetap bisa diproses.
+            ->filter(fn (SlotJadwal $s) => WaktuBisnis::gabung($s->tanggal, $s->jam_mulai)->isFuture())
+            ->values();
 
         $urutanLayanan = 0;
 
