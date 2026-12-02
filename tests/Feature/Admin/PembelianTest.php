@@ -8,7 +8,9 @@ use App\Models\Pembelian;
 use App\Models\Sparepart;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -280,6 +282,25 @@ class PembelianTest extends TestCase
         // Pemilik hanya membaca.
         $this->actingAs($this->pemilik)->get(route('admin.pembelian.index'))->assertOk();
         $this->actingAs($this->pemilik)->get(route('admin.pembelian.create'))->assertForbidden();
+    }
+
+    public function test_database_menolak_sparepart_ganda_pada_satu_nota(): void
+    {
+        $pembelian = $this->catatPembelian(1);
+
+        $this->expectException(QueryException::class);
+
+        DB::table('tb_pembelian_detail')->insert([
+            'id_pembelian' => $pembelian->id_pembelian,
+            'id_sparepart' => $this->sparepart->id_sparepart,
+            'jumlah' => 1,
+            'harga_beli' => 20000,
+            'subtotal' => 20000,
+            'stok_sebelum' => 0,
+            'stok_sesudah' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 
     private function catatPembelian(int $jumlah, string $status = Pembelian::STATUS_TUNAI): Pembelian

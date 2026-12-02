@@ -108,11 +108,11 @@ menjual banyak sparepart.
 |---|---|---|---|
 | `tb_pemasok` | `id_pemasok` | `nama` ternormalisasi | validasi aplikasi |
 | `tb_pembelian` | `id_pembelian` | `kode_pembelian` | `UNIQUE` database |
-| `tb_pembelian_detail` | `id_detail_beli` | `id_pembelian` + `id_sparepart` | validasi aplikasi |
+| `tb_pembelian_detail` | `id_detail_beli` | `id_pembelian` + `id_sparepart` | `UNIQUE` database |
 | `tb_gerakan_stok` | `id_gerakan` | — | mengikuti sumbernya |
 
 Catatan: `id_pemasok` auto-increment adalah surrogate key yang sah; kunci bisnis tetap ada. Untuk
-detail, pasangan `id_pembelian` + `id_sparepart` **belum** dijaga `UNIQUE` di database (lihat §7).
+detail, pasangan `id_pembelian` + `id_sparepart` sudah dijaga `UNIQUE` di database.
 
 ## 6. Aturan integritas
 
@@ -120,7 +120,7 @@ detail, pasangan `id_pembelian` + `id_sparepart` **belum** dijaga `UNIQUE` di da
 - Menghapus nota membawa semua detailnya (`cascadeOnDelete`), tetapi aplikasi memilih membatalkan
   nota (menandai `dibatalkan_at`) agar riwayat utuh.
 - Sparepart yang sudah tercatat di nota tidak bisa dihapus (`restrictOnDelete`).
-- Satu sparepart hanya boleh muncul satu kali per nota (validasi aplikasi).
+- Satu sparepart hanya boleh muncul satu kali per nota (dijaga `UNIQUE` database dan validasi aplikasi).
 - Total nota dihitung server dari subtotal; nilai kiriman klien diabaikan.
 - Stok bertambah lewat pembelian dan kembali lewat pembatalan; setiap perubahan menulis baris
   `tb_gerakan_stok`.
@@ -130,7 +130,7 @@ detail, pasangan `id_pembelian` + `id_sparepart` **belum** dijaga `UNIQUE` di da
 
 | Hal | Keadaan sekarang | Rencana |
 |---|---|---|
-| Pasangan (`id_pembelian`,`id_sparepart`) | Dijaga validasi controller | Tambah `UNIQUE` gabungan di database |
+| Pasangan (`id_pembelian`,`id_sparepart`) | **Sudah** `UNIQUE` di database (migration 3 Des 2026) | — |
 | Nama pemasok unik | Dijaga validasi aplikasi | Pertimbangkan `UNIQUE` nama ternormalisasi |
 | Pemasok–sparepart per harga | Tidak ada harga khusus per pemasok | Tabel pivot `tb_sparepart_pemasok` bila dibutuhkan |
 
