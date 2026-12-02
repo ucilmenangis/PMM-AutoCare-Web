@@ -14,6 +14,7 @@
 <form id="form-jasa-tambahan" action="{{ route('admin.pesanan.layanan.store', $pesanan) }}"
     method="post" class="bg-slate-50/75 border border-slate-200 rounded-xl p-4 space-y-3">
     @csrf
+    <fieldset @disabled($pesanan->menungguKedatangan()) class="space-y-3 min-w-0 disabled:opacity-60">
     <h3 class="text-xs font-bold text-slate-600 uppercase tracking-wider">{{ $pesanan->status === \App\Models\Pesanan::STATUS_DITERIMA ? 'Catat Estimasi Jasa' : 'Catat Jasa Tambahan' }}</h3>
 
     @if ($pilihanJasa->isEmpty())
@@ -72,7 +73,9 @@
 
         <div class="flex items-center justify-between gap-3 pt-1">
             <p class="text-[11px] text-slate-500 leading-relaxed">
-                @if ($pesanan->id_pesanan_asal !== null && ! $pesanan->bukan_garansi)
+                @if ($pesanan->menungguKedatangan())
+                    Catat kedatangan mobil dulu.
+                @elseif ($pesanan->id_pesanan_asal !== null && ! $pesanan->bukan_garansi)
                     Pesanan garansi: jasa dicatat Rp 0 dan langsung disetujui.
                 @elseif ($pesanan->servis_ulang > 0)
                     Jasa tanpa centang kerusakan lain dicatat Rp 0.
@@ -86,4 +89,5 @@
             </button>
         </div>
     @endif
+    </fieldset>
 </form>

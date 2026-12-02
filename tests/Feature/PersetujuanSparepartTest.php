@@ -88,6 +88,7 @@ class PersetujuanSparepartTest extends TestCase
     public function test_sparepart_saat_diterima_menjadi_estimasi_tanpa_mengubah_stok_dan_total(): void
     {
         $this->pesanan->update(['status' => Pesanan::STATUS_DITERIMA]);
+        $this->actingAs($this->admin)->patchJson(route('admin.pesanan.datang', $this->pesanan))->assertOk();
 
         $this->catat()->assertOk();
         $this->assertNotNull($this->pesanan->fresh()->datang_at);
@@ -223,7 +224,7 @@ class PersetujuanSparepartTest extends TestCase
 
     public function test_sparepart_sebelum_dikerjakan_tidak_wajib_alasan(): void
     {
-        $this->pesanan->update(['status' => Pesanan::STATUS_DITERIMA]);
+        $this->pesanan->update(['status' => Pesanan::STATUS_DITERIMA, 'datang_at' => now()]);
 
         $this->catat(alasan: null)->assertOk();
 

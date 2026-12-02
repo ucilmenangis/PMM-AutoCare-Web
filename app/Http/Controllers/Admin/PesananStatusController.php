@@ -248,6 +248,10 @@ class PesananStatusController extends Controller
             );
         }
 
+        if ($pesanan->menungguKedatangan()) {
+            return $this->tolakAksi('Catat kedatangan mobil dulu sebelum mulai mengerjakan.');
+        }
+
         $menunggu = $this->persetujuan->jumlahMenunggu($pesanan);
         if ($menunggu > 0) {
             return $this->tolakAksi(
@@ -269,10 +273,10 @@ class PesananStatusController extends Controller
 
         $berhasil = DB::transaction(function () use ($request, $pesanan) {
             $pesanan = Pesanan::whereKey($pesanan->id_pesanan)->lockForUpdate()->firstOrFail();
-            if ($pesanan->status !== Pesanan::STATUS_DITERIMA || $pesanan->tidak_datang_at !== null) {
+            if ($pesanan->status !== Pesanan::STATUS_DITERIMA || $pesanan->datang_at === null) {
                 return false;
             }
-            $pesanan->update(['status' => Pesanan::STATUS_DIKERJAKAN, 'datang_at' => $pesanan->datang_at ?? now()]);
+            $pesanan->update(['status' => Pesanan::STATUS_DIKERJAKAN]);
 
             $pesanan->pengerjaan()
                 ->whereNull('waktu_mulai')

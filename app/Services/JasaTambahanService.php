@@ -23,9 +23,6 @@ class JasaTambahanService
             if (! in_array($pesanan->status, [Pesanan::STATUS_DITERIMA, Pesanan::STATUS_DIKERJAKAN], true)) {
                 throw new ApiException('Status pesanan sudah berubah.', 'STATUS_TIDAK_SESUAI', 422);
             }
-            if ($pesanan->status === Pesanan::STATUS_DITERIMA && $pesanan->datang_at === null) {
-                app(PesananService::class)->tandaiDatang($pesanan, auth()->id());
-            }
             $layanan = JenisLayanan::whereKey($idLayanan)->where('aktif', true)->firstOrFail();
             $jenis = $this->persetujuan->jenisUntukStatus($pesanan);
 

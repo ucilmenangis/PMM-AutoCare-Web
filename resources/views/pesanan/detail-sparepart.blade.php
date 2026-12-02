@@ -100,6 +100,7 @@
             <form id="form-catat-sparepart" action="{{ route('admin.pesanan.sparepart.store', $pesanan) }}"
                 method="post" class="bg-slate-50/75 border border-slate-200 rounded-xl p-4 space-y-3">
                 @csrf
+                <fieldset @disabled($pesanan->menungguKedatangan()) class="space-y-3 min-w-0 disabled:opacity-60">
                 <div class="flex items-center gap-2">
                     <svg class="w-4 h-4 text-[#1F3864]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
@@ -201,7 +202,9 @@
 
                 <div class="flex items-center justify-between gap-3 pt-1">
                     <p class="text-[11px] text-slate-500 leading-relaxed">
-                        @if ($pesanan->status === \App\Models\Pesanan::STATUS_DIKERJAKAN)
+                        @if ($pesanan->menungguKedatangan())
+                            Catat kedatangan mobil dulu.
+                        @elseif ($pesanan->status === \App\Models\Pesanan::STATUS_DIKERJAKAN)
                             Sparepart dikirim ke pelanggan untuk disetujui dulu.
                         @elseif ($pesanan->status === \App\Models\Pesanan::STATUS_DITERIMA)
                             Menjadi estimasi awal; stok berkurang setelah disetujui.
@@ -218,6 +221,7 @@
                         Catat Pemakaian
                     </button>
                 </div>
+                </fieldset>
             </form>
         @endif
     @else

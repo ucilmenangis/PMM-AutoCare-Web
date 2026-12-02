@@ -146,8 +146,9 @@
                         </button>
                     @endif
                     @if ($pesanan->status === 'diterima')
-                        <button type="button"
-                            class="btn-kerjakan-pesanan inline-flex items-center justify-center gap-1.5 h-9 px-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer"
+                        <button type="button" @disabled($pesanan->datang_at === null)
+                            class="btn-kerjakan-pesanan inline-flex items-center justify-center gap-1.5 h-9 px-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl whitespace-nowrap transition-all shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-indigo-600"
+                            title="{{ $pesanan->datang_at === null ? 'Catat kedatangan mobil dulu' : 'Tandai mekanik mulai mengerjakan kendaraan' }}"
                             data-url="{{ route('admin.pesanan.kerjakan', $pesanan) }}"
                             data-kode="{{ $pesanan->kode_pesanan }}">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

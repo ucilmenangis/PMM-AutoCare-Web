@@ -37,9 +37,6 @@ class SparepartService
             if ($pesanan->status !== $statusAwal) {
                 throw new ApiException('Status pesanan sudah berubah.', 'STATUS_TIDAK_SESUAI', 422);
             }
-            if ($pesanan->status === Pesanan::STATUS_DITERIMA && $pesanan->datang_at === null) {
-                app(PesananService::class)->tandaiDatang($pesanan, auth()->id());
-            }
             $sparepart = Sparepart::whereKey($idSparepart)->lockForUpdate()->first();
 
             if ($sparepart === null) {
