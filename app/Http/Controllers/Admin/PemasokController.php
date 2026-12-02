@@ -5,12 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Pemasok;
 use App\Support\ValidasiNama;
-use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
  * Master pemasok sparepart: bengkel atau toko tempat barang dibeli.
+ * Pola sama dengan master Layanan: satu modal, aksi via AJAX + notifikasi.
  */
 class PemasokController extends Controller
 {
@@ -23,63 +24,80 @@ class PemasokController extends Controller
         $pemasok = Pemasok::withCount('pembelian')
             ->when($pencarian !== '', fn ($q) => $q->where(fn ($sub) => $sub
                 ->where('nama', 'like', "%{$pencarian}%")
-                ->orWhere('no_hp', 'like', "%{$pencarian}%")))
+                ->orWhere('no_hp', 'like', "%{$pencarian}%")
+                ->orWhere('alamat', 'like', "%{$pencarian}%")))
             ->orderBy('nama')
             ->paginate(self::PER_HALAMAN)
             ->withQueryString();
 
+        $semua = Pemasok::query()->get(['aktif']);
+
         return view('pemasok.index', [
             'pemasok' => $pemasok,
             'pencarian' => $pencarian,
+            'ringkasan' => [
+                'total' => $semua->count(),
+                'aktif' => $semua->where('aktif', true)->count(),
+                'nonaktif' => $semua->where('aktif', false)->count(),
+            ],
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): JsonResponse
     {
         $request->merge($this->rapikanInput($request));
         $data = $request->validate($this->aturan(), $this->pesanValidasi());
 
         $pemasok = Pemasok::create($data);
 
-        return back()->with('sukses', "Pemasok {$pemasok->nama} berhasil ditambahkan.");
+        return response()->json([
+            'status' => 'success',
+            'message' => "Pemasok {$pemasok->nama} berhasil ditambahkan.",
+        ]);
     }
 
-    public function update(Request $request, Pemasok $pemasok): RedirectResponse
+    public function update(Request $request, Pemasok $pemasok): JsonResponse
     {
         $request->merge($this->rapikanInput($request));
         $data = $request->validate($this->aturan($pemasok), $this->pesanValidasi());
 
         $pemasok->update($data);
 
-        return back()->with('sukses', "Data pemasok {$pemasok->nama} berhasil diperbarui.");
+        return response()->json([
+            'status' => 'success',
+            'message' => "Data pemasok {$pemasok->nama} berhasil diperbarui.",
+        ]);
     }
 
-    public function toggle(Pemasok $pemasok): RedirectResponse
+    public function toggle(Pemasok $pemasok): JsonResponse
     {
         $pemasok->update(['aktif' => ! $pemasok->aktif]);
 
-        return back()->with(
-            'sukses',
-            $pemasok->aktif
+        return response()->json([
+            'status' => 'success',
+            'message' => $pemasok->aktif
                 ? "Pemasok {$pemasok->nama} diaktifkan."
                 : "Pemasok {$pemasok->nama} dinonaktifkan.",
-        );
+        ]);
     }
 
     /** Hanya boleh dihapus bila belum punya pembelian, agar nota lama tetap utuh. */
-    public function destroy(Pemasok $pemasok): RedirectResponse
+    public function destroy(Pemasok $pemasok): JsonResponse
     {
         if ($pemasok->pembelian()->exists()) {
-            return back()->with(
-                'gagal',
-                'Pemasok ini sudah dipakai pada pembelian. Nonaktifkan saja supaya riwayatnya tetap utuh.',
-            );
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Pemasok ini sudah dipakai pada pembelian. Nonaktifkan saja supaya riwayatnya tetap utuh.',
+            ], 422);
         }
 
         $nama = $pemasok->nama;
         $pemasok->delete();
 
-        return back()->with('sukses', "Pemasok {$nama} berhasil dihapus.");
+        return response()->json([
+            'status' => 'success',
+            'message' => "Pemasok {$nama} berhasil dihapus.",
+        ]);
     }
 
     /** @return array<string, mixed> */
@@ -107,6 +125,7 @@ class PemasokController extends Controller
             'no_hp' => ['nullable', 'string', ValidasiNama::ATURAN_NO_HP],
             'alamat' => ['nullable', 'string', 'max:255', 'regex:'.ValidasiNama::POLA],
             'catatan' => ['nullable', 'string', 'max:255', 'regex:'.ValidasiNama::POLA],
+            'aktif' => ['required', 'boolean'],
         ];
     }
 
@@ -123,6 +142,8 @@ class PemasokController extends Controller
             'alamat.regex' => 'Alamat tidak boleh mengandung simbol seperti #, $, %, @, atau { }.',
             'catatan.max' => 'Catatan maksimal 255 karakter.',
             'catatan.regex' => 'Catatan tidak boleh mengandung simbol seperti #, $, %, @, atau { }.',
+            'aktif.required' => 'Status aktif wajib dipilih.',
+            'aktif.boolean' => 'Status aktif tidak valid.',
         ];
     }
 }
