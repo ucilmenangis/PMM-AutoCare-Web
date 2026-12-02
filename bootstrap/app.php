@@ -117,9 +117,11 @@ return Application::configure(basePath: dirname(__DIR__))
             );
         });
 
-        // menampilkan detail asli agar mudah didiagnosis.
+        // Jaring terakhir khusus API mobile. Permintaan web (termasuk AJAX)
+        // dibiarkan ditangani Laravel agar ValidationException tetap 422
+        // {message, errors}, bukan berubah menjadi 500 saat APP_DEBUG=false.
         $exceptions->render(function (Throwable $e, Request $request) use ($renderApiError) {
-            if (! $request->is('api/*') && ! $request->expectsJson()) {
+            if (! $request->is('api/*')) {
                 return null;
             }
 
