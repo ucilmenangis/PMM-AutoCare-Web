@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'id_metode',
     'jumlah',
     'status_bayar',
-    'bukti_transfer',
+    'nota',
     'order_id',
     'waktu_bayar',
     'diverifikasi_oleh',
