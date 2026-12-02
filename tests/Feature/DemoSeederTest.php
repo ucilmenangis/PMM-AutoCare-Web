@@ -2,40 +2,54 @@
 
 namespace Tests\Feature;
 
-use App\Models\Pelanggan;
-use App\Models\Pengerjaan;
 use App\Models\Pesanan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/**
+ * Data demo disederhanakan: semua pesanan berstatus menunggu agar admin bisa
+ * mencoba alur verifikasi satu per satu saat demo.
+ */
 class DemoSeederTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_data_demo_tidak_memiliki_pesanan_aktif_ganda(): void
+    public function test_semua_pesanan_demo_berstatus_menunggu(): void
+    {
+        $this->seed();
+
+        $this->assertGreaterThan(0, Pesanan::count());
+        $this->assertSame(0, Pesanan::where('status', '!=', Pesanan::STATUS_MENUNGGU)->count());
+    }
+
+    public function test_satu_mobil_hanya_punya_satu_pesanan_aktif(): void
     {
         $this->seed();
 
         $this->assertFalse(Pesanan::whereIn('status', Pesanan::STATUS_AKTIF)
             ->selectRaw('id_mobil, count(*) as jumlah')
             ->groupBy('id_mobil')->havingRaw('count(*) > 1')->exists());
-
-        $budi = Pelanggan::whereHas('user', fn ($query) => $query->where('email', 'budi@example.com'))->firstOrFail();
-        $this->assertSame(2, Pesanan::where('id_pelanggan', $budi->id_pelanggan)->whereNotNull('tidak_datang_at')->where('tidak_datang_at', '>=', now()->subDays(30))->count());
-
-        $agus = Pelanggan::whereHas('user', fn ($query) => $query->where('email', 'agus@example.com'))->firstOrFail();
-        $siap = Pesanan::where('id_pelanggan', $agus->id_pelanggan)->where('status', Pesanan::STATUS_SIAP_DICEK)->firstOrFail();
-        $this->assertSame(2, $siap->hari_inap);
     }
 
-    public function test_mekanik_tidak_mengerjakan_lebih_dari_satu_mobil(): void
+    public function test_setiap_pesanan_punya_layanan_riwayat_dan_total_cocok(): void
     {
         $this->seed();
 
-        $this->assertFalse(Pengerjaan::whereNotNull('waktu_mulai')
-            ->whereNull('dilepas_at')
-            ->whereHas('pesanan', fn ($query) => $query->where('status', Pesanan::STATUS_DIKERJAKAN))
-            ->selectRaw('id_mekanik, count(*) as jumlah')
-            ->groupBy('id_mekanik')->havingRaw('count(*) > 1')->exists());
+        foreach (Pesanan::with('detailLayanan')->get() as $pesanan) {
+            $this->assertNotEmpty($pesanan->detailLayanan, "Pesanan {$pesanan->kode_pesanan} tanpa layanan.");
+            $this->assertSame(1, $pesanan->riwayatStatus()->count());
+            $this->assertEquals(
+                (float) $pesanan->detailLayanan->sum('subtotal'),
+                (float) $pesanan->total_biaya,
+            );
+        }
+    }
+
+    public function test_seeder_tidak_membuat_pembayaran_atau_pengerjaan(): void
+    {
+        $this->seed();
+
+        $this->assertDatabaseCount('tb_pembayaran', 0);
+        $this->assertDatabaseCount('tb_pengerjaan', 0);
     }
 }
