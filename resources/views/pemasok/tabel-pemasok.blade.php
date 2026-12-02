@@ -33,6 +33,7 @@
                 <tr class="bg-slate-50/75 text-slate-500 text-xs font-bold uppercase tracking-wider border-b border-slate-200/80">
                     <th scope="col" class="py-3.5 px-4 whitespace-nowrap">Nama</th>
                     <th scope="col" class="py-3.5 px-4 whitespace-nowrap">No HP</th>
+                    <th scope="col" class="py-3.5 px-4 whitespace-nowrap text-center">Komisi</th>
                     <th scope="col" class="py-3.5 px-4 whitespace-nowrap">Alamat</th>
                     <th scope="col" class="py-3.5 px-4 whitespace-nowrap text-center">Pembelian</th>
                     <th scope="col" class="py-3.5 px-4 whitespace-nowrap text-center">Status</th>
@@ -49,6 +50,7 @@
                             @endif
                         </td>
                         <td class="py-3.5 px-4 whitespace-nowrap text-slate-600">{{ $item->no_hp ?: '—' }}</td>
+                        <td class="py-3.5 px-4 text-center text-slate-700 font-semibold">{{ (float) $item->komisi_persen }}%</td>
                         <td class="py-3.5 px-4 text-slate-600">{{ $item->alamat ?: '—' }}</td>
                         <td class="py-3.5 px-4 text-center text-slate-700">{{ $item->pembelian_count }}</td>
                         <td class="py-3.5 px-4 text-center">
@@ -66,6 +68,7 @@
                                         title="Ubah data pemasok"
                                         data-nama="{{ $item->nama }}"
                                         data-no-hp="{{ $item->no_hp }}"
+                                        data-komisi="{{ (float) $item->komisi_persen }}"
                                         data-alamat="{{ $item->alamat }}"
                                         data-catatan="{{ $item->catatan }}"
                                         data-aktif="{{ $item->aktif ? '1' : '0' }}"
@@ -107,7 +110,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="py-14 px-6 text-center">
+                        <td colspan="7" class="py-14 px-6 text-center">
                             <p class="text-sm font-semibold text-slate-600">
                                 {{ $pencarian !== '' ? 'Pemasok dengan kata kunci itu tidak ditemukan.' : 'Belum ada pemasok.' }}
                             </p>

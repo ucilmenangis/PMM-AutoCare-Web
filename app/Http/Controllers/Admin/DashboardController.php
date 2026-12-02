@@ -48,6 +48,7 @@ class DashboardController extends Controller
                 ->get(),
             'daftarMekanik' => $this->daftarMekanik(),
             'perluTindakan' => $this->perluTindakan($lewatDeadline),
+            'komisiPemasok' => $this->komisiPemasok(),
             'tren' => $this->trenHarian($rentang),
             'rentangTren' => $rentang,
             'rentangTersedia' => self::RENTANG_TERSEDIA,
@@ -381,6 +382,48 @@ class DashboardController extends Controller
         return Pembelian::query()->belumLunas()
             ->whereDate('jatuh_tempo', '<=', WaktuBisnis::tanggalHariIni())
             ->count();
+    }
+
+    /**
+     * Komisi bengkel dari pemasok bulan berjalan: persen komisi × total pembelian
+     * yang tidak dibatalkan. Nota batal tidak dihitung.
+     *
+     * @return array{label: string, total: float, jumlah_pemasok: int, per_pemasok: list<array{nama: string, persen: float, total_beli: float, komisi: float}>}
+     */
+    private function komisiPemasok(): array
+    {
+        $sekarang = WaktuBisnis::sekarang();
+        $mulai = $sekarang->copy()->startOfMonth();
+
+        $baris = DB::table('tb_pembelian')
+            ->join('tb_pemasok', 'tb_pemasok.id_pemasok', '=', 'tb_pembelian.id_pemasok')
+            ->whereNull('tb_pembelian.dibatalkan_at')
+            ->whereBetween('tb_pembelian.tanggal', [$mulai->toDateString(), $sekarang->toDateString()])
+            ->where('tb_pemasok.komisi_persen', '>', 0)
+            ->groupBy('tb_pemasok.id_pemasok', 'tb_pemasok.nama', 'tb_pemasok.komisi_persen')
+            ->select('tb_pemasok.nama', 'tb_pemasok.komisi_persen')
+            ->selectRaw('COALESCE(SUM(tb_pembelian.total), 0) AS total_beli')
+            ->get()
+            ->map(function ($item): array {
+                $totalBeli = round((float) $item->total_beli, 2);
+                $persen = (float) $item->komisi_persen;
+
+                return [
+                    'nama' => (string) $item->nama,
+                    'persen' => $persen,
+                    'total_beli' => $totalBeli,
+                    'komisi' => round($totalBeli * $persen / 100, 2),
+                ];
+            })
+            ->sortByDesc('komisi')
+            ->values();
+
+        return [
+            'label' => $mulai->translatedFormat('F Y'),
+            'total' => round((float) $baris->sum('komisi'), 2),
+            'jumlah_pemasok' => $baris->count(),
+            'per_pemasok' => $baris->take(5)->all(),
+        ];
     }
 
     /** Pesanan dikerjakan yang tidak punya penugasan mekanik aktif. */

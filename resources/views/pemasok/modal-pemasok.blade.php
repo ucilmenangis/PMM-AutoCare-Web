@@ -42,6 +42,16 @@
                 </div>
 
                 <div>
+                    <label for="pemasok-komisi" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                        Komisi dari Pemasok (%)
+                    </label>
+                    <input type="number" id="pemasok-komisi" name="komisi_persen" min="0" max="100" step="0.01"
+                        value="0"
+                        class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl p-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1F3864] focus:bg-white font-semibold shadow-sm">
+                    <p class="text-[11px] text-slate-500 mt-1">Persen dari total pembelian bulan berjalan.</p>
+                </div>
+
+                <div class="sm:col-span-2">
                     <label for="pemasok-alamat" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                         Alamat
                     </label>

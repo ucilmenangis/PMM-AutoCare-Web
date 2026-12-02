@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Models\Pemasok;
 use App\Models\Pembelian;
 use App\Models\User;
+use Database\Seeders\PemasokSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -129,6 +130,16 @@ class PemasokTest extends TestCase
             ->assertJsonPath('status', 'error');
 
         $this->assertDatabaseHas('tb_pemasok', ['id_pemasok' => $pemasok->id_pemasok]);
+    }
+
+    public function test_seeder_pemasok_idempoten_dan_mengisi_komisi(): void
+    {
+        $this->seed(PemasokSeeder::class);
+        $this->seed(PemasokSeeder::class);
+
+        $this->assertDatabaseCount('tb_pemasok', 5);
+        $this->assertDatabaseHas('tb_pemasok', ['nama' => 'Toko Oli Jaya', 'komisi_persen' => 5]);
+        $this->assertDatabaseHas('tb_pemasok', ['nama' => 'Distributor Aki Nusantara', 'komisi_persen' => 7]);
     }
 
     public function test_pemilik_tidak_dapat_menambah_pemasok(): void
