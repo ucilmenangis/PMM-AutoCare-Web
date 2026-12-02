@@ -6,8 +6,11 @@ use App\Models\DetailSparepart;
 use App\Models\JenisLayanan;
 use App\Models\MetodeBayar;
 use App\Models\Mobil;
+use App\Models\Pemasok;
 use App\Models\Pembayaran;
+use App\Models\Pembelian;
 use App\Models\Pesanan;
+use App\Models\Sparepart;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -81,6 +84,34 @@ class DashboardPerluTindakanTest extends TestCase
             'status_bayar' => Pembayaran::STATUS_LUNAS, 'waktu_bayar' => now(), 'diverifikasi_oleh' => $this->admin->id_user,
         ]);
         $this->assertSame(0, $this->jumlah('belum-dibayar'));
+    }
+
+    public function test_stok_kritis_muncul_di_panel(): void
+    {
+        Sparepart::create(['nama' => 'Kabel Busi', 'satuan' => 'set', 'harga' => 120000, 'harga_beli' => 80000, 'stok' => 0, 'stok_minimal' => 3]);
+        Sparepart::create(['nama' => 'Oli Mesin', 'satuan' => 'liter', 'harga' => 85000, 'harga_beli' => 60000, 'stok' => 10, 'stok_minimal' => 5]);
+
+        $this->assertSame(1, $this->jumlah('stok-kritis'));
+    }
+
+    public function test_utang_pembelian_jatuh_tempo_hilang_setelah_lunas(): void
+    {
+        $pemasok = Pemasok::create(['nama' => 'Toko Uji', 'aktif' => true]);
+        $pembelian = Pembelian::create([
+            'kode_pembelian' => 'PBL-20261128-001',
+            'id_pemasok' => $pemasok->id_pemasok,
+            'tanggal' => now()->subDays(5)->toDateString(),
+            'status_bayar' => Pembelian::STATUS_UTANG,
+            'jatuh_tempo' => now()->subDay()->toDateString(),
+            'total' => 100000,
+            'dicatat_oleh' => $this->admin->id_user,
+        ]);
+
+        $this->assertSame(1, $this->jumlah('utang-pembelian'));
+
+        $pembelian->update(['dibayar_at' => now()]);
+
+        $this->assertSame(0, $this->jumlah('utang-pembelian'));
     }
 
     private function jumlah(string $kunci): int

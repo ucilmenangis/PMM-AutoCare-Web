@@ -7,8 +7,10 @@ use App\Models\DetailLayanan;
 use App\Models\DetailSparepart;
 use App\Models\Mekanik;
 use App\Models\Pembayaran;
+use App\Models\Pembelian;
 use App\Models\Pesanan;
 use App\Models\SlotJadwal;
+use App\Models\Sparepart;
 use App\Support\WaktuBisnis;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -170,6 +172,22 @@ class DashboardController extends Controller
                 'batas' => 'Garansi 14 hari baru mulai setelah lunas',
                 'bawaan' => 'Tanpa batas otomatis; catat pembayaran saat pelanggan membayar',
                 'url' => route('admin.pesanan.index', ['status' => Pesanan::STATUS_SELESAI]),
+            ],
+            [
+                'kunci' => 'stok-kritis',
+                'label' => 'Sparepart menipis atau habis',
+                'jumlah' => $this->stokKritis(),
+                'batas' => 'Stok menyentuh batas minimal',
+                'bawaan' => 'Catat pembelian agar stok bertambah',
+                'url' => route('admin.sparepart.index'),
+            ],
+            [
+                'kunci' => 'utang-pembelian',
+                'label' => 'Utang pembelian jatuh tempo',
+                'jumlah' => $this->utangJatuhTempo(),
+                'batas' => 'Jatuh tempo hari ini atau sudah lewat',
+                'bawaan' => 'Tanpa blokir; tandai lunas setelah dibayar ke pemasok',
+                'url' => route('admin.pembelian.index', ['status_bayar' => Pembelian::STATUS_UTANG]),
             ],
         ];
 
@@ -348,6 +366,20 @@ class DashboardController extends Controller
         return Pesanan::query()
             ->where('status', Pesanan::STATUS_SELESAI)
             ->whereDoesntHave('pembayaran', fn ($p) => $p->where('status_bayar', Pembayaran::STATUS_LUNAS))
+            ->count();
+    }
+
+    /** Sparepart yang stoknya sudah menyentuh batas minimal. */
+    private function stokKritis(): int
+    {
+        return Sparepart::whereColumn('stok', '<=', 'stok_minimal')->count();
+    }
+
+    /** Utang pembelian yang jatuh tempo hari ini atau sudah lewat. */
+    private function utangJatuhTempo(): int
+    {
+        return Pembelian::query()->belumLunas()
+            ->whereDate('jatuh_tempo', '<=', WaktuBisnis::tanggalHariIni())
             ->count();
     }
 
